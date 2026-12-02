@@ -3,7 +3,13 @@
 # Gargantua
 ## A black hole simulation and rendering project in Unity
 
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/12.jpg?raw=true" width="1280">
+<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/1.png?raw=true" width="1280">
+
+<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/2.png?raw=true" width="1280">
+
+<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/3.png?raw=true" width="1280">
+
+<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/4.png?raw=true" width="1280">
 
 ### What is a black hole?
 ###### *The text below is heavily inspired by Wikipedia. Some large portions of text including formulas are copy-pasted here.
@@ -278,39 +284,6 @@ The HLSL code for this would be:
 ## How to interact with the scene
 
 When in Play Mode, hold right mouse button down and use WASD keys to navigate through the scene.
-
-## Development progress screenshots:
-
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/1.png?raw=true" width="1280">
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/2.png?raw=true" width="1280">
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/3.png?raw=true" width="1280">
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/4.png?raw=true" width="1280">
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/5.png?raw=true" width="1280">
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/6.png?raw=true" width="1280">
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/7.png?raw=true" width="1280">
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/8.png?raw=true" width="1280">
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/9.png?raw=true" width="1280">
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/10.png?raw=true" width="1280">
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/11.png?raw=true" width="1280">
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/13.png?raw=true" width="1280">
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/14.png?raw=true" width="1280">
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/15.png?raw=true" width="1280">
-
-<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/16.png?raw=true" width="1280">
 
 ## Possible future improvements:
 
