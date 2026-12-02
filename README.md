@@ -304,6 +304,14 @@ When in Play Mode, hold right mouse button down and use WASD keys to navigate th
 
 <img src="https://github.com/INedelcu/Gargantua/blob/main/Images/11.png?raw=true" width="1280">
 
+<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/13.png?raw=true" width="1280">
+
+<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/14.png?raw=true" width="1280">
+
+<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/15.png?raw=true" width="1280">
+
+<img src="https://github.com/INedelcu/Gargantua/blob/main/Images/16.png?raw=true" width="1280">
+
 ## Possible future improvements:
 
  - Generate the accretion disk by ray marching a 3D volume instead of a simple plane
