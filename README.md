@@ -1,7 +1,7 @@
 
 
 # Gargantua
-## A black hole simulation and rendering project in Unity
+## A black hole simulation and rendering project in Unity 6
 
 <img src="https://github.com/INedelcu/Gargantua/blob/main/Images/1.png?raw=true" width="1280">
 
