@@ -1,7 +1,7 @@
 
 
 # Gargantua
-## A black hole simulation and rendering project in Unity
+## A black hole simulation and rendering project in Unity 6
 
 <img src="https://github.com/INedelcu/Gargantua/blob/main/Images/1.png?raw=true" width="1280">
 
@@ -290,7 +290,7 @@ When in Play Mode, hold right mouse button down and use WASD keys to navigate th
  - ~~Generate the accretion disk by ray marching a 3D volume instead of a simple plane~~
  - The "far plane" is very close to the camera now because of the limited ray marching steps
  - Use the Kerr solution for rotating black holes. It's a lot of trigonometry but leads to interesting effects
- - Use a much higher event horizon radius. A very small black hole should have at least a 10 km radius. The black hole in this project has a radius of 10 meters :joy:
+ - Use a much higher event horizon radius. A very small black hole should have at least a 10 km radius. The black hole in this project has a radius of 1 km.
  - Generate the redshift and blueshift of the accretion disk around the BH. This occurs due to the Doppler effect (motion) and gravitational redshift (gravity)
  - Simulate time dilation and spawn some wall clocks in the scene to see how gravitation influences how fast the clocks tick ("This little maneuver is gonna cost us 51 years"). Assume we can see the observer's clock on the UI and can navigate to each spawned clock.
  
