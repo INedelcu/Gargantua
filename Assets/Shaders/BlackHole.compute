@@ -229,28 +229,33 @@ void SampleAccretionDisk3D(float3 pos, float3 prevPos, inout float3 color, inout
 
         if (abs(samplePos.y) <= kAccretionSlabHalfThickness && v >= 0.0f && v <= 1.0f)
         {
-            float4 diskColorGradient = g_AccretionDiskGradient.SampleLevel(my_linear_clamp_sampler, float2(v, 0), 0);
-
-            // The gradient alpha fades the density radially.
-            float radialFalloff = diskColorGradient.a;
-
             // Height relative to the disk's nominal half thickness at this radius: 0 at the mid plane, -1 / 1 at the bottom / top.
             float halfThickness = lerp(kAccretionInnerHalfThickness, kAccretionHalfThickness, v);
             float height = samplePos.y / halfThickness;
 
             // Above the highest surface the billows can produce there is no gas.
-            if (radialFalloff > 0.0f && abs(height) < kBillowMaxSurface)
+            if (abs(height) < kBillowMaxSurface)
             {
                 // Azimuthal coordinate from Schwarzschild phi in [-PI, PI] -> u in [0, 1].
                 float u = 0.5 + atan2(samplePos.z, samplePos.x) / (2 * PI);
 
                 // The billowing surface sets the opacity; it doesn't depend on AccretionDisk.png, so dim gas is as opaque
                 // as bright gas and the dim streaks show up as dark clouds in front of the glowing gas.
-                float sampleDensity = BillowSurfaceDensity(samplePos.y, g_AccretionDiskSpeed + u, v, halfThickness) * radialFalloff;
+                float sampleDensity = BillowSurfaceDensity(samplePos.y, g_AccretionDiskSpeed + u, v, halfThickness);
 
-                // Thinner gas toward the outer rim: more transparent, and with the emission scaled by the absorbed fraction
-                // it also glows less.
-                sampleDensity *= AccretionDiskOuterFade(v);
+                // Only samples with gas read the gradient (most samples in the slab are above the billows).
+                float4 diskColorGradient = 0.0f;
+                if (sampleDensity > 0.0f)
+                {
+                    diskColorGradient = g_AccretionDiskGradient.SampleLevel(my_linear_clamp_sampler, float2(v, 0), 0);
+
+                    // The gradient alpha fades the density radially.
+                    sampleDensity *= diskColorGradient.a;
+
+                    // Thinner gas toward the outer rim: more transparent, and with the emission scaled by the absorbed fraction
+                    // it also glows less.
+                    sampleDensity *= AccretionDiskOuterFade(v);
+                }
 
                 if (sampleDensity > 0.0f)
                 {
