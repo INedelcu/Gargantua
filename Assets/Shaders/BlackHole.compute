@@ -138,6 +138,9 @@ float4x4 unity_CameraToWorld;
 // If path transmittance is lower than this value then we consider that the accumulated color is "opaque" and integration is stopped.
 #define kTransmittanceLowerThreshold 0.005f
 
+// The disk ray march stops once less light than this still gets through.
+#define kAccretionOpaqueTransmittance 1e-4f
+
 #define PI 3.141592653f
 
 float RaySphereIntersect(float3 rayOrig, float3 rayDir, float3 spherePos, float radius)
@@ -287,7 +290,7 @@ void SampleAccretionDisk3D(float3 pos, float3 prevPos, inout float3 color, inout
 
         totalDist += stepDisk;
     }
-    while (totalDist < rayMarchingLength);
+    while (totalDist < rayMarchingLength && transmittance >= kAccretionOpaqueTransmittance);
 
     // Remember the remainder to add to the next integration step
     rayMarchingOffset = totalDist - rayMarchingLength;
