@@ -427,6 +427,16 @@ void CSMain (uint3 id : SV_DispatchThreadID)
 
     float3 color = float3(0, 0, 0);
 
+    // The black hole captures the photon when it heads inward with an impact parameter below the critical one,
+    // b < 3*sqrt(3)/2 * Rs: it never reaches a turning point, so r only decreases until the event horizon.
+    // GetAccelerationState conserves h = |pos x vel| and 1/b^2 = |vel|^2/h^2 - Rs/r^3, and |vel| = 1 at the camera, so
+    // b^2 = h^2 * r^3 / (r^3 - Rs * h^2), and b^2 < 27/4 * Rs^2 is the test below without the division.
+    float3 cameraL = cross(g_CameraPos, rayDirection);
+    float h2 = dot(cameraL, cameraL);
+    float cameraR = length(g_CameraPos);
+    float cameraR3 = cameraR * cameraR * cameraR;
+    bool captured = (dot(g_CameraPos, rayDirection) < 0.0f) && (27.0f * kRs * kRs * (cameraR3 - kRs * h2) > 4.0f * h2 * cameraR3);
+
     // Calculate the trajectory (null geodesic) of the photon around the black hole using variable-step RK4 integration.
     // The step size is bigger far from the black hole and smaller near the photon sphere (r = 1.5*Rs) where the curvature is stronger.
     for (uint i = 0; i < kMaxSteps; i++)
@@ -435,6 +445,14 @@ void CSMain (uint3 id : SV_DispatchThreadID)
 
         // Photon crossed the event horizon
         if (r2 < kRs * kRs)
+        {
+            g_Output[launchIndex] = float4(color, 1);
+            return;
+        }
+
+        // A captured photon inside the disk's inner edge can't reach the disk or the planet again: r only decreases.
+        // The segment that crossed r = kAccretionStart was already ray marched at the end of the previous iteration.
+        if (captured && r2 < kAccretionStart * kAccretionStart)
         {
             g_Output[launchIndex] = float4(color, 1);
             return;

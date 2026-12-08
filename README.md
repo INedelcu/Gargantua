@@ -277,6 +277,53 @@ The HLSL code for this would be:
     // Sample the environment cubemap using (pos - prevPos) vector
 ```
 
+### Which photons fall into the black hole?
+
+The loop above only finds out that a photon falls into the black hole when it crosses the event horizon, after many steps. Equation [4] can tell in advance, from the camera position and the ray direction alone.
+
+Equation [4] says $\dot{r}^2=E^2-V_{eff}(r)$. A square can't be negative, so a photon can only be where $V_{eff}(r)\le E^2$. Where $V_{eff}(r)=E^2$ the radial velocity $\dot{r}$ is 0: this is a turning point, where an incoming photon reaches its closest approach to the black hole and starts moving away again. $V_{eff}$ acts like a hill the photon has to climb on its way in: if $E^2$ is below the top of the hill, the photon turns around before it gets there and escapes; if $E^2$ is above it, nothing stops the photon and it falls through the event horizon.
+
+The top of the hill is where the derivative of $V_{eff}$ computed above is 0 (with $r_s=2M$):
+
+$$\frac{dV_{eff}}{dr}=-2\frac{h^2}{r^3}+3\frac{r_s h^2}{r^4}=0 \Rightarrow r=\frac{3}{2}r_s$$
+
+This radius is the **photon sphere**: a photon moving sideways there circles the black hole forever, but the orbit is unstable and the smallest nudge sends it inward or outward. The height of the hill is:
+
+$$V_{eff}\left(\frac{3}{2}r_s\right)=\frac{h^2}{\frac{9}{4}r_s^2}\left(1-\frac{2}{3}\right)=\frac{4h^2}{27r_s^2}$$
+
+So an incoming photon falls into the black hole when:
+
+$$E^2>\frac{4h^2}{27r_s^2} \Leftrightarrow \frac{h^2}{E^2}<\frac{27}{4}r_s^2$$
+
+$b=\frac{h}{E}$ is the **impact parameter**: far from the black hole, where the path is a straight line, $\dot{r}^2\to E^2$ (the photon's speed is $E$), and $h=\|r\times v\|$ is that speed times the distance by which the line misses the center. So $b$ is the distance by which the photon would miss the black hole if there were no gravity. Taking the square root, the condition becomes:
+
+$$b<\frac{3\sqrt{3}}{2}r_s\approx 2.6\ r_s [8]$$
+
+This is the critical impact parameter. The pixels whose rays meet [8] (and are aimed inward, see below) see the event horizon: they form the black hole's **shadow**, which seen from far away is about 2.6 times larger than the event horizon itself, because gravity bends the rays that pass close to it inward. Rays with $b$ just above the critical value skim the photon sphere, can loop around the black hole before escaping, and draw the thin bright photon ring at the edge of the shadow.
+
+Two remarks:
+ - [8] holds only for a photon moving inward ($\dot{r}<0$, which is $pos \cdot vel<0$). A photon moving outward from a camera outside the photon sphere never meets the hill and escapes, whatever its $b$. For a camera inside the photon sphere, some inward photons with a larger $b$ fall in too, so the test misses a few of them there, but it never marks a photon that escapes.
+ - A photon that meets [8] has no turning point, so its $r$ only decreases until it reaches the event horizon. Once it is closer than every object it could still hit (in this project the inner edge of the accretion disk), the integration can stop and return what was collected so far.
+
+To compute $b$ from the camera, note that the HLSL code above works with the Cartesian vectors `pos` and `vel`, where `vel` is the derivative of `pos` with respect to $\lambda$, so $\|vel\|^2=\dot{r}^2+r^2\dot{\phi}^2=\dot{r}^2+\frac{h^2}{r^2}$ (with [3]). Substituting into [4]:
+
+$$E^2=\dot{r}^2+\frac{h^2}{r^2}-\frac{r_s h^2}{r^3}=\|vel\|^2-\frac{r_s h^2}{r^3}$$
+
+$\|vel\|$ changes along the path (the acceleration bends and stretches it), but $E$ doesn't. At the camera, `vel` is the normalized `rayDirection`, so $\|vel\|=1$ and:
+
+$$b^2=\frac{h^2}{E^2}=\frac{h^2}{1-\frac{r_s h^2}{r^3}}=\frac{h^2r^3}{r^3-r_s h^2}$$
+
+$b$ is a bit larger than $h$ because the camera isn't infinitely far away: about 0.26% near the edge of the shadow from this project's default camera, which is enough to get a few pixels wrong if $h$ is used instead. Squaring [8] and multiplying out the fraction (its denominator is positive outside the event horizon) gives a test with no division and no square root, done once per pixel:
+```
+    // pos = CameraPos, vel = rayDirection (normalized) and h2 as in the code above
+    float r2 = dot(pos, pos);
+    float r3 = r2 * sqrt(r2);
+
+    // Moving inward, and b = sqrt(h2 * r3 / (r3 - kRs * h2)) is below 3 * sqrt(3) / 2 * kRs:
+    // no turning point, the photon falls into the black hole
+    bool captured = (dot(pos, vel) < 0.0) && (27.0 * kRs * kRs * (r3 - kRs * h2) > 4.0 * h2 * r3);
+```
+
 ## A simulation done with Claude Code where I display a few photon paths
 
 <img src="https://github.com/INedelcu/Gargantua/blob/main/trajectories.svg" width="1280">
