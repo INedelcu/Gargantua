@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A12 — Hamiltonian mechanics — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_11_symmetries_conserved.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A11 — Symmetries and conserved quantities</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_13_odes_and_euler.html" rel="next">A13 — Differential equations and Euler's method <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Hamiltonian mechanics: geodesics without Christoffel symbols</h1>
+<p class="sub">Trade velocities for momenta and the geodesic equation becomes two short first-order equations driven by one scalar function, the Hamiltonian. This is the form the Kerr ray tracer of chapter D integrates, and the form in which numerical integrators are best understood.</p>
+
+<p class="lead">The geodesic equation of lesson A6 needs the Christoffel symbols: for a four-dimensional spacetime, 40 independent functions, each a combination of metric derivatives. For the Schwarzschild black hole the symmetries (lesson A11) reduce this to one short acceleration formula. The rotating Kerr black hole has fewer symmetries and its Christoffel symbols are long. Hamilton's form of mechanics sidesteps them: it needs only the gradient of a single function of position and momentum. It also reveals a geometric property of every mechanical system, conservation of phase-space area, which decides which numerical integrators can run for a long time without drifting (lessons A13 to A15).</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> With the momentum $p_i = g_{ij}\dot x^j$ in place of the velocity, geodesics are the solutions of Hamilton's equations $\dot x^i = \partial H/\partial p_i$, $\dot p_i = -\partial H/\partial x^i$ for the Hamiltonian $H = \frac12 g^{ij}p_ip_j$, which equals 0 for light; motion follows the level sets of $H$, and the flow preserves phase-space area (Liouville's theorem).
+</div>
+
+<h2 id="1">1. From the Lagrangian to the Hamiltonian</h2>
+
+<p>Lesson A7 described a geodesic with the Lagrangian $L = \frac12 g_{ij}\dot x^i\dot x^j$. Define the <b>momentum</b> conjugate to each coordinate,</p>
+$$p_i = \pd{L}{\dot x^i} = g_{ij}\,\dot x^j,$$
+<p>which is the velocity with its index lowered (lesson A4). The <b>Hamiltonian</b> is the Legendre transform $H = p_i\dot x^i - L$, written as a function of positions and momenta. Because $\dot x^i = g^{ij}p_j$ (raising the index back):</p>
+<div class="eqbox">
+$$H(x, p) = \tfrac12\, g^{ij}(x)\, p_i\, p_j.$$
+</div>
+<p>Note the <i>inverse</i> metric. The equations of motion are <b>Hamilton's equations</b>:</p>
+<div class="eqbox">
+$$\frac{\dd x^i}{\dd\lambda} = \pd{H}{p_i} = g^{ij}p_j, \qquad \frac{\dd p_i}{\dd\lambda} = -\pd{H}{x^i} = -\tfrac12\,\partial_i g^{jk}\;p_j\,p_k.$$
+</div>
+<p>Instead of one second-order equation per coordinate, there are two first-order ones, and the only derivative needed is the gradient of the inverse metric. Three properties come for free:</p>
+<ul>
+<li><b>$H$ is conserved</b> along the motion: $\dot H = \pd{H}{x^i}\dot x^i + \pd{H}{p_i}\dot p_i = \pd{H}{x^i}\pd{H}{p_i} - \pd{H}{p_i}\pd{H}{x^i} = 0$. For geodesics $H = \frac12 g_{ij}\dot x^i\dot x^j$, half the squared speed.</li>
+<li><b>Light has $H = 0$</b>, because its spacetime interval is zero (chapter B). Checking how far $H$ drifts from zero is a free accuracy test for a ray tracer.</li>
+<li><b>Cyclic coordinates are visible at a glance:</b> if $g^{ij}$ does not depend on $x^k$, then $\dot p_k = 0$ (lesson A11).</li>
+</ul>
+
+<details class="worked" open><summary>Worked example: the polar plane</summary>
+<p>The polar metric is $\operatorname{diag}(1, r^2)$, so the inverse is $\operatorname{diag}(1, 1/r^2)$ and</p>
+$$H = \tfrac12\left(p_r^2 + \frac{p_\phi^2}{r^2}\right).$$
+<p>Hamilton's equations:</p>
+$$\dot r = p_r,\quad \dot\phi = \frac{p_\phi}{r^2},\quad \dot p_r = -\pd{H}{r} = \frac{p_\phi^2}{r^3},\quad \dot p_\phi = -\pd{H}{\phi} = 0.$$
+<p>So $p_\phi = h$ is the conserved angular momentum and $\ddot r = \dot p_r = h^2/r^3$: the same "centrifugal" equation lesson A2 found for a straight line, this time without computing a single Christoffel symbol.</p>
+</details>
+
+<h2 id="2">2. Phase space and the shape of the Hamiltonian</h2>
+
+<p>The pair (position, momentum) is a point in <b>phase space</b>. Since $H$ is conserved, the point moves along a level curve of $H$, like a contour line on a map. The landscape decides the motion: valleys hold bound orbits, a pass between two valleys is an unstable balance point, and the curves through the pass, the <b>separatrices</b>, divide motions of different kinds.</p>
+<p>Light around a black hole has exactly such a pass. With the conserved $E$ and $h$ (lesson A11), and the affine parameter scaled so that $h = 1$, the radial motion of a light ray is a one-dimensional Hamiltonian system:</p>
+$$H_r(r, p) = \tfrac12 p^2 + \tfrac12 W(r), \qquad W(r) = \frac{1}{r^2}\left(1 - \frac{r_s}{r}\right), \qquad p = \dot r,$$
+<p>and a ray with impact parameter $b$ moves on the level $H_r = \frac{1}{2b^2}$. The pass is at the photon sphere, $r = 1.5\,r_s$, $p = 0$.</p>
+
+<figure>
+<div id="hl3d" role="img" aria-label="The radial Hamiltonian of light as a landscape over the phase plane of radius and radial velocity, with a horizontal plane cutting it along the trajectory of a ray."></div>
+<div class="ctl">
+  <label>impact parameter $b/r_s$ <input id="hlB" type="range" min="2.2" max="5" step="0.002" value="3"> <b id="hlBOut"></b></label>
+  <button id="hlPlay" type="button">pause</button>
+</div>
+<div class="panel" id="hlRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> level curve $H_r = 1/(2b^2)$: the ray's path in phase space</span>
+  <span><i class="swatch dash" style="border-color:var(--red)"></i> separatrix, $b = b_c$</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> the landscape $H_r(r, p)$</span>
+</div>
+<figcaption>Figure 1. Height is $H_r$; the floor axes are the radius $r$ (from the horizon at $r_s$ to $6\,r_s$) and the radial velocity $p$. The plane at height $\frac{1}{2b^2}$ cuts the landscape along the ray's phase-space path; the ball follows it, integrated with Hamilton's equations. For $b \gt b_c$ the plane is below the pass: the ray comes in ($p \lt 0$), turns ($p = 0$) and leaves. For $b \lt b_c$ the plane clears the pass and the ray falls into the horizon. Drag to rotate.</figcaption>
+</figure>
+
+<h2 id="3">3. Liouville's theorem: phase-space area is conserved</h2>
+
+<p>Take not one starting point but a whole patch of them, and let every point move with Hamilton's equations. The patch moves, shears and stretches, sometimes into long thin filaments, but its <b>area never changes</b>. This is <b>Liouville's theorem</b>. The proof is one line: the velocity field in phase space, $(\dot x, \dot p) = (\partial H/\partial p,\, -\partial H/\partial x)$, has zero divergence,</p>
+$$\pd{}{x}\left(\pd{H}{p}\right) + \pd{}{p}\left(-\pd{H}{x}\right) = 0,$$
+<p>and a flow with zero divergence neither compresses nor expands, like an incompressible fluid. In more dimensions, volume is conserved, and so is a finer structure called the <b>symplectic form</b>: the sum of the oriented areas projected onto each $(x^i, p_i)$ plane.</p>
+<p>This matters for numerics. Simple integrators such as Euler's method (lesson A13) inflate phase-space area at every step, so orbits spiral outward and conserved quantities drift. <b>Symplectic</b> integrators such as Størmer–Verlet (lesson A14) preserve the area exactly, and their errors stay bounded over very long times. The figure uses a pendulum, $H = \frac12 p^2 - \cos q$, the standard example with both bound oscillations and a separatrix.</p>
+
+<figure>
+<div class="svgfig dragfig" id="lvBox"><svg id="lvFig" role="img" aria-label="Phase portrait of a pendulum with a disk of starting points that shears into a curved filament of the same area."></svg></div>
+<div class="ctl">
+  <button id="lvPlay" type="button">play</button>
+  <label>time <input id="lvT" type="range" min="0" max="20" step="0.1" value="0"> <b id="lvTOut"></b></label>
+</div>
+<div class="panel" id="lvRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> patch of starting points (drag its center)</span>
+  <span><i class="swatch" style="border-color:var(--grid)"></i> level curves of $H$</span>
+  <span><i class="swatch dash" style="border-color:var(--red)"></i> separatrix, $H = 1$</span>
+</div>
+<figcaption>Figure 2. A pendulum's phase space: angle $q$ across, momentum $p$ up. Each of the 600 points on the patch's edge is moved with Hamilton's equations (RK4 with small steps, which follows the exact flow closely). Points near the separatrix take longer to swing, so the patch is sheared into a spiral arm, but the area enclosed by the edge stays the same. Drag the patch to start elsewhere.</figcaption>
+</figure>
+
+<h2 id="4">4. Hamilton's equations in a shader</h2>
+
+<p>The same recipe works for any metric: write down $g^{ij}$, differentiate $H$, and integrate. For light in the equatorial plane of a Schwarzschild black hole, the inverse metric of $(t, r, \phi)$ is $\operatorname{diag}\!\left(-\frac{1}{1 - r_s/r},\; 1 - \frac{r_s}{r},\; \frac{1}{r^2}\right)$. The metric depends on neither $t$ nor $\phi$, so $p_t = -E$ and $p_\phi = h$ are constants, and only $(r, \phi, p_r)$ change:</p>
+$$H = \frac12\left(-\frac{E^2}{1 - r_s/r} + \left(1 - \frac{r_s}{r}\right)p_r^2 + \frac{p_\phi^2}{r^2}\right) = 0.$$
+
+<pre class="language-hlsl"><code class="language-hlsl">// Hamilton's equations for light in the equatorial plane of a Schwarzschild black hole.
+// q = (r, phi), p = (p_r, p_phi), photon energy E = 1, rs = Schwarzschild radius.
+// Returns dq/dlambda = dH/dp and dp/dlambda = -dH/dq.
+void HamiltonDerivatives(float2 q, float2 p, float rs, out float2 dq, out float2 dp)
+{
+    float r = q.x;
+    float f = 1.0 - rs / r;
+    dq = float2(f * p.x, p.y / (r * r));
+
+    float dHdr = 0.5 * (rs / (r * r * f * f)              // from -E^2 / f
+                      + rs * p.x * p.x / (r * r)          // from f p_r^2
+                      - 2.0 * p.y * p.y / (r * r * r));   // from p_phi^2 / r^2
+    dp = float2(-dHdr, 0.0);                              // phi is cyclic: p_phi is constant
+}</code></pre>
+
+<p>An integrator (lessons A13 to A15) calls this function once per stage. Chapter D does the same in four dimensions for the Kerr black hole, whose Hamiltonian in Kerr–Schild coordinates is a few lines long while its Christoffel symbols would fill a page.</p>
+
+<div class="callout math">
+<b>Why momentum and not velocity?</b> The two carry the same information, but $(x, p)$ has a better structure: the equations are first order and symmetric, the flow preserves area, and a symmetry makes a momentum constant directly. A practical bonus for black holes: Kerr–Schild coordinates (lesson D9) are regular at the horizon, and in them the Hamiltonian stays a smooth function everywhere outside the central singularity.
+</div>
+
+<h2 id="5">5. Takeaways</h2>
+<ul>
+<li><b>Momentum</b> $p_i = g_{ij}\dot x^j$; <b>Hamiltonian</b> for geodesics $H = \frac12 g^{ij}p_ip_j$, conserved, zero for light.</li>
+<li><b>Hamilton's equations</b> $\dot x = \partial H/\partial p$, $\dot p = -\partial H/\partial x$ replace the geodesic equation; no Christoffel symbols.</li>
+<li><b>Phase space:</b> motion follows level curves of $H$. The photon sphere is a pass in the landscape, and the critical ray runs along the separatrix.</li>
+<li><b>Liouville:</b> the flow preserves phase-space area. Integrators that also preserve it are called symplectic (lesson A14).</li>
+</ul>
+
+<p class="small">References: H. Goldstein, C. Poole and J. Safko, <i>Classical Mechanics</i>, 3rd ed., Addison-Wesley (2002), chapters 8 and 9. V. I. Arnold, <i>Mathematical Methods of Classical Mechanics</i>, Springer (1989), chapter 3 (Liouville's theorem). Hamiltonian ray tracing in general relativity: A. Chan, D. Psaltis and F. Özel, "GRay: a massively parallel GPU-based code for ray tracing in relativistic spacetimes", <i>The Astrophysical Journal</i> 777, 13 (2013).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_11_symmetries_conserved.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A11 — Symmetries and conserved quantities</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_13_odes_and_euler.html" rel="next">A13 — Differential equations and Euler's method <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: the radial Hamiltonian landscape (r_s = 1, h = 1)
+
+var hl = { scene: null, o: {}, playing: true, state: null, last: 0 };
+var HL_R0 = 1;
+var HL_R1 = 6;
+var HL_P = 0.45;
+var HL_SX = 1;
+var HL_SY = 5.5;
+var HL_SZ = 10;
+
+function hlW(r) {
+  return (1 - 1 / r) / (r * r);
+}
+
+function hlWp(r) {
+  // derivative of (r - 1) / r^3
+  return (3 - 2 * r) / (r * r * r * r);
+}
+
+function hlH(r, p) {
+  return 0.5 * p * p + 0.5 * hlW(r);
+}
+
+function hlPos(r, p, z) {
+  return [(r - 3.5) * HL_SX, p * HL_SY, z * HL_SZ];
+}
+
+function hlSurface(r, p) {
+  return hlPos(r, p, Math.min(hlH(r, p), 0.2));
+}
+
+// Level curve H_r = c / 2 with c = 1/b^2, as two branches p = +-sqrt(c - W).
+function hlLevel(c, lift) {
+  var top = [];
+  var bot = [];
+  var i;
+  for (i = 0; i <= 400; i++) {
+    var r = HL_R0 + (HL_R1 - HL_R0) * i / 400;
+    var d = c - hlW(r);
+    if (d >= 0) {
+      var p = Math.sqrt(d);
+      if (p <= HL_P) {
+        top.push(hlPos(r, p, c / 2 + lift));
+        bot.push(hlPos(r, -p, c / 2 + lift));
+      } else {
+        if (top.length) {
+          top.push(null);
+          bot.push(null);
+        }
+      }
+    } else {
+      if (top.length) {
+        top.push(null);
+        bot.push(null);
+      }
+    }
+  }
+  return [top, bot];
+}
+
+function hlStep(s, dl) {
+  function f(x) {
+    return [x[1], -0.5 * hlWp(x[0])];
+  }
+  var k1 = f(s);
+  var k2 = f([s[0] + k1[0] * dl / 2, s[1] + k1[1] * dl / 2]);
+  var k3 = f([s[0] + k2[0] * dl / 2, s[1] + k2[1] * dl / 2]);
+  var k4 = f([s[0] + k3[0] * dl, s[1] + k3[1] * dl]);
+  return [s[0] + dl / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), s[1] + dl / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])];
+}
+
+function hlReset() {
+  var b = fgValue('hlB');
+  var c = 1 / (b * b);
+  hl.state = [HL_R1, -Math.sqrt(Math.max(c - hlW(HL_R1), 0))];
+  hl.h0 = hlH(hl.state[0], hl.state[1]);
+  hl.maxDrift = 0;
+}
+
+function hlUpdate() {
+  var b = fgValue('hlB');
+  var c = 1 / (b * b);
+  var lv = hlLevel(c, 0.0015);
+  hl.o.top.set(lv[0]);
+  hl.o.bot.set(lv[1]);
+  var hz = c / 2 * HL_SZ;
+  var corners = [[HL_R0, -HL_P], [HL_R1, -HL_P], [HL_R1, HL_P], [HL_R0, HL_P]];
+  var pos = new Float32Array(12);
+  var nrm = new Float32Array(12);
+  var i;
+  for (i = 0; i < 4; i++) {
+    var q = hlPos(corners[i][0], corners[i][1], 0);
+    pos[i * 3] = q[0];
+    pos[i * 3 + 1] = q[1];
+    pos[i * 3 + 2] = hz;
+    nrm[i * 3 + 2] = 1;
+  }
+  hl.o.plane.set({ pos: pos, nrm: nrm, idx: new Uint32Array([0, 1, 2, 0, 2, 3]) });
+  hlReset();
+  hlMoveBall();
+}
+
+function hlMoveBall() {
+  var s = hl.state;
+  hl.o.ball.set(g3Sphere(hlPos(s[0], s[1], hlH(s[0], s[1]) + 0.004), 0.09, 10, 16));
+  var b = fgValue('hlB');
+  var drift = Math.abs(hlH(s[0], s[1]) - hl.h0);
+  hl.maxDrift = Math.max(hl.maxDrift, drift);
+  document.getElementById('hlRead').innerHTML =
+    '<div class="row"><span>level 1/(2b²) and the pass 2/27</span><b>' + (0.5 / (b * b)).toFixed(4) + ', ' + (2 / 27).toFixed(4) + '</b></div>' +
+    '<div class="row"><span>ray</span><b>' + (b < 2.598076 ? 'falls in (clears the pass)' : 'turns back') + '</b></div>' +
+    '<div class="row"><span>r, p now</span><b>' + s[0].toFixed(3) + ', ' + fgFmt(s[1], 3) + '</b></div>' +
+    '<div class="row"><span>largest drift of H so far</span><b>' + fgSci(hl.maxDrift, 1) + '</b></div>';
+  hl.scene.requestDraw();
+}
+
+function hlTick(t) {
+  if (!hl.playing) {
+    hl.last = t;
+    return true;
+  }
+  // t is in seconds since the animation started
+  var dt = Math.min(Math.max(t - hl.last, 0), 0.05);
+  hl.last = t;
+  var n = 8;
+  var i;
+  for (i = 0; i < n; i++) {
+    hl.state = hlStep(hl.state, dt * 1.6 / n);
+  }
+  if (hl.state[0] <= HL_R0 || hl.state[0] > HL_R1 || !isFinite(hl.state[0])) {
+    hlReset();
+  }
+  hlMoveBall();
+  return true;
+}
+
+function hlTogglePlay() {
+  hl.playing = !hl.playing;
+  document.getElementById('hlPlay').textContent = hl.playing ? 'pause' : 'play';
+}
+
+function hlFmt(v) {
+  return v.toFixed(3);
+}
+
+function hlInit() {
+  var s = new Scene3D(document.getElementById('hl3d'), {
+    aspect: 1.5, up: 'z', dist: 9.2, yaw: -1.15, pitch: 0.62, target: [0, 0, 0.5], key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  hl.scene = s;
+  s.mesh(g3Parametric(hlSurface, HL_R0, HL_R1, 80, -HL_P, HL_P, 60), { color: 'purple', alpha: 0.55 });
+  // contour lines of the landscape
+  var levels = [0.02, 0.05, 0.08, 0.11, 0.14, 0.17];
+  var i;
+  for (i = 0; i < levels.length; i++) {
+    var lv = hlLevel(levels[i], 0.001);
+    s.lines(lv[0], { color: 'grid', width: 1.2 });
+    s.lines(lv[1], { color: 'grid', width: 1.2 });
+  }
+  var sep = hlLevel(4 / 27, 0.001);
+  s.lines(sep[0], { color: 'red', width: 2, dash: [0.12, 0.08] });
+  s.lines(sep[1], { color: 'red', width: 2, dash: [0.12, 0.08] });
+  // edges of the landscape: the horizon (r = r_s) and r = 6 r_s
+  var edge0 = [];
+  var edge1 = [];
+  for (i = 0; i <= 60; i++) {
+    var pe = -HL_P + 2 * HL_P * i / 60;
+    edge0.push(hlPos(HL_R0, pe, hlH(HL_R0, pe) + 0.001));
+    edge1.push(hlPos(HL_R1, pe, hlH(HL_R1, pe) + 0.001));
+  }
+  s.lines(edge0, { color: 'ink', width: 2.4 });
+  s.lines(edge1, { color: 'axis', width: 1.5 });
+  s.label(hlPos(HL_R0, -HL_P, hlH(HL_R0, -HL_P)), 'horizon, r = r<sub>s</sub>', { color: 'ink', dx: 8, dy: 16 });
+  s.label(hlPos(HL_R1, -HL_P, hlH(HL_R1, -HL_P)), 'r = 6 r<sub>s</sub>, p &lt; 0', { color: 'muted', dx: 8, dy: 4 });
+  s.label(hlPos(HL_R1, HL_P, hlH(HL_R1, HL_P)), 'p &gt; 0', { color: 'muted', dx: 8, dy: -4 });
+  s.label(hlPos(1.5, 0, 4 / 27 / 2), 'pass: photon sphere', { color: 'red', dx: -40, dy: -26 });
+  hl.o.plane = s.mesh({ pos: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), nrm: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), idx: new Uint32Array([0, 1, 2]) }, { color: 'orange', alpha: 0.18, unlit: true });
+  hl.o.top = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'orange', width: 3 });
+  hl.o.bot = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'orange', width: 3 });
+  hl.o.ball = s.mesh(g3Sphere([0, 0, 0], 0.09, 10, 16), { color: 'ink' });
+  fgRange('hlB', hlFmt, hlUpdate);
+  document.getElementById('hlPlay').addEventListener('click', hlTogglePlay);
+  hlUpdate();
+  s.animate(hlTick);
+}
+
+// ---------------------------------------------------------------- Figure 2: Liouville's theorem on the pendulum
+
+var lv = { c: [-0.9, 0.9], R: 0.35, N: 600, snaps: [], dt: 0.02, every: 5, playing: false, raf: 0, last: 0 };
+var LV_Q = 3.3;
+var LV_P = 2.6;
+
+function lvH(q, p) {
+  return 0.5 * p * p - Math.cos(q);
+}
+
+function lvStep(s, d) {
+  var q = s[0];
+  var p = s[1];
+  var k1q = p;
+  var k1p = -Math.sin(q);
+  var k2q = p + k1p * d / 2;
+  var k2p = -Math.sin(q + k1q * d / 2);
+  var k3q = p + k2p * d / 2;
+  var k3p = -Math.sin(q + k2q * d / 2);
+  var k4q = p + k3p * d;
+  var k4p = -Math.sin(q + k3q * d);
+  return [q + d / 6 * (k1q + 2 * k2q + 2 * k3q + k4q), p + d / 6 * (k1p + 2 * k2p + 2 * k3p + k4p)];
+}
+
+function lvCompute() {
+  var pts = [];
+  var i;
+  for (i = 0; i < lv.N; i++) {
+    var a = 2 * Math.PI * i / lv.N;
+    pts.push([lv.c[0] + lv.R * Math.cos(a), lv.c[1] + lv.R * Math.sin(a)]);
+  }
+  lv.snaps = [pts.slice()];
+  var steps = Math.round(20 / lv.dt);
+  var k;
+  for (k = 1; k <= steps; k++) {
+    for (i = 0; i < lv.N; i++) {
+      pts[i] = lvStep(pts[i], lv.dt);
+    }
+    if (k % lv.every === 0) {
+      lv.snaps.push(pts.slice());
+    }
+  }
+}
+
+function lvArea(P) {
+  var a = 0;
+  var i;
+  for (i = 0; i < P.length; i++) {
+    var j = (i + 1) % P.length;
+    a += P[i][0] * P[j][1] - P[j][0] * P[i][1];
+  }
+  return Math.abs(a) / 2;
+}
+
+// Accept a center only if the whole patch oscillates (stays below the separatrix with a margin).
+function lvValid(c) {
+  var i;
+  for (i = 0; i < 64; i++) {
+    var a = 2 * Math.PI * i / 64;
+    if (lvH(c[0] + lv.R * Math.cos(a), c[1] + lv.R * Math.sin(a)) > 0.92) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function lvDraw() {
+  var svg = document.getElementById('lvFig');
+  var sz = fgSetup(svg, 1.8, { minH: 280 });
+  var W = sz.W;
+  var H = sz.H;
+  var box = { x: 46, y: 14, w: W - 60, h: H - 50 };
+  var sx = fgScale(-LV_Q, LV_Q, box.x, box.x + box.w);
+  var sy = fgScale(-LV_P, LV_P, box.y + box.h, box.y);
+  lv.sx = sx;
+  lv.sy = sy;
+  function piFmt(v) {
+    if (Math.abs(v) < 1e-9) {
+      return '0';
+    }
+    return (v < 0 ? '−' : '') + (Math.abs(Math.abs(v) - Math.PI) < 1e-9 ? 'π' : 'π/2');
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: [-Math.PI, -Math.PI / 2, 0, Math.PI / 2, Math.PI], yTicks: [-2, -1, 0, 1, 2], xFmt: piFmt, xLabel: 'angle q', yLabel: 'momentum p' });
+  var levels = [-0.9, -0.6, -0.2, 0.3, 0.7, 1.5, 2.2];
+  var k;
+  for (k = 0; k < levels.length; k++) {
+    lvContour(svg, levels[k], 'var(--grid)', 1.2, null);
+  }
+  lvContour(svg, 1, 'var(--red)', 1.6, '5 4');
+  var t = fgValue('lvT');
+  var idx = Math.min(lv.snaps.length - 1, Math.round(t / (lv.dt * lv.every)));
+  var P = lv.snaps[idx];
+  var pts = [];
+  var i;
+  for (i = 0; i < P.length; i++) {
+    pts.push([sx(P[i][0]), sy(P[i][1])]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 1.8, fill: 'var(--blue)', fillOpacity: 0.25, close: true });
+  var c0 = [sx(lv.c[0]), sy(lv.c[1])];
+  fgCircle(svg, c0[0], c0[1], 4, { fill: 'none', stroke: 'var(--blue)', width: 1.5 });
+  var a0 = Math.PI * lv.R * lv.R;
+  var a = lvArea(P);
+  document.getElementById('lvRead').innerHTML =
+    '<div class="row"><span>area at the start (π R²)</span><b>' + a0.toFixed(4) + '</b></div>' +
+    '<div class="row"><span>area now (polygon of 600 points)</span><b>' + a.toFixed(4) + '</b></div>' +
+    '<div class="row"><span>ratio</span><b>' + (a / a0).toFixed(4) + '</b></div>' +
+    '<div class="row"><span>energy range of the patch</span><b>' + lvEnergyRange() + '</b></div>';
+}
+
+function lvEnergyRange() {
+  var lo = 1e9;
+  var hi = -1e9;
+  var i;
+  var P = lv.snaps[0];
+  for (i = 0; i < P.length; i += 10) {
+    var e = lvH(P[i][0], P[i][1]);
+    lo = Math.min(lo, e);
+    hi = Math.max(hi, e);
+  }
+  return fgFmt(lo, 2) + ' … ' + fgFmt(hi, 2);
+}
+
+// Draws the level H = c, p = +-sqrt(2 (c + cos q)).
+function lvContour(svg, c, stroke, width, dash) {
+  var top = [];
+  var bot = [];
+  var i;
+  for (i = 0; i <= 300; i++) {
+    var q = -LV_Q + 2 * LV_Q * i / 300;
+    var d = 2 * (c + Math.cos(q));
+    if (d >= 0) {
+      var p = Math.sqrt(d);
+      top.push([lv.sx(q), lv.sy(p)]);
+      bot.push([lv.sx(q), lv.sy(-p)]);
+    } else {
+      top.push(null);
+      bot.push(null);
+    }
+  }
+  fgPath(svg, top, { stroke: stroke, width: width, dash: dash });
+  fgPath(svg, bot, { stroke: stroke, width: width, dash: dash });
+}
+
+function lvOnDrag(x, y, phase) {
+  var c = [lv.sx.invert(x), lv.sy.invert(y)];
+  if (!lvValid(c)) {
+    return;
+  }
+  lv.c = c;
+  document.getElementById('lvT').value = 0;
+  document.getElementById('lvTOut').textContent = '0.0';
+  lvCompute();
+  lvDraw();
+}
+
+function lvHit(x, y) {
+  return Math.hypot(x - lv.sx(lv.c[0]), y - lv.sy(lv.c[1])) < 40;
+}
+
+function lvFrame(t) {
+  if (!lv.playing) {
+    return;
+  }
+  var dt = Math.min((t - lv.last) / 1000, 0.05);
+  lv.last = t;
+  var el = document.getElementById('lvT');
+  var v = parseFloat(el.value) + dt * 2;
+  if (v >= 20) {
+    v = 20;
+    lv.playing = false;
+    document.getElementById('lvPlay').textContent = 'play';
+  }
+  el.value = v;
+  document.getElementById('lvTOut').textContent = v.toFixed(1);
+  lvDraw();
+  if (lv.playing) {
+    lv.raf = requestAnimationFrame(lvFrame);
+  }
+}
+
+function lvTogglePlay() {
+  lv.playing = !lv.playing;
+  document.getElementById('lvPlay').textContent = lv.playing ? 'pause' : 'play';
+  if (lv.playing) {
+    var el = document.getElementById('lvT');
+    if (parseFloat(el.value) >= 20) {
+      el.value = 0;
+    }
+    lv.last = performance.now();
+    lv.raf = requestAnimationFrame(lvFrame);
+  }
+}
+
+function lvFmt(v) {
+  return v.toFixed(1);
+}
+
+function a12Init() {
+  hlInit();
+  lvCompute();
+  var box = document.getElementById('lvBox');
+  fgOnResize(box, lvDraw);
+  fgRange('lvT', lvFmt, lvDraw);
+  fgDrag(document.getElementById('lvFig'), lvOnDrag, lvHit);
+  document.getElementById('lvPlay').addEventListener('click', lvTogglePlay);
+}
+
+learnWhenReady(a12Init);
+</script>
+</body>
+</html>

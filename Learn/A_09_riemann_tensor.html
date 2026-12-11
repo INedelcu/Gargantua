@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A9 — Curvature: the Riemann tensor — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_08_parallel_transport.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A8 — Parallel transport and curvature</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_10_embedding_diagrams.html" rel="next">A10 — Picturing curved spaces: embedding diagrams <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Curvature: the Riemann tensor</h1>
+<p class="sub">How to tell, from the metric alone, whether a space is curved. Parallel transport around a tiny loop, the convergence of neighboring geodesics, and the angle sum of triangles all measure the same thing, collected in one tensor. Its contractions, the Ricci tensor and scalar, are the left-hand side of Einstein's equations.</p>
+
+<p class="lead">Lesson A5 warned that nonzero Christoffel symbols do not mean curvature: the flat plane has them in polar coordinates. Lesson A8 found a test that does not depend on coordinates: carry a vector around a loop and see whether it comes back rotated. This page makes that test infinitesimal, which gives the Riemann tensor, and then looks at its most physical meaning: whether nearby geodesics stay parallel, converge or diverge. In spacetime, converging geodesics are what we feel as tides, and that is the form of gravity Einstein's equations are about.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The Riemann tensor $R^\rho{}_{\sigma\mu\nu}$, built from the Christoffel symbols and their derivatives, gives the rotation of a vector carried around an infinitesimal loop and the relative acceleration of neighboring geodesics; in two dimensions it reduces to one number, the Gaussian curvature $K$ (positive on a sphere, $1/a^2$; zero on a plane or cylinder; negative on a saddle), and its contractions, the Ricci tensor $R_{\mu\nu}$ and the Ricci scalar $R$, appear in Einstein's equations.
+</div>
+
+<h2 id="1">1. Intrinsic curvature</h2>
+
+<p>A sheet of paper rolled into a cylinder looks curved, but an ant on it could never tell: lengths, angles and parallel transport on the cylinder are exactly those of the flat sheet (you can unroll it without stretching). That curvature, visible only from outside, is called <i>extrinsic</i>. A sphere is different: no piece of it can be flattened without stretching, and an ant can detect that from inside, by measuring triangles or by transporting vectors around loops. That is <b>intrinsic</b> curvature, the only kind that matters in general relativity, because there is no "outside" of spacetime to look from.</p>
+<p>Gauss proved that intrinsic curvature is fully determined by the metric (his <i>Theorema Egregium</i>, "remarkable theorem"). For a surface it is a single number at each point, the <b>Gaussian curvature</b> $K$:</p>
+<ul>
+<li>$K \gt 0$, like a sphere: triangles have angle sums above $180°$, circles have circumferences below $2\pi r$, geodesics that start parallel converge.</li>
+<li>$K = 0$, like a plane or a cylinder: Euclid's geometry holds locally.</li>
+<li>$K \lt 0$, like a saddle: angle sums below $180°$, circumferences above $2\pi r$, parallel geodesics diverge.</li>
+</ul>
+
+<h2 id="2">2. Geodesic deviation</h2>
+
+<p>Start two geodesics side by side, parallel, a small distance $\xi$ apart. In flat space they stay at that distance forever. On a curved surface the distance changes, and its second derivative along the geodesics is proportional to the curvature:</p>
+<div class="eqbox">
+$$\frac{\dd^2\xi}{\dd s^2} = -K\,\xi.$$
+</div>
+<p>On a sphere ($K = 1/a^2$) this is the equation of a harmonic oscillator: two meridians that start parallel at the equator converge and meet at the pole, a quarter of a great circle later. On a saddle ($K \lt 0$) the solution grows exponentially. The figure draws a fan of geodesics that all start parallel, on the three kinds of surface.</p>
+
+<figure>
+<div id="dev3d" role="img" aria-label="A fan of geodesics that start parallel on a sphere, a cylinder and a saddle: they converge, stay parallel and diverge."></div>
+<div class="ctl">
+  <button id="devSphere" type="button">sphere, $K \gt 0$</button>
+  <button id="devCyl" type="button">cylinder, $K = 0$</button>
+  <button id="devSaddle" type="button">saddle, $K \lt 0$</button>
+  <label>length <input id="devL" type="range" min="0.3" max="1" step="0.01" value="1"> <b id="devLOut"></b></label>
+</div>
+<div class="panel" id="devRead"></div>
+<figcaption>Figure 1. Seven geodesics start at the same "latitude", all heading the same way and parallel (drag to rotate). They are integrated with the geodesic equation of each surface (RK4, lesson A15). On the sphere they converge to a point; on the cylinder, which is intrinsically flat although it looks curved, they stay parallel; on the saddle they spread apart. The readout compares the spread of the outer two with the prediction of $\ddot\xi = -K\xi$.</figcaption>
+</figure>
+
+<h2 id="3">3. The Riemann tensor</h2>
+
+<p>In more than two dimensions, one number per point is not enough: a space can be curved differently in different planes. The general object is the <b>Riemann tensor</b>, defined from the Christoffel symbols:</p>
+<div class="eqbox">
+$$R^\rho{}_{\sigma\mu\nu} = \partial_\mu\Gamma^\rho{}_{\nu\sigma} - \partial_\nu\Gamma^\rho{}_{\mu\sigma} + \Gamma^\rho{}_{\mu\lambda}\Gamma^\lambda{}_{\nu\sigma} - \Gamma^\rho{}_{\nu\lambda}\Gamma^\lambda{}_{\mu\sigma}.$$
+</div>
+<p>What it measures: carry a vector $V$ around a tiny parallelogram with sides $\delta x^\mu$ and $\delta x^\nu$. It comes back changed by $\delta V^\rho = R^\rho{}_{\sigma\mu\nu}\,V^\sigma\,\delta x^\mu\,\delta x^\nu$ (up to a sign convention), which is the infinitesimal version of lesson A8's rotation. Equivalently, the relative acceleration of two neighboring geodesics with velocity $u$ and separation $\xi$ is</p>
+$$\frac{D^2\xi^\rho}{\dd\lambda^2} = -R^\rho{}_{\sigma\mu\nu}\,u^\sigma\,\xi^\mu\,u^\nu,$$
+<p>the many-dimensional version of $\ddot\xi = -K\xi$. Unlike the Christoffel symbols, the Riemann tensor <i>is</i> a tensor: if it is zero in one coordinate system it is zero in all, and then the space is flat.</p>
+
+<details class="worked"><summary>Worked example: the polar plane is flat, the sphere is not</summary>
+<p>In two dimensions the Riemann tensor has one independent component, $R^1{}_{212}$, and $K = R^1{}_{212}/g_{22}$ for a diagonal metric.</p>
+<p><b>Polar plane.</b> With $\Gamma^r{}_{\phi\phi} = -r$ and $\Gamma^\phi{}_{r\phi} = 1/r$:</p>
+$$R^r{}_{\phi r\phi} = \partial_r\Gamma^r{}_{\phi\phi} - \partial_\phi\Gamma^r{}_{r\phi} + \Gamma^r{}_{r\lambda}\Gamma^\lambda{}_{\phi\phi} - \Gamma^r{}_{\phi\lambda}\Gamma^\lambda{}_{r\phi} = -1 - 0 + 0 - (-r)\tfrac1r = 0.$$
+<p>The Christoffel terms exactly cancel the derivative: flat, as it must be.</p>
+<p><b>Unit sphere.</b> With $\Gamma^\theta{}_{\phi\phi} = -\sin\theta\cos\theta$ and $\Gamma^\phi{}_{\theta\phi} = \cot\theta$:</p>
+$$R^\theta{}_{\phi\theta\phi} = \partial_\theta(-\sin\theta\cos\theta) - 0 + 0 - (-\sin\theta\cos\theta)\cot\theta = -\cos^2\theta + \sin^2\theta + \cos^2\theta = \sin^2\theta.$$
+<p>Dividing by $g_{\phi\phi} = \sin^2\theta$ gives $K = 1$: a unit sphere has curvature 1 everywhere. For radius $a$, $K = 1/a^2$.</p>
+</details>
+
+<h2 id="4">4. Counting components, and the Ricci contractions</h2>
+
+<p>The Riemann tensor has symmetries (antisymmetric in its last two indices, among others) that cut its independent components to $n^2(n^2-1)/12$ in $n$ dimensions: 1 for a surface, 6 in three dimensions, <b>20 in four-dimensional spacetime</b>. Contracting it (summing an upper index with a lower one, lesson A4) gives two smaller objects that appear in Einstein's equations:</p>
+$$R_{\mu\nu} = R^\lambda{}_{\mu\lambda\nu}\quad\text{(Ricci tensor, 10 components)}, \qquad R = g^{\mu\nu}R_{\mu\nu}\quad\text{(Ricci scalar)}.$$
+<p>For a surface, $R = 2K$; for a unit sphere, $R = 2$. The Ricci tensor has a geometric meaning of its own: it measures how the <i>volume</i> of a small ball of freely falling particles changes, while the rest of the Riemann tensor (the Weyl tensor) measures how the ball is squeezed in one direction and stretched in another, keeping its volume.</p>
+
+<figure>
+<div class="svgfig" id="ballBox"><svg id="ballFig" role="img" aria-label="A ring of particles falling toward a mass: stretched along the direction of the mass and squeezed across it, with the same area."></svg></div>
+<div class="ctl">
+  <button id="ballPlay" type="button">play</button>
+  <label>time <input id="ballT" type="range" min="0" max="1" step="0.002" value="0.7"> <b id="ballTOut"></b></label>
+</div>
+<div class="panel" id="ballRead"></div>
+<figcaption>Figure 2. A small ball of free particles falling toward a planet (below), computed with Newton's gravity, which approximates the curvature of spacetime outside a mass; the drawing shows its cross-section through the planet's center. The ball stretches toward the planet and is squeezed in both directions across: this is a tide. Outside matter the Ricci tensor is zero, so the volume stays the same while the shape changes, to first order in the deformation (the stretch doubles the squeeze, and there are two directions being squeezed). The cross-section's area alone grows.</figcaption>
+</figure>
+
+<h2 id="5">5. What this has to do with gravity</h2>
+
+<p>In general relativity, the paths of freely falling bodies are geodesics of spacetime (lesson A6). Two apples falling side by side toward the Earth start parallel and converge, because both head for the Earth's center: that convergence is geodesic deviation, and it is the one effect of gravity that cannot be removed by falling along with the apples. Einstein's equations (lesson B4) say how the matter at a point determines the Ricci part of the curvature there:</p>
+$$R_{\mu\nu} - \tfrac12 R\,g_{\mu\nu} = 8\pi G\,T_{\mu\nu}.$$
+<p>Outside a black hole there is no matter, so $T_{\mu\nu} = 0$ and the equations reduce to $R_{\mu\nu} = 0$. Spacetime there is still curved (the Riemann tensor is not zero) but in the volume-preserving, tidal way of figure 2. The Schwarzschild and Kerr metrics are solutions of exactly this equation, $R_{\mu\nu} = 0$, with different symmetries.</p>
+
+<div class="callout">
+<b>A renderer never computes the Riemann tensor.</b> Light paths only need the metric's Christoffel symbols (or the Hamiltonian, lesson A12). The curvature matters to us for understanding: it is how we know that the bending of light near a black hole is real, not an artifact of the coordinates, and it is the quantity that grows without bound at the center ($r = 0$) but stays finite at the horizon. That last fact is what proves the horizon is a coordinate problem and not a wall (lesson B6).
+</div>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li><b>Intrinsic curvature</b> is detectable from inside and determined by the metric; a cylinder has none, a sphere does.</li>
+<li><b>Gaussian curvature</b> $K$: $1/a^2$ for a sphere, 0 for a plane, negative for a saddle. Geodesic deviation: $\ddot\xi = -K\xi$.</li>
+<li><b>Riemann tensor</b> $R^\rho{}_{\sigma\mu\nu}$ from Christoffel symbols and their derivatives: holonomy of tiny loops and relative acceleration of geodesics. 20 components in spacetime; zero exactly when space is flat.</li>
+<li><b>Ricci tensor and scalar</b> are its contractions; vacuum (no matter) means $R_{\mu\nu} = 0$, and the remaining curvature is tidal.</li>
+</ul>
+
+<p class="small">References: S. Carroll, <i>Spacetime and Geometry</i>, Addison-Wesley (2004), sections 3.6 to 3.10 (Riemann tensor, geodesic deviation, symmetries and component counting). C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), chapter 1 (apples and tides) and chapter 11. Gauss's theorem: M. do Carmo, <i>Differential Geometry of Curves and Surfaces</i>, Prentice-Hall (1976), section 4.3.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_08_parallel_transport.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A8 — Parallel transport and curvature</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_10_embedding_diagrams.html" rel="next">A10 — Picturing curved spaces: embedding diagrams <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: geodesic deviation on three surfaces
+
+var dev = { scene: null, mode: 0, surf: null, lines: [], o: {} };
+var DEV_N = 7;
+
+// Each surface: a parametrization f(u, v) -> point, a metric diag (E(u), G(u)) depending on u only,
+// and the start: the geodesics start at u = u0, v = v_i, heading in +u.
+var DEV_SURF = [
+  {
+    // sphere of radius 1: u = latitude-like angle from the equator, v = longitude
+    name: 'sphere', K: 1, u0: 0, len: Math.PI / 2,
+    point: function devSpherePoint(u, v) {
+      return [Math.cos(u) * Math.cos(v), Math.cos(u) * Math.sin(v), Math.sin(u)];
+    },
+    E: function devSphereE() { return 1; },
+    G: function devSphereG(u) { return Math.cos(u) * Math.cos(u); },
+    dG: function devSphereDG(u) { return -2 * Math.cos(u) * Math.sin(u); },
+    range: [-0.25, Math.PI / 2, -0.9, 0.9]
+  },
+  {
+    // cylinder of radius 1: u = height, v = angle; metric diag(1, 1)
+    name: 'cylinder', K: 0, u0: 0, len: 2.8,
+    point: function devCylPoint(u, v) {
+      return [Math.cos(v), Math.sin(v), u];
+    },
+    E: function devCylE() { return 1; },
+    G: function devCylG() { return 1; },
+    dG: function devCylDG() { return 0; },
+    range: [-1.0, 1.6, -1.0, 1.0]
+  },
+  {
+    // the saddle z = c (x^2 - y^2), handled separately in devUpdate
+    name: 'saddle', K: null, len: 2.76
+  }
+];
+
+var DEV_C = 0.45;
+var DEV_CYL_TILT = 0.3;
+
+function devSaddlePoint(x, y) {
+  return [x, y, DEV_C * (x * x - y * y)];
+}
+
+// Geodesics of a graph z = F(x, y): x'' = -F_x (F_xx x'^2 + 2 F_xy x' y' + F_yy y'^2) / (1 + F_x^2 + F_y^2), same for y.
+function devSaddleAccel(s) {
+  var x = s[0];
+  var y = s[1];
+  var Fx = 2 * DEV_C * x;
+  var Fy = -2 * DEV_C * y;
+  var Fxx = 2 * DEV_C;
+  var Fyy = -2 * DEV_C;
+  var q = (Fxx * s[2] * s[2] + Fyy * s[3] * s[3]) / (1 + Fx * Fx + Fy * Fy);
+  return [-Fx * q, -Fy * q];
+}
+
+// Geodesic acceleration for a metric diag(E(u), G(u)) in (u, v).
+function devAccel(s) {
+  var S = dev.surf;
+  var E = S.E(s[0]);
+  var G = S.G(s[0]);
+  var dG = S.dG(s[0]);
+  // Gamma^u_vv = -G'/(2E), Gamma^v_uv = G'/(2G)
+  return [dG / (2 * E) * s[3] * s[3], -dG / G * s[2] * s[3]];
+}
+
+function devRk4(state, dl, accel) {
+  function deriv(q) {
+    var a = accel(q);
+    return [q[2], q[3], a[0], a[1]];
+  }
+  function add(q, d, k) {
+    return [q[0] + d[0] * k, q[1] + d[1] * k, q[2] + d[2] * k, q[3] + d[3] * k];
+  }
+  var k1 = deriv(state);
+  var k2 = deriv(add(state, k1, dl / 2));
+  var k3 = deriv(add(state, k2, dl / 2));
+  var k4 = deriv(add(state, k3, dl));
+  var out = [];
+  var i;
+  for (i = 0; i < 4; i++) {
+    out.push(state[i] + dl / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+  }
+  return out;
+}
+
+function devSurfaceMesh() {
+  var S = dev.surf;
+  if (dev.mode === 2) {
+    return g3Parametric(devSaddlePoint, -1.7, 1.7, 40, -1.7, 1.7, 40);
+  }
+  var r = S.range;
+  return g3Parametric(S.point, r[0], r[1], 40, r[2] - 0.6, r[3] + 0.6, 40);
+}
+
+function devUpdate() {
+  dev.surf = DEV_SURF[dev.mode];
+  var S = dev.surf;
+  var frac = fgValue('devL');
+  var spread = 0.6;
+  var i;
+  var j;
+  var ends = [];
+  var n = 300;
+  for (i = 0; i < DEV_N; i++) {
+    var v0 = -spread + 2 * spread * i / (DEV_N - 1);
+    var pts = [];
+    var s;
+    var dl;
+    var p;
+    if (dev.mode === 2) {
+      // start on the line x = -1.2 at height y = v0, heading +x, parallel
+      s = [-1.2, v0 * 0.9, 1, 0];
+      var sp = Math.sqrt(1 + Math.pow(2 * DEV_C * s[0], 2));
+      s[2] = 1 / sp;
+      dl = S.len * frac / n;
+      for (j = 0; j <= n; j++) {
+        p = devSaddlePoint(s[0], s[1]);
+        pts.push(v3add(p, [0, 0, 0.01]));
+        if (j < n) {
+          s = devRk4(s, dl, devSaddleAccel);
+        }
+      }
+      ends.push([s[0], s[1]]);
+    } else {
+      if (dev.mode === 1) {
+        // one above the other on a vertical line, all heading around with the same upward tilt
+        s = [v0, -1.4, Math.sin(DEV_CYL_TILT), Math.cos(DEV_CYL_TILT)];
+      } else {
+        // side by side on the equator, all heading north
+        s = [S.u0, v0, 1 / Math.sqrt(S.E(S.u0)), 0];
+      }
+      dl = S.len * frac / n;
+      for (j = 0; j <= n; j++) {
+        p = S.point(s[0], s[1]);
+        pts.push(v3scale(p, 1.005));
+        if (j < n) {
+          s = devRk4(s, dl, devAccel);
+        }
+      }
+      ends.push([s[0], s[1]]);
+    }
+    dev.lines[i].set(pts);
+  }
+  dev.o.surf.set(devSurfaceMesh());
+  // spread of the two outer geodesics at the end, compared with the start
+  var a = dev.lines[0].pts;
+  var b = dev.lines[DEV_N - 1].pts;
+  var d0 = v3len(v3sub(a[0], b[0]));
+  var d1 = v3len(v3sub(a[a.length - 1], b[b.length - 1]));
+  var L = S.len * frac;
+  var pred;
+  if (dev.mode === 0) {
+    pred = d0 * Math.cos(L);
+  } else if (dev.mode === 1) {
+    pred = d0;
+  } else {
+    pred = null;
+  }
+  var read = '<div class="row"><span>Gaussian curvature K</span><b>' + (dev.mode === 2 ? 'negative (−4c² at the center)' : String(S.K)) + '</b></div>' +
+    '<div class="row"><span>distance between the outer geodesics at the start</span><b>' + d0.toFixed(3) + '</b></div>' +
+    '<div class="row"><span>… after a length ' + L.toFixed(2) + '</span><b>' + d1.toFixed(3) + '</b></div>';
+  if (pred !== null) {
+    read += '<div class="row"><span>prediction ξ(s) = ξ<sub>0</sub> cos(√K s)</span><b>' + pred.toFixed(3) + '</b></div>';
+  } else {
+    read += '<div class="row"><span>prediction for K = −4c² near the start: ξ<sub>0</sub> cosh(2c s)</span><b>grows</b></div>';
+  }
+  document.getElementById('devRead').innerHTML = read;
+  dev.scene.requestDraw();
+}
+
+function devSetMode(k) {
+  dev.mode = k;
+  var views = [
+    { yaw: 0.2, pitch: 0.5, dist: 4.2, target: [0.5, 0, 0.5] },
+    { yaw: 0.9, pitch: 0.35, dist: 5.2, target: [0, 0, 0] },
+    { yaw: -0.6, pitch: 0.55, dist: 5.6, target: [0, 0, 0] }
+  ];
+  var v = views[k];
+  dev.scene.yaw0 = v.yaw;
+  dev.scene.pitch0 = v.pitch;
+  dev.scene.dist0 = v.dist;
+  dev.scene.target = v.target;
+  dev.scene.resetView();
+  devUpdate();
+}
+
+function devFmtL(v) {
+  return Math.round(v * 100) + '%';
+}
+
+function devInit() {
+  var s = new Scene3D(document.getElementById('dev3d'), {
+    aspect: 1.5, up: 'z', dist: 4.2, yaw: 0.2, pitch: 0.5, target: [0.5, 0, 0.5], key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  dev.scene = s;
+  dev.o.surf = s.mesh(g3Sphere([0, 0, 0], 1, 8, 8), { color: 'faint', alpha: 0.55 });
+  var i;
+  var cols = ['blue', 'blue', 'blue', 'orange', 'blue', 'blue', 'blue'];
+  for (i = 0; i < DEV_N; i++) {
+    dev.lines.push(s.lines([[0, 0, 0], [0, 0, 1]], { color: cols[i], width: i === 0 || i === DEV_N - 1 ? 3 : 2.2 }));
+  }
+  fgRange('devL', devFmtL, devUpdate);
+  fgButtons(['devSphere', 'devCyl', 'devSaddle'], devSetMode, 0);
+  devSetMode(0);
+}
+
+// ---------------------------------------------------------------- Figure 2: a falling ring of particles (Newtonian tides)
+
+var ball = { playing: false, last: 0, traj: null };
+var BALL_N = 48;
+var BALL_R0 = 0.3;
+
+// Integrates every particle of a ring of radius 1 centered at (0, Y0) falling toward a mass at the origin.
+function ballCompute() {
+  var GM = 400;
+  var Y0 = 30;
+  var R0 = BALL_R0;
+  var steps = 800;
+  var T = 4.0;
+  var dt = T / steps;
+  var parts = [];
+  var i;
+  var k;
+  for (i = 0; i < BALL_N; i++) {
+    var a = 2 * Math.PI * i / BALL_N;
+    parts.push([R0 * Math.cos(a), Y0 + R0 * Math.sin(a), 0, 0]);
+  }
+  var center = [0, Y0, 0, 0];
+  var traj = [];
+  function acc(p) {
+    var r = Math.hypot(p[0], p[1]);
+    return [-GM * p[0] / (r * r * r), -GM * p[1] / (r * r * r)];
+  }
+  function stepRk(p) {
+    var k1 = acc(p);
+    var p2 = [p[0] + p[2] * dt / 2, p[1] + p[3] * dt / 2];
+    var k2 = acc(p2);
+    var v2 = [p[2] + k1[0] * dt / 2, p[3] + k1[1] * dt / 2];
+    var p3 = [p[0] + v2[0] * dt / 2, p[1] + v2[1] * dt / 2];
+    var k3 = acc(p3);
+    var v3 = [p[2] + k2[0] * dt / 2, p[3] + k2[1] * dt / 2];
+    var p4 = [p[0] + v3[0] * dt, p[1] + v3[1] * dt];
+    var k4 = acc(p4);
+    var v4 = [p[2] + k3[0] * dt, p[3] + k3[1] * dt];
+    return [
+      p[0] + dt / 6 * (p[2] + 2 * v2[0] + 2 * v3[0] + v4[0]),
+      p[1] + dt / 6 * (p[3] + 2 * v2[1] + 2 * v3[1] + v4[1]),
+      p[2] + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
+      p[3] + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
+    ];
+  }
+  for (k = 0; k <= steps; k++) {
+    var frame = { c: center.slice(), p: [] };
+    for (i = 0; i < BALL_N; i++) {
+      frame.p.push(parts[i].slice());
+    }
+    traj.push(frame);
+    for (i = 0; i < BALL_N; i++) {
+      parts[i] = stepRk(parts[i]);
+    }
+    center = stepRk(center);
+  }
+  ball.traj = traj;
+}
+
+function ballDraw() {
+  var svg = document.getElementById('ballFig');
+  var sz = fgSetup(svg, 2.0, { minH: 260 });
+  var W = sz.W;
+  var H = sz.H;
+  if (!ball.traj) {
+    ballCompute();
+  }
+  var t = fgValue('ballT');
+  var k = Math.round(t * (ball.traj.length - 1));
+  var f = ball.traj[k];
+  // left: overall view, planet at the bottom
+  var lw = W * 0.38;
+  var scale = (H - 30) / 32;
+  var lx = lw / 2;
+  var ly = H - 14;
+  fgCircle(svg, lx, ly, 5 * scale * 0.6, { fill: 'var(--teal)', opacity: 0.6 });
+  fgText(svg, lx + 5 * scale * 0.6 + 6, ly - 2, 'planet', { fill: 'var(--muted)', size: 12 });
+  fgCircle(svg, lx + f.c[0] * scale, ly - f.c[1] * scale, 3, { fill: 'var(--orange)' });
+  fgLine(svg, lx, ly - 30 * scale, lx, ly, 'var(--grid)', 1, { dash: '3 4' });
+  fgText(svg, lx + 8, ly - f.c[1] * scale + 4, 'ring', { fill: 'var(--orange)', size: 12 });
+  // right: the ring relative to its center, magnified
+  var rx = lw + (W - lw) / 2;
+  var ry = H / 2;
+  var mag = Math.min(W - lw, H) / 5.5;
+  fgCircle(svg, rx, ry, mag, { fill: 'none', stroke: 'var(--muted)', width: 1.2, dash: '4 4' });
+  var pts = [];
+  var i;
+  for (i = 0; i <= BALL_N; i++) {
+    var p = f.p[i % BALL_N];
+    pts.push([rx + (p[0] - f.c[0]) * mag / BALL_R0, ry - (p[1] - f.c[1]) * mag / BALL_R0]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--orange)', width: 2.4, fill: 'var(--orange)', fillOpacity: 0.12, close: true });
+  for (i = 0; i < BALL_N; i += 4) {
+    fgCircle(svg, pts[i][0], pts[i][1], 3, { fill: 'var(--orange)' });
+  }
+  fgArrow(svg, rx, ry + mag * 1.5, rx, ry + mag * 1.95, 'var(--muted)', 1.6);
+  fgText(svg, rx + 8, ry + mag * 1.85, 'toward the planet', { fill: 'var(--muted)', size: 12 });
+  fgText(svg, rx, 16, 'ring relative to its center (magnified)', { fill: 'var(--muted)', size: 12, anchor: 'middle' });
+  // area and axes of the ring
+  var area = 0;
+  var maxX = 0;
+  var maxY = 0;
+  for (i = 0; i < BALL_N; i++) {
+    var a = f.p[i];
+    var b = f.p[(i + 1) % BALL_N];
+    area += (a[0] - f.c[0]) * (b[1] - f.c[1]) - (b[0] - f.c[0]) * (a[1] - f.c[1]);
+    maxX = Math.max(maxX, Math.abs(a[0] - f.c[0]));
+    maxY = Math.max(maxY, Math.abs(a[1] - f.c[1]));
+  }
+  area = Math.abs(area) / 2;
+  var area0 = BALL_R0 * BALL_R0 * BALL_N / 2 * Math.sin(2 * Math.PI / BALL_N);
+  var sx = maxX / BALL_R0;
+  var sy = maxY / BALL_R0;
+  document.getElementById('ballRead').innerHTML =
+    '<div class="row"><span>distance from the planet</span><b>' + Math.hypot(f.c[0], f.c[1]).toFixed(2) + '</b></div>' +
+    '<div class="row"><span>stretch toward the planet × squeeze across</span><b>' + sy.toFixed(3) + ' × ' + sx.toFixed(3) + '</b></div>' +
+    '<div class="row"><span>area of this cross-section / start</span><b>' + (area / area0).toFixed(3) + '</b></div>' +
+    '<div class="row"><span>volume of the ball / start (squeezed in both cross directions)</span><b>' + (sy * sx * sx).toFixed(3) + '</b></div>';
+}
+
+function ballFrame(now) {
+  if (!ball.playing) {
+    return;
+  }
+  var dt = ball.last ? (now - ball.last) / 1000 : 0;
+  ball.last = now;
+  var el = document.getElementById('ballT');
+  var t = parseFloat(el.value) + dt * 0.18;
+  if (t > 1) {
+    t = 0;
+  }
+  el.value = t;
+  document.getElementById('ballTOut').textContent = Math.round(t * 100) + '%';
+  ballDraw();
+  requestAnimationFrame(ballFrame);
+}
+
+function ballTogglePlay() {
+  ball.playing = !ball.playing;
+  ball.last = 0;
+  document.getElementById('ballPlay').textContent = ball.playing ? 'pause' : 'play';
+  if (ball.playing) {
+    requestAnimationFrame(ballFrame);
+  }
+}
+
+function ballFmt(v) {
+  return Math.round(v * 100) + '%';
+}
+
+function a9Init() {
+  devInit();
+  fgOnResize(document.getElementById('ballBox'), ballDraw);
+  fgRange('ballT', ballFmt, ballDraw);
+  document.getElementById('ballPlay').addEventListener('click', ballTogglePlay);
+}
+
+learnWhenReady(a9Init);
+</script>
+</body>
+</html>

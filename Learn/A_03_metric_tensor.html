@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A3 — The metric tensor — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_02_coordinates_and_bases.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A2 — Coordinates and basis vectors</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_04_index_notation.html" rel="next">A4 — Vectors, covectors and index notation <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>The metric tensor</h1>
+<p class="sub">A table of numbers at every point that turns small coordinate steps into real distances. It is the central object of general relativity: the whole Schwarzschild black hole is one metric, and so is the Kerr one.</p>
+
+<p class="lead">Coordinates are labels, and a change of 0.1 in a label can mean a small or a large distance depending on where you are: one radian of longitude is 6400 km at the equator and nothing at the pole. The <b>metric</b> is the rule that converts coordinate steps into true lengths. Once you have it, you can measure the length of any curve, the angle between any two directions, and (in lessons A5 to A9) everything else about the geometry, without ever looking at a picture of the space. That last part is what matters for spacetime, which cannot be pictured.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The metric $g_{ij}$ is the matrix of dot products of the coordinate basis vectors, $g_{ij} = \vect e_i\cdot\vect e_j$, so that a small coordinate step $\dd x^i$ has squared length $\dd s^2 = \sum_{ij} g_{ij}\,\dd x^i \dd x^j$; in polar coordinates that is $\dd s^2 = \dd r^2 + r^2\dd\phi^2$, and on a sphere $\dd s^2 = a^2(\dd\theta^2 + \sin^2\theta\,\dd\phi^2)$.
+</div>
+
+<h2 id="1">1. Pythagoras for small steps</h2>
+
+<p>In Cartesian coordinates, a small step $(\dd x, \dd y)$ has length $\dd s$ given by Pythagoras: $\dd s^2 = \dd x^2 + \dd y^2$. This expression, the squared length of an infinitesimal step written in terms of coordinate changes, is called the <b>line element</b>.</p>
+<p>Now write the same step in polar coordinates. From lesson A2, the position changes by $\dd\vect r = \vect e_r\,\dd r + \vect e_\phi\,\dd\phi$, where $\vect e_r$ has length 1 and $\vect e_\phi$ has length $r$ and is perpendicular to $\vect e_r$. Pythagoras on these two perpendicular pieces gives</p>
+<div class="eqbox">
+$$\dd s^2 = \dd r^2 + r^2\,\dd\phi^2.$$
+</div>
+<p>The same tiny arrow, two descriptions. The coefficient $r^2$ in front of $\dd\phi^2$ says that a change of angle is worth more distance far from the origin. You can check it: a full circle of radius $R$ has $\dd r = 0$ and $\phi$ going from $0$ to $2\pi$, so its length is $\int_0^{2\pi} R\,\dd\phi = 2\pi R$.</p>
+
+<h2 id="2">2. The metric as a matrix of dot products</h2>
+
+<p>For any coordinates $x^1, x^2, \dots$ (the numbers are labels, written as superscripts, not powers; lesson A4 explains why they go up), the step is $\dd\vect r = \sum_i \vect e_i\,\dd x^i$ and its squared length is the dot product of the step with itself:</p>
+$$\dd s^2 = \dd\vect r\cdot\dd\vect r = \sum_i\sum_j (\vect e_i\cdot\vect e_j)\,\dd x^i\,\dd x^j = \sum_{ij} g_{ij}\,\dd x^i\,\dd x^j.$$
+<p>The numbers $g_{ij} = \vect e_i\cdot\vect e_j$ form a symmetric matrix, the <b>metric tensor</b>. For the plane:</p>
+$$g^{\text{Cartesian}} = \begin{pmatrix}1 & 0\\ 0 & 1\end{pmatrix}, \qquad g^{\text{polar}} = \begin{pmatrix}1 & 0\\ 0 & r^2\end{pmatrix}.$$
+<p>The diagonal entries are the squared lengths of the basis vectors; the off-diagonal entries are their dot products, so a diagonal metric means the coordinate directions are perpendicular. In matrix form, $\dd s^2 = \dd\vect x^{\mathsf T}\,g\,\dd\vect x$, which is one line of HLSL:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Squared length of a small coordinate step dx, given the metric g at that point.
+float StepLength2(float2x2 g, float2 dx)
+{
+    return dot(dx, mul(g, dx));
+}
+
+// Polar coordinates (r, phi): g = diag(1, r^2).
+float2x2 PolarMetric(float r)
+{
+    return float2x2(1.0, 0.0,
+                    0.0, r * r);
+}</code></pre>
+
+<p>The metric also gives angles. Two coordinate directions $\vect u$ and $\vect w$ (lists of coordinate components) have the dot product $\vect u\cdot\vect w = \sum_{ij} g_{ij}\,u^i w^j$, and from it lengths and the angle between them, exactly as in lesson A1. Everything geometric is a formula in $g$.</p>
+
+<h2 id="3">3. Seeing the metric: circles that look like ellipses</h2>
+
+<p>Draw the polar coordinates as if they were Cartesian: $r$ horizontally, $\phi$ vertically. This "chart" is a rectangle, and it distorts distances. A small circle in the real plane, the set of points at true distance $\varepsilon$ from a center, satisfies $\dd r^2 + r^2\dd\phi^2 = \varepsilon^2$. In the chart this is an <b>ellipse</b> with half-width $\varepsilon$ in the $r$ direction and half-height $\varepsilon/r$ in the $\phi$ direction: thin far out (a small change of angle is already a long way), tall near the origin (you need a big change of angle to move at all). Mapmakers call these ellipses <i>Tissot indicatrices</i>; they are a picture of the metric. Drag the point in either panel.</p>
+
+<figure>
+<div class="svgfig dragfig" id="tisBox"><svg id="tisFig" role="img" aria-label="Left: the polar coordinate chart drawn as a rectangle, with ellipses that are true circles. Right: the real plane or sphere with the same circles."></svg></div>
+<div class="ctl">
+  <button id="tisPolar" type="button">plane, polar coordinates</button>
+  <button id="tisSphere" type="button">sphere, latitude and longitude</button>
+  <label>circle size $\varepsilon$ <input id="tisE" type="range" min="0.1" max="0.5" step="0.01" value="0.3"> <b id="tisEOut"></b></label>
+</div>
+<div class="panel" id="tisRead"></div>
+<figcaption>Figure 1. Left: the coordinate chart, drawn as if the coordinates were Cartesian. Right: the real space. Every ellipse on the left is a true circle of radius $\varepsilon$ on the right; the metric is what knows the ellipse's shape without looking at the right panel.</figcaption>
+</figure>
+
+<p>The sphere chart, $\theta$ horizontally and $\phi$ vertically, is the familiar latitude-longitude world map. Its metric is that of a sphere of radius $a$:</p>
+$$\dd s^2 = a^2\,\dd\theta^2 + a^2\sin^2\theta\,\dd\phi^2, \qquad g = \begin{pmatrix}a^2 & 0\\ 0 & a^2\sin^2\theta\end{pmatrix}.$$
+<p>Near the poles ($\theta$ close to 0 or $\pi$), $\sin\theta$ is small and the circles become very tall ellipses in the chart: Greenland and Antarctica look enormous on such maps for exactly this reason. Unlike the plane, <i>no</i> choice of coordinates makes the sphere's metric the identity everywhere: a sphere cannot be flattened onto a map without distortion. That property, which lives in the metric and not in the coordinates, is <b>curvature</b> (lesson A9).</p>
+
+<h2 id="4">4. Measuring curves</h2>
+
+<p>The length of a curve $x^i(\lambda)$ is the sum of the lengths of its small steps:</p>
+<div class="eqbox">
+$$L = \int \sqrt{\sum_{ij} g_{ij}\,\frac{\dd x^i}{\dd\lambda}\,\frac{\dd x^j}{\dd\lambda}}\;\dd\lambda.$$
+</div>
+<p>On a computer, the integral becomes a sum over short segments, each measured with the metric at its midpoint. The figure uses it to compare two routes between two points on the same latitude of a sphere: following the parallel (a straight horizontal line in the chart) and following the great circle (the route airliners fly, which bulges toward the pole in the chart). The great circle is shorter, although it looks longer on the map; the metric is what tells you so.</p>
+
+<figure>
+<div id="rt3d" role="img" aria-label="A sphere with two routes between two points of the same latitude: along the parallel and along the great circle."></div>
+<div class="ctl">
+  <label>latitude <input id="rtLat" type="range" min="0" max="80" step="1" value="50"> <b id="rtLatOut"></b></label>
+  <label>longitude difference <input id="rtDl" type="range" min="10" max="180" step="1" value="110"> <b id="rtDlOut"></b></label>
+</div>
+<div class="panel" id="rtRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> along the parallel</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> great circle</span>
+</div>
+<figcaption>Figure 2. Two routes on a unit sphere, measured with the metric $\dd s^2 = \dd\theta^2 + \sin^2\theta\,\dd\phi^2$ by summing 400 small steps. The readout also shows the naive "chart length" $\sqrt{\Delta\theta^2 + \Delta\phi^2}$, which is not a length at all.</figcaption>
+</figure>
+
+<details class="worked"><summary>Worked example: the length of a parallel</summary>
+<p>A parallel at colatitude $\theta_0$ has $\dd\theta = 0$, so $\dd s = a\sin\theta_0\,\dd\phi$, and a longitude difference $\Delta\phi$ gives $L = a\,\Delta\phi\,\sin\theta_0$. At latitude 50° ($\theta_0 = 40°$) on a unit sphere with $\Delta\phi = 110° = 1.920$ radians, $L = 1.920\times 0.643 = 1.234$. The great circle through the same points has length $a\,\gamma$, where $\gamma$ is the angle between the two points as seen from the center, $\cos\gamma = \cos^2\theta_0 + \sin^2\theta_0\cos\Delta\phi$, which gives $\cos\gamma = 0.446$ and $\gamma = 1.109$: 10% shorter. The figure's numerical sums reproduce both values.</p>
+</details>
+
+<h2 id="5">5. The inverse metric</h2>
+
+<p>The metric has an inverse matrix, written with the indices up: $g^{ij}$, with $\sum_j g^{ij} g_{jk} = 1$ if $i = k$ and $0$ otherwise. For a diagonal metric, the inverse simply inverts each diagonal entry:</p>
+$$g^{\text{polar}}_{ij} = \begin{pmatrix}1 & 0\\ 0 & r^2\end{pmatrix} \quad\Longrightarrow\quad g^{ij}_{\text{polar}} = \begin{pmatrix}1 & 0\\ 0 & 1/r^2\end{pmatrix}.$$
+<p>It turns up in every formula that involves derivatives: the Christoffel symbols (lesson A5) and, most importantly for us, the Hamiltonian $H = \frac12\sum_{ij} g^{ij}p_i p_j$ that the Kerr shader integrates (lessons A12 and D10). The Kerr metric has a convenient form whose inverse is just as easy to write down (lesson D9).</p>
+
+<h2 id="6">6. Preview: metrics of spacetime</h2>
+
+<p>General relativity uses the same machinery with four coordinates, time included, and one twist: time enters with a minus sign. The flat spacetime of special relativity (lesson B1) has the <b>Minkowski metric</b></p>
+$$\dd s^2 = -\dd t^2 + \dd x^2 + \dd y^2 + \dd z^2,$$
+<p>in units where the speed of light is 1. Light travels along paths with $\dd s^2 = 0$: one unit of distance per unit of time. The black hole of chapter B is the <b>Schwarzschild metric</b>, written in spherical coordinates:</p>
+$$\dd s^2 = -\left(1 - \frac{r_s}{r}\right)\dd t^2 + \frac{\dd r^2}{1 - r_s/r} + r^2\left(\dd\theta^2 + \sin^2\theta\,\dd\phi^2\right).$$
+<p>Every term is something you can now read: far away ($r \gg r_s$) it becomes the Minkowski metric in spherical coordinates; the last bracket is the sphere metric of this page, so each sphere of constant $r$ has area $4\pi r^2$; and the $\dd r^2$ coefficient grows near $r = r_s$, so the true distance between two spheres is <i>more</i> than the difference of their $r$ labels. Lesson A10 draws that stretching as a funnel, and chapter B explains where the metric comes from.</p>
+
+<h2 id="7">7. Takeaways</h2>
+<ul>
+<li><b>Line element:</b> $\dd s^2 = \sum_{ij} g_{ij}\,\dd x^i\dd x^j$ gives the true length of a small coordinate step.</li>
+<li><b>Metric components</b> are dot products of the coordinate basis vectors, $g_{ij} = \vect e_i\cdot\vect e_j$. Polar plane: $\operatorname{diag}(1, r^2)$. Sphere: $\operatorname{diag}(a^2, a^2\sin^2\theta)$.</li>
+<li><b>Lengths of curves</b> are integrals of $\sqrt{g_{ij}\dot x^i\dot x^j}$; on a computer, sums over short segments.</li>
+<li><b>Curvature lives in the metric:</b> the plane's polar metric can be turned into the identity by changing coordinates, the sphere's cannot.</li>
+<li><b>Spacetime metrics</b> add time with a minus sign; light follows $\dd s^2 = 0$. The Schwarzschild metric is one line built from pieces seen on this page.</li>
+</ul>
+
+<p class="small">References: B. Schutz, <i>A First Course in General Relativity</i>, 2nd edition, Cambridge University Press (2009), chapters 5 and 6 (metric in curvilinear coordinates and curved manifolds). S. Carroll, <i>Spacetime and Geometry</i>, Addison-Wesley (2004), section 2.5. Tissot indicatrices: J. P. Snyder, <i>Map Projections: A Working Manual</i>, USGS Professional Paper 1395 (1987), pages 20–21.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_02_coordinates_and_bases.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A2 — Coordinates and basis vectors</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_04_index_notation.html" rel="next">A4 — Vectors, covectors and index notation <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: Tissot ellipses in the chart and circles in the real space
+
+var tis = { mode: 0, sel: [2.2, 1.0], view: null, drag: null };
+var TIS_RMAX = 4;
+
+// Rotation used for the orthographic view of the sphere.
+var TIS_TILT = 0.45;
+var TIS_SPIN = -0.6;
+
+function tisSphereProject(th, ph) {
+  var x = Math.sin(th) * Math.cos(ph + TIS_SPIN);
+  var y = Math.sin(th) * Math.sin(ph + TIS_SPIN);
+  var z = Math.cos(th);
+  // tilt around the x axis so the viewer looks from slightly above the equator
+  var y2 = y * Math.cos(TIS_TILT) + z * Math.sin(TIS_TILT);
+  var z2 = -y * Math.sin(TIS_TILT) + z * Math.cos(TIS_TILT);
+  return { x: x, y: z2, depth: y2 };
+}
+
+function tisDraw() {
+  var svg = document.getElementById('tisFig');
+  var sz = fgSetup(svg, 2.1, { minH: 300 });
+  var W = sz.W;
+  var H = sz.H;
+  var narrow = W < 600;
+  var eps = fgValue('tisE');
+  var sphere = tis.mode === 1;
+  // left: chart
+  var cw = narrow ? W - 50 : W * 0.46;
+  var ch = narrow ? H * 0.46 : H - 50;
+  var cx0 = 40;
+  var cy0 = 14;
+  var u0 = sphere ? 0 : 0;
+  var u1 = sphere ? Math.PI : TIS_RMAX;
+  var v1 = 2 * Math.PI;
+  var sx = fgScale(u0, u1, cx0, cx0 + cw);
+  var sy = fgScale(0, v1, cy0 + ch, cy0);
+  var box = { x: cx0, y: cy0, w: cw, h: ch };
+  var xt = sphere ? [0, Math.PI / 2, Math.PI] : [0, 1, 2, 3, 4];
+  function fmtTheta(v) {
+    return Math.round(v * 180 / Math.PI) + '°';
+  }
+  function fmtPhi(v) {
+    return Math.round(v * 180 / Math.PI) + '°';
+  }
+  fgAxes(svg, box, sx, sy, {
+    xTicks: xt, yTicks: [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2, 2 * Math.PI],
+    xFmt: sphere ? fmtTheta : null, yFmt: fmtPhi,
+    xLabel: sphere ? 'θ (colatitude)' : 'r', yLabel: 'φ'
+  });
+  // right: real space
+  var rx0 = narrow ? 0 : W * 0.52;
+  var ry0 = narrow ? H * 0.52 : 0;
+  var rw = narrow ? W : W * 0.48;
+  var rh = narrow ? H * 0.48 : H;
+  var rc = [rx0 + rw / 2, ry0 + rh / 2];
+  var R = Math.min(rw, rh) * 0.44;
+  tis.view = { sx: sx, sy: sy, box: box, rc: rc, R: R, sphere: sphere };
+  var i;
+  var j;
+  var k;
+  if (sphere) {
+    fgCircle(svg, rc[0], rc[1], R, { fill: 'var(--faint)', stroke: 'var(--axis)', width: 1.2, fillOpacity: 0.5 });
+    for (i = 1; i < 6; i++) {
+      var pts = [];
+      for (k = 0; k <= 120; k++) {
+        var p = tisSphereProject(Math.PI * i / 6, 2 * Math.PI * k / 120);
+        pts.push(p.depth > 0 ? [rc[0] + R * p.x, rc[1] - R * p.y] : null);
+      }
+      fgPath(svg, pts, { stroke: 'var(--grid)', width: 1.1 });
+    }
+    for (i = 0; i < 12; i++) {
+      var mer = [];
+      for (k = 0; k <= 60; k++) {
+        var q = tisSphereProject(Math.PI * k / 60, Math.PI * i / 6);
+        mer.push(q.depth > 0 ? [rc[0] + R * q.x, rc[1] - R * q.y] : null);
+      }
+      fgPath(svg, mer, { stroke: 'var(--grid)', width: 1.1 });
+    }
+  } else {
+    var unit = R / TIS_RMAX;
+    for (i = 1; i <= TIS_RMAX; i++) {
+      fgCircle(svg, rc[0], rc[1], i * unit, { fill: 'none', stroke: 'var(--grid)', width: 1.1 });
+    }
+    for (i = 0; i < 12; i++) {
+      var t = Math.PI * i / 6;
+      fgLine(svg, rc[0], rc[1], rc[0] + R * Math.cos(t), rc[1] - R * Math.sin(t), 'var(--grid)', 1.1);
+    }
+  }
+  // the grid of indicatrices
+  var centers = [];
+  if (sphere) {
+    for (i = 1; i <= 5; i++) {
+      for (j = 0; j < 8; j++) {
+        centers.push([Math.PI * i / 6, 2 * Math.PI * (j + 0.5) / 8]);
+      }
+    }
+  } else {
+    for (i = 1; i <= 4; i++) {
+      for (j = 0; j < 8; j++) {
+        centers.push([i * 0.9 - 0.15, 2 * Math.PI * (j + 0.5) / 8]);
+      }
+    }
+  }
+  centers.push(tis.sel);
+  var e = sphere ? eps * 0.5 : eps;
+  for (i = 0; i < centers.length; i++) {
+    var c = centers[i];
+    var isSel = i === centers.length - 1;
+    var col = isSel ? 'var(--orange)' : 'var(--blue)';
+    var chartPts = [];
+    var realPts = [];
+    // ellipse in the chart: du = e cos t / sqrt(g11), dv = e sin t / sqrt(g22)
+    var g11 = 1;
+    var g22 = sphere ? Math.pow(Math.sin(c[0]), 2) : c[0] * c[0];
+    for (k = 0; k <= 72; k++) {
+      var a = 2 * Math.PI * k / 72;
+      var du = e * Math.cos(a) / Math.sqrt(g11);
+      var dv = e * Math.sin(a) / Math.sqrt(Math.max(g22, 1e-6));
+      var vv = c[1] + dv;
+      var uu = c[0] + du;
+      var inside = uu >= u0 && uu <= u1 && vv >= 0 && vv <= v1;
+      chartPts.push(inside ? [sx(uu), sy(vv)] : null);
+      if (sphere) {
+        // a true small circle on the sphere: rotate around the center point
+        var P = [Math.sin(c[0]) * Math.cos(c[1]), Math.sin(c[0]) * Math.sin(c[1]), Math.cos(c[0])];
+        var T1 = [Math.cos(c[0]) * Math.cos(c[1]), Math.cos(c[0]) * Math.sin(c[1]), -Math.sin(c[0])];
+        var T2 = [-Math.sin(c[1]), Math.cos(c[1]), 0];
+        var Q = v3add(v3scale(P, Math.cos(e)), v3scale(v3add(v3scale(T1, Math.cos(a)), v3scale(T2, Math.sin(a))), Math.sin(e)));
+        var qth = Math.acos(fgClamp(Q[2], -1, 1));
+        var qph = Math.atan2(Q[1], Q[0]);
+        var pr = tisSphereProject(qth, qph);
+        realPts.push(pr.depth > 0 ? [rc[0] + R * pr.x, rc[1] - R * pr.y] : null);
+      } else {
+        var unit2 = R / TIS_RMAX;
+        var X = c[0] * Math.cos(c[1]) + e * Math.cos(a);
+        var Y = c[0] * Math.sin(c[1]) + e * Math.sin(a);
+        realPts.push([rc[0] + X * unit2, rc[1] - Y * unit2]);
+      }
+    }
+    fgPath(svg, chartPts, { stroke: col, width: isSel ? 2.4 : 1.4, fill: col, fillOpacity: isSel ? 0.22 : 0.1 });
+    fgPath(svg, realPts, { stroke: col, width: isSel ? 2.4 : 1.4, fill: col, fillOpacity: isSel ? 0.22 : 0.1 });
+  }
+  fgCircle(svg, sx(tis.sel[0]), sy(tis.sel[1]), 4, { fill: 'var(--orange)' });
+  var selReal = tisRealPoint(tis.sel);
+  if (selReal) {
+    fgCircle(svg, selReal[0], selReal[1], 4, { fill: 'var(--orange)' });
+  }
+  fgText(svg, box.x + box.w / 2, box.y + box.h + 34, 'coordinate chart', { anchor: 'middle', fill: 'var(--muted)', size: 12 });
+  fgText(svg, rc[0], ry0 + rh - 6, sphere ? 'the sphere' : 'the plane', { anchor: 'middle', fill: 'var(--muted)', size: 12 });
+  var g = sphere ? Math.pow(Math.sin(tis.sel[0]), 2) : tis.sel[0] * tis.sel[0];
+  var name1 = sphere ? 'θ' : 'r';
+  document.getElementById('tisRead').innerHTML =
+    '<div class="row"><span>selected point (' + name1 + ', φ)</span><b>(' + (sphere ? fmtTheta(tis.sel[0]) : tis.sel[0].toFixed(2)) + ', ' + fmtPhi(tis.sel[1]) + ')</b></div>' +
+    '<div class="row"><span>metric diag(g<sub>11</sub>, g<sub>22</sub>)</span><b>(1, ' + g.toFixed(3) + ')</b></div>' +
+    '<div class="row"><span>ellipse half-width (in ' + name1 + ')</span><b>' + e.toFixed(3) + '</b></div>' +
+    '<div class="row"><span>ellipse half-height (in φ) = ε / √g<sub>22</sub></span><b>' + (g > 1e-6 ? (e / Math.sqrt(g)).toFixed(3) : '∞') + '</b></div>';
+}
+
+function tisRealPoint(c) {
+  var v = tis.view;
+  if (v.sphere) {
+    var p = tisSphereProject(c[0], c[1]);
+    return p.depth > 0 ? [v.rc[0] + v.R * p.x, v.rc[1] - v.R * p.y] : null;
+  }
+  var unit = v.R / TIS_RMAX;
+  return [v.rc[0] + c[0] * Math.cos(c[1]) * unit, v.rc[1] - c[0] * Math.sin(c[1]) * unit];
+}
+
+function tisOnDrag(x, y, phase) {
+  var v = tis.view;
+  if (phase === 'down') {
+    var b = v.box;
+    tis.drag = (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) ? 'chart' : 'real';
+  }
+  if (phase === 'up') {
+    tis.drag = null;
+    return;
+  }
+  var u;
+  var w;
+  if (tis.drag === 'chart') {
+    u = v.sx.invert(x);
+    w = v.sy.invert(y);
+  } else if (v.sphere) {
+    // invert the orthographic projection for points on the visible hemisphere
+    var px = (x - v.rc[0]) / v.R;
+    var py = -(y - v.rc[1]) / v.R;
+    var d2 = px * px + py * py;
+    if (d2 > 0.98) {
+      return;
+    }
+    var depth = Math.sqrt(1 - d2);
+    // undo the tilt
+    var yy = depth * Math.cos(TIS_TILT) - py * Math.sin(TIS_TILT);
+    var zz = depth * Math.sin(TIS_TILT) + py * Math.cos(TIS_TILT);
+    u = Math.acos(fgClamp(zz, -1, 1));
+    w = Math.atan2(yy, px) - TIS_SPIN;
+  } else {
+    var unit = v.R / TIS_RMAX;
+    var X = (x - v.rc[0]) / unit;
+    var Y = -(y - v.rc[1]) / unit;
+    u = Math.hypot(X, Y);
+    w = Math.atan2(Y, X);
+  }
+  while (w < 0) { w += 2 * Math.PI; }
+  while (w > 2 * Math.PI) { w -= 2 * Math.PI; }
+  if (v.sphere) {
+    u = fgClamp(u, 0.08, Math.PI - 0.08);
+  } else {
+    u = fgClamp(u, 0.15, TIS_RMAX - 0.1);
+  }
+  tis.sel = [u, w];
+  tisDraw();
+}
+
+function tisSetMode(k) {
+  tis.mode = k;
+  tis.sel = k === 1 ? [1.0, 2.2] : [2.2, 1.0];
+  tisDraw();
+}
+
+// ---------------------------------------------------------------- Figure 2: two routes on a sphere
+
+var rt = { scene: null, o: {} };
+
+function rtPoint(th, ph) {
+  return [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)];
+}
+
+// Length of a curve given as a list of (theta, phi), using the sphere metric at each segment's midpoint.
+function rtMetricLength(curve) {
+  var L = 0;
+  var i;
+  for (i = 1; i < curve.length; i++) {
+    var dth = curve[i][0] - curve[i - 1][0];
+    var dph = curve[i][1] - curve[i - 1][1];
+    var thm = (curve[i][0] + curve[i - 1][0]) / 2;
+    var s = Math.sin(thm);
+    L += Math.sqrt(dth * dth + s * s * dph * dph);
+  }
+  return L;
+}
+
+function rtUpdate() {
+  var lat = fgValue('rtLat') * Math.PI / 180;
+  var dl = fgValue('rtDl') * Math.PI / 180;
+  var th0 = Math.PI / 2 - lat;
+  var ph0 = -dl / 2;
+  var ph1 = dl / 2;
+  var n = 400;
+  var par = [];
+  var parC = [];
+  var gc = [];
+  var gcC = [];
+  var A = rtPoint(th0, ph0);
+  var B = rtPoint(th0, ph1);
+  var gam = Math.acos(fgClamp(v3dot(A, B), -1, 1));
+  var i;
+  for (i = 0; i <= n; i++) {
+    var t = i / n;
+    var ph = ph0 + (ph1 - ph0) * t;
+    parC.push([th0, ph]);
+    par.push(v3scale(rtPoint(th0, ph), 1.004));
+    // slerp between A and B
+    var P;
+    if (gam < 1e-6) {
+      P = A;
+    } else {
+      P = v3add(v3scale(A, Math.sin((1 - t) * gam) / Math.sin(gam)), v3scale(B, Math.sin(t * gam) / Math.sin(gam)));
+    }
+    gc.push(v3scale(P, 1.004));
+    gcC.push([Math.acos(fgClamp(P[2], -1, 1)), Math.atan2(P[1], P[0])]);
+  }
+  rt.o.par.set(par);
+  rt.o.gc.set(gc);
+  rt.o.a.set(g3Sphere(A, 0.035, 8, 16));
+  rt.o.b.set(g3Sphere(B, 0.035, 8, 16));
+  rt.o.la.set(v3scale(A, 1.12), 'A');
+  rt.o.lb.set(v3scale(B, 1.12), 'B');
+  var Lp = rtMetricLength(parC);
+  var Lg = rtMetricLength(gcC);
+  var naive = Math.abs(ph1 - ph0);
+  document.getElementById('rtRead').innerHTML =
+    '<div class="row"><span>along the parallel (metric sum)</span><b>' + Lp.toFixed(4) + '</b></div>' +
+    '<div class="row"><span>exact: Δφ sin θ</span><b>' + (dl * Math.sin(th0)).toFixed(4) + '</b></div>' +
+    '<div class="row"><span>great circle (metric sum)</span><b>' + Lg.toFixed(4) + '</b></div>' +
+    '<div class="row"><span>exact: central angle γ</span><b>' + gam.toFixed(4) + '</b></div>' +
+    '<div class="row"><span>great circle saves</span><b>' + (Lp > 0 ? (100 * (1 - Lg / Lp)).toFixed(1) : '0') + '%</b></div>' +
+    '<div class="row"><span>"chart length" √(Δθ² + Δφ²)</span><b>' + naive.toFixed(4) + '</b></div>';
+}
+
+function rtFmtDeg(v) {
+  return Math.round(v) + '°';
+}
+
+function rtInit() {
+  var s = new Scene3D(document.getElementById('rt3d'), {
+    aspect: 1.5, up: 'z', dist: 4.6, yaw: 0.0, pitch: 0.55, key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  rt.scene = s;
+  s.mesh(g3Sphere([0, 0, 0], 1, 36, 72), { color: 'faint', alpha: 0.35 });
+  var i;
+  var j;
+  for (i = 1; i < 12; i++) {
+    var ring = [];
+    for (j = 0; j <= 120; j++) {
+      ring.push(rtPoint(Math.PI * i / 12, 2 * Math.PI * j / 120));
+    }
+    s.lines(ring, { color: 'grid', width: i === 6 ? 1.6 : 1 });
+  }
+  for (i = 0; i < 24; i++) {
+    var arc = [];
+    for (j = 0; j <= 60; j++) {
+      arc.push(rtPoint(Math.PI * j / 60, Math.PI * i / 12));
+    }
+    s.lines(arc, { color: 'grid', width: 1 });
+  }
+  s.lines([[0, 0, -1.35], [0, 0, 1.35]], { color: 'axis', width: 1.2 });
+  s.label([0, 0, 1.45], 'N', { color: 'muted' });
+  rt.o.par = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'orange', width: 3.2 });
+  rt.o.gc = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'blue', width: 3.2 });
+  rt.o.a = s.mesh(g3Sphere([0, 0, 0], 0.035, 8, 16), { color: 'ink' });
+  rt.o.b = s.mesh(g3Sphere([0, 0, 0], 0.035, 8, 16), { color: 'ink' });
+  rt.o.la = s.label([0, 0, 0], 'A', { color: 'ink', bold: true });
+  rt.o.lb = s.label([0, 0, 0], 'B', { color: 'ink', bold: true });
+  fgRange('rtLat', rtFmtDeg, rtUpdate);
+  fgRange('rtDl', rtFmtDeg, rtUpdate);
+  rtUpdate();
+}
+
+function tisFmtE(v) {
+  return v.toFixed(2);
+}
+
+function a3Init() {
+  fgOnResize(document.getElementById('tisBox'), tisDraw);
+  fgDrag(document.getElementById('tisFig'), tisOnDrag);
+  fgRange('tisE', tisFmtE, tisDraw);
+  fgButtons(['tisPolar', 'tisSphere'], tisSetMode, 0);
+  rtInit();
+}
+
+learnWhenReady(a3Init);
+</script>
+</body>
+</html>

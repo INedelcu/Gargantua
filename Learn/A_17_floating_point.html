@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A17 — Floating point on the GPU — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+.bits{display:flex;flex-wrap:wrap;gap:2px;margin:10px 0 4px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.bits span{display:inline-block;width:20px;text-align:center;padding:3px 0;border-radius:3px;color:#fff}
+.bits .s{background:var(--muted)}
+.bits .e{background:var(--green)}
+.bits .m{background:var(--blue)}
+.bits .gap{width:6px;background:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_16_adaptive_steps.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A16 — Choosing the step size</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="B_01_spacetime.html" rel="next">B1 — Spacetime and special relativity <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Floating point on the GPU</h1>
+<p class="sub">Shaders compute in 32-bit floats: about seven significant digits, with a spacing between representable numbers that grows with their size. Most of the time this is invisible. Near the horizon, far from the origin and after hours of running, it is not, and a few habits avoid the trouble.</p>
+
+<p class="lead">All the mathematics of this series is written with real numbers. A GPU stores each one in 32 bits, so it can represent only about four billion distinct values, and every operation rounds its result to one of them. The rounding error of a single operation is tiny, a few parts in a hundred million, but it can be amplified: by subtracting two nearly equal numbers, by large coordinates, or by a value that keeps growing. This lesson shows how a float is built and goes through the cases a black hole renderer meets.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A 32-bit float has a 24-bit significand, so neighboring values are $2^{-23} \approx 1.2\times10^{-7}$ apart relative to their size ($0.001$ at 10 000); each operation is rounded with relative error at most $2^{-24}$, but subtracting nearly equal numbers keeps the absolute error and loses the relative accuracy, so write $1 - r_s/r$ as $(r - r_s)/r$, keep coordinates and times moderate, and do the large-number bookkeeping in double precision on the CPU.
+</div>
+
+<h2 id="1">1. How a float is built</h2>
+
+<p>An IEEE 754 single-precision number has three fields: 1 sign bit $s$, 8 exponent bits $e$ and 23 fraction bits $f$. Its value (for normal numbers) is</p>
+<div class="eqbox">
+$$x = (-1)^s \times 1.f_{\text{binary}} \times 2^{\,e - 127}.$$
+</div>
+<p>The leading 1 is implied, so the significand has 24 bits of precision. Between two consecutive powers of two the representable values are evenly spaced, and the spacing, one <b>unit in the last place</b> (ulp), doubles at every power of two:</p>
+$$\text{ulp}(x) = 2^{\lfloor\log_2|x|\rfloor - 23}, \qquad \frac{\text{ulp}(x)}{|x|} \in \left(2^{-24}, 2^{-23}\right].$$
+<p>The relative spacing is roughly constant, $\varepsilon = 2^{-23} \approx 1.19\times10^{-7}$, called <b>machine epsilon</b>: floats give about 7 significant decimal digits whatever the magnitude. The absolute spacing is not constant: 0.000 000 12 near 1, but 0.001 near 10 000 and 0.0625 near a million.</p>
+
+<figure>
+<div class="svgfig" id="fxBox"><svg id="fxFig" role="img" aria-label="The spacing between consecutive 32-bit floats as a function of their magnitude, a staircase on log-log axes, with a marker at the chosen value."></svg></div>
+<div class="bits" id="fxBits" aria-label="Bits of the chosen float"></div>
+<div class="ctl">
+  <label>value <input id="fxV" type="range" min="-4" max="7" step="0.01" value="4"> <b id="fxVOut"></b></label>
+</div>
+<div class="panel" id="fxRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--muted)"></i> sign</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> exponent (8 bits)</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> fraction (23 bits)</span>
+</div>
+<figcaption>Figure 1. The gap between a float and the next one up, against the value, both on log scales: a staircase that doubles at every power of two. The bits below are the float nearest to the chosen value. At 10 000, about the distance at which a renderer's camera may sit from the black hole, positions are quantized to steps of about a thousandth of a unit.</figcaption>
+</figure>
+
+<h2 id="2">2. Rounding, and when it is amplified</h2>
+
+<p>IEEE 754 requires the basic operations ($+, -, \times, \div, \sqrt{}$) to be <b>correctly rounded</b>: the result is the exact result rounded to the nearest float, so</p>
+$$\operatorname{fl}(a \circ b) = (a \circ b)(1 + \delta), \qquad |\delta| \le 2^{-24} \approx 6\times10^{-8}.$$
+<p>One operation is harmless. Trouble comes from <b>cancellation</b>: when two nearly equal numbers are subtracted, the leading digits cancel, and the result's absolute error, inherited from rounding the inputs, becomes large relative to the small result. Subtracting itself is exact in this case (Sterbenz's lemma: if $y/2 \le x \le 2y$, then $x - y$ is exactly representable); the damage was done earlier, when the inputs were rounded.</p>
+<p>The classic case in this series is the factor $1 - r_s/r$ of the Schwarzschild metric near the horizon. Write $r = r_s(1 + \delta)$:</p>
+<ul>
+<li>$1 - r_s/r$: the division rounds $r_s/r \approx 1 - \delta$ with an absolute error up to $6\times10^{-8}$, and the subtraction keeps that error while the result is only $\delta$. Relative error: up to $6\times10^{-8}/\delta$, which is 0.06% at $\delta = 10^{-4}$.</li>
+<li>$(r - r_s)/r$: the subtraction is exact (Sterbenz), and the division adds one rounding. Relative error: $6\times10^{-8}$, at every $\delta$.</li>
+</ul>
+
+<figure>
+<div class="svgfig" id="cnBox"><svg id="cnFig" role="img" aria-label="Relative error of 1 - rs/r and of (r - rs)/r computed in 32-bit floats, against the distance from the horizon; the first grows as one over delta, the second stays at the rounding level."></svg></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> $1 - r_s/r$</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> $(r - r_s)/r$</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> $2^{-24}/\delta$</span>
+</div>
+<figcaption>Figure 2. Both formulas evaluated in float32 (emulated exactly with JavaScript's <code>Math.fround</code>) for 400 radii $r = r_s(1 + \delta)$, each compared with the exact value of the same formula for the same stored $r$. The naive form loses about one digit for every factor of 10 closer to the horizon, down to $\delta \approx 10^{-4}$. Closer still, the stored $r$ can take only a few values (floats near 1 are $1.2\times10^{-7}$ apart) and the naive error settles at about $\delta$ itself, still hundreds of times worse than the rearranged form, which keeps full precision everywhere.</figcaption>
+</figure>
+
+<h2 id="3">3. Cases a black hole renderer meets</h2>
+
+<p><b>Large coordinates.</b> With the black hole at the origin and the camera at a distance of $10^4$ units, positions are quantized to $10^{-3}$. That is fine for gravity, but a ray march with steps of $10^{-4}$ there would not move at all: <code>pos + dir * 1e-4</code> rounds back to <code>pos</code>. Keep the step sizes well above the local ulp, and keep the black hole near the origin, where the precision is best and the action is.</p>
+
+<p><b>Overflow in powers.</b> The largest float is about $3.4\times10^{38}$. The acceleration $\propto \vect r/r^5$ overflows when $r^5$ does, past $r \approx 5\times10^7$, and $\infty/\infty$ is NaN. Pick units so that the scene sits between about $10^{-2}$ and $10^5$ (for example $r_s = 1$ or $r_s = 1000$), or compute $\vect r/r^5$ as $\hat{\vect r}\,(1/r)^4$.</p>
+
+<p><b>Time that keeps growing.</b> A rotating disk's angle is computed from the time since the start. If that time is a float, its ulp after one hour is 0.24 ms, after a day 7.8 ms, and after a week 62.5 ms: at 60 frames per second the angle no longer advances by the same amount each frame, and the rotation stutters.</p>
+
+<figure>
+<div class="svgfig" id="tmBox"><svg id="tmFig" role="img" aria-label="Frame-to-frame time increments at 60 frames per second when time is stored as a 32-bit float, after one hour, one day and one week of running."></svg></div>
+<div class="ctl">
+  <label>time since start <input id="tmT" type="range" min="0" max="6" step="0.01" value="4.94"> <b id="tmTOut"></b></label>
+</div>
+<div class="panel" id="tmRead"></div>
+<figcaption>Figure 3. Frame times at a steady 60 frames per second (16.67 ms, dashed) as seen through a time value stored in a 32-bit float. After a day the increments jump between 15.6 and 23.4 ms; after a week most frames see no time pass at all, and about every fourth sees 62.5 ms.</figcaption>
+</figure>
+
+<p>The fix is to keep the large number in double precision on the CPU and send the shader only what it needs, already reduced:</p>
+
+<pre class="language-csharp"><code class="language-csharp">// C# (Unity): reduce the angle in double precision before it becomes a float uniform.
+double angle = Time.timeAsDouble * diskTurnsPerSecond;
+angle -= System.Math.Floor(angle);                         // keep only the fraction of a turn
+shader.SetFloat("g_DiskAngle", (float)angle);</code></pre>
+
+<p><b>Long sums.</b> Adding many small numbers to a large running total loses the small ones: in float, $10^4 + 10^{-4} = 10^4$. If a shader accumulates a quantity over many steps, such as the path length, sum it relative to a nearby reference or use compensated (Kahan) summation. Lesson C6 accumulates light along the ray, which is safe because each added term is a small fraction of the light still to come, not of a large total.</p>
+
+<p><b>Precise and fast math.</b> HLSL compilers may reorder and fuse arithmetic, and GPUs evaluate some functions (division, <code>rsqrt</code>, <code>sin</code>, <code>exp</code>) with a few ulps of error rather than correctly rounded. Code that relies on an exact cancellation, like $(r - r_s)$ above, is safe because a single subtraction is always exact under Sterbenz's condition; code that relies on a particular order of a longer expression can mark the result <code>precise</code>.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// 1 - rs / r, accurate right down to the horizon.
+float LapseSquared(float r, float rs)
+{
+    return (r - rs) / r;       // r - rs is exact when rs/2 &lt;= r &lt;= 2 rs; one rounding in the division
+}</code></pre>
+
+<div class="callout">
+<b>Double precision on the GPU?</b> HLSL has <code>double</code>, but consumer GPUs run it at 1/32 to 1/64 of the float rate, and some do not support it in every stage. A real-time renderer uses floats and arranges its formulas, its units and its uniforms so that floats are enough. An offline reference renderer can use doubles to check that the float version is not losing anything.
+</div>
+
+<h2 id="4">4. Takeaways</h2>
+<ul>
+<li><b>float32</b>: 24-bit significand; relative spacing $\varepsilon = 2^{-23} \approx 1.2\times10^{-7}$; absolute spacing grows with magnitude (0.001 at 10 000).</li>
+<li><b>Each operation</b> rounds with relative error at most $2^{-24}$; <b>cancellation</b> turns absolute errors into large relative ones. Rearrange: $(r - r_s)/r$, not $1 - r_s/r$.</li>
+<li><b>Units:</b> keep the scene within about $10^{-2}$ to $10^5$; powers like $r^5$ overflow past $5\times10^7$.</li>
+<li><b>Time and other growing values:</b> reduce them in double precision on the CPU before sending them as floats.</li>
+</ul>
+
+<p class="small">References: IEEE Standard for Floating-Point Arithmetic, IEEE 754-2019. D. Goldberg, "What every computer scientist should know about floating-point arithmetic", <i>ACM Computing Surveys</i> 23, 5 (1991). N. J. Higham, <i>Accuracy and Stability of Numerical Algorithms</i>, 2nd ed., SIAM (2002), chapters 1 and 2 (Sterbenz's lemma, cancellation). Microsoft, Direct3D 11 floating-point rules (allowed error of GPU operations).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_16_adaptive_steps.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A16 — Choosing the step size</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="B_01_spacetime.html" rel="next">B1 — Spacetime and special relativity <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: float explorer
+
+var fxBuf = new DataView(new ArrayBuffer(4));
+
+function fxBitsOf(x) {
+  fxBuf.setFloat32(0, x);
+  return fxBuf.getUint32(0);
+}
+
+function fxFromBits(u) {
+  fxBuf.setUint32(0, u >>> 0);
+  return fxBuf.getFloat32(0);
+}
+
+function fxUlp(x) {
+  return Math.pow(2, Math.floor(Math.log2(Math.abs(x))) - 23);
+}
+
+function fxNum(v) {
+  if (v === 0) {
+    return '0';
+  }
+  var a = Math.abs(v);
+  if (a >= 1e-3 && a < 1e7) {
+    return String(+v.toPrecision(9));
+  }
+  return v.toExponential(6);
+}
+
+function fxDraw() {
+  var svg = document.getElementById('fxFig');
+  var sz = fgSetup(svg, 2.6, { minH: 220 });
+  var W = sz.W;
+  var H = sz.H;
+  var box = { x: 62, y: 24, w: W - 78, h: H - 60 };
+  var sx = fgScale(-4, 7, box.x, box.x + box.w);
+  var sy = fgScale(-12, 0, box.y + box.h, box.y);
+  function xFmt(v) {
+    return '10^{' + String(v).replace('-', '−') + '}';
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: [-4, -2, 0, 2, 4, 6], yTicks: [-12, -9, -6, -3, 0], xFmt: xFmt, yFmt: xFmt, xLabel: 'value x', yLabel: 'spacing to the next float' });
+  var pts = [];
+  var e;
+  for (e = -14; e <= 24; e++) {
+    var lo = Math.log10(Math.pow(2, e));
+    var hi = Math.log10(Math.pow(2, e + 1));
+    var ly = Math.log10(Math.pow(2, e - 23));
+    if (hi < -4 || lo > 7) {
+      continue;
+    }
+    pts.push([sx(Math.max(lo, -4)), sy(ly)]);
+    pts.push([sx(Math.min(hi, 7)), sy(ly)]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2.2 });
+  var lv = fgValue('fxV');
+  var x = Math.fround(Math.pow(10, lv));
+  var u = fxUlp(x);
+  fgLine(svg, sx(lv), box.y, sx(lv), box.y + box.h, 'var(--muted)', 1, { dash: '4 4' });
+  fgCircle(svg, sx(lv), sy(Math.log10(u)), 6, { fill: 'var(--orange)', stroke: 'var(--card)', width: 2 });
+  // bits
+  var bits = fxBitsOf(x);
+  var html = '';
+  var i;
+  for (i = 31; i >= 0; i--) {
+    var b = (bits >>> i) & 1;
+    var cls = i === 31 ? 's' : (i >= 23 ? 'e' : 'm');
+    html += '<span class="' + cls + '">' + b + '</span>';
+    if (i === 31 || i === 23) {
+      html += '<span class="gap"></span>';
+    }
+  }
+  document.getElementById('fxBits').innerHTML = html;
+  var expo = ((bits >>> 23) & 255);
+  var next = fxFromBits(bits + 1);
+  document.getElementById('fxRead').innerHTML =
+    '<div class="row"><span>nearest float</span><b>' + fxNum(x) + '</b></div>' +
+    '<div class="row"><span>next float up</span><b>' + fxNum(next) + '</b></div>' +
+    '<div class="row"><span>exponent field, 2<sup>e − 127</sup></span><b>' + expo + ', 2<sup>' + (expo - 127) + '</sup></b></div>' +
+    '<div class="row"><span>spacing (ulp), relative spacing</span><b>' + fgSci(u, 2) + ', ' + fgSci(u / x, 2) + '</b></div>';
+}
+
+function fxFmt(v) {
+  return fxNum(Math.fround(Math.pow(10, v)));
+}
+
+// ---------------------------------------------------------------- Figure 2: cancellation near the horizon
+
+function cnDraw() {
+  var svg = document.getElementById('cnFig');
+  var sz = fgSetup(svg, 2.2, { minH: 260 });
+  var W = sz.W;
+  var H = sz.H;
+  var box = { x: 62, y: 24, w: W - 78, h: H - 60 };
+  var sx = fgScale(-7, 0, box.x, box.x + box.w);
+  var sy = fgScale(-10, 0, box.y + box.h, box.y);
+  function lFmt(v) {
+    return v === 0 ? '1' : '10^{' + String(v).replace('-', '−') + '}';
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: [-7, -6, -5, -4, -3, -2, -1, 0], yTicks: [-10, -8, -6, -4, -2, 0], xFmt: lFmt, yFmt: lFmt, xLabel: 'distance from the horizon δ = r / r_{s} − 1', yLabel: 'relative error' });
+  var f = Math.fround;
+  var i;
+  var guide = [];
+  for (i = 0; i <= 100; i++) {
+    var ld = -7 + 7 * i / 100;
+    guide.push([sx(ld), sy(fgClamp(Math.log10(Math.pow(2, -24) / Math.pow(10, ld)), -10.5, 0.5))]);
+  }
+  fgPath(svg, guide, { stroke: 'var(--muted)', width: 1.4, dash: '5 4' });
+  for (i = 0; i < 400; i++) {
+    var lg = -7 + 7 * (i + 0.5) / 400;
+    var r = f(1 + Math.pow(10, lg));
+    if (r === 1) {
+      continue;
+    }
+    var exact = (r - 1) / r;
+    var naive = f(1 - f(1 / r));
+    var good = f(f(r - 1) / r);
+    var en = Math.abs(naive - exact) / exact;
+    var eg = Math.abs(good - exact) / exact;
+    var ldd = Math.log10(r - 1);
+    fgCircle(svg, sx(ldd), sy(fgClamp(Math.log10(Math.max(en, 1e-11)), -10, 0)), 2.2, { fill: 'var(--orange)' });
+    fgCircle(svg, sx(ldd), sy(fgClamp(Math.log10(Math.max(eg, 1e-11)), -10, 0)), 2.2, { fill: 'var(--blue)' });
+  }
+  fgText(svg, box.x + box.w - 4, sy(-10) - 6, 'points at the bottom: exact', { anchor: 'end', fill: 'var(--muted)', size: 11 });
+}
+
+// ---------------------------------------------------------------- Figure 3: time stored as a float
+
+function tmDraw() {
+  var svg = document.getElementById('tmFig');
+  var sz = fgSetup(svg, 2.6, { minH: 220 });
+  var W = sz.W;
+  var H = sz.H;
+  var T = Math.pow(10, fgValue('tmT'));
+  var box = { x: 52, y: 24, w: W - 66, h: H - 58 };
+  var n = 60;
+  var sx = fgScale(0, n, box.x, box.x + box.w);
+  var sy = fgScale(0, 70, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 10, 20, 30, 40, 50, 60], yTicks: [0, 16.67, 33.3, 50, 66.7], yFmt: fgFmt0Local, xLabel: 'frame', yLabel: 'time step seen by the shader (ms)' });
+  fgLine(svg, box.x, sy(1000 / 60), box.x + box.w, sy(1000 / 60), 'var(--muted)', 1.2, { dash: '5 4' });
+  var f = Math.fround;
+  var prev = f(T);
+  var i;
+  var mn = 1e9;
+  var mx = -1e9;
+  var bw = box.w / n;
+  for (i = 1; i <= n; i++) {
+    var t = f(T + i / 60);
+    var dms = (t - prev) * 1000;
+    prev = t;
+    mn = Math.min(mn, dms);
+    mx = Math.max(mx, dms);
+    var y = sy(Math.min(dms, 70));
+    fgEl('rect', { x: box.x + (i - 1) * bw + 1, y: y, width: Math.max(bw - 2, 1), height: Math.max(sy(0) - y, 0.5), fill: 'var(--blue)', rx: 2 }, svg);
+  }
+  document.getElementById('tmRead').innerHTML =
+    '<div class="row"><span>time since start</span><b>' + tmHuman(T) + '</b></div>' +
+    '<div class="row"><span>float spacing at that time</span><b>' + (fxUlp(Math.max(T, 1e-30)) * 1000).toPrecision(3) + ' ms</b></div>' +
+    '<div class="row"><span>smallest and largest frame step</span><b>' + mn.toFixed(2) + ' ms, ' + mx.toFixed(2) + ' ms</b></div>';
+}
+
+function fgFmt0Local(v) {
+  return v.toFixed(v === Math.round(v) ? 0 : 1);
+}
+
+function tmHuman(T) {
+  if (T < 120) {
+    return T.toFixed(1) + ' s';
+  }
+  if (T < 7200) {
+    return (T / 60).toFixed(1) + ' min';
+  }
+  if (T < 172800) {
+    return (T / 3600).toFixed(1) + ' h';
+  }
+  return (T / 86400).toFixed(1) + ' days';
+}
+
+function tmFmt(v) {
+  return tmHuman(Math.pow(10, v));
+}
+
+function a17Init() {
+  fgOnResize(document.getElementById('fxBox'), fxDraw);
+  fgRange('fxV', fxFmt, fxDraw);
+  fgOnResize(document.getElementById('cnBox'), cnDraw);
+  fgOnResize(document.getElementById('tmBox'), tmDraw);
+  fgRange('tmT', tmFmt, tmDraw);
+}
+
+learnWhenReady(a17Init);
+</script>
+</body>
+</html>

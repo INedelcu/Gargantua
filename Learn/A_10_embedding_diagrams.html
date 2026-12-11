@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A10 — Embedding diagrams — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_09_riemann_tensor.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A9 — The Riemann tensor, Ricci tensor and scalar curvature</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_11_symmetries_conserved.html" rel="next">A11 — Symmetries and conserved quantities <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Embedding diagrams: picturing curved space</h1>
+<p class="sub">A two-dimensional slice of a curved space can be drawn as a surface in ordinary 3D space with the same distances. For the space around a black hole it is a funnel, Flamm's paraboloid. The picture is honest about distances, and misleading about light: it accounts for only half of the bending.</p>
+
+<p class="lead">The metric of lesson A3 is a table of numbers, and lesson A9 showed how to compute curvature from it. Sometimes we can do better and actually <i>see</i> the geometry: find a surface in flat 3D space whose distances, measured along the surface, are exactly those given by the metric. Such a surface is an <b>embedding</b>. This page builds the embedding of the space around a non-rotating black hole, measures distances on it, and then compares its geodesics with real light rays to show what the picture leaves out.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A rotationally symmetric 2D metric $\dd s^2 = f(r)\,\dd r^2 + r^2\dd\phi^2$ is the surface of revolution with $\left(\frac{\dd z}{\dd r}\right)^2 = f(r) - 1$; for the equatorial slice of the Schwarzschild black hole at one instant, $f = 1/(1 - r_s/r)$ and the surface is the funnel $z = 2\sqrt{r_s(r - r_s)}$, but light rays are not its geodesics, because half of the bending of light comes from the curvature of time.
+</div>
+
+<h2 id="1">1. From a metric to a surface</h2>
+
+<p>Consider a metric with circular symmetry, written so that a circle of constant $r$ has circumference $2\pi r$:</p>
+$$\dd s^2 = f(r)\,\dd r^2 + r^2\,\dd\phi^2.$$
+<p>If $f = 1$ this is the flat plane in polar coordinates. If $f \gt 1$, the true distance between two neighboring circles is larger than the difference of their radii: there is "more room" between them than in a flat plane. A surface of revolution $z(r)$ in 3D, using $r$ as the distance from the axis, has the metric</p>
+$$\dd s^2 = \dd r^2 + \dd z^2 + r^2\dd\phi^2 = \left(1 + z'(r)^2\right)\dd r^2 + r^2\dd\phi^2,$$
+<p>because moving outward by $\dd r$ also moves up by $z'\,\dd r$. Matching the two metrics gives the recipe:</p>
+<div class="eqbox">
+$$z'(r) = \sqrt{f(r) - 1}.$$
+</div>
+<p>The extra room becomes slope: where $f$ is large, the surface is steep, and walking between two circles is a long climb.</p>
+
+<h2 id="2">2. The space around a black hole</h2>
+
+<p>Take the Schwarzschild metric of lesson A3, freeze time ($\dd t = 0$) and stay in the equatorial plane ($\theta = 90°$, $\dd\theta = 0$). What remains is the geometry of space at one instant, in a plane through the black hole:</p>
+$$\dd s^2 = \frac{\dd r^2}{1 - r_s/r} + r^2\dd\phi^2, \qquad f(r) = \frac{1}{1 - r_s/r}.$$
+<p>Then $f - 1 = \frac{r_s}{r - r_s}$, and integrating $z' = \sqrt{r_s/(r - r_s)}$:</p>
+<div class="eqbox">
+$$z(r) = 2\sqrt{r_s\,(r - r_s)}.$$
+</div>
+<p>This is a parabola turned on its side, rotated about the vertical axis: <b>Flamm's paraboloid</b> (Ludwig Flamm, 1916, the same year Schwarzschild found his solution). Far away it flattens out (the slope goes to zero, as $f \to 1$); at $r = r_s$ it becomes vertical. The embedding stops there: the horizon is the narrowest circle, the throat.</p>
+
+<figure>
+<div id="fl3d" role="img" aria-label="Flamm's paraboloid: a funnel whose circles have circumference 2 pi r, with a ruler along the surface between two circles."></div>
+<div class="ctl">
+  <button id="flFlat" type="button">no mass: flat</button>
+  <button id="flFlamm" type="button">black hole: Flamm's paraboloid</button>
+</div>
+<div class="ctl">
+  <label>inner circle $r_1$ <input id="flR1" type="range" min="1" max="7" step="0.01" value="1"> <b id="flR1Out"></b></label>
+  <label>outer circle $r_2$ <input id="flR2" type="range" min="1.1" max="8" step="0.01" value="2"> <b id="flR2Out"></b></label>
+</div>
+<div class="panel" id="flRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> ruler along the surface, from $r_1$ to $r_2$</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> the two circles</span>
+  <span><i class="swatch dash" style="border-color:var(--red)"></i> photon sphere, $r = 1.5\,r_s$</span>
+  <span><i class="swatch" style="border-color:var(--ink)"></i> horizon, $r = r_s$</span>
+</div>
+<figcaption>Figure 1. The space around a black hole at one instant, in its equatorial plane, drawn as a surface in 3D (drag to rotate; units of $r_s$). Each circle has circumference $2\pi r$, but the distance between circles, measured along the surface, is larger than the difference of their $r$: the readout integrates $\int \dd r/\sqrt{1 - r_s/r}$.</figcaption>
+</figure>
+
+<details class="worked"><summary>Worked example: from the horizon to $r = 2r_s$</summary>
+<p>The proper radial distance is $\int_{r_1}^{r_2}\frac{\dd r}{\sqrt{1 - r_s/r}}$. With the substitution $r = r_s\cosh^2\eta$ the integral has the closed form</p>
+$$\int\frac{\dd r}{\sqrt{1 - r_s/r}} = \sqrt{r(r - r_s)} + r_s\ln\!\left(\sqrt{r} + \sqrt{r - r_s}\right) + C.$$
+<p>From $r_s$ to $2r_s$ (with $r_s = 1$): $\sqrt2 + \ln(\sqrt2 + 1) - 0 - \ln 1 = 1.414 + 0.881 = 2.296$. Walking from the horizon to the circle of twice its circumference takes 2.3 horizon radii, not 1. Far from the black hole the extra distance grows only slowly: from $10\,r_s$ to $20\,r_s$ it is $10.37\,r_s$ instead of 10.</p>
+</details>
+
+<h2 id="3">3. What the picture gets right</h2>
+
+<p>Everything about the geometry of space at one instant is in the funnel: lengths, areas, angles, and the curvature. Its Gaussian curvature (lesson A9) is negative, $K = -\frac{r_s}{2r^3}$: the funnel is saddle-shaped, curving up along the radius and around along the circles. Two spatial geodesics that start parallel on opposite sides of the throat spread apart. The $1/r^3$ falloff is the signature of a tidal field (lesson A9, figure 2).</p>
+<p>It also explains the horizon's area. The horizon is a sphere whose circumference is $2\pi r_s$ and whose area is $4\pi r_s^2$, as for an ordinary sphere of radius $r_s$, but there is no meaningful "radius" from the outside to its center: the coordinate $r$ is defined by circumference, not by distance to anything.</p>
+
+<h2 id="4">4. What the picture gets wrong: light rays</h2>
+
+<p>It is tempting to think of light rays as marbles rolling on this funnel: straight paths on a curved surface. That is half right. Geodesics of the funnel are the shortest paths <i>in space at one instant</i>. Light rays are geodesics of <i>spacetime</i>, and spacetime is also curved in its time direction: clocks near the black hole run slow, the $-(1 - r_s/r)\,\dd t^2$ term of the metric. In the language of lesson A7, light minimizes travel time, not distance, and slow clocks near the hole make paths that dip closer to it faster than they look.</p>
+<p>The figure traces both from the same starting line, using the orbit equations in $u = 1/r$ (derived in lesson B8 for light, and the same way for the funnel's geodesics):</p>
+$$\text{light: }\; \frac{\dd^2u}{\dd\phi^2} + u = \tfrac32 r_s u^2, \qquad \text{funnel geodesic: }\; \frac{\dd^2u}{\dd\phi^2} + u = \tfrac32 r_s u^2 - \frac{r_s}{2b^2}.$$
+<p>Far from the black hole, light is deflected by $2r_s/b$ (Einstein's famous 1.75 arcseconds at the edge of the Sun) and the funnel geodesic by $r_s/b$: exactly half. The other half is the curvature of time.</p>
+
+<figure>
+<div class="svgfig" id="cmpBox"><svg id="cmpFig" role="img" aria-label="A light ray and a geodesic of the spatial funnel starting along the same line past a black hole; the light ray bends twice as much."></svg></div>
+<div class="ctl">
+  <label>impact parameter $b/r_s$ <input id="cmpB" type="range" min="2.7" max="15" step="0.01" value="5"> <b id="cmpBOut"></b></label>
+</div>
+<div class="panel" id="cmpRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> light ray (geodesic of spacetime)</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> shortest path in space (geodesic of the funnel)</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> straight line</span>
+</div>
+<figcaption>Figure 2. Both paths come in from the left along the same line, at distance $b$ from the black hole (black disk: horizon; dashed circle: photon sphere). Far from the hole the light ray turns twice as much; close to the photon sphere the difference grows much larger, because light can orbit there and the funnel's geodesics cannot.</figcaption>
+</figure>
+
+<div class="callout warn">
+<b>The rubber sheet analogy.</b> Popular explanations show a ball rolling on a stretched rubber sheet to explain orbits. The sheet is the funnel of figure 1, and the ball rolls because of the <i>Earth's</i> gravity pulling it down the slope, which is circular reasoning. The honest version of the picture is this page: the funnel is the shape of space, the paths on it are the straight lines of space, and the rest of gravity lives in the time part of the metric, which no surface can show.
+</div>
+
+<h2 id="5">5. Takeaways</h2>
+<ul>
+<li><b>Embedding:</b> a 2D metric $f(r)\dd r^2 + r^2\dd\phi^2$ is the surface of revolution with $z' = \sqrt{f - 1}$.</li>
+<li><b>Flamm's paraboloid</b>, $z = 2\sqrt{r_s(r - r_s)}$, is space around a black hole at one instant. Distances between circles are larger than differences of $r$: 2.3 $r_s$ from the horizon to $2r_s$.</li>
+<li><b>Its curvature</b> is $K = -r_s/(2r^3)$: saddle-shaped, tidal.</li>
+<li><b>Light is not a marble on the funnel:</b> light bends twice as much as the funnel's geodesics in weak fields, because the time part of the metric contributes the other half.</li>
+</ul>
+
+<p class="small">References: L. Flamm, "Beiträge zur Einsteinschen Gravitationstheorie", <i>Physikalische Zeitschrift</i> 17, 448 (1916). C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), box 23.2 and section 31.6 (embedding diagrams). The split of light bending into a space part and a time part: S. Carroll, <i>Spacetime and Geometry</i>, Addison-Wesley (2004), section 7.3, and Hartle, <i>Gravity</i> (2003), section 9.3.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_09_riemann_tensor.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A9 — The Riemann tensor, Ricci tensor and scalar curvature</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_11_symmetries_conserved.html" rel="next">A11 — Symmetries and conserved quantities <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: Flamm's paraboloid (r_s = 1)
+
+var fl = { scene: null, flamm: true, o: {} };
+var FL_RMAX = 8;
+
+function flZ(r) {
+  return fl.flamm ? 2 * Math.sqrt(Math.max(r - 1, 0)) : 0;
+}
+
+function flPoint(r, ph) {
+  return [r * Math.cos(ph), r * Math.sin(ph), flZ(r)];
+}
+
+// Proper radial distance from the horizon, closed form (r_s = 1).
+function flProper(r) {
+  return Math.sqrt(r * (r - 1)) + Math.log(Math.sqrt(r) + Math.sqrt(r - 1));
+}
+
+function flCircle(r) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 120; i++) {
+    pts.push(v3add(flPoint(r, 2 * Math.PI * i / 120), [0, 0, 0.015]));
+  }
+  return pts;
+}
+
+function flSurface(u, v) {
+  // u in [0, 1] -> r in [1, FL_RMAX] with more rows near the throat
+  var r = 1 + (FL_RMAX - 1) * u * u;
+  return flPoint(r, v);
+}
+
+function flUpdate() {
+  var r1 = fgValue('flR1');
+  var r2 = fgValue('flR2');
+  if (r2 < r1 + 0.05) {
+    r2 = r1 + 0.05;
+  }
+  fl.o.surf.set(g3Parametric(flSurface, 0, 1, 48, 0, 2 * Math.PI, 96));
+  var i;
+  for (i = 0; i < fl.o.grid.length; i++) {
+    var rr = [1.25, 2, 3, 4, 5, 6, 7, 8][i];
+    fl.o.grid[i].set(flCircle(rr));
+  }
+  for (i = 0; i < fl.o.spokes.length; i++) {
+    var ph = Math.PI * i / 6;
+    var sp = [];
+    var j;
+    for (j = 0; j <= 60; j++) {
+      var u = j / 60;
+      sp.push(v3add(flSurface(u, ph), [0, 0, 0.012]));
+    }
+    fl.o.spokes[i].set(sp);
+  }
+  fl.o.horizon.set(flCircle(1.0001));
+  fl.o.photon.set(flCircle(1.5));
+  fl.o.c1.set(flCircle(r1));
+  fl.o.c2.set(flCircle(r2));
+  var ruler = [];
+  var phR = -0.9;
+  for (i = 0; i <= 80; i++) {
+    var r = r1 + (r2 - r1) * i / 80;
+    ruler.push(v3add(flPoint(r, phR), [0, 0, 0.03]));
+  }
+  fl.o.ruler.set(ruler);
+  fl.o.l1.set(flPoint(r1, phR), 'r<sub>1</sub>');
+  fl.o.l2.set(flPoint(r2, phR), 'r<sub>2</sub>');
+  var proper = fl.flamm ? flProper(r2) - flProper(r1) : r2 - r1;
+  document.getElementById('flRead').innerHTML =
+    '<div class="row"><span>circumferences 2πr<sub>1</sub>, 2πr<sub>2</sub></span><b>' + (2 * Math.PI * r1).toFixed(2) + ', ' + (2 * Math.PI * r2).toFixed(2) + '</b></div>' +
+    '<div class="row"><span>difference of r</span><b>' + (r2 - r1).toFixed(3) + ' r<sub>s</sub></b></div>' +
+    '<div class="row"><span>distance along the surface</span><b>' + proper.toFixed(3) + ' r<sub>s</sub></b></div>' +
+    '<div class="row"><span>Gaussian curvature at r<sub>1</sub>, −r<sub>s</sub>/(2r³)</span><b>' + (fl.flamm ? fgFmt(-1 / (2 * r1 * r1 * r1), 4) : '0') + '</b></div>';
+  fl.scene.requestDraw();
+}
+
+function flSetMode(k) {
+  fl.flamm = k === 1;
+  flUpdate();
+}
+
+function flFmt(v) {
+  return v.toFixed(2) + ' rₛ';
+}
+
+function flInit() {
+  var s = new Scene3D(document.getElementById('fl3d'), {
+    aspect: 1.5, up: 'z', dist: 21, yaw: 0.5, pitch: 0.5, target: [0, 0, 2.2], key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  fl.scene = s;
+  fl.o.surf = s.mesh(g3Sphere([0, 0, 0], 1, 4, 4), { color: 'faint', alpha: 0.6 });
+  fl.o.grid = [];
+  fl.o.spokes = [];
+  var i;
+  for (i = 0; i < 8; i++) {
+    fl.o.grid.push(s.lines([[0, 0, 0], [0, 0, 1]], { color: 'grid', width: 1.2 }));
+  }
+  for (i = 0; i < 12; i++) {
+    fl.o.spokes.push(s.lines([[0, 0, 0], [0, 0, 1]], { color: 'grid', width: 1.2 }));
+  }
+  fl.o.horizon = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'ink', width: 3 });
+  fl.o.photon = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'red', width: 2, dash: [0.25, 0.18] });
+  fl.o.c1 = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'blue', width: 2.6 });
+  fl.o.c2 = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'blue', width: 2.6 });
+  fl.o.ruler = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'orange', width: 4.5 });
+  fl.o.l1 = s.label([0, 0, 0], '', { color: 'blue', dx: 8, dy: 10 });
+  fl.o.l2 = s.label([0, 0, 0], '', { color: 'blue', dx: 8, dy: 10 });
+  fgRange('flR1', flFmt, flUpdate);
+  fgRange('flR2', flFmt, flUpdate);
+  fgButtons(['flFlat', 'flFlamm'], flSetMode, 1);
+  flUpdate();
+}
+
+// ---------------------------------------------------------------- Figure 2: light ray versus funnel geodesic (r_s = 1)
+
+// Integrates u'' + u = 1.5 u^2 - c from u = 0 with u' = 1/b; returns {pts, captured, phiEnd}.
+function cmpOrbit(b, c) {
+  var u = 0;
+  var du = 1 / b;
+  var ph = 0;
+  var dphi = 0.002;
+  var pts = [];
+  var i;
+  function acc(uu) {
+    return 1.5 * uu * uu - uu - c;
+  }
+  for (i = 0; i < 20000; i++) {
+    // RK4 on (u, du)
+    var k1u = du;
+    var k1v = acc(u);
+    var k2u = du + k1v * dphi / 2;
+    var k2v = acc(u + k1u * dphi / 2);
+    var k3u = du + k2v * dphi / 2;
+    var k3v = acc(u + k2u * dphi / 2);
+    var k4u = du + k3v * dphi;
+    var k4v = acc(u + k3u * dphi);
+    var nu = u + dphi / 6 * (k1u + 2 * k2u + 2 * k3u + k4u);
+    var ndu = du + dphi / 6 * (k1v + 2 * k2v + 2 * k3v + k4v);
+    ph += dphi;
+    if (nu <= 0 && i > 10) {
+      // escaped: interpolate the end angle
+      var t = u / (u - nu);
+      return { pts: pts, captured: false, phiEnd: ph - dphi + t * dphi };
+    }
+    u = nu;
+    du = ndu;
+    if (u >= 1) {
+      return { pts: pts, captured: true, phiEnd: ph };
+    }
+    if (u > 1 / 30) {
+      pts.push([-Math.cos(ph) / u, Math.sin(ph) / u]);
+    } else if (pts.length && pts[pts.length - 1] !== null) {
+      pts.push(null);
+    }
+  }
+  return { pts: pts, captured: false, phiEnd: ph };
+}
+
+function cmpDraw() {
+  var svg = document.getElementById('cmpFig');
+  var sz = fgSetup(svg, 1.9, { minH: 280 });
+  var W = sz.W;
+  var H = sz.H;
+  var b = fgValue('cmpB');
+  var unit = Math.min(W / 34, H / 18);
+  var ox = W * 0.5;
+  var oy = H * 0.62;
+  function X(x) { return ox + x * unit; }
+  function Y(y) { return oy - y * unit; }
+  var i;
+  for (i = 5; i <= 25; i += 5) {
+    fgCircle(svg, ox, oy, i * unit, { fill: 'none', stroke: 'var(--grid)', width: 1 });
+  }
+  fgLine(svg, 0, Y(b), W, Y(b), 'var(--muted)', 1.2, { dash: '6 5' });
+  fgCircle(svg, ox, oy, 1.5 * unit, { fill: 'none', stroke: 'var(--red)', width: 1.2, dash: '3 3' });
+  fgCircle(svg, ox, oy, unit, { fill: 'var(--hole)' });
+  var light = cmpOrbit(b, 0);
+  var space = cmpOrbit(b, 1 / (2 * b * b));
+  function toSvg(list) {
+    var out = [];
+    var j;
+    for (j = 0; j < list.length; j++) {
+      out.push(list[j] ? [X(list[j][0]), Y(list[j][1])] : null);
+    }
+    return out;
+  }
+  // the incoming straight part, from the left edge to where the orbit points start
+  fgPath(svg, toSvg(space.pts), { stroke: 'var(--blue)', width: 2.6 });
+  fgPath(svg, toSvg(light.pts), { stroke: 'var(--orange)', width: 2.6 });
+  var deg = 180 / Math.PI;
+  var dl = light.captured ? null : (light.phiEnd - Math.PI) * deg;
+  var ds = space.captured ? null : (space.phiEnd - Math.PI) * deg;
+  document.getElementById('cmpRead').innerHTML =
+    '<div class="row"><span>light ray deflection</span><b>' + (dl === null ? 'captured' : dl.toFixed(2) + '°') + '</b></div>' +
+    '<div class="row"><span>funnel geodesic deflection</span><b>' + (ds === null ? 'captured' : ds.toFixed(2) + '°') + '</b></div>' +
+    '<div class="row"><span>ratio</span><b>' + (dl !== null && ds !== null && ds > 0 ? (dl / ds).toFixed(2) : '—') + '</b></div>' +
+    '<div class="row"><span>weak-field estimates 2r<sub>s</sub>/b and r<sub>s</sub>/b</span><b>' + (2 / b * deg).toFixed(2) + '°, ' + (1 / b * deg).toFixed(2) + '°</b></div>';
+}
+
+function cmpFmt(v) {
+  return v.toFixed(2);
+}
+
+function a10Init() {
+  flInit();
+  fgOnResize(document.getElementById('cmpBox'), cmpDraw);
+  fgRange('cmpB', cmpFmt, cmpDraw);
+}
+
+learnWhenReady(a10Init);
+</script>
+</body>
+</html>

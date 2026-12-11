@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A16 — Adaptive step sizes — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_15_runge_kutta.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A15 — Runge–Kutta methods and RK4</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_17_floating_point.html" rel="next">A17 — Floating-point numbers on the GPU <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Adaptive step sizes</h1>
+<p class="sub">A light ray spends most of its length in nearly flat space and a small part of it close to the black hole, where it bends hard. Matching the step size to the local difficulty cuts the cost several times at the same accuracy. This lesson compares error-controlled steps, the textbook approach, with a simple physical rule that suits a GPU better.</p>
+
+<p class="lead">With a fixed step, the step that is small enough near the photon sphere is wastefully small everywhere else. Two ways to adapt it exist. The general one estimates the error of each step as it goes and adjusts the step to keep the error near a tolerance: robust, but each estimate costs extra work, and rejected steps cost more. The specific one uses what we know about the problem: the path bends more strongly the closer it is to the black hole, in a way we can predict. On light rays the specific rule wins, and on a GPU it has a second advantage: it makes neighboring pixels do similar amounts of work.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Error control (estimate each step's error by comparing two step sizes or an embedded pair, then rescale $\Delta t \propto (\text{tol}/\text{err})^{1/(p+1)}$) works for any equation, but for light rays a step proportional to the distance from the black hole, $\Delta\lambda = \eta\, r$, is as accurate at a fraction of the cost and needs no rejected steps; on a GPU, rays are processed in groups that run as long as their slowest member, so a uniform, predictable step count matters as much as the average.
+</div>
+
+<h2 id="1">1. Where the work is needed</h2>
+
+<p>The local error of RK4 is proportional to $\Delta t^5$ times the fifth derivative of the solution, which measures how fast the path's bending changes. For light around a black hole the acceleration is $\frac32 r_s h^2/r^4$ (lesson B9) and every further derivative brings another factor of about $1/r$. Close to the photon sphere the path changes on a length scale of about $r_s$; at $30\,r_s$ it is nearly straight. The only length scale at radius $r$ is $r$ itself, so a step that is a fixed fraction of it should give about the same <i>relative</i> accuracy everywhere:</p>
+<div class="eqbox">
+$$\Delta\lambda = \eta\, r, \qquad \eta \approx 0.02 \text{ to } 0.1.$$
+</div>
+<p>Steps proportional to $r$ also make the total number of steps grow only logarithmically with the distance traveled: going from $30\,r_s$ to $3000\,r_s$ costs about $\ln(100)/\eta$ extra steps, not a hundred times more.</p>
+
+<h2 id="2">2. Error control: letting the integrator decide</h2>
+
+<p>When no such rule is known, the integrator can measure its own error.</p>
+<ul>
+<li><b>Step doubling.</b> Take one step of $2\Delta t$, and separately two steps of $\Delta t$. For a method of order $p$, the two results differ by about $(2^p - 1)$ times the error of the finer one, so $\text{err} \approx |\vect y_{\text{two}} - \vect y_{\text{one}}| / 15$ for RK4. Cost: 11 evaluations for two steps of progress.</li>
+<li><b>Embedded pairs.</b> Runge–Kutta–Fehlberg (1969) and Dormand–Prince (1980) find two methods, of orders 4 and 5, that share the same probes. Their difference is the error estimate, almost for free: Dormand–Prince takes 6 new evaluations per step. It is what general-purpose solvers such as MATLAB's <code>ode45</code> use.</li>
+</ul>
+<p>Given the estimate, the step is accepted if $\text{err} \le \text{tol}$, otherwise retried; either way the next step size is</p>
+$$\Delta t_{\text{new}} = 0.9\,\Delta t\left(\frac{\text{tol}}{\text{err}}\right)^{1/(p+1)},$$
+<p>because the local error scales as $\Delta t^{p+1}$. The factor 0.9 is a safety margin, and the change is usually limited to a factor between about 0.2 and 5 per step.</p>
+
+<figure>
+<div class="svgfig" id="adBox"><svg id="adFig" role="img" aria-label="A light ray near a black hole with the points where each strategy places its steps, and the step size along the ray for fixed, proportional and error-controlled steps."></svg></div>
+<div class="ctl">
+  <button id="adS0" type="button">fixed step</button>
+  <button id="adS1" type="button">step ∝ r</button>
+  <button id="adS2" type="button">error control</button>
+  <label>impact parameter $b/r_s$ <input id="adB" type="range" min="2.61" max="6" step="0.01" value="2.75"> <b id="adBOut"></b></label>
+</div>
+<div class="panel" id="adRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> fixed, $\Delta\lambda = 0.4$</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> proportional, $\Delta\lambda = 0.05\,r$</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> error control by step doubling, tol $10^{-6}$</span>
+</div>
+<figcaption>Figure 1. Left: the ray (source $30\,r_s$ to the left) with a dot at every accepted step of the selected strategy. Right: the step size along the ray for all three, on a log scale. All use RK4; the readout gives the evaluations each needs and the error in the outgoing direction. The proportional rule puts its steps where the error control does, without spending evaluations on estimates.</figcaption>
+</figure>
+
+<h2 id="3">3. The GPU's view: groups of rays run together</h2>
+
+<p>A GPU runs a compute shader in groups of threads, usually 32 or 64, that execute in lockstep: a <b>warp</b> (NVIDIA) or <b>wavefront</b> (AMD). Each pixel is one thread. If one ray in the group needs 1500 evaluations and the others 300, the whole group runs for 1500, and most threads idle for most of that time. For a renderer, then, the cost is not the average number of steps but the average over groups of the <i>largest</i> number in each group.</p>
+<p>Two consequences shape how black hole tracers are written:</p>
+<ul>
+<li><b>Avoid unpredictable per-ray work.</b> Rejected steps in error control happen at different times in different rays, and each one stalls the group. A step rule that depends only on position makes neighboring rays, which follow similar paths, take similar numbers of steps.</li>
+<li><b>Stop rays as early as possible.</b> Rays that fall into the black hole could stop at once, but they only save time if the whole group stops. Lesson C4 decides capture at the camera, from conserved quantities, so captured rays can stop as soon as they can no longer hit anything.</li>
+</ul>
+
+<figure>
+<div class="svgfig" id="wpBox"><svg id="wpFig" role="img" aria-label="Bar chart of evaluations per ray for 64 adjacent rays crossing the shadow edge, grouped into two warps of 32 whose cost is the tallest bar."></svg></div>
+<div class="ctl">
+  <button id="wpS0" type="button">fixed step</button>
+  <button id="wpS1" type="button">step ∝ r</button>
+  <button id="wpS2" type="button">error control</button>
+  <label>row offset <input id="wpOff" type="range" min="0" max="3.2" step="0.05" value="1.3"> <b id="wpOffOut"></b></label>
+</div>
+<div class="panel" id="wpRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> evaluations per ray</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> cost of each warp (its slowest ray)</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> critical impact parameter</span>
+</div>
+<figcaption>Figure 2. 64 neighboring rays, with impact parameters $0.05\,r_s$ apart, as in a row of pixels crossing the edge of the shadow; each group of 32 runs as long as its slowest ray. Captured rays (left of the dashed line) stop at the horizon. The rays just outside the critical impact parameter wind around the photon sphere and set the cost of their whole warp. The efficiency is the average work divided by the warp's work.</figcaption>
+</figure>
+
+<h2 id="4">4. A step rule for a renderer</h2>
+
+<p>A practical rule refines $\Delta\lambda = \eta r$ in three ways:</p>
+<ol>
+<li><b>Clamp it</b> between a minimum (so the step stays sensible inside the photon sphere) and a maximum (so a far-away ray still notices nearby objects).</li>
+<li><b>Use larger steps far out.</b> Beyond the region that contains the accretion disk and other objects, the ray only needs to reach the escape radius and keep its direction accurate, so the step can grow faster.</li>
+<li><b>Respect what has to be sampled.</b> The step must also be small enough not to jump over thin objects, such as a disk only a few units thick. Chapter C ray-marches the disk inside each integration step, so the gravity step only needs to be accurate, not short.</li>
+</ol>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Step size along a light ray: proportional to the distance from the black hole, clamped.
+// stepScale (eta) sets the accuracy; minStep and maxStep bound it; farRadius starts the far field.
+float GetStepSize(float3 pos, float stepScale, float minStep, float maxStep,
+                  float farRadius, float farStep)
+{
+    float r = length(pos);
+    if (r &gt; farRadius)
+    {
+        return farStep;
+    }
+    return clamp(stepScale * r, minStep, maxStep);
+}</code></pre>
+
+<div class="callout">
+<b>Why not combine both?</b> Some offline relativistic ray tracers use full error control with embedded pairs, where accuracy guarantees matter more than coherent work. A real-time renderer usually prefers a tuned rule and spends the saved time on more rays per pixel or a richer accretion disk. The rule can always be checked against an error-controlled reference, as figure 1 does.
+</div>
+
+<h2 id="5">5. Takeaways</h2>
+<ul>
+<li><b>Fixed steps</b> waste work far from the black hole.</li>
+<li><b>Error control</b> (step doubling, embedded RK45 pairs) estimates the local error and rescales the step by $(\text{tol}/\text{err})^{1/(p+1)}$: general, robust, but costs extra evaluations and rejected steps.</li>
+<li><b>Step ∝ r</b> uses the problem's only length scale; on light rays it beats error control at equal cost.</li>
+<li><b>On a GPU</b> groups of threads run as long as their slowest ray; predictable, position-based step rules and early exits keep the groups busy.</li>
+</ul>
+
+<p class="small">References: E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I</i>, 2nd ed., Springer (1993), section II.4 (automatic step size control). J. R. Dormand and P. J. Prince, "A family of embedded Runge–Kutta formulae", <i>Journal of Computational and Applied Mathematics</i> 6, 19 (1980). W. H. Press et al., <i>Numerical Recipes</i>, 3rd ed., Cambridge (2007), section 17.2. SIMT execution and divergence: NVIDIA, <i>CUDA C++ Programming Guide</i>, section on SIMT architecture.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_15_runge_kutta.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A15 — Runge–Kutta methods and RK4</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_17_floating_point.html" rel="next">A17 — Floating-point numbers on the GPU <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- ray integration (r_s = 1, 2D, state [x, y, vx, vy])
+
+var AD_X0 = 30;
+var AD_FIXED = 0.4;
+var AD_ETA = 0.05;
+var AD_TOL = 1e-6;
+var adH2 = 0;
+var AD_COLORS = ['var(--orange)', 'var(--blue)', 'var(--purple)'];
+var AD_NAMES = ['fixed step', 'step ∝ r', 'error control'];
+
+function adDeriv(s) {
+  var r2 = s[0] * s[0] + s[1] * s[1];
+  var k = -1.5 * adH2 / (r2 * r2 * Math.sqrt(r2));
+  return [s[2], s[3], k * s[0], k * s[1]];
+}
+
+function adAdd(q, k, m) {
+  return [q[0] + k[0] * m, q[1] + k[1] * m, q[2] + k[2] * m, q[3] + k[3] * m];
+}
+
+function adRk4(s, d) {
+  var k1 = adDeriv(s);
+  var k2 = adDeriv(adAdd(s, k1, d / 2));
+  var k3 = adDeriv(adAdd(s, k2, d / 2));
+  var k4 = adDeriv(adAdd(s, k3, d));
+  var out = [];
+  var i;
+  for (i = 0; i < 4; i++) {
+    out.push(s[i] + d / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+  }
+  return out;
+}
+
+// Continues an escaped ray with small steps far out, so all methods are compared at the same distance.
+function adFinish(s) {
+  var q = s;
+  while (Math.hypot(q[0], q[1]) < 3000) {
+    q = adRk4(q, 0.005 * Math.hypot(q[0], q[1]));
+  }
+  return Math.atan2(q[3], q[2]);
+}
+
+// mode 0 fixed, 1 proportional, 2 error control (step doubling). Returns evaluations, outcome and step log.
+function adTrace(b, mode, param, keep) {
+  adH2 = b * b;
+  var s = [-AD_X0, b, 1, 0];
+  var ev = 0;
+  var lam = 0;
+  var d = 0.5;
+  var rej = 0;
+  var pts = [[s[0], s[1]]];
+  var steps = [];
+  while (ev < 2e6) {
+    var r = Math.hypot(s[0], s[1]);
+    var taken = 0;
+    switch (mode) {
+      case 0: {
+        s = adRk4(s, param);
+        ev += 4;
+        taken = param;
+        break;
+      }
+      case 1: {
+        taken = param * r;
+        s = adRk4(s, taken);
+        ev += 4;
+        break;
+      }
+      default: {
+        var big = adRk4(s, 2 * d);
+        var half = adRk4(s, d);
+        var small = adRk4(half, d);
+        ev += 11;
+        var err = (Math.hypot(small[0] - big[0], small[1] - big[1]) + Math.hypot(small[2] - big[2], small[3] - big[3])) / 15;
+        var fac = fgClamp(0.9 * Math.pow(param / Math.max(err, 1e-300), 0.2), 0.2, 4);
+        if (err <= param) {
+          s = small;
+          taken = 2 * d;
+        } else {
+          rej++;
+        }
+        d = d * fac;
+        break;
+      }
+    }
+    if (taken > 0) {
+      lam += taken;
+      if (keep) {
+        pts.push([s[0], s[1]]);
+        steps.push([lam, taken]);
+      }
+    }
+    var rr = Math.hypot(s[0], s[1]);
+    if (!(rr >= 1)) {
+      return { captured: true, ev: ev, rej: rej, pts: pts, steps: steps };
+    }
+    if (rr > AD_X0 + 1 && s[0] * s[2] + s[1] * s[3] > 0) {
+      return { captured: false, angle: adFinish(s), ev: ev, rej: rej, pts: pts, steps: steps };
+    }
+  }
+  return { captured: false, angle: NaN, ev: ev, rej: rej, pts: pts, steps: steps };
+}
+
+var AD_PARAMS = [AD_FIXED, AD_ETA, AD_TOL];
+
+function adErrText(t, ref) {
+  if (t.captured || ref.captured) {
+    return t.captured === ref.captured ? 'captured, correct' : 'wrong outcome';
+  }
+  var d = Math.abs(t.angle - ref.angle);
+  d = Math.min(d, 2 * Math.PI - d) * 180 / Math.PI;
+  return fgSci(d, 1) + '°';
+}
+
+// ---------------------------------------------------------------- Figure 1
+
+var ad = { mode: 1, refB: -1, ref: null };
+
+function adDraw() {
+  var svg = document.getElementById('adFig');
+  var sz = fgSetup(svg, document.getElementById('adBox').clientWidth < 640 ? 0.8 : 2.1, { minH: 300 });
+  var W = sz.W;
+  var H = sz.H;
+  var b = fgValue('adB');
+  if (ad.refB !== b) {
+    ad.ref = adTrace(b, 0, 0.002, false);
+    ad.refB = b;
+  }
+  var runs = [];
+  var k;
+  for (k = 0; k < 3; k++) {
+    runs.push(adTrace(b, k, AD_PARAMS[k], true));
+  }
+  var narrow = W < 640;
+  var lw = narrow ? W : W * 0.5;
+  var lh = narrow ? H * 0.5 : H;
+  var unit = Math.min(lw / 20, lh / 13);
+  var ox = lw * 0.55;
+  var oy = lh * 0.5;
+  function X(x) { return ox + x * unit; }
+  function Y(y) { return oy - y * unit; }
+  var clip = fgEl('clipPath', { id: 'adClip' }, svg);
+  fgEl('rect', { x: 0, y: 0, width: lw, height: lh }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#adClip)' }, svg);
+  fgCircle(g, ox, oy, 1.5 * unit, { fill: 'none', stroke: 'var(--red)', width: 1.2, dash: '3 3' });
+  fgCircle(g, ox, oy, unit, { fill: 'var(--hole)' });
+  var sel = runs[ad.mode];
+  var pp = [];
+  var i;
+  for (i = 0; i < sel.pts.length; i++) {
+    pp.push([X(sel.pts[i][0]), Y(sel.pts[i][1])]);
+  }
+  fgPath(g, pp, { stroke: AD_COLORS[ad.mode], width: 1.6 });
+  for (i = 0; i < pp.length; i++) {
+    fgCircle(g, pp[i][0], pp[i][1], 2.6, { fill: AD_COLORS[ad.mode] });
+  }
+  // step size along the ray
+  var box = narrow ? { x: 52, y: lh + 26, w: W - 66, h: H - lh - 62 } : { x: lw + 56, y: 26, w: W - lw - 70, h: H - 62 };
+  var lmax = 0;
+  for (k = 0; k < 3; k++) {
+    if (runs[k].steps.length) {
+      lmax = Math.max(lmax, runs[k].steps[runs[k].steps.length - 1][0]);
+    }
+  }
+  var sx = fgScale(0, lmax, box.x, box.x + box.w);
+  var syRaw = fgScale(-2, 1, box.y + box.h, box.y);
+  function sy(v) {
+    return syRaw(fgClamp(Math.log10(v), -2.2, 1.2));
+  }
+  function yFmt(v) {
+    return String(v);
+  }
+  var xt = [];
+  var stepX = lmax > 80 ? 20 : 10;
+  for (i = 0; i <= lmax; i += stepX) {
+    xt.push(i);
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: xt, yTicks: [0.01, 0.1, 1, 10], yFmt: yFmt, xLabel: 'distance along the ray', yLabel: 'step size' });
+  for (k = 0; k < 3; k++) {
+    var sp = [];
+    for (i = 0; i < runs[k].steps.length; i++) {
+      sp.push([sx(runs[k].steps[i][0]), sy(runs[k].steps[i][1])]);
+    }
+    fgPath(svg, sp, { stroke: AD_COLORS[k], width: k === ad.mode ? 2.6 : 1.4, opacity: k === ad.mode ? 1 : 0.6 });
+  }
+  var rows = '';
+  for (k = 0; k < 3; k++) {
+    rows += '<div class="row"><span>' + AD_NAMES[k] + '</span><b>' + runs[k].ev + ' evaluations' + (k === 2 ? ' (' + runs[k].rej + ' rejected steps)' : '') + ', error ' + adErrText(runs[k], ad.ref) + '</b></div>';
+  }
+  document.getElementById('adRead').innerHTML = rows;
+}
+
+function adSetMode(k) {
+  ad.mode = k;
+  adDraw();
+}
+
+function adFmt(v) {
+  return v.toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 2: warps
+
+var wp = { mode: 1 };
+
+function wpDraw() {
+  var svg = document.getElementById('wpFig');
+  var sz = fgSetup(svg, 2.4, { minH: 240 });
+  var W = sz.W;
+  var H = sz.H;
+  var off = fgValue('wpOff');
+  var counts = [];
+  var i;
+  for (i = 0; i < 64; i++) {
+    var b = off + 0.05 * i + 0.025;
+    counts.push(adTrace(b, wp.mode, AD_PARAMS[wp.mode], false).ev);
+  }
+  var maxC = 0;
+  for (i = 0; i < 64; i++) {
+    maxC = Math.max(maxC, counts[i]);
+  }
+  var top = Math.max(500, Math.ceil(maxC / 500) * 500);
+  var box = { x: 54, y: 24, w: W - 68, h: H - 58 };
+  var sx = fgScale(off, off + 3.2, box.x, box.x + box.w);
+  var sy = fgScale(0, top, box.y + box.h, box.y);
+  var yt = [];
+  var stepY = top <= 1000 ? 250 : (top <= 3000 ? 500 : 1000);
+  for (i = 0; i <= top; i += stepY) {
+    yt.push(i);
+  }
+  var xt = [];
+  var x0 = Math.ceil(off * 2) / 2;
+  for (i = x0; i <= off + 3.2 + 1e-9; i += 0.5) {
+    xt.push(Math.round(i * 10) / 10);
+  }
+  function xFmt(v) {
+    return v.toFixed(1);
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: xt, yTicks: yt, xFmt: xFmt, xLabel: 'impact parameter *b* / *r*_{s}', yLabel: 'evaluations per ray' });
+  var bw = box.w / 64;
+  for (i = 0; i < 64; i++) {
+    var x = box.x + i * bw;
+    var h = sy(0) - sy(counts[i]);
+    fgEl('rect', { x: x + 1, y: sy(counts[i]), width: Math.max(bw - 2, 1), height: Math.max(h, 0.5), fill: 'var(--blue)', rx: Math.min(2, bw / 4) }, svg);
+  }
+  var crit = 1.5 * Math.sqrt(3);
+  if (crit > off && crit < off + 3.2) {
+    fgLine(svg, sx(crit), box.y, sx(crit), box.y + box.h, 'var(--muted)', 1.4, { dash: '5 4' });
+  }
+  var effs = [];
+  var w;
+  for (w = 0; w < 2; w++) {
+    var m = 0;
+    var sum = 0;
+    for (i = w * 32; i < w * 32 + 32; i++) {
+      m = Math.max(m, counts[i]);
+      sum += counts[i];
+    }
+    fgLine(svg, box.x + w * 32 * bw, sy(m), box.x + (w + 1) * 32 * bw, sy(m), 'var(--red)', 2.4);
+    effs.push([m, sum / 32]);
+  }
+  fgLine(svg, box.x + 32 * bw, box.y, box.x + 32 * bw, box.y + box.h, 'var(--axis)', 1);
+  document.getElementById('wpRead').innerHTML =
+    '<div class="row"><span>warp 1: slowest ray, average, efficiency</span><b>' + effs[0][0] + ', ' + Math.round(effs[0][1]) + ', ' + Math.round(100 * effs[0][1] / effs[0][0]) + '%</b></div>' +
+    '<div class="row"><span>warp 2: slowest ray, average, efficiency</span><b>' + effs[1][0] + ', ' + Math.round(effs[1][1]) + ', ' + Math.round(100 * effs[1][1] / effs[1][0]) + '%</b></div>' +
+    '<div class="row"><span>work done by the GPU (sum of warp maxima × 32)</span><b>' + (32 * (effs[0][0] + effs[1][0])) + '</b></div>' +
+    '<div class="row"><span>useful work (sum over rays)</span><b>' + Math.round(32 * (effs[0][1] + effs[1][1])) + '</b></div>';
+}
+
+function wpSetMode(k) {
+  wp.mode = k;
+  wpDraw();
+}
+
+function wpFmt(v) {
+  return v.toFixed(2);
+}
+
+function a16Init() {
+  fgOnResize(document.getElementById('adBox'), adDraw);
+  fgRange('adB', adFmt, adDraw);
+  fgButtons(['adS0', 'adS1', 'adS2'], adSetMode, 1);
+  fgOnResize(document.getElementById('wpBox'), wpDraw);
+  fgRange('wpOff', wpFmt, wpDraw);
+  fgButtons(['wpS0', 'wpS1', 'wpS2'], wpSetMode, 1);
+}
+
+learnWhenReady(a16Init);
+</script>
+</body>
+</html>

@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A6 — Geodesics — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_05_christoffel_symbols.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A5 — Christoffel symbols</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_07_calculus_of_variations.html" rel="next">A7 — Shortest paths: the calculus of variations <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Geodesics: the straightest possible paths</h1>
+<p class="sub">A geodesic is a curve that never turns: its velocity, carried along the curve, stays its own velocity. In flat space that is a straight line, on a sphere a great circle, and in spacetime the path of a falling body or a ray of light. Tracing geodesics is what a black hole renderer does.</p>
+
+<p class="lead">Lesson A5 ended with an equation: $\ddot x^k + \Gamma^k{}_{ij}\dot x^i\dot x^j = 0$. In polar coordinates it reproduced the straight lines of the plane. The same equation, with the Christoffel symbols of another metric, defines the straightest paths of any space. This page solves it numerically, the way the shader will, first in the plane, where we can check the answer, then on a sphere, where the answer is a great circle, and finally explains what changes in spacetime.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A geodesic satisfies $\ddot x^k = -\Gamma^k{}_{ij}\,\dot x^i\dot x^j$: given a starting point and a direction, this second-order equation determines the whole path, and stepping it forward numerically from the camera along each pixel's direction is exactly how a ray tracer for curved spacetime works.
+</div>
+
+<h2 id="1">1. Two definitions that agree</h2>
+
+<p>A straight line in the plane can be defined in two ways: the <b>straightest</b> curve (it never turns: its direction is constant) or the <b>shortest</b> curve between two points. On a curved surface both ideas survive and still pick out the same curves, called <b>geodesics</b>:</p>
+<ul>
+<li><b>Straightest:</b> the covariant derivative of the velocity along the curve is zero (lesson A5). An ant walking on the surface, never turning left or right, traces a geodesic. This gives the <b>geodesic equation</b> below.</li>
+<li><b>Shortest:</b> among nearby curves joining two points, the geodesic has the stationary length (lesson A7 shows how to get the same equation from this definition).</li>
+</ul>
+<div class="eqbox">
+$$\frac{\dd^2 x^k}{\dd\lambda^2} + \Gamma^k{}_{ij}\,\frac{\dd x^i}{\dd\lambda}\,\frac{\dd x^j}{\dd\lambda} = 0.$$
+</div>
+<p>Written out, it is one second-order equation per coordinate: the acceleration of each coordinate is a quadratic function of the coordinate velocities, with coefficients that depend on the position. Like Newton's law, it needs a starting position and a starting velocity, and then the path is determined. That is the setting of a ray tracer: the camera is the starting position, the pixel's direction is the starting velocity.</p>
+
+<h2 id="2">2. A geodesic in polar coordinates</h2>
+
+<p>With the polar Christoffel symbols ($\Gamma^r{}_{\phi\phi} = -r$, $\Gamma^\phi{}_{r\phi} = 1/r$), the geodesic equation is</p>
+$$\ddot r = r\,\dot\phi^2, \qquad \ddot\phi = -\frac{2}{r}\,\dot r\,\dot\phi.$$
+<p>The figure integrates these two equations with small steps (using the RK4 method of lesson A15) from a point and a direction you choose, and draws the result twice: in the coordinate chart, where it is a curve, and in the plane, where it lands exactly on the straight line through the same point (dashed). The equation knows nothing about straight lines; it only knows the metric $\operatorname{diag}(1, r^2)$, and that is enough.</p>
+
+<figure>
+<div class="svgfig dragfig" id="polBox"><svg id="polFig" role="img" aria-label="A geodesic computed in polar coordinates, drawn in the coordinate chart and in the plane, where it coincides with a straight line."></svg></div>
+<div class="ctl">
+  <label>direction <input id="polA" type="range" min="0" max="360" step="1" value="115"> <b id="polAOut"></b></label>
+</div>
+<div class="panel" id="polRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> geodesic from the polar equations</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> straight line through the same point</span>
+</div>
+<figcaption>Figure 1. Drag the starting point in the plane (right) and turn the direction. Left: the same geodesic in the $(r, \phi)$ chart. The readout shows the largest distance between the integrated path and the true straight line, and the conserved $r^2\dot\phi$.</figcaption>
+</figure>
+
+<h2 id="3">3. On a sphere: great circles</h2>
+
+<p>On a unit sphere with the Christoffel symbols of lesson A5 ($\Gamma^\theta{}_{\phi\phi} = -\sin\theta\cos\theta$, $\Gamma^\phi{}_{\theta\phi} = \cot\theta$), the geodesic equation becomes</p>
+$$\ddot\theta = \sin\theta\cos\theta\,\dot\phi^2, \qquad \ddot\phi = -2\cot\theta\;\dot\theta\,\dot\phi.$$
+<p>Its solutions are the great circles: the intersections of the sphere with planes through its center. The figure compares a geodesic with a curve that is not one: the <b>rhumb line</b> (loxodrome), the path that keeps a constant compass heading. A ship holding a heading of north-east does not follow a geodesic; it spirals into the pole, because "north-east" turns relative to the straightest path as the meridians converge.</p>
+
+<figure>
+<div id="geo3d" role="img" aria-label="A sphere with a great circle computed from the geodesic equation and a rhumb line of constant heading from the same point."></div>
+<div class="ctl">
+  <label>start latitude <input id="geoLat" type="range" min="-70" max="70" step="1" value="20"> <b id="geoLatOut"></b></label>
+  <label>heading <input id="geoH" type="range" min="0" max="180" step="1" value="50"> <b id="geoHOut"></b></label>
+  <label>length <input id="geoL" type="range" min="0.2" max="6.283" step="0.01" value="6.283"> <b id="geoLOut"></b></label>
+</div>
+<div class="panel" id="geoRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> geodesic (great circle)</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> rhumb line (constant heading)</span>
+</div>
+<figcaption>Figure 2. Both curves start at the black point with the same heading, measured clockwise from north. The geodesic closes on itself after a length of $2\pi$; the rhumb line winds toward a pole. Set the heading to 0° or 180° (straight north or south): both coincide with a meridian, and the geodesic passes through the poles, where the $(\theta, \phi)$ equations divide by $\sin\theta = 0$. Try a heading of 1°: the readout shows $\dot\phi$ spiking near the pole, where a numerical integrator in these coordinates struggles.</figcaption>
+</figure>
+
+<h2 id="4">4. The parameter λ and the speed</h2>
+
+<p>The geodesic equation is not satisfied for any parametrization of the curve, only for an <b>affine parameter</b>: one proportional to the length along the curve. A geodesic run at a speed that changes would have a tangential acceleration, which the equation does not allow. A consequence, which the figures' readouts can confirm, is that the squared speed is constant along a geodesic:</p>
+$$\frac{\dd}{\dd\lambda}\left(g_{ij}\,\dot x^i\dot x^j\right) = 0.$$
+<p>This is a useful check on a numerical integration: if $g_{ij}\dot x^i\dot x^j$ drifts, the steps are too large. For light in spacetime the same quantity is zero ($\dd s^2 = 0$, lesson A3), so the parameter $\lambda$ cannot be the length along the ray, but it is still an affine parameter, and keeping $g_{\mu\nu}\dot x^\mu\dot x^\nu = 0$ along the ray is still the check. The Kerr tracer of lesson D10 monitors exactly this.</p>
+
+<h2 id="5">5. Geodesics in spacetime</h2>
+
+<p>General relativity's central claim (lesson B3) is that a body on which no force acts, including a falling body, moves along a geodesic of spacetime, and light moves along a <b>null geodesic</b>, one with $\dd s^2 = 0$. Gravity is not a force in the equation; it is in the Christoffel symbols. A renderer for a black hole therefore does what figures 1 and 2 do, with the four coordinates $(t, x, y, z)$ and the black hole's metric:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Generic geodesic tracing loop (schematic). x = position, v = dx/dlambda.
+// Christoffel() would return the acceleration -Gamma^k_ij v^i v^j for the metric in use.
+float4 x = cameraPosition4;          // (t, x, y, z)
+float4 v = InitialDirection(pixel);  // a null vector: g(v, v) = 0
+for (int i = 0; i &lt; kMaxSteps; i++)
+{
+    StepGeodesic(x, v, stepSize);    // one integrator step (lessons A13 to A16)
+    if (Escaped(x))  return SampleSky(v);
+    if (Captured(x)) return float3(0, 0, 0);
+}</code></pre>
+
+<p>The renderers in this series use shortcuts that avoid evaluating the 40 Christoffel symbols of a four-dimensional metric at every step: the Schwarzschild shader uses a conserved quantity to reduce the geodesic equation to a single three-dimensional acceleration (lesson B9), and the Kerr shader uses the Hamiltonian form (lessons A12 and D10). Both produce the same geodesics.</p>
+
+<div class="callout warn">
+<b>Coordinate singularities bite integrators.</b> Figure 2 shows what happens near the pole of spherical coordinates: the equations contain $\cot\theta$, the coordinate velocity $\dot\phi$ becomes huge, and a fixed step size is suddenly far too large. Nothing physical happens there. Black hole metrics in their textbook coordinates have the same problem at the rotation axis and, worse, at the horizon. This is why both shaders in this series work in Cartesian-like coordinates (lessons B9 and D9).
+</div>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li><b>Geodesics</b> are the straightest curves, and also the locally shortest ones. Plane: straight lines. Sphere: great circles.</li>
+<li><b>Geodesic equation:</b> $\ddot x^k = -\Gamma^k{}_{ij}\dot x^i\dot x^j$, one second-order equation per coordinate. A starting point and direction determine the path.</li>
+<li><b>Affine parameter:</b> along a geodesic, $g_{ij}\dot x^i\dot x^j$ is constant, which makes a good accuracy check. For light it is zero.</li>
+<li><b>In general relativity,</b> free bodies and light follow geodesics of spacetime; a black hole renderer integrates null geodesics from the camera.</li>
+<li><b>Coordinate singularities</b> (poles, axes, horizons) make the equations stiff even where nothing physical happens.</li>
+</ul>
+
+<p class="small">References: S. Carroll, <i>Spacetime and Geometry</i>, Addison-Wesley (2004), section 3.3 (geodesics, affine parameters). J. B. Hartle, <i>Gravity</i>, Addison-Wesley (2003), chapter 8. Rhumb lines: J. P. Snyder, <i>Map Projections: A Working Manual</i>, USGS Professional Paper 1395 (1987), section 7.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_05_christoffel_symbols.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A5 — Christoffel symbols</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_07_calculus_of_variations.html" rel="next">A7 — Shortest paths: the calculus of variations <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- shared: RK4 for a 2D geodesic state [u, v, du, dv]
+
+function geoRk4(state, dl, accel) {
+  function deriv(s) {
+    var a = accel(s);
+    return [s[2], s[3], a[0], a[1]];
+  }
+  function add(s, d, k) {
+    return [s[0] + d[0] * k, s[1] + d[1] * k, s[2] + d[2] * k, s[3] + d[3] * k];
+  }
+  var k1 = deriv(state);
+  var k2 = deriv(add(state, k1, dl / 2));
+  var k3 = deriv(add(state, k2, dl / 2));
+  var k4 = deriv(add(state, k3, dl));
+  var out = [];
+  var i;
+  for (i = 0; i < 4; i++) {
+    out.push(state[i] + dl / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+  }
+  return out;
+}
+
+// polar: state = [r, phi, dr, dphi]
+function polAccel(s) {
+  return [s[0] * s[3] * s[3], -2 / s[0] * s[2] * s[3]];
+}
+
+// sphere: state = [theta, phi, dtheta, dphi]
+function sphAccel(s) {
+  var st = Math.sin(s[0]);
+  var ct = Math.cos(s[0]);
+  return [st * ct * s[3] * s[3], -2 * ct / st * s[2] * s[3]];
+}
+
+// ---------------------------------------------------------------- Figure 1: polar geodesic
+
+var pol = { P: [1.6, 1.1], view: null };
+var POL_RMAX = 5;
+
+function polTrace(P, ang, dir) {
+  var r = Math.hypot(P[0], P[1]);
+  var ph = Math.atan2(P[1], P[0]);
+  var vx = Math.cos(ang) * dir;
+  var vy = Math.sin(ang) * dir;
+  // Cartesian velocity -> (dr, dphi)
+  var dr = Math.cos(ph) * vx + Math.sin(ph) * vy;
+  var dph = (-Math.sin(ph) * vx + Math.cos(ph) * vy) / r;
+  var s = [r, ph, dr, dph];
+  var pts = [s];
+  var i;
+  for (i = 0; i < 600; i++) {
+    s = geoRk4(s, 0.02, polAccel);
+    if (s[0] > POL_RMAX * 1.05 || !isFinite(s[0])) {
+      break;
+    }
+    pts.push(s);
+  }
+  return pts;
+}
+
+function polDraw() {
+  var svg = document.getElementById('polFig');
+  var sz = fgSetup(svg, 2.1, { minH: 300 });
+  var W = sz.W;
+  var H = sz.H;
+  var narrow = W < 600;
+  var ang = fgValue('polA') * Math.PI / 180;
+  var fwd = polTrace(pol.P, ang, 1);
+  var back = polTrace(pol.P, ang, -1);
+  // chart
+  var cw = narrow ? W - 50 : W * 0.44;
+  var ch = narrow ? H * 0.44 : H - 50;
+  var box = { x: 40, y: 14, w: cw, h: ch };
+  var sx = fgScale(0, POL_RMAX, box.x, box.x + box.w);
+  var sy = fgScale(-Math.PI, Math.PI, box.y + box.h, box.y);
+  function fmtPhi(v) {
+    return Math.round(v * 180 / Math.PI) + '°';
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 1, 2, 3, 4, 5], yTicks: [-Math.PI, -Math.PI / 2, 0, Math.PI / 2, Math.PI], yFmt: fmtPhi, xLabel: 'r', yLabel: 'φ' });
+  function chartPts(list) {
+    var out = [];
+    var i;
+    var prev = null;
+    for (i = 0; i < list.length; i++) {
+      var phw = Math.atan2(Math.sin(list[i][1]), Math.cos(list[i][1]));
+      if (prev !== null && Math.abs(phw - prev) > Math.PI) {
+        out.push(null);
+      }
+      prev = phw;
+      out.push(list[i][0] <= POL_RMAX ? [sx(list[i][0]), sy(phw)] : null);
+    }
+    return out;
+  }
+  fgPath(svg, chartPts(fwd), { stroke: 'var(--blue)', width: 2.4 });
+  fgPath(svg, chartPts(back), { stroke: 'var(--blue)', width: 2.4, opacity: 0.45 });
+  var r0 = Math.hypot(pol.P[0], pol.P[1]);
+  var ph0 = Math.atan2(pol.P[1], pol.P[0]);
+  fgCircle(svg, sx(r0), sy(ph0), 5, { fill: 'var(--ink)' });
+  fgText(svg, box.x + box.w / 2, box.y + box.h + 34, 'coordinate chart (r, φ)', { anchor: 'middle', fill: 'var(--muted)', size: 12 });
+  // plane
+  var rx0 = narrow ? 0 : W * 0.5;
+  var ry0 = narrow ? H * 0.5 : 0;
+  var rw = narrow ? W : W * 0.5;
+  var rh = narrow ? H * 0.5 : H;
+  var rc = [rx0 + rw / 2, ry0 + rh / 2];
+  var R = Math.min(rw, rh) * 0.45;
+  var unit = R / POL_RMAX;
+  pol.view = { rc: rc, unit: unit };
+  var i;
+  for (i = 1; i <= POL_RMAX; i++) {
+    fgCircle(svg, rc[0], rc[1], i * unit, { fill: 'none', stroke: 'var(--grid)', width: 1 });
+  }
+  for (i = 0; i < 12; i++) {
+    var t = Math.PI * i / 6;
+    fgLine(svg, rc[0], rc[1], rc[0] + R * Math.cos(t), rc[1] - R * Math.sin(t), 'var(--grid)', 1);
+  }
+  var L = POL_RMAX * 2.2;
+  fgLine(svg, rc[0] + (pol.P[0] - Math.cos(ang) * L) * unit, rc[1] - (pol.P[1] - Math.sin(ang) * L) * unit,
+    rc[0] + (pol.P[0] + Math.cos(ang) * L) * unit, rc[1] - (pol.P[1] + Math.sin(ang) * L) * unit, 'var(--muted)', 1.4, { dash: '6 5' });
+  function planePts(list) {
+    var out = [];
+    var j;
+    for (j = 0; j < list.length; j++) {
+      if (list[j][0] > POL_RMAX) {
+        break;
+      }
+      out.push([rc[0] + list[j][0] * Math.cos(list[j][1]) * unit, rc[1] - list[j][0] * Math.sin(list[j][1]) * unit]);
+    }
+    return out;
+  }
+  fgPath(svg, planePts(fwd), { stroke: 'var(--blue)', width: 2.6 });
+  fgPath(svg, planePts(back), { stroke: 'var(--blue)', width: 2.6, opacity: 0.45 });
+  var px = rc[0] + pol.P[0] * unit;
+  var py = rc[1] - pol.P[1] * unit;
+  fgArrow(svg, px, py, px + Math.cos(ang) * unit * 0.9, py - Math.sin(ang) * unit * 0.9, 'var(--ink)', 2.2);
+  fgCircle(svg, px, py, 5.5, { fill: 'var(--ink)' });
+  fgCircle(svg, px, py, 15, { fill: 'var(--ink)', opacity: 0.07, cls: 'drag' });
+  fgCircle(svg, rc[0], rc[1], 3, { fill: 'var(--muted)' });
+  fgText(svg, rc[0], ry0 + rh - 4, 'the plane', { anchor: 'middle', fill: 'var(--muted)', size: 12 });
+  // straightness and conservation
+  var maxDev = 0;
+  var hMin = 1e9;
+  var hMax = -1e9;
+  var all = fwd.concat(back);
+  for (i = 0; i < all.length; i++) {
+    var s = all[i];
+    var x = s[0] * Math.cos(s[1]) - pol.P[0];
+    var y = s[0] * Math.sin(s[1]) - pol.P[1];
+    var dev = Math.abs(-Math.sin(ang) * x + Math.cos(ang) * y);
+    maxDev = Math.max(maxDev, dev);
+    var hh = Math.abs(s[0] * s[0] * s[3]);
+    hMin = Math.min(hMin, hh);
+    hMax = Math.max(hMax, hh);
+  }
+  var b = Math.abs(pol.P[0] * Math.sin(ang) - pol.P[1] * Math.cos(ang));
+  document.getElementById('polRead').innerHTML =
+    '<div class="row"><span>steps traced (Δλ = 0.02)</span><b>' + (all.length - 2) + '</b></div>' +
+    '<div class="row"><span>largest distance from the straight line</span><b>' + fgSci(maxDev, 1) + '</b></div>' +
+    '<div class="row"><span>|r² φ̇| (min … max along the path)</span><b>' + fgFmt(hMin, 6) + ' … ' + fgFmt(hMax, 6) + '</b></div>' +
+    '<div class="row"><span>closest approach to O, |x sin α − y cos α|</span><b>' + b.toFixed(3) + '</b></div>';
+}
+
+function polOnDrag(x, y, phase) {
+  if (phase === 'up') {
+    return;
+  }
+  var v = pol.view;
+  var px = (x - v.rc[0]) / v.unit;
+  var py = -(y - v.rc[1]) / v.unit;
+  var r = Math.hypot(px, py);
+  if (r < 0.25 || r > POL_RMAX * 0.95) {
+    return;
+  }
+  pol.P = [px, py];
+  polDraw();
+}
+
+function fmtDeg(v) {
+  return Math.round(v) + '°';
+}
+
+// ---------------------------------------------------------------- Figure 2: great circle and rhumb line on a sphere
+
+var geo = { scene: null, o: {} };
+
+function geoPoint(th, ph) {
+  return [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)];
+}
+
+function geoUpdate() {
+  var lat = fgValue('geoLat') * Math.PI / 180;
+  var head = fgValue('geoH') * Math.PI / 180;
+  var len = fgValue('geoL');
+  var th0 = Math.PI / 2 - lat;
+  var ph0 = 0.2;
+  // heading clockwise from north: north is -e_theta, east is e_phi / sin(theta)
+  var dth = -Math.cos(head);
+  var dph = Math.sin(head) / Math.sin(th0);
+  var n = 1500;
+  var dl = len / n;
+  var s = [th0, ph0, dth, dph];
+  var gpts = [geoPoint(th0, ph0)];
+  var maxDph = Math.abs(dph);
+  var i;
+  var speedMin = 1e9;
+  var speedMax = -1e9;
+  for (i = 0; i < n; i++) {
+    s = geoRk4(s, dl, sphAccel);
+    if (!isFinite(s[0]) || !isFinite(s[1])) {
+      break;
+    }
+    maxDph = Math.max(maxDph, Math.abs(s[3]));
+    var sp2 = s[2] * s[2] + Math.pow(Math.sin(s[0]), 2) * s[3] * s[3];
+    speedMin = Math.min(speedMin, sp2);
+    speedMax = Math.max(speedMax, sp2);
+    gpts.push(v3scale(geoPoint(s[0], s[1]), 1.004));
+  }
+  // rhumb line: constant heading, integrated with small Euler steps in (theta, phi)
+  var rpts = [geoPoint(th0, ph0)];
+  var th = th0;
+  var ph = ph0;
+  var rl = 0;
+  var rn = 3000;
+  var rdl = len / rn;
+  for (i = 0; i < rn; i++) {
+    var st = Math.sin(th);
+    if (st < 0.004) {
+      break;
+    }
+    th += -Math.cos(head) * rdl;
+    ph += Math.sin(head) / st * rdl;
+    if (th <= 0.002 || th >= Math.PI - 0.002) {
+      break;
+    }
+    rl += rdl;
+    rpts.push(v3scale(geoPoint(th, ph), 1.006));
+  }
+  geo.o.g.set(gpts);
+  geo.o.rh.set(rpts);
+  var P = geoPoint(th0, ph0);
+  geo.o.p.set(g3Sphere(P, 0.03, 8, 16));
+  var north = v3scale([Math.cos(th0) * Math.cos(ph0), Math.cos(th0) * Math.sin(ph0), -Math.sin(th0)], -1);
+  var east = [-Math.sin(ph0), Math.cos(ph0), 0];
+  var hd = v3add(v3scale(north, Math.cos(head)), v3scale(east, Math.sin(head)));
+  geo.o.dir.set(P, v3add(P, v3scale(hd, 0.35)));
+  geo.o.nr.set(P, v3add(P, v3scale(north, 0.25)));
+  geo.o.ln.set(v3add(P, v3scale(north, 0.3)), 'N');
+  var endP = gpts[gpts.length - 1];
+  var gap = v3len(v3sub(v3scale(endP, 1 / 1.004), P));
+  document.getElementById('geoRead').innerHTML =
+    '<div class="row"><span>geodesic: speed² θ̇² + sin²θ φ̇² (min … max)</span><b>' + speedMin.toFixed(6) + ' … ' + speedMax.toFixed(6) + '</b></div>' +
+    '<div class="row"><span>largest |φ̇| along the geodesic</span><b>' + fgSci(maxDph, 2) + '</b></div>' +
+    '<div class="row"><span>geodesic end point to start (after length ' + len.toFixed(2) + ')</span><b>' + fgSci(gap, 1) + '</b></div>' +
+    '<div class="row"><span>rhumb line length drawn</span><b>' + rl.toFixed(2) + (rl < len - 1e-6 ? ' (reached a pole)' : '') + '</b></div>';
+}
+
+function geoFmtL(v) {
+  return v.toFixed(2);
+}
+
+function geoInit() {
+  var s = new Scene3D(document.getElementById('geo3d'), {
+    aspect: 1.5, up: 'z', dist: 4.6, yaw: 0.55, pitch: 0.4, key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  geo.scene = s;
+  s.mesh(g3Sphere([0, 0, 0], 1, 36, 72), { color: 'faint', alpha: 0.4 });
+  var i;
+  var j;
+  for (i = 1; i < 12; i++) {
+    var ring = [];
+    for (j = 0; j <= 120; j++) {
+      ring.push(geoPoint(Math.PI * i / 12, 2 * Math.PI * j / 120));
+    }
+    s.lines(ring, { color: 'grid', width: 1 });
+  }
+  for (i = 0; i < 12; i++) {
+    var arc = [];
+    for (j = 0; j <= 60; j++) {
+      arc.push(geoPoint(Math.PI * j / 60, Math.PI * i / 6));
+    }
+    s.lines(arc, { color: 'grid', width: 1 });
+  }
+  s.lines([[0, 0, -1.35], [0, 0, 1.35]], { color: 'axis', width: 1.2 });
+  s.label([0, 0, 1.45], 'N', { color: 'muted' });
+  geo.o.rh = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'orange', width: 2.8 });
+  geo.o.g = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'blue', width: 3 });
+  geo.o.p = s.mesh(g3Sphere([0, 0, 0], 0.03, 8, 16), { color: 'ink' });
+  geo.o.dir = s.arrow([0, 0, 0], [1, 0, 0], { color: 'ink', width: 2.6, head: 0.08 });
+  geo.o.nr = s.arrow([0, 0, 0], [1, 0, 0], { color: 'muted', width: 1.4, head: 0.06 });
+  geo.o.ln = s.label([0, 0, 0], 'N', { color: 'muted', size: 11 });
+  fgRange('geoLat', fmtDeg, geoUpdate);
+  fgRange('geoH', fmtDeg, geoUpdate);
+  fgRange('geoL', geoFmtL, geoUpdate);
+  geoUpdate();
+}
+
+function a6Init() {
+  fgOnResize(document.getElementById('polBox'), polDraw);
+  fgDrag(document.getElementById('polFig'), polOnDrag);
+  fgRange('polA', fmtDeg, polDraw);
+  geoInit();
+}
+
+learnWhenReady(a6Init);
+</script>
+</body>
+</html>

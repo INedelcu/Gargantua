@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A5 — Christoffel symbols — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_04_index_notation.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A4 — Vectors, covectors and index notation</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_06_geodesics.html" rel="next">A6 — Geodesics: the straightest lines <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Christoffel symbols</h1>
+<p class="sub">How the basis vectors change from point to point, written as numbers computed from the metric. They turn the naive derivative of components into the true derivative of a vector, and they are the "gravity" term in the equation of motion of a light ray.</p>
+
+<p class="lead">In lesson A2 the polar unit vectors turned as a point moved, and that produced the extra terms $-r\dot\phi^2$ and $2\dot r\dot\phi$ in the acceleration. There we could see the vectors and differentiate them by hand. In curved spacetime there is nothing to look at: all we have is the metric. Christoffel symbols are the bookkeeping that recovers how the basis changes from the metric alone. They look intimidating because of their three indices, but in two dimensions they are a handful of simple functions, and this page computes them for the plane, the sphere and a slice of the black hole.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The derivative of a basis vector is a combination of basis vectors, $\partial_j\vect e_i = \Gamma^k{}_{ij}\,\vect e_k$, and the coefficients $\Gamma^k{}_{ij} = \tfrac12 g^{kl}(\partial_i g_{jl} + \partial_j g_{il} - \partial_l g_{ij})$ follow from the metric; in polar coordinates the only nonzero ones are $\Gamma^r{}_{\phi\phi} = -r$ and $\Gamma^\phi{}_{r\phi} = \Gamma^\phi{}_{\phi r} = 1/r$.
+</div>
+
+<h2 id="1">1. The problem: components change even when nothing does</h2>
+
+<p>Take the simplest possible vector field in the plane: the same arrow everywhere, pointing along $x$, $\vect V = \uvec x$. Its Cartesian components $(1, 0)$ are constant. Its polar components (lesson A4) are</p>
+$$V^r = \cos\phi, \qquad V^\phi = -\frac{\sin\phi}{r},$$
+<p>which change from point to point. If you differentiate the components naively, you conclude that a constant field is changing. The components change only because the basis vectors they refer to change. To get the true rate of change of a vector, we need to know how the basis vectors themselves change, and add that in.</p>
+
+<h2 id="2">2. How the polar basis changes</h2>
+
+<p>The coordinate basis of lesson A2 is $\vect e_r = (\cos\phi, \sin\phi)$ and $\vect e_\phi = (-r\sin\phi, r\cos\phi)$. Differentiate each with respect to each coordinate, and write the result in the basis again:</p>
+$$\begin{aligned}
+\partial_r\vect e_r &= (0, 0) = \vect 0, &\qquad \partial_\phi\vect e_r &= (-\sin\phi, \cos\phi) = \tfrac{1}{r}\,\vect e_\phi,\\
+\partial_r\vect e_\phi &= (-\sin\phi, \cos\phi) = \tfrac{1}{r}\,\vect e_\phi, &\qquad \partial_\phi\vect e_\phi &= (-r\cos\phi, -r\sin\phi) = -r\,\vect e_r.
+\end{aligned}$$
+<p>The coefficients in these expansions are the <b>Christoffel symbols</b>. In general:</p>
+<div class="eqbox">
+$$\partial_j\,\vect e_i = \Gamma^k{}_{ij}\;\vect e_k,$$
+</div>
+<p>read "the change of basis vector $i$ in direction $j$ has $\Gamma^k{}_{ij}$ of basis vector $k$". For polar coordinates, reading off the four lines above:</p>
+$$\Gamma^\phi{}_{r\phi} = \Gamma^\phi{}_{\phi r} = \frac1r, \qquad \Gamma^r{}_{\phi\phi} = -r, \qquad \text{all others zero.}$$
+<p>The symbols are symmetric in their two lower indices, $\Gamma^k{}_{ij} = \Gamma^k{}_{ji}$, because $\partial_j\vect e_i = \partial_j\partial_i\vect r = \partial_i\partial_j\vect r = \partial_i\vect e_j$. Move the point below and step it a little in $r$ or in $\phi$: the figure measures how much the basis vectors changed and divides by the step, which is exactly the definition.</p>
+
+<figure>
+<div class="svgfig dragfig" id="chgBox"><svg id="chgFig" role="img" aria-label="Polar basis vectors at a point and at a nearby point, with their difference decomposed into basis vectors."></svg></div>
+<div class="ctl">
+  <button id="chgR" type="button">step in $r$</button>
+  <button id="chgP" type="button">step in $\phi$</button>
+  <label>step size <input id="chgS" type="range" min="0.02" max="0.6" step="0.01" value="0.35"> <b id="chgSOut"></b></label>
+</div>
+<div class="panel" id="chgRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> $\vect e_r$</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> $\vect e_\phi$</span>
+  <span><i class="swatch dash" style="border-color:var(--blue)"></i> <i class="swatch dash" style="border-color:var(--orange)"></i> the same after the step, moved back to the point</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> change $\Delta\vect e$</span>
+</div>
+<figcaption>Figure 1. Drag the point. The dashed vectors are the basis vectors at the stepped position, moved back without turning so they can be compared; the red arrows are the changes. Divided by the step, their components in the basis approach the Christoffel symbols as the step shrinks.</figcaption>
+</figure>
+
+<h2 id="3">3. The covariant derivative</h2>
+
+<p>Now the true rate of change of a vector field $\vect V = V^i\vect e_i$ follows from the product rule: the components change, and so do the basis vectors.</p>
+$$\partial_j\vect V = (\partial_j V^i)\,\vect e_i + V^i\,\partial_j\vect e_i = \left(\partial_j V^k + \Gamma^k{}_{ij}V^i\right)\vect e_k.$$
+<p>The bracket is the <b>covariant derivative</b>, written $\nabla_j V^k = \partial_j V^k + \Gamma^k{}_{ij}V^i$. It is the derivative of the arrow, not of its components, and it transforms as a tensor (lesson A4), so it means the same in every coordinate system.</p>
+
+<details class="worked"><summary>Worked example: the constant field has zero covariant derivative</summary>
+<p>For $\vect V = \uvec x$ in polar coordinates, $V^r = \cos\phi$ and $V^\phi = -\sin\phi/r$. In the $\phi$ direction:</p>
+$$\nabla_\phi V^r = \partial_\phi V^r + \Gamma^r{}_{\phi\phi}V^\phi = -\sin\phi + (-r)\left(-\frac{\sin\phi}{r}\right) = 0,$$
+$$\nabla_\phi V^\phi = \partial_\phi V^\phi + \Gamma^\phi{}_{r\phi}V^r = -\frac{\cos\phi}{r} + \frac1r\cos\phi = 0.$$
+<p>In the $r$ direction, $\nabla_r V^r = 0 + 0 = 0$ and $\nabla_r V^\phi = \frac{\sin\phi}{r^2} + \frac1r\left(-\frac{\sin\phi}{r}\right) = 0$. All four vanish: the Christoffel terms exactly cancel the changes of the components, as they must for a field that does not change.</p>
+</details>
+
+<h2 id="4">4. Christoffel symbols from the metric</h2>
+
+<p>In the plane we could differentiate the basis vectors directly because we knew them as arrows in a flat space. On a curved surface or in spacetime, only the metric is available. Fortunately it is enough. Differentiating $g_{ij} = \vect e_i\cdot\vect e_j$ with the product rule gives $\partial_l g_{ij} = \Gamma^k{}_{il}g_{kj} + \Gamma^k{}_{jl}g_{ik}$; writing this three times with the indices permuted and combining the three equations so that most terms cancel leaves</p>
+<div class="eqbox">
+$$\Gamma^k{}_{ij} = \frac12\,g^{kl}\left(\partial_i g_{jl} + \partial_j g_{il} - \partial_l g_{ij}\right).$$
+</div>
+<p>This is the formula used in practice: derivatives of metric components, combined with the inverse metric. For a diagonal metric in two dimensions it reduces to a few one-line expressions. With $g = \operatorname{diag}(g_{11}, g_{22})$:</p>
+$$\Gamma^1{}_{11} = \frac{\partial_1 g_{11}}{2g_{11}},\quad \Gamma^1{}_{12} = \frac{\partial_2 g_{11}}{2g_{11}},\quad \Gamma^1{}_{22} = -\frac{\partial_1 g_{22}}{2g_{11}},$$
+$$\Gamma^2{}_{11} = -\frac{\partial_2 g_{11}}{2g_{22}},\quad \Gamma^2{}_{12} = \frac{\partial_1 g_{22}}{2g_{22}},\quad \Gamma^2{}_{22} = \frac{\partial_2 g_{22}}{2g_{22}}.$$
+<p>For polar coordinates, $g_{11} = 1$ and $g_{22} = r^2$, so the only nonzero ones are $\Gamma^1{}_{22} = -\frac{2r}{2} = -r$ and $\Gamma^2{}_{12} = \frac{2r}{2r^2} = \frac1r$, matching section 2 without drawing anything. For the unit sphere, $g = \operatorname{diag}(1, \sin^2\theta)$:</p>
+$$\Gamma^\theta{}_{\phi\phi} = -\sin\theta\cos\theta, \qquad \Gamma^\phi{}_{\theta\phi} = \Gamma^\phi{}_{\phi\theta} = \frac{\cos\theta}{\sin\theta} = \cot\theta.$$
+<p>The calculator below evaluates the general formula with finite differences of the metric (the way a program that knows nothing about the metric would) and compares with these closed forms.</p>
+
+<figure>
+<div class="ctl">
+  <button id="calPolar" type="button">polar plane</button>
+  <button id="calSphere" type="button">unit sphere</button>
+  <button id="calSchw" type="button">black hole space slice</button>
+</div>
+<div class="ctl">
+  <label><i id="calXName">r</i> <input id="calX" type="range" min="0" max="1" step="0.001" value="0.4"> <b id="calXOut"></b></label>
+</div>
+<div class="eqbox" id="calMetric"></div>
+<div class="tablewrap"><table class="data" id="calTable"></table></div>
+<figcaption>Figure 2. The six independent Christoffel symbols of a two-dimensional metric, from the formula of section 4 with central differences of the metric (step $10^{-4}$), next to their closed forms. The black hole slice is the space part of the Schwarzschild metric in the equatorial plane, $\dd s^2 = \dd r^2/(1 - r_s/r) + r^2\dd\phi^2$, with $r_s = 1$.</figcaption>
+</figure>
+
+<h2 id="5">5. A curved surface: the part that leaves the surface</h2>
+
+<p>On a sphere embedded in space, $\partial_\phi\vect e_\phi$ can be computed as an ordinary 3D vector: walking east along a parallel, the eastward vector turns. But the change points partly <i>out of</i> the sphere (toward the axis), and an inhabitant of the surface cannot see that part. The Christoffel symbols keep only the part along the surface. The figure shows the split: the full change of $\vect e_\phi$ over a step east, its tangential part along $\vect e_\theta$ (which is $\Gamma^\theta{}_{\phi\phi}$ times the step), and the normal part that is thrown away.</p>
+
+<figure>
+<div id="sph3d" role="img" aria-label="A sphere with the eastward basis vector at two nearby points on a parallel, and their difference split into a part along the surface and a part normal to it."></div>
+<div class="ctl">
+  <label>colatitude $\theta$ <input id="spTh" type="range" min="10" max="170" step="1" value="50"> <b id="spThOut"></b></label>
+  <label>step east $\Delta\phi$ <input id="spDp" type="range" min="5" max="60" step="1" value="35"> <b id="spDpOut"></b></label>
+</div>
+<div class="panel" id="spRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> $\vect e_\phi$ at both points</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> full change $\Delta\vect e_\phi$</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> part along the surface ($\Gamma^\theta{}_{\phi\phi}\,\Delta\phi\;\vect e_\theta$)</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> part normal to the surface</span>
+</div>
+<figcaption>Figure 3. Drag to rotate. On the equator ($\theta = 90°$) the eastward vector turns only toward the axis, straight out of the surface, so $\Gamma^\theta{}_{\phi\phi} = 0$; at other latitudes part of its turning is along the surface, toward the nearer pole, because a parallel curves around that pole.</figcaption>
+</figure>
+
+<h2 id="6">6. Why the shader cares: the geodesic equation</h2>
+
+<p>A free particle in the plane has zero acceleration. In polar coordinates the acceleration is the covariant derivative of the velocity along the path, and setting it to zero gives</p>
+$$\ddot x^k + \Gamma^k{}_{ij}\,\dot x^i\dot x^j = 0 \quad\Longrightarrow\quad \ddot r - r\dot\phi^2 = 0,\qquad \ddot\phi + \frac2r\,\dot r\dot\phi = 0,$$
+<p>which are precisely the two straight-line equations of lesson A2, now produced mechanically from the metric. This is the <b>geodesic equation</b>, the subject of lesson A6, and it is the equation of motion of light in general relativity: in Schwarzschild spacetime the Christoffel symbols of its metric play the role that gravity plays in Newton's theory. A shader can evaluate the right-hand side directly:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Geodesic acceleration in polar coordinates, x = (r, phi), vel = (dr, dphi):
+// d2x^k/dlambda2 = -Gamma^k_ij vel^i vel^j
+float2 PolarGeodesicAcceleration(float r, float2 vel)
+{
+    float accR   =  r * vel.y * vel.y;          // -Gamma^r_phiphi * dphi^2,      Gamma^r_phiphi = -r
+    float accPhi = -2.0 / r * vel.x * vel.y;    // -2 Gamma^phi_rphi * dr * dphi,  Gamma^phi_rphi = 1/r
+    return float2(accR, accPhi);
+}</code></pre>
+
+<p>For a four-dimensional metric there are 40 independent symbols, though most vanish for symmetric metrics: Schwarzschild has 9 distinct nonzero ones (listed in lesson B5). The Schwarzschild shader of chapter C avoids them altogether by using a conserved quantity to reduce the motion to a simple Cartesian formula (lesson B9), and the Kerr shader of chapter D avoids them by using a Hamiltonian (lessons A12 and D10). Understanding them is still what makes those shortcuts trustworthy.</p>
+
+<h2 id="7">7. Christoffel symbols are not tensors</h2>
+
+<p>In Cartesian coordinates every Christoffel symbol of the plane is zero; in polar coordinates some are not. A tensor that vanishes in one coordinate system vanishes in all of them (lesson A4), so the Christoffel symbols are not a tensor: they describe the coordinates as much as the space. In particular, they can be nonzero in flat space. Whether a space is truly curved is decided by a combination of their derivatives, the Riemann tensor of lesson A9, which <i>is</i> a tensor.</p>
+
+<h2 id="8">8. Takeaways</h2>
+<ul>
+<li><b>Definition:</b> $\partial_j\vect e_i = \Gamma^k{}_{ij}\vect e_k$; symmetric in $i, j$.</li>
+<li><b>From the metric:</b> $\Gamma^k{}_{ij} = \frac12 g^{kl}(\partial_i g_{jl} + \partial_j g_{il} - \partial_l g_{ij})$.</li>
+<li><b>Polar plane:</b> $\Gamma^r{}_{\phi\phi} = -r$, $\Gamma^\phi{}_{r\phi} = 1/r$. <b>Sphere:</b> $\Gamma^\theta{}_{\phi\phi} = -\sin\theta\cos\theta$, $\Gamma^\phi{}_{\theta\phi} = \cot\theta$.</li>
+<li><b>Covariant derivative:</b> $\nabla_j V^k = \partial_j V^k + \Gamma^k{}_{ij}V^i$, the true rate of change of a vector.</li>
+<li><b>Geodesic equation:</b> $\ddot x^k + \Gamma^k{}_{ij}\dot x^i\dot x^j = 0$. In polar coordinates it gives straight lines; in spacetime it gives the paths of light.</li>
+<li><b>Not a tensor:</b> nonzero Christoffel symbols do not mean curvature.</li>
+</ul>
+
+<p class="small">References: S. Carroll, <i>Spacetime and Geometry</i>, Addison-Wesley (2004), section 3.2 (covariant derivative and the Christoffel formula). B. Schutz, <i>A First Course in General Relativity</i>, 2nd edition, Cambridge University Press (2009), section 5.3 (Christoffel symbols in polar coordinates, worked as here). Schwarzschild Christoffel symbols: J. B. Hartle, <i>Gravity</i>, Addison-Wesley (2003), appendix B.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_04_index_notation.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A4 — Vectors, covectors and index notation</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_06_geodesics.html" rel="next">A6 — Geodesics: the straightest lines <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: measuring the change of the polar basis
+
+var chg = { P: [2.2, 0.7], dir: 0, view: null };
+
+function chgBasis(r, ph) {
+  return { er: [Math.cos(ph), Math.sin(ph)], ep: [-r * Math.sin(ph), r * Math.cos(ph)] };
+}
+
+// Components (a, b) of a vector d in the basis (e1, e2).
+function chgDecompose(d, e1, e2) {
+  var det = e1[0] * e2[1] - e1[1] * e2[0];
+  return [(d[0] * e2[1] - d[1] * e2[0]) / det, (e1[0] * d[1] - e1[1] * d[0]) / det];
+}
+
+function chgDraw() {
+  var svg = document.getElementById('chgFig');
+  var sz = fgSetup(svg, 1.9, { minH: 270 });
+  var W = sz.W;
+  var H = sz.H;
+  var unit = Math.min(W / 10, H / 6);
+  var ox = W * 0.3;
+  var oy = H * 0.72;
+  chg.view = { unit: unit, ox: ox, oy: oy };
+  function X(x) { return ox + x * unit; }
+  function Y(y) { return oy - y * unit; }
+  var i;
+  for (i = 1; i <= 7; i++) {
+    fgCircle(svg, ox, oy, i * unit, { fill: 'none', stroke: 'var(--grid)', width: 1 });
+  }
+  for (i = 0; i < 12; i++) {
+    var t = Math.PI * i / 6;
+    fgLine(svg, ox, oy, ox + 8 * unit * Math.cos(t), oy - 8 * unit * Math.sin(t), 'var(--grid)', 1);
+  }
+  fgLine(svg, 0, oy, W, oy, 'var(--axis)', 1);
+  fgLine(svg, ox, 0, ox, H, 'var(--axis)', 1);
+  var r = chg.P[0];
+  var ph = chg.P[1];
+  var step = fgValue('chgS');
+  var r2 = chg.dir === 0 ? r + step : r;
+  var ph2 = chg.dir === 1 ? ph + step : ph;
+  var b1 = chgBasis(r, ph);
+  var b2 = chgBasis(r2, ph2);
+  var P = [r * Math.cos(ph), r * Math.sin(ph)];
+  var Q = [r2 * Math.cos(ph2), r2 * Math.sin(ph2)];
+  // the step itself
+  if (chg.dir === 0) {
+    fgLine(svg, X(P[0]), Y(P[1]), X(Q[0]), Y(Q[1]), 'var(--muted)', 2, { dash: '2 3' });
+  } else {
+    var arc = [];
+    for (i = 0; i <= 30; i++) {
+      var a = ph + step * i / 30;
+      arc.push([X(r * Math.cos(a)), Y(r * Math.sin(a))]);
+    }
+    fgPath(svg, arc, { stroke: 'var(--muted)', width: 2, dash: '2 3' });
+  }
+  // vectors at Q (faint), and the same moved back to P (dashed)
+  var s = 0.62;
+  fgArrow(svg, X(Q[0]), Y(Q[1]), X(Q[0] + s * b2.er[0]), Y(Q[1] + s * b2.er[1]), 'var(--blue)', 1.4);
+  fgArrow(svg, X(Q[0]), Y(Q[1]), X(Q[0] + s * b2.ep[0]), Y(Q[1] + s * b2.ep[1]), 'var(--orange)', 1.4);
+  svg.lastChild.setAttribute('opacity', '0.45');
+  svg.childNodes[svg.childNodes.length - 2].setAttribute('opacity', '0.45');
+  fgArrow(svg, X(P[0]), Y(P[1]), X(P[0] + s * b1.er[0]), Y(P[1] + s * b1.er[1]), 'var(--blue)', 3);
+  fgArrow(svg, X(P[0]), Y(P[1]), X(P[0] + s * b1.ep[0]), Y(P[1] + s * b1.ep[1]), 'var(--orange)', 3);
+  var d1 = fgArrow(svg, X(P[0]), Y(P[1]), X(P[0] + s * b2.er[0]), Y(P[1] + s * b2.er[1]), 'var(--blue)', 1.8);
+  d1.firstChild.setAttribute('stroke-dasharray', '5 4');
+  var d2 = fgArrow(svg, X(P[0]), Y(P[1]), X(P[0] + s * b2.ep[0]), Y(P[1] + s * b2.ep[1]), 'var(--orange)', 1.8);
+  d2.firstChild.setAttribute('stroke-dasharray', '5 4');
+  // changes
+  var der = [b2.er[0] - b1.er[0], b2.er[1] - b1.er[1]];
+  var dep = [b2.ep[0] - b1.ep[0], b2.ep[1] - b1.ep[1]];
+  fgArrow(svg, X(P[0] + s * b1.er[0]), Y(P[1] + s * b1.er[1]), X(P[0] + s * b2.er[0]), Y(P[1] + s * b2.er[1]), 'var(--red)', 2.2, 9);
+  fgArrow(svg, X(P[0] + s * b1.ep[0]), Y(P[1] + s * b1.ep[1]), X(P[0] + s * b2.ep[0]), Y(P[1] + s * b2.ep[1]), 'var(--red)', 2.2, 9);
+  fgText(svg, X(P[0] + s * b1.er[0] * 1.15) + 6, Y(P[1] + s * b1.er[1] * 1.15) + 4, '*e*_{r}', { fill: 'var(--blue)', size: 14, weight: 700, halo: true });
+  fgText(svg, X(P[0] + s * b1.ep[0] * 1.12) - 6, Y(P[1] + s * b1.ep[1] * 1.12) - 4, '*e*_{φ}', { fill: 'var(--orange)', size: 14, weight: 700, anchor: 'end', halo: true });
+  fgCircle(svg, X(P[0]), Y(P[1]), 5.5, { fill: 'var(--ink)' });
+  fgCircle(svg, X(P[0]), Y(P[1]), 15, { fill: 'var(--ink)', opacity: 0.07, cls: 'drag' });
+  fgCircle(svg, X(Q[0]), Y(Q[1]), 3.5, { fill: 'var(--muted)' });
+  fgText(svg, ox - 6, oy + 15, 'O', { anchor: 'end', fill: 'var(--muted)', size: 12 });
+  // measured Christoffel symbols = components of (change / step)
+  var cr = chgDecompose([der[0] / step, der[1] / step], b1.er, b1.ep);
+  var cp = chgDecompose([dep[0] / step, dep[1] / step], b1.er, b1.ep);
+  var nm = chg.dir === 0 ? 'r' : 'φ';
+  var exR;
+  var exP;
+  if (chg.dir === 0) {
+    exR = [0, 0];
+    exP = [0, 1 / r];
+  } else {
+    exR = [0, 1 / r];
+    exP = [-r, 0];
+  }
+  document.getElementById('chgRead').innerHTML =
+    '<div class="row"><span>point (r, φ)</span><b>(' + r.toFixed(2) + ', ' + (ph * 180 / Math.PI).toFixed(0) + '°)</b></div>' +
+    '<div class="row"><span>step in ' + nm + '</span><b>' + step.toFixed(2) + '</b></div>' +
+    '<div class="row"><span>Δe<sub>r</sub>/step in the basis (Γ<sup>r</sup><sub>r' + nm + '</sub>, Γ<sup>φ</sup><sub>r' + nm + '</sub>)</span><b>(' + fgFmt(cr[0], 3) + ', ' + fgFmt(cr[1], 3) + ')</b></div>' +
+    '<div class="row"><span>exact</span><b>(' + fgFmt(exR[0], 3) + ', ' + fgFmt(exR[1], 3) + ')</b></div>' +
+    '<div class="row"><span>Δe<sub>φ</sub>/step in the basis (Γ<sup>r</sup><sub>φ' + nm + '</sub>, Γ<sup>φ</sup><sub>φ' + nm + '</sub>)</span><b>(' + fgFmt(cp[0], 3) + ', ' + fgFmt(cp[1], 3) + ')</b></div>' +
+    '<div class="row"><span>exact</span><b>(' + fgFmt(exP[0], 3) + ', ' + fgFmt(exP[1], 3) + ')</b></div>';
+}
+
+function chgOnDrag(x, y, phase) {
+  if (phase === 'up') {
+    return;
+  }
+  var v = chg.view;
+  var px = (x - v.ox) / v.unit;
+  var py = (v.oy - y) / v.unit;
+  var r = fgClamp(Math.hypot(px, py), 0.6, 4.5);
+  chg.P = [r, Math.atan2(py, px)];
+  chgDraw();
+}
+
+function chgSetDir(k) {
+  chg.dir = k;
+  chgDraw();
+}
+
+function chgFmt(v) {
+  return v.toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 2: Christoffel calculator
+
+var cal = { mode: 0 };
+
+var CAL_MODES = [
+  {
+    name: 'polar', c1: 'r', c2: 'φ', x0: 0.2, x1: 5, fmt: 2,
+    metricTex: '\\mathrm{d}s^2 = \\mathrm{d}r^2 + r^2\\,\\mathrm{d}\\phi^2,\\qquad g = \\operatorname{diag}(1,\\; r^2)'
+  },
+  {
+    name: 'sphere', c1: 'θ', c2: 'φ', x0: 0.1, x1: Math.PI - 0.1, fmt: 'deg',
+    metricTex: '\\mathrm{d}s^2 = \\mathrm{d}\\theta^2 + \\sin^2\\theta\\,\\mathrm{d}\\phi^2,\\qquad g = \\operatorname{diag}(1,\\; \\sin^2\\theta)'
+  },
+  {
+    name: 'schw', c1: 'r', c2: 'φ', x0: 1.05, x1: 6, fmt: 2,
+    metricTex: '\\mathrm{d}s^2 = \\frac{\\mathrm{d}r^2}{1 - 1/r} + r^2\\,\\mathrm{d}\\phi^2,\\qquad g = \\operatorname{diag}\\!\\left(\\frac{1}{1 - 1/r},\\; r^2\\right)'
+  }
+];
+
+// Metric components (g11, g12, g22) of the selected mode at (u, v).
+function calMetric(u, v) {
+  switch (cal.mode) {
+    case 0: {
+      return [1, 0, u * u];
+    }
+    case 1: {
+      var s = Math.sin(u);
+      return [1, 0, s * s];
+    }
+    default: {
+      return [1 / (1 - 1 / u), 0, u * u];
+    }
+  }
+}
+
+// Closed forms [G1_11, G1_12, G1_22, G2_11, G2_12, G2_22].
+function calExact(u) {
+  switch (cal.mode) {
+    case 0: {
+      return [0, 0, -u, 0, 1 / u, 0];
+    }
+    case 1: {
+      return [0, 0, -Math.sin(u) * Math.cos(u), 0, Math.cos(u) / Math.sin(u), 0];
+    }
+    default: {
+      return [-1 / (2 * u * (u - 1)), 0, -(u - 1), 0, 1 / u, 0];
+    }
+  }
+}
+
+var CAL_EXACT_TEX = [
+  ['0', '0', '-r', '0', '1/r', '0'],
+  ['0', '0', '-\\sin\\theta\\cos\\theta', '0', '\\cot\\theta', '0'],
+  ['-\\frac{1}{2r(r-1)}', '0', '-(r - 1)', '0', '1/r', '0']
+];
+
+// Gamma^k_ij from central differences of the metric (general formula, 2D).
+function calNumeric(u, v) {
+  var e = 1e-4;
+  var g = calMetric(u, v);
+  var du = [];
+  var dv = [];
+  var gp = calMetric(u + e, v);
+  var gm = calMetric(u - e, v);
+  var hp = calMetric(u, v + e);
+  var hm = calMetric(u, v - e);
+  var i;
+  for (i = 0; i < 3; i++) {
+    du.push((gp[i] - gm[i]) / (2 * e));
+    dv.push((hp[i] - hm[i]) / (2 * e));
+  }
+  // d[l][i][j] = d_l g_ij
+  function G(i2, j2) {
+    if (i2 === 0 && j2 === 0) {
+      return 0;
+    }
+    if (i2 === 1 && j2 === 1) {
+      return 2;
+    }
+    return 1;
+  }
+  function dg(l, i2, j2) {
+    var k = G(i2, j2);
+    return l === 0 ? du[k] : dv[k];
+  }
+  var det = g[0] * g[2] - g[1] * g[1];
+  var inv = [[g[2] / det, -g[1] / det], [-g[1] / det, g[0] / det]];
+  function gamma(k, i2, j2) {
+    var s = 0;
+    var l;
+    for (l = 0; l < 2; l++) {
+      s += 0.5 * inv[k][l] * (dg(i2, j2, l) + dg(j2, i2, l) - dg(l, i2, j2));
+    }
+    return s;
+  }
+  return [gamma(0, 0, 0), gamma(0, 0, 1), gamma(0, 1, 1), gamma(1, 0, 0), gamma(1, 0, 1), gamma(1, 1, 1)];
+}
+
+function calValue() {
+  var m = CAL_MODES[cal.mode];
+  return m.x0 + (m.x1 - m.x0) * fgValue('calX');
+}
+
+function calFmtX() {
+  var m = CAL_MODES[cal.mode];
+  var u = calValue();
+  return m.fmt === 'deg' ? (u * 180 / Math.PI).toFixed(1) + '°' : u.toFixed(2);
+}
+
+function calDraw() {
+  var m = CAL_MODES[cal.mode];
+  var u = calValue();
+  document.getElementById('calXOut').textContent = calFmtX();
+  var num = calNumeric(u, 0.3);
+  var ex = calExact(u);
+  var names = [
+    [m.c1, m.c1, m.c1], [m.c1, m.c1, m.c2], [m.c1, m.c2, m.c2],
+    [m.c2, m.c1, m.c1], [m.c2, m.c1, m.c2], [m.c2, m.c2, m.c2]
+  ];
+  var html = '<thead><tr><th>symbol</th><th>closed form</th><th>closed form, value</th><th>from the metric (finite differences)</th></tr></thead><tbody>';
+  var i;
+  for (i = 0; i < 6; i++) {
+    var n = names[i];
+    html += '<tr><td>Γ<sup>' + n[0] + '</sup><sub>' + n[1] + n[2] + '</sub>' + (n[1] !== n[2] ? ' = Γ<sup>' + n[0] + '</sup><sub>' + n[2] + n[1] + '</sub>' : '') +
+      '</td><td class="texcell" data-tex="' + CAL_EXACT_TEX[cal.mode][i] + '"></td><td>' + fgFmt(ex[i], 5) + '</td><td>' + fgFmt(num[i], 5) + '</td></tr>';
+  }
+  html += '</tbody>';
+  var tbl = document.getElementById('calTable');
+  tbl.innerHTML = html;
+  var cells = tbl.querySelectorAll('.texcell');
+  for (i = 0; i < cells.length; i++) {
+    learnTex(cells[i], cells[i].getAttribute('data-tex'), false);
+  }
+  learnTex(document.getElementById('calMetric'), m.metricTex, true);
+}
+
+function calSetMode(k) {
+  cal.mode = k;
+  document.getElementById('calXName').textContent = CAL_MODES[k].c1;
+  calDraw();
+}
+
+// ---------------------------------------------------------------- Figure 3: the change of e_phi on a sphere
+
+var sp = { scene: null, o: {} };
+
+function spPt(th, ph) {
+  return [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)];
+}
+
+function spEphi(th, ph) {
+  return [-Math.sin(th) * Math.sin(ph), Math.sin(th) * Math.cos(ph), 0];
+}
+
+function spEth(th, ph) {
+  return [Math.cos(th) * Math.cos(ph), Math.cos(th) * Math.sin(ph), -Math.sin(th)];
+}
+
+function spUpdate() {
+  var th = fgValue('spTh') * Math.PI / 180;
+  var dp = fgValue('spDp') * Math.PI / 180;
+  var ph0 = -0.35;
+  var P = spPt(th, ph0);
+  var Q = spPt(th, ph0 + dp);
+  var e0 = spEphi(th, ph0);
+  var e1 = spEphi(th, ph0 + dp);
+  var d = v3sub(e1, e0);
+  var n = P;
+  var eth = spEth(th, ph0);
+  var dn = v3scale(n, v3dot(d, n));
+  var dt = v3sub(d, dn);
+  var k = 0.85;
+  var o = sp.o;
+  o.e0.set(P, v3add(P, v3scale(e0, k)));
+  o.e1.set(Q, v3add(Q, v3scale(e1, k)));
+  o.e1b.set(P, v3add(P, v3scale(e1, k)));
+  var tip = v3add(P, v3scale(e0, k));
+  o.d.set(tip, v3add(tip, v3scale(d, k)));
+  o.dt.set(tip, v3add(tip, v3scale(dt, k)));
+  o.dn.set(v3add(tip, v3scale(dt, k)), v3add(tip, v3scale(d, k)));
+  var arc = [];
+  var i;
+  for (i = 0; i <= 40; i++) {
+    arc.push(v3scale(spPt(th, ph0 + dp * i / 40), 1.003));
+  }
+  o.arc.set(arc);
+  var par = [];
+  for (i = 0; i <= 120; i++) {
+    par.push(v3scale(spPt(th, 2 * Math.PI * i / 120), 1.002));
+  }
+  o.par.set(par);
+  o.p.set(g3Sphere(P, 0.03, 8, 16));
+  o.q.set(g3Sphere(Q, 0.03, 8, 16));
+  o.lp.set(P, 'P');
+  o.lq.set(Q, 'Q');
+  var tanComp = v3dot(d, eth) / dp;
+  document.getElementById('spRead').innerHTML =
+    '<div class="row"><span>|e<sub>φ</sub>| = sin θ</span><b>' + Math.sin(th).toFixed(3) + '</b></div>' +
+    '<div class="row"><span>along e<sub>θ</sub>: (Δe<sub>φ</sub> · e<sub>θ</sub>) / Δφ</span><b>' + fgFmt(tanComp, 3) + '</b></div>' +
+    '<div class="row"><span>Γ<sup>θ</sup><sub>φφ</sub> = −sin θ cos θ</span><b>' + fgFmt(-Math.sin(th) * Math.cos(th), 3) + '</b></div>' +
+    '<div class="row"><span>normal part (dropped) / Δφ</span><b>' + fgFmt(v3dot(d, n) / dp, 3) + '</b></div>';
+}
+
+function spFmtDeg(v) {
+  return Math.round(v) + '°';
+}
+
+function spInit() {
+  var s = new Scene3D(document.getElementById('sph3d'), {
+    aspect: 1.5, up: 'z', dist: 2.9, yaw: 0.9, pitch: 0.22, target: [0.6, 0.1, 0.55], key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  sp.scene = s;
+  s.mesh(g3Sphere([0, 0, 0], 1, 36, 72), { color: 'faint', alpha: 0.4 });
+  var i;
+  var j;
+  for (i = 0; i < 12; i++) {
+    var arc = [];
+    for (j = 0; j <= 60; j++) {
+      arc.push(spPt(Math.PI * j / 60, Math.PI * i / 6));
+    }
+    s.lines(arc, { color: 'grid', width: 1 });
+  }
+  for (i = 1; i < 6; i++) {
+    var ring = [];
+    for (j = 0; j <= 120; j++) {
+      ring.push(spPt(Math.PI * i / 6, 2 * Math.PI * j / 120));
+    }
+    s.lines(ring, { color: 'grid', width: 1 });
+  }
+  s.lines([[0, 0, -1.4], [0, 0, 1.4]], { color: 'axis', width: 1.2 });
+  var o = sp.o;
+  o.par = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'muted', width: 1.4, dash: [0.05, 0.05] });
+  o.arc = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'ink', width: 2.4 });
+  o.e0 = s.arrow([0, 0, 0], [1, 0, 0], { color: 'orange', width: 3, head: 0.12 });
+  o.e1 = s.arrow([0, 0, 0], [1, 0, 0], { color: 'orange', width: 2, head: 0.1, alpha: 0.55 });
+  o.e1b = s.arrow([0, 0, 0], [1, 0, 0], { color: 'orange', width: 2, head: 0.1 });
+  o.d = s.arrow([0, 0, 0], [1, 0, 0], { color: 'red', width: 2.6, head: 0.09 });
+  o.dt = s.arrow([0, 0, 0], [1, 0, 0], { color: 'green', width: 2.6, head: 0.08 });
+  o.dn = s.arrow([0, 0, 0], [1, 0, 0], { color: 'purple', width: 2.6, head: 0.08 });
+  o.p = s.mesh(g3Sphere([0, 0, 0], 0.03, 8, 16), { color: 'ink' });
+  o.q = s.mesh(g3Sphere([0, 0, 0], 0.03, 8, 16), { color: 'ink' });
+  o.lp = s.label([0, 0, 0], 'P', { color: 'ink', bold: true, dx: -14, dy: 6 });
+  o.lq = s.label([0, 0, 0], 'Q', { color: 'ink', bold: true, dx: 6, dy: 8 });
+  fgRange('spTh', spFmtDeg, spUpdate);
+  fgRange('spDp', spFmtDeg, spUpdate);
+  spUpdate();
+}
+
+function a5Init() {
+  fgOnResize(document.getElementById('chgBox'), chgDraw);
+  fgDrag(document.getElementById('chgFig'), chgOnDrag);
+  fgButtons(['chgR', 'chgP'], chgSetDir, 0);
+  fgRange('chgS', chgFmt, chgDraw);
+  document.getElementById('calX').addEventListener('input', calDraw);
+  fgButtons(['calPolar', 'calSphere', 'calSchw'], calSetMode, 0);
+  calSetMode(0);
+  spInit();
+}
+
+learnWhenReady(a5Init);
+</script>
+</body>
+</html>

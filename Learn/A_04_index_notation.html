@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A4 — Index notation and tensors — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_03_metric_tensor.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A3 — The metric tensor</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_05_christoffel_symbols.html" rel="next">A5 — Christoffel symbols <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Index notation and tensors</h1>
+<p class="sub">The shorthand every general relativity formula is written in: repeated indices are summed, indices go up or down for a reason, and the metric moves them between the two positions. With it, the Einstein equations fit on one line.</p>
+
+<p class="lead">Formulas in general relativity involve sums over four coordinates, often several sums at once. Written out, the Christoffel symbol formula alone would have dozens of terms. Index notation compresses all of it, and its rules double as a spell checker: an equation whose indices do not match is wrong before you evaluate anything. This page explains the notation, what upper and lower indices mean geometrically, and how components change when the coordinates do. The last point is what the word <i>tensor</i> is about.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> An index repeated once up and once down is summed over ($g_{ij}\,\dd x^i\dd x^j$ means $\sum_{ij}$); upper-index components $V^i$ say how many of each basis vector build a vector, lower-index components $V_i = \vect V\cdot\vect e_i = g_{ij}V^j$ are its projections onto them, and in polar coordinates the lower $\phi$ component of a velocity is the angular momentum.
+</div>
+
+<h2 id="1">1. The summation convention</h2>
+
+<p>Einstein noticed that in his formulas, an index that appears twice in a term is always summed over. So he stopped writing the $\sum$. The rule:</p>
+<div class="callout math">
+<b>Summation convention.</b> An index that appears twice in one term, once as a superscript and once as a subscript, is summed over all its values. An index that appears once is <b>free</b>: the equation holds for each of its values separately.
+</div>
+<p>Examples, in two dimensions with indices taking the values 1 and 2:</p>
+$$\dd s^2 = g_{ij}\,\dd x^i\,\dd x^j = g_{11}\dd x^1\dd x^1 + g_{12}\dd x^1\dd x^2 + g_{21}\dd x^2\dd x^1 + g_{22}\dd x^2\dd x^2,$$
+$$W_i = g_{ij}V^j \quad\text{means}\quad W_1 = g_{11}V^1 + g_{12}V^2 \;\text{ and }\; W_2 = g_{21}V^1 + g_{22}V^2.$$
+<p>The name of a summed ("dummy") index does not matter: $g_{ij}V^j = g_{ik}V^k$. A free index must appear on both sides of an equation in the same position. These two rules catch most algebra mistakes.</p>
+<p>Conventions for the letters: Latin indices $i, j, k$ run over space (1 to 3, or 1 to 2 in the plane examples); Greek indices $\mu, \nu, \alpha, \beta$ run over spacetime, 0 to 3, with $x^0 = t$. The <b>Kronecker delta</b> $\delta^i_j$ is 1 when $i = j$ and 0 otherwise: the identity matrix in index form.</p>
+
+<h2 id="2">2. Two kinds of components</h2>
+
+<p>When the basis vectors are perpendicular unit vectors, there is only one sensible way to give the components of a vector. When they are not (lesson A2's $\vect e_\phi$ has length $r$; the coordinate grids of Kerr spacetime are not even perpendicular), there are two, and both are useful.</p>
+<ul>
+<li><b>Contravariant components</b> $V^i$, index up: the amounts of each basis vector you add to build $\vect V$, so $\vect V = V^i\vect e_i$. Geometrically, the parallelogram rule: draw lines parallel to the basis vectors.</li>
+<li><b>Covariant components</b> $V_i$, index down: the dot products with the basis vectors, $V_i = \vect V\cdot\vect e_i$. Geometrically, perpendicular projections, scaled by the basis vector's length.</li>
+</ul>
+<p>Substituting the first into the second shows how they are related, and why the metric is the tool that converts them:</p>
+$$V_i = \vect V\cdot\vect e_i = V^j\,\vect e_j\cdot\vect e_i = g_{ij}\,V^j, \qquad V^i = g^{ij}\,V_j.$$
+<p>This is called <b>lowering</b> and <b>raising</b> an index. Contracting an upper with a lower component gives the squared length: $V^iV_i = g_{ij}V^iV^j = |\vect V|^2$. Drag the basis vectors and the vector:</p>
+
+<figure>
+<div class="svgfig dragfig" id="covBox"><svg id="covFig" role="img" aria-label="A vector V in a skewed basis e1, e2, with its contravariant components from the parallelogram rule and its covariant components from perpendicular projections."></svg></div>
+<div class="ctl">
+  <button id="covShowUp" type="button">upper: parallelogram</button>
+  <button id="covShowDown" type="button">lower: projections</button>
+  <button id="covShowBoth" type="button">both</button>
+</div>
+<div class="panel" id="covRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--ink)"></i> $\vect V$</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> $\vect e_1$</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> $\vect e_2$</span>
+  <span><i class="swatch dash" style="border-color:var(--green)"></i> parallelogram ($V^i$)</span>
+  <span><i class="swatch dash" style="border-color:var(--purple)"></i> projections ($V_i$)</span>
+</div>
+<figcaption>Figure 1. Drag the tips of $\vect e_1$, $\vect e_2$ and $\vect V$. When the basis is orthonormal (perpendicular, unit length), the two kinds of components coincide; otherwise they differ, and the metric converts one into the other.</figcaption>
+</figure>
+
+<h2 id="3">3. Changing coordinates: the Jacobian</h2>
+
+<p>Suppose a curve passes through a point with coordinate velocity $\dd x^j/\dd\lambda$ in one coordinate system. In another system $x'$, the chain rule gives</p>
+$$\frac{\dd x'^i}{\dd\lambda} = \pd{x'^i}{x^j}\,\frac{\dd x^j}{\dd\lambda}.$$
+<p>The matrix $\partial x'^i/\partial x^j$ is the <b>Jacobian</b> of the coordinate change. Upper-index components transform with it. Lower-index components, like the gradient $\partial f/\partial x^i$, transform with the inverse Jacobian, again by the chain rule:</p>
+$$\pd{f}{x'^i} = \pd{x^j}{x'^i}\,\pd{f}{x^j}.$$
+<p>Those opposite rules are where the old names come from: contravariant components vary "against" the basis vectors, covariant ones "with" them. Their product $V^iW_i$ picks up a Jacobian and its inverse, which cancel, so it is the same number in every coordinate system: a <b>scalar</b>, or invariant.</p>
+
+<details class="worked"><summary>Worked example: from Cartesian to polar components</summary>
+<p>With $x = r\cos\phi$ and $y = r\sin\phi$, the inverse relations are $r = \sqrt{x^2+y^2}$, $\phi = \operatorname{atan2}(y, x)$, with derivatives $\partial r/\partial x = x/r = \cos\phi$, $\partial r/\partial y = \sin\phi$, $\partial\phi/\partial x = -y/r^2 = -\sin\phi/r$ and $\partial\phi/\partial y = \cos\phi/r$. So a vector with Cartesian components $(V^x, V^y)$ has polar components</p>
+$$V^r = \cos\phi\,V^x + \sin\phi\,V^y, \qquad V^\phi = \frac{-\sin\phi\,V^x + \cos\phi\,V^y}{r}.$$
+<p>Lowering with $g = \operatorname{diag}(1, r^2)$:</p>
+$$V_r = V^r, \qquad V_\phi = r^2V^\phi = r(-\sin\phi\,V^x + \cos\phi\,V^y) = x\,V^y - y\,V^x.$$
+<p>When $\vect V$ is the velocity of a moving point, $x\,v^y - y\,v^x$ is the $z$ component of $\vect r\times\vect v$: <b>the lower $\phi$ component of the velocity is the angular momentum.</b> The upper one, $\dot\phi$, is the angular speed, which changes along a straight line; the lower one is conserved. That is not a coincidence, and lesson A11 shows why: whenever the metric does not depend on a coordinate, the lower component of the velocity along it is conserved.</p>
+</details>
+
+<figure>
+<div class="svgfig dragfig" id="polBox"><svg id="polFig" role="img" aria-label="A point with a velocity vector in the plane, with its Cartesian and polar components."></svg></div>
+<div class="panel" id="polRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--ink)"></i> velocity $\vect v$</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> outward part, $v^r\,\vect e_r$</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> sideways part, $v^\phi\,\vect e_\phi$</span>
+</div>
+<figcaption>Figure 2. Drag the point and the tip of its velocity. The upper polar components $(v^r, v^\phi)$ and the lower ones $(v_r, v_\phi)$, computed with the Jacobian and the metric. Check that $v_\phi$ always equals $x v^y - y v^x$, and that $v^iv_i$ equals $|\vect v|^2$ computed in Cartesian components.</figcaption>
+</figure>
+
+<h2 id="4">4. What makes something a tensor</h2>
+
+<p>A <b>tensor</b> is an object whose components, in any coordinate system, transform with one Jacobian factor per index: the Jacobian for each upper index, its inverse for each lower one. The metric is a tensor with two lower indices:</p>
+$$g'_{ij} = \pd{x^k}{x'^i}\,\pd{x^l}{x'^j}\,g_{kl}.$$
+<p>Applied to the Cartesian metric $\delta_{kl}$ with $x' = (r, \phi)$, this reproduces $g'_{rr} = (\partial x/\partial r)^2 + (\partial y/\partial r)^2 = 1$ and $g'_{\phi\phi} = (\partial x/\partial\phi)^2 + (\partial y/\partial\phi)^2 = r^2$: the polar metric of lesson A3, now derived rather than read off a picture.</p>
+<p>Why care? Because a tensor equation that holds in one coordinate system holds in all of them: both sides transform the same way. This is how general relativity guarantees that physics does not depend on the labels. Not everything with indices is a tensor, though: the Christoffel symbols of lesson A5 are not, and that is exactly why they can be zero in Cartesian coordinates and nonzero in polar ones.</p>
+
+<h2 id="5">5. In code</h2>
+
+<p>A shader stores components in a <code>float4</code>, and the type system does not know whether they are upper or lower. The Kerr tracer of chapter D integrates a position $x^\mu$ (upper) and a momentum $p_\mu$ (lower, because that is the form in which conserved quantities appear), and mixing them up is the most common bug in such code. Naming helps:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Index position in the name: pUp = p^mu, pDown = p_mu.
+float4 LowerIndex(float4x4 g, float4 pUp)
+{
+    return mul(g, pUp);        // p_mu = g_{mu nu} p^nu
+}
+
+float4 RaiseIndex(float4x4 gInv, float4 pDown)
+{
+    return mul(gInv, pDown);   // p^mu = g^{mu nu} p_nu
+}
+
+// The invariant p^mu p_mu: zero for light, whatever the coordinates.
+float Norm2(float4 pUp, float4 pDown)
+{
+    return dot(pUp, pDown);
+}</code></pre>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li><b>Summation convention:</b> an index repeated up and down is summed; a free index must match on both sides.</li>
+<li><b>Upper components</b> $V^i$ build the vector from basis vectors; <b>lower components</b> $V_i = \vect V\cdot\vect e_i$ are projections. $V_i = g_{ij}V^j$ and $V^i = g^{ij}V_j$.</li>
+<li><b>Under a change of coordinates,</b> upper components transform with the Jacobian and lower ones with its inverse, so $V^iW_i$ is invariant.</li>
+<li><b>Tensors</b> are objects that transform with one Jacobian factor per index; tensor equations hold in all coordinates.</li>
+<li>In polar coordinates, <b>$v_\phi = x v^y - y v^x$ is the angular momentum</b>: conserved quantities appear as lower components.</li>
+</ul>
+
+<p class="small">References: B. Schutz, <i>A First Course in General Relativity</i>, 2nd edition, Cambridge University Press (2009), chapter 3 (tensors, one-forms, raising and lowering) and section 5.2 (polar coordinates). D. Fleisch, <i>A Student's Guide to Vectors and Tensors</i>, Cambridge University Press (2011), chapters 4 and 5 (contravariant and covariant components, with drawings like figure 1).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_03_metric_tensor.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A3 — The metric tensor</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_05_christoffel_symbols.html" rel="next">A5 — Christoffel symbols <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: upper and lower components in a skewed basis
+
+var cov = { e1: [2.2, 0], e2: [0.9, 1.6], V: [3.2, 2.4], show: 2, view: null, drag: null };
+
+function covComponents() {
+  var e1 = cov.e1;
+  var e2 = cov.e2;
+  var V = cov.V;
+  var g11 = e1[0] * e1[0] + e1[1] * e1[1];
+  var g12 = e1[0] * e2[0] + e1[1] * e2[1];
+  var g22 = e2[0] * e2[0] + e2[1] * e2[1];
+  var det = e1[0] * e2[1] - e1[1] * e2[0];
+  // V = a e1 + b e2 (Cramer's rule)
+  var a = (V[0] * e2[1] - V[1] * e2[0]) / det;
+  var b = (e1[0] * V[1] - e1[1] * V[0]) / det;
+  var l1 = V[0] * e1[0] + V[1] * e1[1];
+  var l2 = V[0] * e2[0] + V[1] * e2[1];
+  return { up: [a, b], down: [l1, l2], g: [g11, g12, g22], det: det };
+}
+
+function covDraw() {
+  var svg = document.getElementById('covFig');
+  var sz = fgSetup(svg, 1.9, { minH: 260 });
+  var W = sz.W;
+  var H = sz.H;
+  var unit = Math.min(W / 10, H / 5.6);
+  var ox = W * 0.3;
+  var oy = H * 0.8;
+  cov.view = { unit: unit, ox: ox, oy: oy };
+  function X(x) { return ox + x * unit; }
+  function Y(y) { return oy - y * unit; }
+  var c = covComponents();
+  var e1 = cov.e1;
+  var e2 = cov.e2;
+  var V = cov.V;
+  var i;
+  // skewed grid of the basis
+  for (i = -6; i <= 8; i++) {
+    var p0 = v2(e1, e2, i, -6);
+    var p1 = v2(e1, e2, i, 8);
+    fgLine(svg, X(p0[0]), Y(p0[1]), X(p1[0]), Y(p1[1]), 'var(--grid)', 1);
+    var q0 = v2(e1, e2, -6, i);
+    var q1 = v2(e1, e2, 8, i);
+    fgLine(svg, X(q0[0]), Y(q0[1]), X(q1[0]), Y(q1[1]), 'var(--grid)', 1);
+  }
+  // lines along e1 and e2 through the origin
+  var L = 12;
+  var n1 = Math.hypot(e1[0], e1[1]);
+  var n2 = Math.hypot(e2[0], e2[1]);
+  fgLine(svg, X(-e1[0] / n1 * L), Y(-e1[1] / n1 * L), X(e1[0] / n1 * L), Y(e1[1] / n1 * L), 'var(--blue)', 1, { opacity: 0.35 });
+  fgLine(svg, X(-e2[0] / n2 * L), Y(-e2[1] / n2 * L), X(e2[0] / n2 * L), Y(e2[1] / n2 * L), 'var(--orange)', 1, { opacity: 0.35 });
+  if (cov.show !== 1) {
+    // parallelogram rule
+    var A = [e1[0] * c.up[0], e1[1] * c.up[0]];
+    var B = [e2[0] * c.up[1], e2[1] * c.up[1]];
+    fgLine(svg, X(A[0]), Y(A[1]), X(V[0]), Y(V[1]), 'var(--green)', 1.6, { dash: '5 4' });
+    fgLine(svg, X(B[0]), Y(B[1]), X(V[0]), Y(V[1]), 'var(--green)', 1.6, { dash: '5 4' });
+    fgLine(svg, X(0), Y(0), X(A[0]), Y(A[1]), 'var(--green)', 5, { opacity: 0.45 });
+    fgLine(svg, X(0), Y(0), X(B[0]), Y(B[1]), 'var(--green)', 5, { opacity: 0.45 });
+    fgText(svg, X(A[0]) - 4, Y(A[1]) + 20, '*V*^{1}*e*_{1}', { fill: 'var(--green)', size: 13, halo: true });
+    fgText(svg, X(B[0]) - 8, Y(B[1]) - 6, '*V*^{2}*e*_{2}', { fill: 'var(--green)', size: 13, anchor: 'end', halo: true });
+  }
+  if (cov.show !== 0) {
+    // perpendicular projections
+    var f1 = [e1[0] / n1 * (c.down[0] / n1), e1[1] / n1 * (c.down[0] / n1)];
+    var f2 = [e2[0] / n2 * (c.down[1] / n2), e2[1] / n2 * (c.down[1] / n2)];
+    fgLine(svg, X(V[0]), Y(V[1]), X(f1[0]), Y(f1[1]), 'var(--purple)', 1.6, { dash: '2 4' });
+    fgLine(svg, X(V[0]), Y(V[1]), X(f2[0]), Y(f2[1]), 'var(--purple)', 1.6, { dash: '2 4' });
+    fgCircle(svg, X(f1[0]), Y(f1[1]), 4, { fill: 'var(--purple)' });
+    fgCircle(svg, X(f2[0]), Y(f2[1]), 4, { fill: 'var(--purple)' });
+    fgText(svg, X(f1[0]) + 6, Y(f1[1]) + 30, 'foot: *V*_{1} / |*e*_{1}|', { fill: 'var(--purple)', size: 12, halo: true });
+    fgText(svg, X(f2[0]) + 8, Y(f2[1]) - 4, '*V*_{2} / |*e*_{2}|', { fill: 'var(--purple)', size: 12, halo: true });
+  }
+  fgArrow(svg, X(0), Y(0), X(e1[0]), Y(e1[1]), 'var(--blue)', 3);
+  fgArrow(svg, X(0), Y(0), X(e2[0]), Y(e2[1]), 'var(--orange)', 3);
+  fgArrow(svg, X(0), Y(0), X(V[0]), Y(V[1]), 'var(--ink)', 2.6);
+  fgText(svg, X(e1[0]) + 4, Y(e1[1]) - 8, '*e*_{1}', { fill: 'var(--blue)', size: 15, weight: 700, halo: true });
+  fgText(svg, X(e2[0]) - 6, Y(e2[1]) - 8, '*e*_{2}', { fill: 'var(--orange)', size: 15, weight: 700, anchor: 'end', halo: true });
+  fgText(svg, X(V[0]) + 8, Y(V[1]) - 6, '*V*', { fill: 'var(--ink)', size: 15, weight: 700, halo: true });
+  var pts = [e1, e2, V];
+  for (i = 0; i < 3; i++) {
+    fgCircle(svg, X(pts[i][0]), Y(pts[i][1]), 12, { fill: 'var(--ink)', opacity: 0.06, cls: 'drag' });
+  }
+  var g = c.g;
+  var lowFromUp = [g[0] * c.up[0] + g[1] * c.up[1], g[1] * c.up[0] + g[2] * c.up[1]];
+  document.getElementById('covRead').innerHTML =
+    '<div class="row"><span>metric g<sub>ij</sub> = e<sub>i</sub> · e<sub>j</sub></span><b>[[' + fgFmt(g[0], 2) + ', ' + fgFmt(g[1], 2) + '], [' + fgFmt(g[1], 2) + ', ' + fgFmt(g[2], 2) + ']]</b></div>' +
+    '<div class="row"><span>upper (V<sup>1</sup>, V<sup>2</sup>)</span><b>(' + fgFmt(c.up[0], 3) + ', ' + fgFmt(c.up[1], 3) + ')</b></div>' +
+    '<div class="row"><span>lower (V<sub>1</sub>, V<sub>2</sub>) = (V·e<sub>1</sub>, V·e<sub>2</sub>)</span><b>(' + fgFmt(c.down[0], 3) + ', ' + fgFmt(c.down[1], 3) + ')</b></div>' +
+    '<div class="row"><span>g<sub>ij</sub> V<sup>j</sup></span><b>(' + fgFmt(lowFromUp[0], 3) + ', ' + fgFmt(lowFromUp[1], 3) + ')</b></div>' +
+    '<div class="row"><span>V<sup>i</sup> V<sub>i</sub></span><b>' + fgFmt(c.up[0] * c.down[0] + c.up[1] * c.down[1], 3) + '</b></div>' +
+    '<div class="row"><span>|V|² in Cartesian</span><b>' + fgFmt(V[0] * V[0] + V[1] * V[1], 3) + '</b></div>';
+}
+
+function v2(e1, e2, a, b) {
+  return [e1[0] * a + e2[0] * b, e1[1] * a + e2[1] * b];
+}
+
+function covOnDrag(x, y, phase) {
+  var v = cov.view;
+  var px = (x - v.ox) / v.unit;
+  var py = (v.oy - y) / v.unit;
+  if (phase === 'down') {
+    var best = 1e9;
+    var names = ['e1', 'e2', 'V'];
+    var i;
+    for (i = 0; i < 3; i++) {
+      var p = cov[names[i]];
+      var d = Math.hypot(px - p[0], py - p[1]);
+      if (d < best) {
+        best = d;
+        cov.drag = names[i];
+      }
+    }
+  }
+  if (phase === 'up') {
+    cov.drag = null;
+    return;
+  }
+  var np = [Math.round(px * 10) / 10, Math.round(py * 10) / 10];
+  var old = cov[cov.drag];
+  cov[cov.drag] = np;
+  var c = covComponents();
+  // keep the basis from degenerating
+  var n1 = Math.hypot(cov.e1[0], cov.e1[1]);
+  var n2 = Math.hypot(cov.e2[0], cov.e2[1]);
+  if (Math.abs(c.det) < 0.25 * n1 * n2 || n1 < 0.5 || n2 < 0.5) {
+    cov[cov.drag] = old;
+    return;
+  }
+  covDraw();
+}
+
+function covSetShow(k) {
+  cov.show = k;
+  covDraw();
+}
+
+// ---------------------------------------------------------------- Figure 2: Cartesian and polar components of a velocity
+
+var pol = { P: [2.4, 1.2], T: [3.6, 2.7], view: null, drag: null };
+
+function polDraw() {
+  var svg = document.getElementById('polFig');
+  var sz = fgSetup(svg, 2.0, { minH: 250 });
+  var W = sz.W;
+  var H = sz.H;
+  var unit = Math.min(W / 11, H / 6.4);
+  var ox = W * 0.38;
+  var oy = H * 0.62;
+  pol.view = { unit: unit, ox: ox, oy: oy };
+  function X(x) { return ox + x * unit; }
+  function Y(y) { return oy - y * unit; }
+  var i;
+  for (i = 1; i <= 6; i++) {
+    fgCircle(svg, ox, oy, i * unit, { fill: 'none', stroke: 'var(--grid)', width: 1 });
+  }
+  for (i = 0; i < 12; i++) {
+    var t = Math.PI * i / 6;
+    fgLine(svg, ox, oy, ox + 6.5 * unit * Math.cos(t), oy - 6.5 * unit * Math.sin(t), 'var(--grid)', 1);
+  }
+  fgLine(svg, 0, oy, W, oy, 'var(--axis)', 1);
+  fgLine(svg, ox, 0, ox, H, 'var(--axis)', 1);
+  var P = pol.P;
+  var v = [pol.T[0] - P[0], pol.T[1] - P[1]];
+  var r = Math.hypot(P[0], P[1]);
+  var ph = Math.atan2(P[1], P[0]);
+  var er = [Math.cos(ph), Math.sin(ph)];
+  var ep = [-Math.sin(ph), Math.cos(ph)];
+  var vr = er[0] * v[0] + er[1] * v[1];
+  var vphiUnit = ep[0] * v[0] + ep[1] * v[1];
+  // decomposition along the unit polar directions
+  fgLine(svg, X(P[0]), Y(P[1]), X(P[0] + er[0] * vr), Y(P[1] + er[1] * vr), 'var(--blue)', 5, { opacity: 0.4 });
+  fgLine(svg, X(P[0] + er[0] * vr), Y(P[1] + er[1] * vr), X(pol.T[0]), Y(pol.T[1]), 'var(--orange)', 5, { opacity: 0.4 });
+  fgLine(svg, X(0), Y(0), X(P[0]), Y(P[1]), 'var(--muted)', 1.4, { dash: '4 4' });
+  fgArrow(svg, X(P[0]), Y(P[1]), X(pol.T[0]), Y(pol.T[1]), 'var(--ink)', 2.6);
+  fgCircle(svg, X(P[0]), Y(P[1]), 6, { fill: 'var(--ink)' });
+  fgCircle(svg, X(P[0]), Y(P[1]), 15, { fill: 'var(--ink)', opacity: 0.07, cls: 'drag' });
+  fgCircle(svg, X(pol.T[0]), Y(pol.T[1]), 13, { fill: 'var(--ink)', opacity: 0.07, cls: 'drag' });
+  fgText(svg, X(pol.T[0]) + 8, Y(pol.T[1]) - 6, '*v*', { fill: 'var(--ink)', size: 15, weight: 700, halo: true });
+  fgText(svg, ox - 6, oy + 15, 'O', { anchor: 'end', fill: 'var(--muted)', size: 12 });
+  var vUpR = vr;
+  var vUpPhi = vphiUnit / r;
+  var vDownR = vUpR;
+  var vDownPhi = r * r * vUpPhi;
+  var Lz = P[0] * v[1] - P[1] * v[0];
+  document.getElementById('polRead').innerHTML =
+    '<div class="row"><span>position (x, y), (r, φ)</span><b>(' + fgFmt(P[0], 2) + ', ' + fgFmt(P[1], 2) + '), (' + r.toFixed(2) + ', ' + fgFmt(ph * 180 / Math.PI, 1) + '°)</b></div>' +
+    '<div class="row"><span>velocity (v<sup>x</sup>, v<sup>y</sup>)</span><b>(' + fgFmt(v[0], 2) + ', ' + fgFmt(v[1], 2) + ')</b></div>' +
+    '<div class="row"><span>upper (v<sup>r</sup>, v<sup>φ</sup>) = (ṙ, φ̇)</span><b>(' + fgFmt(vUpR, 3) + ', ' + fgFmt(vUpPhi, 3) + ')</b></div>' +
+    '<div class="row"><span>lower (v<sub>r</sub>, v<sub>φ</sub>) = (ṙ, r² φ̇)</span><b>(' + fgFmt(vDownR, 3) + ', ' + fgFmt(vDownPhi, 3) + ')</b></div>' +
+    '<div class="row"><span>x v<sup>y</sup> − y v<sup>x</sup> (angular momentum)</span><b>' + fgFmt(Lz, 3) + '</b></div>' +
+    '<div class="row"><span>v<sup>i</sup> v<sub>i</sub> vs (v<sup>x</sup>)² + (v<sup>y</sup>)²</span><b>' + fgFmt(vUpR * vDownR + vUpPhi * vDownPhi, 3) + ' vs ' + fgFmt(v[0] * v[0] + v[1] * v[1], 3) + '</b></div>';
+}
+
+function polOnDrag(x, y, phase) {
+  var v = pol.view;
+  var px = (x - v.ox) / v.unit;
+  var py = (v.oy - y) / v.unit;
+  if (phase === 'down') {
+    var dp = Math.hypot(px - pol.P[0], py - pol.P[1]);
+    var dt = Math.hypot(px - pol.T[0], py - pol.T[1]);
+    pol.drag = dp < dt ? 'P' : 'T';
+  }
+  if (phase === 'up') {
+    pol.drag = null;
+    return;
+  }
+  if (pol.drag === 'P') {
+    if (Math.hypot(px, py) < 0.3) {
+      return;
+    }
+    var d = [pol.T[0] - pol.P[0], pol.T[1] - pol.P[1]];
+    pol.P = [px, py];
+    pol.T = [px + d[0], py + d[1]];
+  } else {
+    pol.T = [px, py];
+  }
+  polDraw();
+}
+
+function a4Init() {
+  fgOnResize(document.getElementById('covBox'), covDraw);
+  fgDrag(document.getElementById('covFig'), covOnDrag);
+  fgButtons(['covShowUp', 'covShowDown', 'covShowBoth'], covSetShow, 2);
+  fgOnResize(document.getElementById('polBox'), polDraw);
+  fgDrag(document.getElementById('polFig'), polOnDrag);
+}
+
+learnWhenReady(a4Init);
+</script>
+</body>
+</html>

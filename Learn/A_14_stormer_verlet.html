@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A14 — Størmer–Verlet — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_13_odes_and_euler.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A13 — Differential equations and Euler's method</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_15_runge_kutta.html" rel="next">A15 — Runge–Kutta methods and RK4 <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Størmer–Verlet: the integrator that respects the physics</h1>
+<p class="sub">A small rearrangement of Euler's method gives a second-order integrator that preserves phase-space area, runs backward exactly, and keeps the energy error bounded for billions of steps, at the cost of one force evaluation per step. It is the natural first choice for a light ray around a non-rotating black hole.</p>
+
+<p class="lead">Lesson A13 ended with symplectic Euler: update the position with the old velocity, then the velocity with the new position. It keeps orbits closed, but it is only first order and lopsided, since position and velocity are treated differently. Splitting the velocity update into two halves, one before and one after the position update, makes the method symmetric in time. Symmetry buys a second order of accuracy and exact reversibility. The result has been rediscovered many times: by Delambre for astronomical tables (1791), Størmer for the motion of charged particles in the aurora (1907), and Verlet for molecular dynamics (1967).</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Størmer–Verlet (kick a half step, drift a full step, kick a half step) is second order, uses one evaluation of the acceleration per step, is exactly time reversible and symplectic, and therefore conserves a slightly modified energy exactly, so its energy error oscillates but never grows; it needs an acceleration that depends on position only.
+</div>
+
+<h2 id="1">1. Two derivations</h2>
+
+<p><b>From the central difference.</b> Add the Taylor expansions of $x(t + \Delta t)$ and $x(t - \Delta t)$ (lesson A1). The odd terms cancel:</p>
+$$x(t + \Delta t) + x(t - \Delta t) = 2x(t) + \Delta t^2\,\ddot x(t) + O(\Delta t^4).$$
+<p>With $\ddot x = a(x)$ this is Størmer's form, which needs only positions:</p>
+$$x_{n+1} = 2x_n - x_{n-1} + \Delta t^2\, a(x_n).$$
+<p><b>As kick, drift, kick.</b> Introducing the velocity gives the equivalent <b>velocity Verlet</b> (or leapfrog) form, the one used in practice:</p>
+<div class="eqbox">
+$$\begin{aligned}
+v_{n+1/2} &= v_n + \tfrac12\Delta t\; a(x_n) && \text{(half kick)}\\
+x_{n+1} &= x_n + \Delta t\; v_{n+1/2} && \text{(drift)}\\
+v_{n+1} &= v_{n+1/2} + \tfrac12\Delta t\; a(x_{n+1}) && \text{(half kick)}
+\end{aligned}$$
+</div>
+<p>The acceleration at the end of a step is the one at the start of the next, so each step costs a single evaluation of $a$, the same as Euler.</p>
+
+<h2 id="2">2. Why it preserves area: steps are shears</h2>
+
+<p>Each of the three substeps changes only one coordinate, by an amount that depends only on the other. A kick moves every phase-space point vertically by $\frac12\Delta t\,a(x)$, an amount that depends on $x$ alone, so it slides vertical lines along themselves: a <b>shear</b>. A drift slides horizontal lines. A shear preserves area (like pushing a deck of cards sideways), so their composition does too: Verlet is <b>symplectic</b>, exactly, for any step size. Explicit Euler is not a sequence of shears, because it moves both coordinates using the old values together, and lesson A13 showed it grows area by $1 + \Delta t^2$ per step on an oscillator.</p>
+
+<figure>
+<div class="svgfig" id="shBox"><svg id="shFig" role="img" aria-label="A square of phase-space points for a pendulum, sheared by a half kick, a drift and another half kick into a parallelogram-like shape of the same area; Euler's result has a larger area."></svg></div>
+<div class="ctl">
+  <label>step $\Delta t$ <input id="shDt" type="range" min="0.2" max="1.6" step="0.05" value="0.9"> <b id="shDtOut"></b></label>
+  <button id="shS0" type="button">start</button>
+  <button id="shS1" type="button">half kick</button>
+  <button id="shS2" type="button">drift</button>
+  <button id="shS3" type="button">half kick</button>
+</div>
+<div class="panel" id="shRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> start</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> Verlet, up to the chosen substep</span>
+  <span><i class="swatch dash" style="border-color:var(--orange)"></i> one explicit Euler step</span>
+</div>
+<figcaption>Figure 1. One step of each method applied to every point of a square in the phase space of a pendulum ($a = -\sin q$). Each Verlet substep is a shear, vertical for kicks and horizontal for the drift, and keeps the area. One Euler step moves both coordinates at once and changes the area.</figcaption>
+</figure>
+
+<h2 id="3">3. Time reversibility and the shadow Hamiltonian</h2>
+
+<p>Run a Verlet step, flip the sign of the velocity, run another step: you land exactly where you started, because the half kick, drift, half kick sequence reads the same backward. In floating point the return is exact to rounding: after one orbit of an eccentric Kepler orbit forward and back with 314 steps, Verlet returns to within $3\times10^{-14}$; classical RK4 (lesson A15) with the same cost misses by $1.6\times10^{-2}$.</p>
+<p>The deeper reason for Verlet's long-term behavior is <b>backward error analysis</b>. A symplectic method does not follow the true Hamiltonian $H$ exactly, but it follows (to all orders, for practical purposes) the exact flow of a nearby <b>modified</b> or <b>shadow Hamiltonian</b> $\tilde H = H + \Delta t^2 H_2 + \Delta t^4 H_4 + \dots$. Since $\tilde H$ is conserved exactly, $H$ can only oscillate around its starting value with amplitude $O(\Delta t^2)$; it cannot drift. A non-symplectic method such as RK4 has no such conserved quantity, so its small energy errors accumulate steadily.</p>
+
+<figure>
+<div class="svgfig" id="kpBox"><svg id="kpFig" role="img" aria-label="An eccentric Kepler orbit integrated with Euler, Verlet and RK4 at equal cost, and the relative energy error over many orbits on a log scale."></svg></div>
+<div class="ctl">
+  <label>Verlet and Euler step $\Delta t$ <input id="kpDt" type="range" min="0.005" max="0.04" step="0.0025" value="0.02"> <b id="kpDtOut"></b></label>
+  <label>orbits <input id="kpN" type="range" min="5" max="300" step="5" value="50"> <b id="kpNOut"></b></label>
+</div>
+<div class="panel" id="kpRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> explicit Euler, step $\Delta t$</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> Størmer–Verlet, step $\Delta t$</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> RK4, step $4\Delta t$ (same number of force evaluations)</span>
+</div>
+<figcaption>Figure 2. A planet on an orbit of eccentricity 0.6 around a star ($GM = 1$, period $2\pi$). Left: the last orbit computed by each method; the exact orbit (dashed) never moves. Right: the largest relative energy error $|E - E_0|/|E_0|$ in each half orbit, on a log scale. Verlet's error oscillates within a fixed band however long it runs; RK4's grows steadily, and passes Verlet's after enough orbits, although RK4 is more accurate per orbit. Verlet's orbit does precess slowly: its error is in the phase, not the energy.</figcaption>
+</figure>
+
+<h2 id="4">4. Verlet for light around a black hole</h2>
+
+<p>For the Schwarzschild black hole, lesson B9 derives an acceleration that depends only on position, once the angular momentum $h$ (conserved, computed at the camera) is known: $\vect a = -\frac32 r_s h^2\,\vect r/r^5$. That is exactly the form Verlet needs. A minimal tracer step:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Gravitational acceleration of a light ray around a Schwarzschild black hole (lesson B9).
+// h2 = |pos x vel|^2, the squared angular momentum, constant along the ray.
+float3 Acceleration(float3 pos, float h2, float rs)
+{
+    float r2 = dot(pos, pos);
+    return -1.5 * rs * h2 * pos / (r2 * r2 * sqrt(r2));
+}
+
+// One velocity Verlet step. acc holds the acceleration at pos and is updated for the next step.
+void VerletStep(inout float3 pos, inout float3 vel, inout float3 acc, float h2, float rs, float stepSize)
+{
+    vel += 0.5 * stepSize * acc;            // half kick
+    pos += stepSize * vel;                  // drift
+    acc  = Acceleration(pos, h2, rs);       // the only evaluation in this step
+    vel += 0.5 * stepSize * acc;            // half kick
+}</code></pre>
+
+<p>This is a good integrator for a first black hole renderer, and chapter B uses it. Lesson A15 explains why the renderer of chapter C switches to RK4 anyway: the light rays of a renderer are short, not billions of orbits long, and the advantages of a symplectic method only show over long times.</p>
+
+<div class="callout warn">
+<b>Where Verlet stops being simple.</b>
+<ul>
+<li><b>The acceleration must not depend on the velocity.</b> In Hamiltonian terms, $H$ must split as $T(p) + V(x)$. The Kerr Hamiltonian of chapter D mixes positions and momenta, and a symplectic method for it has to be implicit: each step solves an equation by iteration.</li>
+<li><b>The step size must be constant</b> (or changed in a carefully symmetric way). Changing $\Delta t$ from step to step according to the position, as every black hole renderer does, breaks the exact symplecticity, and with it the bounded energy error.</li>
+</ul>
+</div>
+
+<h2 id="5">5. Takeaways</h2>
+<ul>
+<li><b>Velocity Verlet:</b> half kick, drift, half kick. Second order, one acceleration evaluation per step.</li>
+<li><b>Symplectic:</b> every substep is a shear, so phase-space area is preserved exactly, for any step size.</li>
+<li><b>Time reversible</b> to rounding error; follows a shadow Hamiltonian, so the energy error is bounded forever.</li>
+<li><b>Limits:</b> needs a position-only acceleration and a fixed step. Schwarzschild light rays qualify; Kerr light rays with adaptive steps do not.</li>
+</ul>
+
+<p class="small">References: L. Verlet, "Computer experiments on classical fluids", <i>Physical Review</i> 159, 98 (1967). E. Hairer, C. Lubich and G. Wanner, "Geometric numerical integration illustrated by the Störmer–Verlet method", <i>Acta Numerica</i> 12, 399 (2003). E. Hairer, C. Lubich and G. Wanner, <i>Geometric Numerical Integration</i>, 2nd ed., Springer (2006), chapter IX (backward error analysis).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_13_odes_and_euler.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A13 — Differential equations and Euler's method</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_15_runge_kutta.html" rel="next">A15 — Runge–Kutta methods and RK4 <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: Verlet substeps as shears
+
+var sh = { stage: 3 };
+var SH_C = [0.5, 0.55];
+var SH_SIDE = 1.0;
+
+function shSquare() {
+  var pts = [];
+  var n = 80;
+  var corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  var k;
+  var i;
+  for (k = 0; k < 4; k++) {
+    var a = corners[k];
+    var b = corners[(k + 1) % 4];
+    for (i = 0; i < n; i++) {
+      var t = i / n;
+      pts.push([SH_C[0] + SH_SIDE / 2 * (a[0] + (b[0] - a[0]) * t), SH_C[1] + SH_SIDE / 2 * (a[1] + (b[1] - a[1]) * t)]);
+    }
+  }
+  return pts;
+}
+
+function shKick(P, d) {
+  var out = [];
+  var i;
+  for (i = 0; i < P.length; i++) {
+    out.push([P[i][0], P[i][1] - d * Math.sin(P[i][0])]);
+  }
+  return out;
+}
+
+function shDrift(P, d) {
+  var out = [];
+  var i;
+  for (i = 0; i < P.length; i++) {
+    out.push([P[i][0] + d * P[i][1], P[i][1]]);
+  }
+  return out;
+}
+
+function shEuler(P, d) {
+  var out = [];
+  var i;
+  for (i = 0; i < P.length; i++) {
+    out.push([P[i][0] + d * P[i][1], P[i][1] - d * Math.sin(P[i][0])]);
+  }
+  return out;
+}
+
+function shArea(P) {
+  var a = 0;
+  var i;
+  for (i = 0; i < P.length; i++) {
+    var j = (i + 1) % P.length;
+    a += P[i][0] * P[j][1] - P[j][0] * P[i][1];
+  }
+  return Math.abs(a) / 2;
+}
+
+function shDraw() {
+  var svg = document.getElementById('shFig');
+  var sz = fgSetup(svg, 1.9, { minH: 280 });
+  var W = sz.W;
+  var H = sz.H;
+  var dt = fgValue('shDt');
+  var box = { x: 46, y: 24, w: W - 60, h: H - 58 };
+  var aspect = box.w / box.h;
+  var yr = 1.7;
+  var xr = yr * aspect;
+  var sx = fgScale(0.9 - xr, 0.9 + xr, box.x, box.x + box.w);
+  var sy = fgScale(-yr + 0.3, yr + 0.3, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [-1, 0, 1, 2], yTicks: [-1, 0, 1, 2], xLabel: 'angle q', yLabel: 'momentum p' });
+  var clip = fgEl('clipPath', { id: 'shClip' }, svg);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#shClip)' }, svg);
+  var S0 = shSquare();
+  var S1 = shKick(S0, dt / 2);
+  var S2 = shDrift(S1, dt);
+  var S3 = shKick(S2, dt / 2);
+  var E1 = shEuler(S0, dt);
+  var stages = [S0, S1, S2, S3];
+  function toSvg(P) {
+    var out = [];
+    var i;
+    for (i = 0; i < P.length; i++) {
+      out.push([sx(P[i][0]), sy(P[i][1])]);
+    }
+    return out;
+  }
+  fgPath(g, toSvg(S0), { stroke: 'var(--blue)', width: 2, fill: 'var(--blue)', fillOpacity: 0.12, close: true });
+  var k;
+  for (k = 1; k < sh.stage; k++) {
+    fgPath(g, toSvg(stages[k]), { stroke: 'var(--green)', width: 1.2, dash: '4 4', close: true, opacity: 0.6 });
+  }
+  if (sh.stage > 0) {
+    fgPath(g, toSvg(stages[sh.stage]), { stroke: 'var(--green)', width: 2.2, fill: 'var(--green)', fillOpacity: 0.2, close: true });
+  }
+  fgPath(g, toSvg(E1), { stroke: 'var(--orange)', width: 2, dash: '6 4', close: true });
+  var names = ['start', 'after the first half kick', 'after the drift', 'after the second half kick (one full step)'];
+  var a0 = shArea(S0);
+  document.getElementById('shRead').innerHTML =
+    '<div class="row"><span>area at the start</span><b>' + a0.toFixed(4) + '</b></div>' +
+    '<div class="row"><span>Verlet, ' + names[sh.stage] + '</span><b>' + shArea(stages[sh.stage]).toFixed(4) + '</b></div>' +
+    '<div class="row"><span>one Euler step</span><b>' + shArea(E1).toFixed(4) + '</b></div>' +
+    '<div class="row"><span>Euler / start</span><b>' + (shArea(E1) / a0).toFixed(3) + '</b></div>';
+}
+
+function shSetStage(k) {
+  sh.stage = k;
+  shDraw();
+}
+
+function shFmt(v) {
+  return v.toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 2: Kepler orbit, energy over many orbits
+
+var KP_E = 0.6;
+
+function kpAcc(x, y) {
+  var r = Math.hypot(x, y);
+  var r3 = r * r * r;
+  return [-x / r3, -y / r3];
+}
+
+function kpEnergy(s) {
+  return 0.5 * (s[2] * s[2] + s[3] * s[3]) - 1 / Math.hypot(s[0], s[1]);
+}
+
+function kpEuler(s, d) {
+  var a = kpAcc(s[0], s[1]);
+  return [s[0] + d * s[2], s[1] + d * s[3], s[2] + d * a[0], s[3] + d * a[1]];
+}
+
+function kpVerlet(s, d) {
+  var a = kpAcc(s[0], s[1]);
+  var vx = s[2] + 0.5 * d * a[0];
+  var vy = s[3] + 0.5 * d * a[1];
+  var x = s[0] + d * vx;
+  var y = s[1] + d * vy;
+  var b = kpAcc(x, y);
+  return [x, y, vx + 0.5 * d * b[0], vy + 0.5 * d * b[1]];
+}
+
+function kpDeriv(s) {
+  var a = kpAcc(s[0], s[1]);
+  return [s[2], s[3], a[0], a[1]];
+}
+
+function kpRk4(s, d) {
+  function add(q, k, m) {
+    return [q[0] + k[0] * m, q[1] + k[1] * m, q[2] + k[2] * m, q[3] + k[3] * m];
+  }
+  var k1 = kpDeriv(s);
+  var k2 = kpDeriv(add(s, k1, d / 2));
+  var k3 = kpDeriv(add(s, k2, d / 2));
+  var k4 = kpDeriv(add(s, k3, d));
+  var out = [];
+  var i;
+  for (i = 0; i < 4; i++) {
+    out.push(s[i] + d / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+  }
+  return out;
+}
+
+function kpRun(stepFn, d, orbits) {
+  var s = [1 - KP_E, 0, 0, Math.sqrt((1 + KP_E) / (1 - KP_E))];
+  var E0 = kpEnergy(s);
+  var T = 2 * Math.PI * orbits;
+  var n = Math.round(T / d);
+  var lastStart = n - Math.round(2 * Math.PI / d);
+  var err = [];
+  var orbit = [];
+  var win = Math.max(1, Math.round(Math.PI / d));
+  var maxErr = 0;
+  var winMax = 0;
+  var i;
+  for (i = 1; i <= n; i++) {
+    s = stepFn(s, d);
+    var e = Math.abs(kpEnergy(s) - E0) / Math.abs(E0);
+    if (!isFinite(e)) {
+      break;
+    }
+    maxErr = Math.max(maxErr, e);
+    winMax = Math.max(winMax, e);
+    // plot the largest error of each window of half an orbit, so the curve shows the envelope
+    if (i % win === 0) {
+      err.push([i * d / (2 * Math.PI), winMax]);
+      winMax = 0;
+    }
+    if (i >= lastStart) {
+      orbit.push([s[0], s[1]]);
+    }
+  }
+  return { err: err, orbit: orbit, maxErr: maxErr };
+}
+
+function kpDraw() {
+  var svg = document.getElementById('kpFig');
+  var sz = fgSetup(svg, document.getElementById('kpBox').clientWidth < 620 ? 0.8 : 2.2, { minH: 300 });
+  var W = sz.W;
+  var H = sz.H;
+  var dt = fgValue('kpDt');
+  var N = fgValue('kpN');
+  var runs = [kpRun(kpEuler, dt, N), kpRun(kpVerlet, dt, N), kpRun(kpRk4, 4 * dt, N)];
+  var colors = ['var(--orange)', 'var(--green)', 'var(--blue)'];
+  var narrow = W < 620;
+  var side = narrow ? Math.min(W - 20, H * 0.48) : Math.min(H - 40, W * 0.4);
+  var obox = { x: narrow ? (W - side) / 2 : 10, y: 20, w: side, h: side };
+  var R = 1.9;
+  var ox = fgScale(-R - 0.3, R - 0.3, obox.x, obox.x + obox.w);
+  var oy = fgScale(-R, R, obox.y + obox.h, obox.y);
+  var clip = fgEl('clipPath', { id: 'kpClip' }, svg);
+  fgEl('rect', { x: obox.x, y: obox.y, width: obox.w, height: obox.h }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#kpClip)' }, svg);
+  // exact orbit: ellipse with a = 1, focus at the origin
+  var b = Math.sqrt(1 - KP_E * KP_E);
+  var ex = [];
+  var i;
+  for (i = 0; i <= 200; i++) {
+    var th = 2 * Math.PI * i / 200;
+    ex.push([ox(-KP_E + Math.cos(th)), oy(b * Math.sin(th))]);
+  }
+  fgPath(g, ex, { stroke: 'var(--muted)', width: 1.4, dash: '5 4' });
+  var k;
+  for (k = 0; k < 3; k++) {
+    var pp = [];
+    for (i = 0; i < runs[k].orbit.length; i += 2) {
+      pp.push([ox(fgClamp(runs[k].orbit[i][0], -50, 50)), oy(fgClamp(runs[k].orbit[i][1], -50, 50))]);
+    }
+    fgPath(g, pp, { stroke: colors[k], width: 1.8 });
+  }
+  fgCircle(svg, ox(0), oy(0), 5, { fill: 'var(--gold)' });
+  fgText(svg, obox.x + 4, obox.y + 2, 'last orbit', { fill: 'var(--muted)', size: 12 });
+  // energy error, log scale
+  var ebox = narrow ? { x: 56, y: obox.y + obox.h + 40, w: W - 70, h: H - (obox.y + obox.h + 40) - 40 } : { x: obox.x + obox.w + 70, y: 24, w: W - (obox.x + obox.w + 70) - 14, h: H - 64 };
+  var exs = fgScale(0, N, ebox.x, ebox.x + ebox.w);
+  var lmin = -7;
+  var lmax = 0.3;
+  var eyRaw = fgScale(lmin, lmax, ebox.y + ebox.h, ebox.y);
+  function ey(v) {
+    return eyRaw(fgClamp(Math.log10(Math.max(v, 1e-12)), lmin, lmax));
+  }
+  function eFmt(v) {
+    var e = Math.round(Math.log10(v));
+    return e === 0 ? '1' : '10^{' + String(e).replace('-', '−') + '}';
+  }
+  var xt = [];
+  var stepT = N <= 20 ? 5 : (N <= 60 ? 10 : (N <= 150 ? 25 : 50));
+  for (i = 0; i <= N; i += stepT) {
+    xt.push(i);
+  }
+  fgAxes(svg, ebox, exs, ey, { xTicks: xt, yTicks: [1e-6, 1e-4, 1e-2, 1], yFmt: eFmt, xLabel: 'orbits', yLabel: '|ΔE| / |E|' });
+  var clip2 = fgEl('clipPath', { id: 'kpClip2' }, svg);
+  fgEl('rect', { x: ebox.x, y: ebox.y, width: ebox.w, height: ebox.h }, clip2);
+  var g2 = fgEl('g', { 'clip-path': 'url(#kpClip2)' }, svg);
+  for (k = 0; k < 3; k++) {
+    var ep = [];
+    for (i = 0; i < runs[k].err.length; i++) {
+      ep.push([exs(runs[k].err[i][0]), ey(runs[k].err[i][1])]);
+    }
+    fgPath(g2, ep, { stroke: colors[k], width: 1.4, opacity: 0.9 });
+  }
+  document.getElementById('kpRead').innerHTML =
+    '<div class="row"><span>force evaluations per orbit, each method</span><b>' + Math.round(2 * Math.PI / dt) + '</b></div>' +
+    '<div class="row"><span>largest energy error, Euler</span><b>' + fgSci(runs[0].maxErr, 2) + '</b></div>' +
+    '<div class="row"><span>largest energy error, Verlet</span><b>' + fgSci(runs[1].maxErr, 2) + '</b></div>' +
+    '<div class="row"><span>largest energy error, RK4</span><b>' + fgSci(runs[2].maxErr, 2) + '</b></div>';
+}
+
+function kpFmtDt(v) {
+  return v.toFixed(4);
+}
+
+function kpFmtN(v) {
+  return String(Math.round(v));
+}
+
+function a14Init() {
+  fgOnResize(document.getElementById('shBox'), shDraw);
+  fgRange('shDt', shFmt, shDraw);
+  fgButtons(['shS0', 'shS1', 'shS2', 'shS3'], shSetStage, 3);
+  fgOnResize(document.getElementById('kpBox'), kpDraw);
+  fgRange('kpDt', kpFmtDt, kpDraw);
+  fgRange('kpN', kpFmtN, kpDraw);
+}
+
+learnWhenReady(a14Init);
+</script>
+</body>
+</html>

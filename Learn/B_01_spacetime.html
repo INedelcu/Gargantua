@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B1 — Spacetime and special relativity — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_17_floating_point.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A17 — Floating-point numbers on the GPU</a>
+  <a class="toc" href="index.html#ch-B">Table of contents</a>
+  <span class="next soon" title="Planned">B2 — Four-vectors and the energy of light <span class="ico" aria-hidden="true">►</span></span>
+</nav>
+
+<h1>Spacetime and special relativity</h1>
+<p class="sub">Space and time are one four-dimensional geometry, with a metric that differs from Euclid's by a single minus sign. That sign is behind every effect of relativity: the universal speed of light, slow moving clocks, and the light cone that a black hole will later tip over.</p>
+
+<p class="lead">Part A built the tools for curved spaces: metrics, geodesics, curvature. Part B applies them to the real world, and the first step needs no curvature at all. In 1905 Einstein showed that the laws of physics, including the speed of light, are the same for every observer moving at constant velocity. In 1908 Minkowski showed what this means geometrically: space and time together form a flat four-dimensional <b>spacetime</b>, whose metric has one negative sign. This page builds that geometry and the vocabulary every later lesson uses: events, worldlines, light cones, the interval, proper time and Lorentz boosts.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> With time measured in units where light moves one unit of distance per unit of time ($c = 1$), all inertial observers agree on the interval $\dd s^2 = -\dd t^2 + \dd x^2 + \dd y^2 + \dd z^2$; light travels along $\dd s^2 = 0$, a clock measures the proper time $\dd\tau = \sqrt{-\dd s^2}$ along its own path, and changing to a moving observer is a Lorentz boost, a hyperbolic rotation that preserves the interval just as an ordinary rotation preserves distance.
+</div>
+
+<h2 id="1">1. Events, worldlines and light cones</h2>
+
+<p>An <b>event</b> is a place at a moment: a flash, a collision, a pixel's light leaving the accretion disk. It needs four numbers, $(t, x, y, z)$. The set of all events is <b>spacetime</b>. An object that persists traces a curve through spacetime, its <b>worldline</b>: a particle at rest draws a line straight up the time axis, a moving one draws a tilted line, a particle going around in a circle draws a helix.</p>
+<p>It is convenient to measure time and distance in the same units, chosen so that the speed of light is $c = 1$: for example years and light-years, or meters and "meters of time" (the 3.3 nanoseconds light needs to cross a meter). Then light moves at 45° in a spacetime diagram, and every speed is a fraction of 1.</p>
+<p>A flash of light at an event spreads out as a sphere whose radius grows at speed 1. In a diagram with one dimension of space suppressed, that growing circle sweeps out a cone: the <b>future light cone</b> of the event. The light that converges on the event from everywhere forms its <b>past light cone</b>. The cones divide spacetime into three regions, relative to the event:</p>
+<ul>
+<li><b>future</b> (inside the future cone): events the event can influence;</li>
+<li><b>past</b> (inside the past cone): events that can have influenced it;</li>
+<li><b>elsewhere</b> (outside both): events that are too far away for even light to connect them either way.</li>
+</ul>
+
+<figure>
+<div id="lc3d" role="img" aria-label="Light cones in a spacetime diagram with time pointing up: the future and past cones of an event, a horizontal slice showing an expanding flash of light, and the helical worldline of a particle moving in a circle, with small light cones along it."></div>
+<div class="ctl">
+  <label>particle speed $v$ <input id="lcV" type="range" min="0.05" max="0.95" step="0.01" value="0.6"> <b id="lcVOut"></b></label>
+  <button id="lcPlay" type="button">pause</button>
+</div>
+<div class="panel" id="lcRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--gold)"></i> light cones of the event at the origin</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> worldline of a particle moving in a circle</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> the light flash at the present moment</span>
+</div>
+<figcaption>Figure 1. Spacetime with time pointing up and two dimensions of space ($c = 1$; drag to rotate). The horizontal slice is space at one moment, the "now" of one observer; it moves up as time passes. The flash emitted at the origin is a circle growing at speed 1 on the future cone. The particle circles at speed $v$, so its worldline is a helix, and at every point it stays inside the small light cone drawn there: nothing massive reaches the speed of light.</figcaption>
+</figure>
+
+<h2 id="2">2. The interval: the distance of spacetime</h2>
+
+<p>Every observer measures the same speed of light. That single fact fixes how time and space mix. The cleanest way to see it is a <b>light clock</b>: two mirrors a distance $L$ apart, with a pulse of light bouncing between them. Each round trip is one tick, lasting $\Delta\tau = 2L$ for an observer who carries the clock.</p>
+<p>Now watch the clock move sideways at speed $v$. The pulse still travels at speed 1, but along a zigzag: in half a tick of duration $\Delta t/2$ the light covers the hypotenuse of a right triangle with a vertical side $L$ and a horizontal side $v\Delta t/2$. Pythagoras gives</p>
+$$\left(\frac{\Delta t}{2}\right)^2 = L^2 + \left(\frac{v\,\Delta t}{2}\right)^2 \quad\Longrightarrow\quad \Delta t = \frac{2L}{\sqrt{1 - v^2}} = \gamma\,\Delta\tau, \qquad \gamma = \frac{1}{\sqrt{1 - v^2}}.$$
+<p>The moving clock ticks slower, by the <b>Lorentz factor</b> $\gamma$. This is <b>time dilation</b>, and it is not a property of light clocks: any clock that ticked differently could be compared with a light clock and would reveal which observer is "really" at rest, which relativity forbids.</p>
+
+<figure>
+<div class="svgfig" id="ckBox"><svg id="ckFig" role="img" aria-label="Two light clocks: one at rest with a pulse bouncing straight up and down, and one moving to the right whose pulse follows a zigzag and ticks more slowly."></svg></div>
+<div class="ctl">
+  <label>clock speed $v$ <input id="ckV" type="range" min="0" max="0.95" step="0.01" value="0.6"> <b id="ckVOut"></b></label>
+  <button id="ckPlay" type="button">pause</button>
+  <button id="ckReset" type="button">reset</button>
+</div>
+<div class="panel" id="ckRead"></div>
+<figcaption>Figure 2. Two identical light clocks seen by an observer at rest. The pulse of the moving clock travels farther per tick at the same speed, so the clock ticks $\gamma$ times slower. The counters show the ticks of each clock; their ratio approaches $\gamma$.</figcaption>
+</figure>
+
+<p>Rearrange the result: $\Delta t^2 - (v\Delta t)^2 = (2L)^2 = \Delta\tau^2$. The quantity $\Delta t^2 - \Delta x^2$ between two ticks is the same for the observer carrying the clock ($\Delta x = 0$, $\Delta t = 2L$) and for the one watching it go by. In general, every inertial observer agrees on the <b>spacetime interval</b> between two events:</p>
+<div class="eqbox">
+$$\Delta s^2 = -\Delta t^2 + \Delta x^2 + \Delta y^2 + \Delta z^2.$$
+</div>
+<p>In the language of lesson A3, spacetime has a metric, the <b>Minkowski metric</b> $\eta_{\mu\nu} = \operatorname{diag}(-1, 1, 1, 1)$, with Greek indices $\mu, \nu$ running over $0, 1, 2, 3 = t, x, y, z$:</p>
+$$\dd s^2 = \eta_{\mu\nu}\,\dd x^\mu\dd x^\nu.$$
+<p>It is flat (all its Christoffel symbols and its Riemann tensor vanish, lessons A5 and A9) but it is not positive: the time direction counts negatively. The sign of the interval classifies every pair of events:</p>
+<ul>
+<li>$\Delta s^2 \lt 0$, <b>timelike</b>: a clock can travel from one to the other; the events are inside each other's light cones.</li>
+<li>$\Delta s^2 = 0$, <b>null</b> or lightlike: only light connects them.</li>
+<li>$\Delta s^2 \gt 0$, <b>spacelike</b>: nothing can connect them; they are "elsewhere" for each other.</li>
+</ul>
+
+<div class="callout math">
+<b>Sign conventions.</b> This series uses the signature $(-,+,+,+)$, as most relativity textbooks do (Misner, Thorne and Wheeler; Carroll; Hartle). Particle physics often uses $(+,-,-,-)$. Nothing physical changes; every formula's signs flip together. With our choice, spatial distances are positive, and lowering the time index flips its sign: a photon with energy $E$ has $p^t = E$ but $p_t = -E$, as in lesson A11.
+</div>
+
+<h2 id="3">3. Lorentz boosts: rotations with a minus sign</h2>
+
+<p>How do the coordinates of an event change between two observers moving relative to each other at speed $v$ along $x$? The transformation must keep the interval, just as a rotation keeps $x^2 + y^2$. A rotation by an angle $\theta$ keeps $x^2 + y^2$ because $\cos^2\theta + \sin^2\theta = 1$. To keep $-t^2 + x^2$ we need functions with $\cosh^2\varphi - \sinh^2\varphi = 1$ instead: the hyperbolic ones. The <b>Lorentz boost</b> with <b>rapidity</b> $\varphi$ is</p>
+<div class="eqbox">
+$$\begin{pmatrix} t' \\ x' \end{pmatrix} = \begin{pmatrix} \cosh\varphi & -\sinh\varphi \\ -\sinh\varphi & \cosh\varphi\end{pmatrix}\begin{pmatrix} t \\ x \end{pmatrix}, \qquad v = \tanh\varphi,\quad \gamma = \cosh\varphi,\quad \gamma v = \sinh\varphi,$$
+</div>
+<p>or in the familiar form $t' = \gamma(t - vx)$, $x' = \gamma(x - vt)$, with $y$ and $z$ unchanged. Check: $-t'^2 + x'^2 = (\sinh^2\varphi - \cosh^2\varphi)(t^2 - x^2) = -t^2 + x^2$.</p>
+<p>Drawn in the rest frame's diagram, the moving observer's time axis ($x' = 0$, the line $x = vt$) and space axis ($t' = 0$, the line $t = vx$) both tilt toward the light line, like scissors closing. Several effects follow directly from the picture:</p>
+<ul>
+<li><b>Relativity of simultaneity.</b> Events on a line of constant $t'$ are simultaneous for the moving observer, and that line is tilted: two events that happen at the same time for one observer happen at different times for another. For spacelike pairs, even the order can flip; for timelike pairs it never does, so cause still precedes effect.</li>
+<li><b>Time dilation and length contraction.</b> The tick marks $t' = 1, 2, \dots$ lie on the hyperbolas $t^2 - x^2 = 1, 4, \dots$, farther out along the tilted axis than the rest frame's ticks. A moving clock runs slow by $\gamma$; a moving ruler is shortened by $1/\gamma$ along its motion.</li>
+<li><b>Speeds add as rapidities.</b> Two boosts along the same line combine by adding rapidities, like rotations add angles: $\varphi = \varphi_1 + \varphi_2$, so $v = \frac{v_1 + v_2}{1 + v_1 v_2}$, which never exceeds 1. A rocket at $0.8$ firing a probe forward at $0.8$ relative to itself sees it move at $0.976$, not $1.6$.</li>
+</ul>
+
+<figure>
+<div class="svgfig dragfig" id="bxBox"><svg id="bxFig" role="img" aria-label="Spacetime diagram with the axes and grid of a moving observer tilted toward the light lines, hyperbolas of constant interval, and two draggable events whose time and space separations are shown in both frames."></svg></div>
+<div class="ctl">
+  <label>observer speed $v$ <input id="bxV" type="range" min="-0.9" max="0.9" step="0.01" value="0.5"> <b id="bxVOut"></b></label>
+</div>
+<div class="panel" id="bxRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> moving observer's axes and grid ($t'$, $x'$)</span>
+  <span><i class="swatch dash" style="border-color:var(--gold)"></i> light</span>
+  <span><i class="swatch dash" style="border-color:var(--purple)"></i> hyperbolas of constant interval</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> events A and B (drag them)</span>
+</div>
+<figcaption>Figure 3. The rest frame's axes are the vertical $t$ and the horizontal $x$. The moving observer's axes and grid lines (blue) tilt toward the light lines as $v$ grows; their tick marks slide along the hyperbolas $t^2 - x^2 = \pm 1, \pm 4$. The two observers disagree about $\Delta t$ and $\Delta x$ between A and B but agree on $\Delta s^2$. Drag B outside A's light cone and change $v$: the order of the events can flip.</figcaption>
+</figure>
+
+<details class="worked"><summary>Worked example: a boost that brings an event to the origin's location</summary>
+<p>Take the event $(t, x) = (2, 1)$ and an observer moving at $v = \frac12$, so $\gamma = 1/\sqrt{1 - 1/4} = 1.1547$. Then</p>
+$$t' = \gamma(t - vx) = 1.1547 \times 1.5 = 1.732, \qquad x' = \gamma(x - vt) = 1.1547 \times 0 = 0.$$
+<p>The moving observer passes through the event: it happens at their location, at their time $\sqrt3$. The interval is $-4 + 1 = -3$ in the rest frame and $-(\sqrt3)^2 + 0 = -3$ in the moving frame. Since $x' = 0$, $\sqrt3$ is the time that elapses on a clock carried from the origin to the event: its proper time, the topic of the next section.</p>
+</details>
+
+<h2 id="4">4. Proper time: the length of a worldline</h2>
+
+<p>For a clock moving along a worldline, the time it shows is the "length" of the worldline measured with the interval: the <b>proper time</b></p>
+<div class="eqbox">
+$$\dd\tau^2 = -\dd s^2 = \dd t^2 - \dd x^2 - \dd y^2 - \dd z^2, \qquad \tau = \int\sqrt{1 - v(t)^2}\;\dd t.$$
+</div>
+<p>This is the arc length of lesson A3 with the Minkowski metric. The minus sign changes one familiar fact. In space, the straight line between two points is the <i>shortest</i> path. In spacetime, a straight worldline between two events is the <i>longest</i>: any detour through space subtracts from the elapsed time. This is the <b>twin paradox</b>, which is not a paradox: the twin who travels and comes back has aged less, because their worldline is bent, and bending a timelike worldline shortens it.</p>
+
+<figure>
+<div class="svgfig dragfig" id="twBox"><svg id="twFig" role="img" aria-label="The twin paradox in a spacetime diagram: one twin's straight worldline and the traveling twin's bent worldline, with tick marks every year of each twin's own time."></svg></div>
+<div class="panel" id="twRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> twin who stays home</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> twin who travels (drag the turning point)</span>
+  <span><i class="swatch dash" style="border-color:var(--gold)"></i> light cones of departure and return</span>
+</div>
+<figcaption>Figure 4. Distance in light-years across, time in years up. The tick marks are each twin's own birthdays: one per year of proper time. The traveler's ticks are spaced farther apart in the diagram, because a moving clock runs slow. The turning point must stay inside both light cones, or the traveler would have to outrun light. The bars compare the two ages at the reunion on the diagram's time scale.</figcaption>
+</figure>
+
+<p>Free particles, those on which no force acts, follow straight worldlines, and straight worldlines are the ones of maximal proper time. That is the form of the law of motion that survives in curved spacetime: in lesson B3, a freely falling body follows the worldline of longest proper time, a geodesic (lessons A6 and A7) of spacetime's metric.</p>
+
+<details class="worked"><summary>Worked example: muons reaching the ground</summary>
+<p>Cosmic rays hitting the upper atmosphere, about 15 km up, produce muons, unstable particles with a mean lifetime of $2.2\ \mu\text{s}$ in their own rest frame. Traveling at $v = 0.995$, without time dilation a muon would cover on average $0.995 \times (3\times10^8\ \text{m/s}) \times 2.2\ \mu\text{s} = 655$ m before decaying, and the fraction surviving 15 km would be $e^{-15000/655} \approx 10^{-10}$.</p>
+<p>With $\gamma = 1/\sqrt{1 - 0.995^2} = 10.0$, the lifetime measured on the ground is $22\ \mu\text{s}$ and the mean distance 6.6 km, so about $e^{-15000/6560} \approx 10\%$ survive. Muons are detected at sea level in large numbers; the precise comparison was made by Frisch and Smith in 1963. In the muon's own frame, the same result reads as length contraction: the atmosphere is only 1.5 km thick.</p>
+</details>
+
+<h2 id="5">5. What a renderer takes from this</h2>
+
+<ul>
+<li><b>Light rays are null worldlines.</b> Every pixel traces a curve with $\dd s^2 = 0$, backward from the camera into the past. Proper time along light is zero, so it cannot measure progress along a ray. Instead the ray is parameterized by an <b>affine parameter</b> $\lambda$ (lesson A6), the $\lambda$ of every integrator in lessons A13 to A16.</li>
+<li><b>Locally, spacetime is always Minkowski.</b> In curved spacetime the metric changes from place to place, but around any event an observer can choose coordinates in which it is $\eta_{\mu\nu}$, up to second-order corrections. That is how a renderer sets up its camera: the pixel directions are defined in the camera's local Minkowski frame (lesson E8).</li>
+<li><b>Motion changes what the camera sees.</b> A moving camera sees directions and colors transformed by a boost: aberration and the Doppler shift (lesson B2), and the beaming that makes one side of a rotating disk brighter (lesson E5).</li>
+<li><b>Gravity will tilt the light cones.</b> Near a black hole the light cones tip inward; at the horizon the whole future cone points into the black hole (lesson B6).</li>
+</ul>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Events are stored as float4(t, x, y, z), with c = 1 and the metric diag(-1, 1, 1, 1).
+
+// Spacetime interval between two events.
+// Negative: timelike (a clock can travel between them), zero: null (light), positive: spacelike.
+float Interval(float4 a, float4 b)
+{
+    float4 d = b - a;
+    return -d.x * d.x + dot(d.yzw, d.yzw);
+}
+
+// Coordinates of an event for an observer moving at velocity v (|v| &lt; 1) along x.
+float4 BoostX(float4 e, float v)
+{
+    float gamma = rsqrt(1.0 - v * v);
+    return float4(gamma * (e.x - v * e.y),     // t' = gamma (t - v x)
+                  gamma * (e.y - v * e.x),     // x' = gamma (x - v t)
+                  e.z, e.w);
+}
+
+// Proper time that passes on a clock moving with velocity vel during coordinate time dt.
+float ProperTimeStep(float3 vel, float dt)
+{
+    return dt * sqrt(1.0 - dot(vel, vel));
+}</code></pre>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li><b>Spacetime:</b> events $(t, x, y, z)$, worldlines, and with $c = 1$ light at 45°. Light cones split spacetime into future, past and elsewhere.</li>
+<li><b>Interval:</b> $\dd s^2 = -\dd t^2 + \dd x^2 + \dd y^2 + \dd z^2$, the same for all inertial observers. Minkowski metric $\eta = \operatorname{diag}(-1, 1, 1, 1)$. Timelike, null, spacelike.</li>
+<li><b>Lorentz boosts</b> are hyperbolic rotations: $v = \tanh\varphi$, $\gamma = \cosh\varphi$. Simultaneity is relative; rapidities add.</li>
+<li><b>Proper time</b> $\tau = \int\sqrt{-\dd s^2}$ is what a clock measures. Straight worldlines are the longest; free bodies follow them.</li>
+<li><b>Light</b> has $\dd s^2 = 0$ and is parameterized by an affine parameter, not by proper time.</li>
+</ul>
+
+<p class="small">References: A. Einstein, "Zur Elektrodynamik bewegter Körper", <i>Annalen der Physik</i> 17, 891 (1905). H. Minkowski, "Raum und Zeit", <i>Physikalische Zeitschrift</i> 10, 104 (1909), from his 1908 lecture. E. F. Taylor and J. A. Wheeler, <i>Spacetime Physics</i>, 2nd ed., Freeman (1992). S. Carroll, <i>Spacetime and Geometry</i>, Addison-Wesley (2004), chapter 1. J. B. Hartle, <i>Gravity: An Introduction to Einstein's General Relativity</i>, Addison-Wesley (2003), chapters 4 and 5. D. H. Frisch and J. H. Smith, "Measurement of the relativistic time dilation using μ-mesons", <i>American Journal of Physics</i> 31, 342 (1963).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_17_floating_point.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A17 — Floating-point numbers on the GPU</a>
+  <a class="toc" href="index.html#ch-B">Table of contents</a>
+  <span class="next soon" title="Planned">B2 — Four-vectors and the energy of light <span class="ico" aria-hidden="true">►</span></span>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: light cones in 2+1 dimensions
+
+var lc = { scene: null, o: {}, playing: true, now: -2.6, last: 0 };
+var LC_T = 3;
+var LC_R = 1.2;
+
+function lcConeUp(s, a) {
+  return [s * Math.cos(a), s * Math.sin(a), s];
+}
+
+function lcConeDown(s, a) {
+  return [s * Math.cos(a), s * Math.sin(a), -s];
+}
+
+function lcCircle(c, r, z) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 96; i++) {
+    var a = 2 * Math.PI * i / 96;
+    pts.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a), z]);
+  }
+  return pts;
+}
+
+function lcHelix(t) {
+  var v = fgValue('lcV');
+  var w = v / LC_R;
+  return [LC_R * Math.cos(w * t), LC_R * Math.sin(w * t), t];
+}
+
+// Small future light cone with its apex at p, as a mesh.
+var lcSmallApex = [0, 0, 0];
+var LC_SMALL = 0.45;
+
+function lcSmallCone(s, a) {
+  return [lcSmallApex[0] + s * Math.cos(a), lcSmallApex[1] + s * Math.sin(a), lcSmallApex[2] + s];
+}
+
+function lcBuildWorldline() {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 400; i++) {
+    pts.push(lcHelix(-LC_T + 2 * LC_T * i / 400));
+  }
+  lc.o.helix.set(pts);
+  var cones = [];
+  var k;
+  for (k = 0; k < 5; k++) {
+    lcSmallApex = lcHelix(-2.4 + 1.2 * k);
+    cones.push(g3Parametric(lcSmallCone, 0, LC_SMALL, 3, 0, 2 * Math.PI, 28));
+  }
+  lc.o.cones.set(g3Merge(cones));
+  // tangent arrows: the direction of motion through spacetime at each small cone
+  var tang = [];
+  var v = fgValue('lcV');
+  for (k = 0; k < 5; k++) {
+    var t0 = -2.4 + 1.2 * k;
+    var p = lcHelix(t0);
+    var q = lcHelix(t0 + 0.0001);
+    var d = v3norm(v3sub(q, p));
+    tang.push(p, v3add(p, v3scale(d, LC_SMALL * 1.4)));
+  }
+  lc.o.tang.set(tang);
+}
+
+function lcShowNow() {
+  var t = lc.now;
+  var z = t;
+  var S = LC_T * 1.05;
+  var pos = new Float32Array([-S, -S, z, S, -S, z, S, S, z, -S, S, z]);
+  var nrm = new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]);
+  lc.o.slice.set({ pos: pos, nrm: nrm, idx: new Uint32Array([0, 1, 2, 0, 2, 3]) });
+  lc.o.flash.set(lcCircle([0, 0], Math.max(Math.abs(t), 0.001), z + 0.005));
+  var p = lcHelix(t);
+  lc.o.dot.set(g3Sphere(p, 0.08, 10, 16));
+  var v = fgValue('lcV');
+  var label = t < 0 ? 'light converging on the event (past cone)' : 'flash spreading out (future cone)';
+  document.getElementById('lcRead').innerHTML =
+    '<div class="row"><span>time of the slice t</span><b>' + fgFmt(t, 2) + '</b></div>' +
+    '<div class="row"><span>light in the slice</span><b>' + label + ', radius ' + Math.abs(t).toFixed(2) + '</b></div>' +
+    '<div class="row"><span>particle speed, slope of its worldline from vertical</span><b>' + v.toFixed(2) + ', ' + (Math.atan(v) * 180 / Math.PI).toFixed(1) + '° (light: 45°)</b></div>' +
+    '<div class="row"><span>proper time per unit of t, √(1 − v²)</span><b>' + Math.sqrt(1 - v * v).toFixed(3) + '</b></div>';
+  lc.scene.requestDraw();
+}
+
+function lcTick(t) {
+  var dt = Math.min(Math.max(t - lc.last, 0), 0.05);
+  lc.last = t;
+  if (!lc.playing) {
+    return true;
+  }
+  lc.now += dt * 0.6;
+  if (lc.now > LC_T * 0.97) {
+    lc.now = -LC_T * 0.97;
+  }
+  lcShowNow();
+  return true;
+}
+
+function lcTogglePlay() {
+  lc.playing = !lc.playing;
+  document.getElementById('lcPlay').textContent = lc.playing ? 'pause' : 'play';
+}
+
+function lcOnSpeed() {
+  lcBuildWorldline();
+  lcShowNow();
+}
+
+function lcFmt(v) {
+  return v.toFixed(2);
+}
+
+function lcInit() {
+  var s = new Scene3D(document.getElementById('lc3d'), {
+    aspect: 1.4, up: 'z', dist: 13, yaw: 0.6, pitch: 0.22, key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  lc.scene = s;
+  s.mesh(g3Parametric(lcConeUp, 0, LC_T, 12, 0, 2 * Math.PI, 72), { color: 'gold', alpha: 0.22 });
+  s.mesh(g3Parametric(lcConeDown, 0, LC_T, 12, 0, 2 * Math.PI, 72), { color: 'gold', alpha: 0.22 });
+  s.lines(lcCircle([0, 0], LC_T, LC_T), { color: 'gold', width: 1.6 });
+  s.lines(lcCircle([0, 0], LC_T, -LC_T), { color: 'gold', width: 1.6 });
+  var i;
+  for (i = 0; i < 8; i++) {
+    var a = Math.PI * i / 4;
+    s.lines([[-LC_T * Math.cos(a), -LC_T * Math.sin(a), -LC_T], [LC_T * Math.cos(a), LC_T * Math.sin(a), LC_T]], { color: 'gold', width: 1, alpha: 0.6 });
+  }
+  // axes
+  s.lines([[0, 0, -LC_T * 1.1], [0, 0, LC_T * 1.15]], { color: 'axis', width: 1.6 });
+  s.lines([[-LC_T * 1.1, 0, 0], [LC_T * 1.1, 0, 0]], { color: 'axis', width: 1.2 });
+  s.lines([[0, -LC_T * 1.1, 0], [0, LC_T * 1.1, 0]], { color: 'axis', width: 1.2 });
+  s.label([0, 0, LC_T * 1.15], 't', { color: 'muted', dx: 6, dy: -4, bold: true });
+  s.label([LC_T * 1.1, 0, 0], 'x', { color: 'muted', dx: 4, dy: 12 });
+  s.label([0, LC_T * 1.1, 0], 'y', { color: 'muted', dx: 4, dy: 12 });
+  s.label([0, 0, LC_T * 0.72], 'future', { color: 'gold', dx: 8, dy: 0, bold: true });
+  s.label([0, 0, -LC_T * 0.72], 'past', { color: 'gold', dx: 8, dy: 0, bold: true });
+  s.label([LC_T * 1.0, -LC_T * 0.9, 0.2], 'elsewhere', { color: 'muted', dx: 0, dy: 0, bold: true });
+  s.mesh(g3Sphere([0, 0, 0], 0.07, 10, 16), { color: 'ink' });
+  lc.o.helix = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'blue', width: 3 });
+  lc.o.cones = s.mesh(g3Sphere([0, 0, 0], 0.01, 4, 4), { color: 'blue', alpha: 0.25 });
+  lc.o.tang = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'blue', width: 2.2, segments: true });
+  lc.o.slice = s.mesh({ pos: new Float32Array(9), nrm: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), idx: new Uint32Array([0, 1, 2]) }, { color: 'muted', alpha: 0.12, unlit: true });
+  lc.o.flash = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'orange', width: 3.2 });
+  lc.o.dot = s.mesh(g3Sphere([0, 0, 0], 0.08, 10, 16), { color: 'blue' });
+  fgRange('lcV', lcFmt, lcOnSpeed);
+  document.getElementById('lcPlay').addEventListener('click', lcTogglePlay);
+  lcBuildWorldline();
+  lcShowNow();
+  s.animate(lcTick);
+}
+
+// ---------------------------------------------------------------- Figure 2: light clocks
+
+var ck = { t: 0, playing: true, last: 0, raf: 0, visible: true, trail: [], x0: 0 };
+
+function ckDraw() {
+  var svg = document.getElementById('ckFig');
+  var sz = fgSetup(svg, 2.6, { minH: 230 });
+  var W = sz.W;
+  var H = sz.H;
+  var v = fgValue('ckV');
+  var gamma = 1 / Math.sqrt(1 - v * v);
+  var L = 1;
+  var px = (H - 70) / L;
+  var yBot = H - 34;
+  var yTop = yBot - L * px;
+  var t = ck.t;
+  // rest clock
+  var restX = Math.min(70, W * 0.12);
+  ckMirrors(svg, restX, yTop, yBot);
+  var ph = t % (2 * L);
+  var restY = ph < L ? ph : 2 * L - ph;
+  fgLine(svg, restX, yBot, restX, yTop, 'var(--orange)', 1, { dash: '3 3', opacity: 0.5 });
+  fgCircle(svg, restX, yBot - restY * px, 5, { fill: 'var(--orange)' });
+  fgText(svg, restX, H - 8, 'at rest', { anchor: 'middle', fill: 'var(--muted)', size: 12 });
+  // moving clock: travels from xStart to xEnd, then starts over
+  var xStart = restX + 70;
+  var xEnd = W - 30;
+  var span = (xEnd - xStart) / px;
+  var dist = v * t;
+  var lap = span > 0 && v > 0 ? Math.floor(dist / span) : 0;
+  var cx = xStart + (dist - lap * span) * px;
+  var lapStart = v > 0 ? lap * span / v : 0;
+  // photon of the moving clock: in its own frame it bounces with period 2L, so here with period 2 gamma L
+  var phm = (t / gamma) % (2 * L);
+  var movY = phm < L ? phm : 2 * L - phm;
+  // trail since the start of this lap
+  var trail = [];
+  var n = 120;
+  var i;
+  for (i = 0; i <= n; i++) {
+    var tt = lapStart + (t - lapStart) * i / n;
+    var pp = (tt / gamma) % (2 * L);
+    var yy = pp < L ? pp : 2 * L - pp;
+    trail.push([xStart + (v * tt - lap * span) * px, yBot - yy * px]);
+  }
+  fgPath(svg, trail, { stroke: 'var(--orange)', width: 1.4, dash: '3 3', opacity: 0.7 });
+  ckMirrors(svg, cx, yTop, yBot);
+  fgCircle(svg, cx, yBot - movY * px, 5, { fill: 'var(--orange)' });
+  fgText(svg, (xStart + xEnd) / 2, H - 8, 'moving at v = ' + v.toFixed(2), { anchor: 'middle', fill: 'var(--muted)', size: 12 });
+  var ticksRest = Math.floor(t / (2 * L));
+  var ticksMov = Math.floor(t / (2 * L * gamma));
+  document.getElementById('ckRead').innerHTML =
+    '<div class="row"><span>γ = 1/√(1 − v²)</span><b>' + gamma.toFixed(3) + '</b></div>' +
+    '<div class="row"><span>ticks: clock at rest, moving clock</span><b>' + ticksRest + ', ' + ticksMov + '</b></div>' +
+    '<div class="row"><span>ratio of the ticks</span><b>' + (ticksMov > 0 ? (ticksRest / ticksMov).toFixed(3) : '—') + '</b></div>' +
+    '<div class="row"><span>duration of one tick: at rest, moving</span><b>2L, ' + (2 * gamma).toFixed(3) + 'L</b></div>';
+}
+
+function ckMirrors(svg, x, yTop, yBot) {
+  fgLine(svg, x - 16, yTop, x + 16, yTop, 'var(--ink)', 3, { cap: 'round' });
+  fgLine(svg, x - 16, yBot, x + 16, yBot, 'var(--ink)', 3, { cap: 'round' });
+}
+
+function ckFrame(now) {
+  ck.raf = 0;
+  if (!ck.playing || !ck.visible) {
+    return;
+  }
+  var dt = ck.last ? Math.min((now - ck.last) / 1000, 0.05) : 0;
+  ck.last = now;
+  ck.t += dt * 1.4;
+  ckDraw();
+  ck.raf = requestAnimationFrame(ckFrame);
+}
+
+function ckStart() {
+  if (!ck.raf && ck.playing && ck.visible) {
+    ck.last = 0;
+    ck.raf = requestAnimationFrame(ckFrame);
+  }
+}
+
+function ckTogglePlay() {
+  ck.playing = !ck.playing;
+  document.getElementById('ckPlay').textContent = ck.playing ? 'pause' : 'play';
+  ckStart();
+}
+
+function ckReset() {
+  ck.t = 0;
+  ckDraw();
+}
+
+function ckOnVisible(entries) {
+  ck.visible = entries[0].isIntersecting;
+  ckStart();
+}
+
+function ckOnSpeed() {
+  ck.t = 0;
+  ckDraw();
+}
+
+function ckFmt(v) {
+  return v.toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 3: Lorentz boost diagram
+
+var bx = { A: [0.4, -1.2], B: [1.6, 1.1], drag: null, sx: null, sy: null };
+var BX_R = 3;
+
+function bxBoost(e, v) {
+  var g = 1 / Math.sqrt(1 - v * v);
+  return [g * (e[0] - v * e[1]), g * (e[1] - v * e[0])];
+}
+
+function bxDraw() {
+  var svg = document.getElementById('bxFig');
+  var sz = fgSetup(svg, 1.25, { minH: 300, maxH: 620 });
+  var W = sz.W;
+  var H = sz.H;
+  var v = fgValue('bxV');
+  var g = 1 / Math.sqrt(1 - v * v);
+  var side = Math.min(W - 40, H - 40);
+  var box = { x: (W - side) / 2, y: (H - side) / 2, w: side, h: side };
+  var sx = fgScale(-BX_R, BX_R, box.x, box.x + box.w);
+  var sy = fgScale(-BX_R, BX_R, box.y + box.h, box.y);
+  bx.sx = sx;
+  bx.sy = sy;
+  var clip = fgEl('clipPath', { id: 'bxClip' }, svg);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  var gr = fgEl('g', { 'clip-path': 'url(#bxClip)' }, svg);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h, fill: 'none', stroke: 'var(--grid)' }, svg);
+  var i;
+  // rest grid
+  for (i = -3; i <= 3; i++) {
+    fgLine(gr, sx(i), box.y, sx(i), box.y + box.h, 'var(--grid)', 1);
+    fgLine(gr, box.x, sy(i), box.x + box.w, sy(i), 'var(--grid)', 1);
+  }
+  fgLine(gr, sx(0), box.y, sx(0), box.y + box.h, 'var(--axis)', 1.6);
+  fgLine(gr, box.x, sy(0), box.x + box.w, sy(0), 'var(--axis)', 1.6);
+  // hyperbolas
+  var k;
+  var levels = [1, 2];
+  for (k = 0; k < levels.length; k++) {
+    var a = levels[k];
+    var h1 = [];
+    var h2 = [];
+    var h3 = [];
+    var h4 = [];
+    for (i = -60; i <= 60; i++) {
+      var u = 2.2 * i / 60;
+      var ch = a * Math.cosh(u);
+      var shv = a * Math.sinh(u);
+      h1.push([sx(shv), sy(ch)]);
+      h2.push([sx(shv), sy(-ch)]);
+      h3.push([sx(ch), sy(shv)]);
+      h4.push([sx(-ch), sy(shv)]);
+    }
+    fgPath(gr, h1, { stroke: 'var(--purple)', width: 1.2, dash: '4 4', opacity: 0.7 });
+    fgPath(gr, h2, { stroke: 'var(--purple)', width: 1.2, dash: '4 4', opacity: 0.7 });
+    fgPath(gr, h3, { stroke: 'var(--purple)', width: 1.2, dash: '4 4', opacity: 0.7 });
+    fgPath(gr, h4, { stroke: 'var(--purple)', width: 1.2, dash: '4 4', opacity: 0.7 });
+  }
+  // light lines
+  fgLine(gr, sx(-BX_R), sy(-BX_R), sx(BX_R), sy(BX_R), 'var(--gold)', 1.8, { dash: '6 4' });
+  fgLine(gr, sx(-BX_R), sy(BX_R), sx(BX_R), sy(-BX_R), 'var(--gold)', 1.8, { dash: '6 4' });
+  // moving grid: lines of constant x' (direction (g, g v) in (t, x)... ) and constant t'
+  // event with (t', x') = (T, X): t = g (T + v X), x = g (X + v T)
+  function back(T, X) {
+    return [g * (T + v * X), g * (X + v * T)];
+  }
+  var big = 12;
+  for (i = -6; i <= 6; i++) {
+    var p0 = back(-big, i);
+    var p1 = back(big, i);
+    var q0 = back(i, -big);
+    var q1 = back(i, big);
+    var w = i === 0 ? 2.4 : 1;
+    var op = i === 0 ? 1 : 0.45;
+    fgLine(gr, sx(p0[1]), sy(p0[0]), sx(p1[1]), sy(p1[0]), 'var(--blue)', w, { opacity: op });
+    fgLine(gr, sx(q0[1]), sy(q0[0]), sx(q1[1]), sy(q1[0]), 'var(--blue)', w, { opacity: op });
+  }
+  // tick marks on the moving axes
+  for (i = -2; i <= 2; i++) {
+    if (i === 0) {
+      continue;
+    }
+    var tp = back(i, 0);
+    var xp = back(0, i);
+    fgCircle(gr, sx(tp[1]), sy(tp[0]), 3.5, { fill: 'var(--blue)' });
+    fgCircle(gr, sx(xp[1]), sy(xp[0]), 3.5, { fill: 'var(--blue)' });
+  }
+  var tl = back(2.6, 0);
+  var xl = back(0, 2.6);
+  fgText(svg, sx(tl[1]) + 6, sy(tl[0]), "*t*'", { fill: 'var(--blue)', size: 14, halo: true });
+  fgText(svg, sx(xl[1]), sy(xl[0]) - 8, "*x*'", { fill: 'var(--blue)', size: 14, halo: true });
+  fgText(svg, sx(0) + 6, box.y + 14, '*t*', { fill: 'var(--muted)', size: 14, halo: true });
+  fgText(svg, box.x + box.w - 12, sy(0) - 6, '*x*', { fill: 'var(--muted)', size: 14, halo: true });
+  // events
+  var A = bx.A;
+  var B = bx.B;
+  // A's light cone
+  fgLine(gr, sx(A[1] - 8), sy(A[0] - 8), sx(A[1] + 8), sy(A[0] + 8), 'var(--green)', 1, { dash: '2 4', opacity: 0.7 });
+  fgLine(gr, sx(A[1] - 8), sy(A[0] + 8), sx(A[1] + 8), sy(A[0] - 8), 'var(--green)', 1, { dash: '2 4', opacity: 0.7 });
+  fgLine(gr, sx(A[1]), sy(A[0]), sx(B[1]), sy(B[0]), 'var(--ink)', 1.4, { dash: '5 3' });
+  fgCircle(svg, sx(A[1]), sy(A[0]), 8, { fill: 'var(--green)', stroke: 'var(--card)', width: 2 });
+  fgCircle(svg, sx(B[1]), sy(B[0]), 8, { fill: 'var(--green)', stroke: 'var(--card)', width: 2 });
+  fgText(svg, sx(A[1]) + 11, sy(A[0]) + 5, 'A', { fill: 'var(--green)', size: 14, weight: 700, halo: true });
+  fgText(svg, sx(B[1]) + 11, sy(B[0]) + 5, 'B', { fill: 'var(--green)', size: 14, weight: 700, halo: true });
+  var dt = B[0] - A[0];
+  var dx = B[1] - A[1];
+  var Ap = bxBoost(A, v);
+  var Bp = bxBoost(B, v);
+  var dtp = Bp[0] - Ap[0];
+  var dxp = Bp[1] - Ap[1];
+  var s2 = -dt * dt + dx * dx;
+  var s2p = -dtp * dtp + dxp * dxp;
+  var kind = Math.abs(s2) < 0.02 ? 'null (light)' : (s2 < 0 ? 'timelike' : 'spacelike');
+  var order = dt * dtp < 0 ? 'opposite orders' : 'same order';
+  document.getElementById('bxRead').innerHTML =
+    '<div class="row"><span>γ, rapidity φ = atanh v</span><b>' + g.toFixed(3) + ', ' + fgFmt(Math.atanh(v), 3) + '</b></div>' +
+    '<div class="row"><span>rest frame: Δt, Δx</span><b>' + fgFmt(dt, 3) + ', ' + fgFmt(dx, 3) + '</b></div>' +
+    '<div class="row"><span>moving frame: Δt′, Δx′</span><b>' + fgFmt(dtp, 3) + ', ' + fgFmt(dxp, 3) + '</b></div>' +
+    '<div class="row"><span>interval Δs² in both</span><b>' + fgFmt(s2, 3) + ', ' + fgFmt(s2p, 3) + '</b></div>' +
+    '<div class="row"><span>separation</span><b>' + kind + '</b></div>' +
+    '<div class="row"><span>order of A and B in the two frames</span><b>' + order + '</b></div>';
+}
+
+function bxHit(x, y) {
+  var dA = Math.hypot(x - bx.sx(bx.A[1]), y - bx.sy(bx.A[0]));
+  var dB = Math.hypot(x - bx.sx(bx.B[1]), y - bx.sy(bx.B[0]));
+  if (Math.min(dA, dB) > 26) {
+    return false;
+  }
+  bx.drag = dA < dB ? 'A' : 'B';
+  return true;
+}
+
+function bxOnDrag(x, y) {
+  var e = [fgClamp(bx.sy.invert(y), -BX_R * 0.95, BX_R * 0.95), fgClamp(bx.sx.invert(x), -BX_R * 0.95, BX_R * 0.95)];
+  if (bx.drag === 'A') {
+    bx.A = e;
+  } else {
+    bx.B = e;
+  }
+  bxDraw();
+}
+
+function bxFmt(v) {
+  return v.toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 4: twin paradox
+
+var tw = { turn: [3, 5], sx: null, sy: null };
+var TW_T = 10;
+
+function twDraw() {
+  var svg = document.getElementById('twFig');
+  var sz = fgSetup(svg, 1.5, { minH: 300, maxH: 560 });
+  var W = sz.W;
+  var H = sz.H;
+  // The diagram keeps equal scales on both axes, so light runs at 45 degrees. It only needs
+  // distances up to about 7 light-years; the space to its right shows the two ages as bars.
+  var bh = H - 52;
+  var bw = Math.min(W - 62, bh * 0.82);
+  var barsW = W - 46 - bw - 16;
+  var showBars = barsW >= 60;
+  if (!showBars) {
+    bw = W - 62;
+  }
+  var box = { x: 46, y: 18, w: bw, h: bh };
+  var aspect = box.w / box.h;
+  var tRange = TW_T + 0.6;
+  var xRange = tRange * aspect;
+  var sx = fgScale(-xRange * 0.12, xRange * 0.88, box.x, box.x + box.w);
+  var sy = fgScale(-0.3, TW_T + 0.3, box.y + box.h, box.y);
+  tw.sx = sx;
+  tw.sy = sy;
+  var xt = [];
+  var i;
+  for (i = 0; i <= xRange * 0.88; i += 1) {
+    xt.push(i);
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: xt, yTicks: [0, 2, 4, 6, 8, 10], xLabel: 'distance (light-years)', yLabel: 'time (years)' });
+  var clip = fgEl('clipPath', { id: 'twClip' }, svg);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#twClip)' }, svg);
+  // light cones of departure (0, 0) and return (0, T)
+  fgLine(g, sx(0), sy(0), sx(TW_T), sy(TW_T), 'var(--gold)', 1.4, { dash: '6 4' });
+  fgLine(g, sx(0), sy(TW_T), sx(TW_T), sy(0), 'var(--gold)', 1.4, { dash: '6 4' });
+  fgEl('path', { d: 'M' + sx(0) + ',' + sy(0) + ' L' + sx(TW_T / 2) + ',' + sy(TW_T / 2) + ' L' + sx(0) + ',' + sy(TW_T) + ' Z', fill: 'var(--gold)', 'fill-opacity': 0.08 }, g);
+  // home twin
+  fgLine(g, sx(0), sy(0), sx(0), sy(TW_T), 'var(--blue)', 3);
+  for (i = 1; i < TW_T; i++) {
+    fgLine(g, sx(0) - 6, sy(i), sx(0) + 6, sy(i), 'var(--blue)', 2);
+  }
+  // traveler
+  var T = tw.turn;
+  fgLine(g, sx(0), sy(0), sx(T[0]), sy(T[1]), 'var(--orange)', 3);
+  fgLine(g, sx(T[0]), sy(T[1]), sx(0), sy(TW_T), 'var(--orange)', 3);
+  var tau1 = Math.sqrt(T[1] * T[1] - T[0] * T[0]);
+  var tau2 = Math.sqrt((TW_T - T[1]) * (TW_T - T[1]) - T[0] * T[0]);
+  // ticks every year of the traveler's proper time
+  var k;
+  for (k = 1; k < tau1 + tau2 - 1e-6; k++) {
+    var p;
+    var dir;
+    if (k <= tau1) {
+      var f = k / tau1;
+      p = [T[0] * f, T[1] * f];
+      dir = [T[0], T[1]];
+    } else {
+      var f2 = (k - tau1) / tau2;
+      p = [T[0] * (1 - f2), T[1] + (TW_T - T[1]) * f2];
+      dir = [-T[0], TW_T - T[1]];
+    }
+    var nx = -dir[1];
+    var ny = dir[0];
+    var nl = Math.hypot(nx * (sx(1) - sx(0)), ny * (sy(0) - sy(1)));
+    var ox = nx * (sx(1) - sx(0)) / nl * 6;
+    var oy = -ny * (sy(0) - sy(1)) / nl * 6;
+    fgLine(g, sx(p[0]) - ox, sy(p[1]) - oy, sx(p[0]) + ox, sy(p[1]) + oy, 'var(--orange)', 2);
+  }
+  fgCircle(svg, sx(T[0]), sy(T[1]), 8, { fill: 'var(--orange)', stroke: 'var(--card)', width: 2 });
+  fgCircle(svg, sx(0), sy(0), 5, { fill: 'var(--ink)' });
+  fgCircle(svg, sx(0), sy(TW_T), 5, { fill: 'var(--ink)' });
+  fgText(svg, sx(0) + 8, sy(TW_T) + 16, 'reunion', { fill: 'var(--muted)', size: 12, halo: true });
+  fgText(svg, sx(0) + 8, sy(0) - 8, 'departure', { fill: 'var(--muted)', size: 12, halo: true });
+  if (showBars) {
+    twBars(svg, box.x + box.w + 16, barsW, sy, tau1 + tau2);
+  }
+  var v1 = T[0] / T[1];
+  var v2 = T[0] / (TW_T - T[1]);
+  document.getElementById('twRead').innerHTML =
+    '<div class="row"><span>home twin ages</span><b>' + TW_T.toFixed(2) + ' years</b></div>' +
+    '<div class="row"><span>traveler ages (out + back)</span><b>' + (tau1 + tau2).toFixed(2) + ' years (' + tau1.toFixed(2) + ' + ' + tau2.toFixed(2) + ')</b></div>' +
+    '<div class="row"><span>speeds out and back</span><b>' + v1.toFixed(3) + ', ' + v2.toFixed(3) + '</b></div>' +
+    '<div class="row"><span>farthest distance</span><b>' + T[0].toFixed(2) + ' light-years</b></div>';
+}
+
+// The two ages as bars on the diagram's own time scale, so the home twin's bar ends at the reunion.
+function twBars(svg, x0, w, sy, tauTraveler) {
+  var wide = w >= 150;
+  var bar = Math.min(46, w * 0.22);
+  var cx1 = x0 + w * (wide ? 0.3 : 0.25);
+  var cx2 = x0 + w * (wide ? 0.7 : 0.75);
+  var unit = wide ? ' y' : '';
+  var size = wide ? 12 : 11;
+  fgLine(svg, x0, sy(0), x0 + w, sy(0), 'var(--axis)', 1.2);
+  fgLine(svg, x0, sy(TW_T), x0 + w, sy(TW_T), 'var(--grid)', 1, { dash: '4 4' });
+  fgEl('rect', { x: cx1 - bar / 2, y: sy(TW_T), width: bar, height: sy(0) - sy(TW_T), rx: 4, fill: 'var(--blue)' }, svg);
+  fgEl('rect', { x: cx2 - bar / 2, y: sy(tauTraveler), width: bar, height: sy(0) - sy(tauTraveler), rx: 4, fill: 'var(--orange)' }, svg);
+  fgText(svg, cx1, sy(TW_T) - 6, TW_T.toFixed(1) + unit, { anchor: 'middle', fill: 'var(--ink)', size: size, weight: 700 });
+  fgText(svg, cx2, sy(tauTraveler) - 6, tauTraveler.toFixed(1) + unit, { anchor: 'middle', fill: 'var(--ink)', size: size, weight: 700 });
+  fgText(svg, cx1, sy(0) + 16, 'home', { anchor: 'middle', fill: 'var(--muted)', size: size });
+  fgText(svg, cx2, sy(0) + 16, wide ? 'traveler' : 'away', { anchor: 'middle', fill: 'var(--muted)', size: size });
+  if (wide) {
+    fgText(svg, x0 + w / 2, sy(0) + 32, 'ages at the reunion', { anchor: 'middle', fill: 'var(--muted)', size: 12 });
+  }
+}
+
+function twHit(x, y) {
+  return Math.hypot(x - tw.sx(tw.turn[0]), y - tw.sy(tw.turn[1])) < 30;
+}
+
+function twOnDrag(x, y) {
+  var t = fgClamp(tw.sy.invert(y), 0.2, TW_T - 0.2);
+  var xx = Math.max(tw.sx.invert(x), 0);
+  // stay inside both light cones, a little away from their edges
+  var lim = Math.min(t, TW_T - t) * 0.995;
+  tw.turn = [Math.min(xx, lim), t];
+  twDraw();
+}
+
+function b1Init() {
+  lcInit();
+  var ckBox = document.getElementById('ckBox');
+  fgOnResize(ckBox, ckDraw);
+  fgRange('ckV', ckFmt, ckOnSpeed);
+  document.getElementById('ckPlay').addEventListener('click', ckTogglePlay);
+  document.getElementById('ckReset').addEventListener('click', ckReset);
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(ckOnVisible).observe(ckBox);
+  }
+  ckStart();
+  fgOnResize(document.getElementById('bxBox'), bxDraw);
+  fgRange('bxV', bxFmt, bxDraw);
+  fgDrag(document.getElementById('bxFig'), bxOnDrag, bxHit);
+  fgOnResize(document.getElementById('twBox'), twDraw);
+  fgDrag(document.getElementById('twFig'), twOnDrag, twHit);
+}
+
+learnWhenReady(b1Init);
+</script>
+</body>
+</html>

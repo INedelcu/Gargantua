@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A7 — Shortest paths and Fermat's principle — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_06_geodesics.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A6 — Geodesics: the straightest lines</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_08_parallel_transport.html" rel="next">A8 — Parallel transport and curvature <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Shortest paths and Fermat's principle</h1>
+<p class="sub">The calculus of variations finds curves that make an integral stationary. Applied to length it gives geodesics, often faster than Christoffel symbols; applied to travel time it gives Fermat's principle, and a black hole turns out to bend light like a lens whose refractive index grows toward the center.</p>
+
+<p class="lead">Lesson A6 defined geodesics as the straightest curves. This page uses the other definition, the shortest (more precisely, stationary) curves, and the tool that handles it: the Euler–Lagrange equation. It is worth learning for three reasons. It is the quickest way to get the geodesic equation of a metric by hand. It shows directly why some quantities are conserved. And it connects black hole optics to ordinary optics: light chooses the fastest path, and around a black hole that path is the curved one.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A curve that makes $\int L(x, \dot x)\,\dd\lambda$ stationary satisfies the Euler–Lagrange equations $\frac{\dd}{\dd\lambda}\frac{\partial L}{\partial\dot x^k} = \frac{\partial L}{\partial x^k}$; with $L = \frac12 g_{ij}\dot x^i\dot x^j$ they are the geodesic equation, and with $L = n(\vect x)\,|\dot{\vect x}|$ they give the paths of light in a medium, a model that reproduces light bending around a black hole.
+</div>
+
+<h2 id="1">1. Functions of curves</h2>
+
+<p>Ordinary calculus finds the minimum of a function by setting its derivative to zero. The calculus of variations does the same for a <b>functional</b>: a number computed from a whole curve, such as its length,</p>
+$$S[x] = \int_{\lambda_A}^{\lambda_B} L\!\left(x(\lambda), \dot x(\lambda)\right)\dd\lambda.$$
+<p>$L$ is called the <b>Lagrangian</b>. Suppose $x(\lambda)$ is the best curve between fixed end points, and perturb it slightly: $x(\lambda) + \varepsilon\,\eta(\lambda)$, where $\eta$ is any function that vanishes at both ends. If $x$ is a minimum (or maximum, or saddle), $S$ does not change to first order in $\varepsilon$, for every $\eta$. Expanding with a Taylor series (lesson A1) and integrating the $\dot\eta$ term by parts:</p>
+$$\delta S = \varepsilon\int\left(\pd{L}{x}\,\eta + \pd{L}{\dot x}\,\dot\eta\right)\dd\lambda = \varepsilon\int\left(\pd{L}{x} - \frac{\dd}{\dd\lambda}\pd{L}{\dot x}\right)\eta\;\dd\lambda = 0.$$
+<p>Since this must vanish for every $\eta$, the bracket itself must vanish at every point of the curve. With several coordinates, one equation per coordinate:</p>
+<div class="eqbox">
+$$\frac{\dd}{\dd\lambda}\left(\pd{L}{\dot x^k}\right) = \pd{L}{x^k}.$$
+</div>
+<p>These are the <b>Euler–Lagrange equations</b>. They turn a question about all possible curves into a differential equation that can be integrated step by step, which is what a computer needs.</p>
+
+<h2 id="2">2. Geodesics from a Lagrangian</h2>
+
+<p>The length functional has $L = \sqrt{g_{ij}\dot x^i\dot x^j}$. The square root is awkward, and there is a standard trick: use $L = \frac12 g_{ij}\dot x^i\dot x^j$ instead. Its stationary curves are the same geodesics, automatically parametrized by an affine parameter (lesson A6). In polar coordinates:</p>
+$$L = \tfrac12\left(\dot r^2 + r^2\dot\phi^2\right).$$
+<p>The $r$ equation: $\partial L/\partial\dot r = \dot r$ and $\partial L/\partial r = r\dot\phi^2$, so $\ddot r = r\dot\phi^2$. The $\phi$ equation: $\partial L/\partial\dot\phi = r^2\dot\phi$ and $\partial L/\partial\phi = 0$, so</p>
+$$\frac{\dd}{\dd\lambda}\left(r^2\dot\phi\right) = 0.$$
+<p>Both are the straight-line equations of lesson A2. But notice what the second one says before we even solve anything: because $L$ does not contain $\phi$, the quantity $\partial L/\partial\dot\phi = r^2\dot\phi$ is <b>conserved</b>. That is the angular momentum $h$, which reappears in every chapter. Lesson A11 generalizes this observation: every coordinate the metric does not depend on gives a conserved quantity. For the Schwarzschild metric, $t$ and $\phi$ give energy and angular momentum; for Kerr, the same two plus a hidden third one (lesson D6).</p>
+
+<details class="worked"><summary>Worked example: Christoffel symbols of the sphere in four lines</summary>
+<p>On the unit sphere, $L = \frac12(\dot\theta^2 + \sin^2\theta\,\dot\phi^2)$.</p>
+<p>$\theta$ equation: $\frac{\dd}{\dd\lambda}\dot\theta = \sin\theta\cos\theta\,\dot\phi^2$, so $\ddot\theta - \sin\theta\cos\theta\,\dot\phi^2 = 0$.</p>
+<p>$\phi$ equation: $\frac{\dd}{\dd\lambda}(\sin^2\theta\,\dot\phi) = 0$, so $\sin^2\theta\,\ddot\phi + 2\sin\theta\cos\theta\,\dot\theta\dot\phi = 0$, or $\ddot\phi + 2\cot\theta\,\dot\theta\dot\phi = 0$.</p>
+<p>Comparing with $\ddot x^k + \Gamma^k{}_{ij}\dot x^i\dot x^j = 0$ (a cross term $2\Gamma^k{}_{12}\dot x^1\dot x^2$ counts both orders): $\Gamma^\theta{}_{\phi\phi} = -\sin\theta\cos\theta$ and $\Gamma^\phi{}_{\theta\phi} = \cot\theta$, the values of lesson A5, without the Christoffel formula. For a four-dimensional metric this shortcut saves a great deal of work, and it is how most textbooks derive the Schwarzschild geodesic equations.</p>
+</details>
+
+<h2 id="3">3. Fermat's principle</h2>
+
+<p>Light in a transparent medium travels at speed $c/n$, where $n$ is the refractive index. <b>Fermat's principle</b> says that light between two points follows the path of stationary travel time:</p>
+$$T = \frac1c\int n(\vect x)\,\dd s.$$
+<p>That is a functional with Lagrangian $L = n(\vect x)\,|\dot{\vect x}|$. At a flat boundary between two media it gives Snell's law: drag the crossing point below and watch the travel time. Its minimum is where $n_1\sin\alpha_1 = n_2\sin\alpha_2$.</p>
+
+<figure>
+<div class="svgfig dragfig" id="snBox"><svg id="snFig" role="img" aria-label="Light from A in air to B in glass through a draggable crossing point, with the travel time as a function of the crossing point."></svg></div>
+<div class="ctl">
+  <label>index of the lower medium $n_2$ <input id="snN" type="range" min="1" max="2.4" step="0.01" value="1.5"> <b id="snNOut"></b></label>
+  <button id="snBest" type="button">jump to the fastest path</button>
+</div>
+<div class="panel" id="snRead"></div>
+<figcaption>Figure 1. Light goes from A (upper medium, $n_1 = 1$) to B (lower medium). Drag the crossing point on the boundary. The curve below the scene is the travel time for every crossing point; Snell's law holds exactly at its minimum.</figcaption>
+</figure>
+
+<h2 id="4">4. Light in a medium whose index varies</h2>
+
+<p>When $n$ changes continuously, the Euler–Lagrange equations of $L = n|\dot{\vect x}|$, with $s$ the length along the ray, become the <b>ray equation</b> of optics:</p>
+$$\frac{\dd}{\dd s}\left(n\,\frac{\dd\vect x}{\dd s}\right) = \nabla n.$$
+<p>The ray bends toward higher index. That is how mirages form (hot air near the ground has a lower index, so rays from the sky curve upward into your eye) and how graded-index lenses focus without curved surfaces. The ray equation is also easy to step numerically: carry the "optical momentum" $\vect p = n\,\dd\vect x/\dd s$, update the position with $\vect p/n$ and the momentum with $\nabla n$.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Ray marching through a medium with a varying refractive index n(x).
+// p = n * dx/ds is the optical momentum; |p| = n along the whole ray.
+float3 pos = rayOrigin;
+float3 p   = RefractiveIndex(pos) * rayDirection;
+for (int i = 0; i &lt; kMaxSteps; i++)
+{
+    pos += p / RefractiveIndex(pos) * stepSize;   // dx/ds = p / n
+    p   += GradRefractiveIndex(pos) * stepSize;   // dp/ds = grad n
+}</code></pre>
+
+<h3>A black hole as a lens</h3>
+<p>Here is the surprise. For a static spacetime, such as the Schwarzschild black hole, light paths in space obey Fermat's principle with a suitable refractive index. In the coordinates called isotropic (lesson B5 explains them; $\rho$ is their radius, close to $r$ far from the black hole), the index is</p>
+$$n(\rho) = \frac{\left(1 + \frac{r_s}{4\rho}\right)^3}{1 - \frac{r_s}{4\rho}}.$$
+<p>It is 1 far away, grows toward the center and becomes infinite at the horizon, $\rho = r_s/4$. The figure traces parallel rays through this medium with the ray equation above. Rays with impact parameter $b$ smaller than $\frac{3\sqrt3}{2}r_s \approx 2.6\,r_s$ are captured; those just above it loop around the black hole before escaping. Chapter B derives the same numbers from the geodesic equation, and the shader of chapter C renders them.</p>
+
+<figure>
+<div class="svgfig" id="lensBox"><svg id="lensFig" role="img" aria-label="Parallel light rays traced through a refractive medium equivalent to a black hole: some bend, some loop, some are captured."></svg></div>
+<div class="ctl">
+  <label>highlighted ray, impact parameter $b/r_s$ <input id="lensB" type="range" min="0.5" max="7" step="0.005" value="2.65"> <b id="lensBOut"></b></label>
+  <button id="lensMed" type="button">black hole index</button>
+  <button id="lensGlass" type="button">glass ball, $n = 1.5$</button>
+</div>
+<div class="panel" id="lensRead"></div>
+<figcaption>Figure 2. Rays enter from the left at different heights $b$ (gray) and one highlighted ray (orange). The shading shows the refractive index. The dashed circle is the photon sphere, $r = 1.5\,r_s$ (where light can orbit), and the black disk is the horizon. For comparison, a glass ball with a sharp surface bends rays only where they cross it.</figcaption>
+</figure>
+
+<div class="callout">
+<b>Why not render black holes this way?</b> It works, and some renderers do. But the index depends on the coordinates chosen, it only exists for spacetimes that do not change in time and do not rotate (no Kerr), and it says nothing about how fast time runs, which chapter E needs for redshift. The geodesic equation, or the Hamiltonian of lesson A12, covers all of these.
+</div>
+
+<h2 id="5">5. Takeaways</h2>
+<ul>
+<li><b>Euler–Lagrange:</b> a curve that makes $\int L\,\dd\lambda$ stationary satisfies $\frac{\dd}{\dd\lambda}\frac{\partial L}{\partial\dot x^k} = \frac{\partial L}{\partial x^k}$.</li>
+<li><b>Geodesics</b> follow from $L = \frac12 g_{ij}\dot x^i\dot x^j$; reading off the equations is the fastest way to get Christoffel symbols by hand.</li>
+<li><b>If $L$ does not depend on a coordinate,</b> $\partial L/\partial\dot x$ for that coordinate is conserved: $r^2\dot\phi$ in polar coordinates.</li>
+<li><b>Fermat's principle:</b> light takes the path of stationary time, $\int n\,\dd s$. It gives Snell's law and the ray equation $\frac{\dd}{\dd s}(n\frac{\dd\vect x}{\dd s}) = \nabla n$.</li>
+<li><b>A Schwarzschild black hole bends light like a medium</b> with $n = (1 + r_s/4\rho)^3/(1 - r_s/4\rho)$, capturing rays with $b \lt \frac{3\sqrt3}{2}r_s$.</li>
+</ul>
+
+<p class="small">References: H. Goldstein, C. Poole and J. Safko, <i>Classical Mechanics</i>, 3rd edition, Addison-Wesley (2002), chapter 2 (calculus of variations). M. Born and E. Wolf, <i>Principles of Optics</i>, 7th edition, Cambridge University Press (1999), section 3.2 (the ray equation). Refractive index of the Schwarzschild metric in isotropic coordinates: C. Møller, <i>The Theory of Relativity</i>, Oxford (1952), and for a modern treatment P. M. Alsing, "The optical-mechanical analogy for stationary metrics in general relativity", <i>American Journal of Physics</i> 66, 779 (1998).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_06_geodesics.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A6 — Geodesics: the straightest lines</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_08_parallel_transport.html" rel="next">A8 — Parallel transport and curvature <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: Snell's law from the travel time
+
+var sn = { x: 0.2, view: null };
+var SN_A = [-2.2, 1.6];
+var SN_B = [2.0, -1.4];
+
+function snTime(x, n2) {
+  return Math.hypot(x - SN_A[0], SN_A[1]) + n2 * Math.hypot(SN_B[0] - x, SN_B[1]);
+}
+
+function snBest(n2) {
+  // golden-section search on [A.x, B.x]
+  var a = SN_A[0];
+  var b = SN_B[0];
+  var g = (Math.sqrt(5) - 1) / 2;
+  var i;
+  for (i = 0; i < 80; i++) {
+    var c = b - g * (b - a);
+    var d = a + g * (b - a);
+    if (snTime(c, n2) < snTime(d, n2)) {
+      b = d;
+    } else {
+      a = c;
+    }
+  }
+  return (a + b) / 2;
+}
+
+function snDraw() {
+  var svg = document.getElementById('snFig');
+  var sz = fgSetup(svg, 1.7, { minH: 320 });
+  var W = sz.W;
+  var H = sz.H;
+  var n2 = fgValue('snN');
+  var sceneH = H * 0.62;
+  var unit = Math.min(W / 6.4, sceneH / 3.6);
+  var ox = W / 2;
+  var oy = sceneH * 0.5;
+  sn.view = { unit: unit, ox: ox, oy: oy, sceneH: sceneH };
+  function X(x) { return ox + x * unit; }
+  function Y(y) { return oy - y * unit; }
+  var shade = Math.min(0.08 + (n2 - 1) * 0.16, 0.36);
+  fgEl('rect', { x: 0, y: oy, width: W, height: sceneH - oy, fill: 'var(--blue)', 'fill-opacity': shade }, svg);
+  fgLine(svg, 0, oy, W, oy, 'var(--axis)', 1.4);
+  fgText(svg, 10, oy - 8, '*n*_{1} = 1', { fill: 'var(--muted)', size: 12.5 });
+  fgText(svg, 10, oy + 18, '*n*_{2} = ' + n2.toFixed(2), { fill: 'var(--muted)', size: 12.5 });
+  var x = sn.x;
+  var best = snBest(n2);
+  // normal at the crossing point
+  fgLine(svg, X(x), Y(1.5), X(x), Y(-1.5), 'var(--muted)', 1, { dash: '3 4' });
+  fgLine(svg, X(SN_A[0]), Y(SN_A[1]), X(x), Y(0), 'var(--orange)', 2.6);
+  fgLine(svg, X(x), Y(0), X(SN_B[0]), Y(SN_B[1]), 'var(--orange)', 2.6);
+  fgCircle(svg, X(SN_A[0]), Y(SN_A[1]), 5, { fill: 'var(--ink)' });
+  fgCircle(svg, X(SN_B[0]), Y(SN_B[1]), 5, { fill: 'var(--ink)' });
+  fgText(svg, X(SN_A[0]) - 8, Y(SN_A[1]) - 6, 'A', { fill: 'var(--ink)', size: 14, weight: 700, anchor: 'end' });
+  fgText(svg, X(SN_B[0]) + 8, Y(SN_B[1]) + 4, 'B', { fill: 'var(--ink)', size: 14, weight: 700 });
+  fgCircle(svg, X(best), Y(0), 4, { fill: 'var(--green)' });
+  fgCircle(svg, X(x), Y(0), 6, { fill: 'var(--orange)' });
+  fgCircle(svg, X(x), Y(0), 16, { fill: 'var(--orange)', opacity: 0.12, cls: 'drag' });
+  // time curve
+  var box = { x: 48, y: sceneH + 14, w: W - 64, h: H - sceneH - 44 };
+  var xs = fgScale(SN_A[0], SN_B[0], X(SN_A[0]), X(SN_B[0]));
+  var tMin = snTime(best, n2);
+  var tMax = Math.max(snTime(SN_A[0], n2), snTime(SN_B[0], n2));
+  var ys = fgScale(tMin * 0.98, tMax, box.y + box.h, box.y);
+  fgLine(svg, X(SN_A[0]), box.y + box.h, X(SN_B[0]), box.y + box.h, 'var(--axis)', 1);
+  var pts = [];
+  var i;
+  for (i = 0; i <= 120; i++) {
+    var xx = SN_A[0] + (SN_B[0] - SN_A[0]) * i / 120;
+    pts.push([xs(xx), ys(snTime(xx, n2))]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--purple)', width: 2.2 });
+  fgCircle(svg, xs(x), ys(snTime(x, n2)), 5, { fill: 'var(--orange)' });
+  fgCircle(svg, xs(best), ys(tMin), 4, { fill: 'var(--green)' });
+  fgText(svg, X(SN_A[0]) - 6, box.y + 10, 'travel time', { fill: 'var(--purple)', size: 12, anchor: 'end' });
+  var s1 = (x - SN_A[0]) / Math.hypot(x - SN_A[0], SN_A[1]);
+  var s2 = (SN_B[0] - x) / Math.hypot(SN_B[0] - x, SN_B[1]);
+  document.getElementById('snRead').innerHTML =
+    '<div class="row"><span>travel time c·T = n<sub>1</sub>·|AX| + n<sub>2</sub>·|XB|</span><b>' + snTime(x, n2).toFixed(4) + '</b></div>' +
+    '<div class="row"><span>fastest possible</span><b>' + tMin.toFixed(4) + '</b></div>' +
+    '<div class="row"><span>n<sub>1</sub> sin α<sub>1</sub></span><b>' + s1.toFixed(4) + '</b></div>' +
+    '<div class="row"><span>n<sub>2</sub> sin α<sub>2</sub></span><b>' + (n2 * s2).toFixed(4) + '</b></div>';
+}
+
+function snOnDrag(x, y, phase) {
+  if (phase === 'up') {
+    return;
+  }
+  var v = sn.view;
+  sn.x = fgClamp((x - v.ox) / v.unit, SN_A[0], SN_B[0]);
+  snDraw();
+}
+
+function snJump() {
+  sn.x = snBest(fgValue('snN'));
+  snDraw();
+}
+
+function snFmt(v) {
+  return v.toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 2: rays through the black hole index (units of r_s)
+
+var lens = { mode: 0 };
+var LENS_GLASS_R = 2.2;
+
+// Isotropic radius rho from the Schwarzschild r (r_s = 1): r = rho (1 + 1/(4 rho))^2.
+function lensRhoFromR(r) {
+  return (2 * r - 1 + Math.sqrt(4 * r * r - 4 * r)) / 4;
+}
+
+function lensIndex(rho) {
+  if (lens.mode === 1) {
+    return rho < LENS_GLASS_R ? 1.5 : 1;
+  }
+  var a = 1 / (4 * rho);
+  return Math.pow(1 + a, 3) / (1 - a);
+}
+
+// dn/drho of the black hole index.
+function lensIndexDeriv(rho) {
+  var a = 1 / (4 * rho);
+  var da = -1 / (4 * rho * rho);
+  return (3 * Math.pow(1 + a, 2) * (1 - a) + Math.pow(1 + a, 3)) / Math.pow(1 - a, 2) * da;
+}
+
+// Traces a ray coming from far away (x = -X0) with impact parameter b, with RK4 on (pos, p), p = n dx/ds.
+// Returns the points inside the view, whether it was captured, and its total turning angle in degrees.
+function lensTrace(b) {
+  var X0 = 300;
+  if (lens.mode === 1) {
+    return lensTraceGlass(b, 9);
+  }
+  // start horizontally at a height y0 such that the conserved |x * p| = n(rho0) * y0 equals b
+  var y0 = b;
+  var it;
+  for (it = 0; it < 20; it++) {
+    y0 = b / lensIndex(Math.hypot(X0, y0));
+  }
+  var s = [-X0, y0, lensIndex(Math.hypot(X0, y0)), 0];
+  var pts = [];
+  var captured = false;
+  var turned = 0;
+  var prevAng = 0;
+  var i;
+  function deriv(q) {
+    var r = Math.hypot(q[0], q[1]);
+    var n = lensIndex(r);
+    var dn = lensIndexDeriv(r);
+    return [q[2] / n, q[3] / n, dn * q[0] / r, dn * q[1] / r];
+  }
+  function inView(q) {
+    return Math.abs(q[0]) < 12 && Math.abs(q[1]) < 8;
+  }
+  for (i = 0; i < 20000; i++) {
+    var r = Math.hypot(s[0], s[1]);
+    var step = 0.02 * fgClamp((r - 0.25) * 2, 0.05, 1) * Math.max(1, r / 3);
+    var k1 = deriv(s);
+    var k2 = deriv([s[0] + k1[0] * step / 2, s[1] + k1[1] * step / 2, s[2] + k1[2] * step / 2, s[3] + k1[3] * step / 2]);
+    var k3 = deriv([s[0] + k2[0] * step / 2, s[1] + k2[1] * step / 2, s[2] + k2[2] * step / 2, s[3] + k2[3] * step / 2]);
+    var k4 = deriv([s[0] + k3[0] * step, s[1] + k3[1] * step, s[2] + k3[2] * step, s[3] + k3[3] * step]);
+    var j;
+    var ns = [];
+    for (j = 0; j < 4; j++) {
+      ns.push(s[j] + step / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]));
+    }
+    s = ns;
+    var rr = Math.hypot(s[0], s[1]);
+    if (!isFinite(rr) || rr < 0.262) {
+      captured = true;
+      break;
+    }
+    var ang = Math.atan2(s[3], s[2]);
+    var dA = ang - prevAng;
+    while (dA > Math.PI) { dA -= 2 * Math.PI; }
+    while (dA < -Math.PI) { dA += 2 * Math.PI; }
+    turned += dA;
+    prevAng = ang;
+    if (inView(s)) {
+      pts.push([s[0], s[1]]);
+    } else if (pts.length && pts[pts.length - 1] !== null) {
+      pts.push(null);
+    }
+    if (rr > X0) {
+      break;
+    }
+  }
+  return { pts: pts, captured: captured, turned: Math.abs(turned) * 180 / Math.PI };
+}
+
+// Glass ball: refraction at the surface with Snell's law in vector form.
+function lensTraceGlass(b, X0) {
+  var pts = [[-X0, b]];
+  var R = LENS_GLASS_R;
+  if (Math.abs(b) >= R) {
+    pts.push([X0 * 1.3, b]);
+    return { pts: pts, captured: false, turned: 0 };
+  }
+  var d = [1, 0];
+  var hitX = -Math.sqrt(R * R - b * b);
+  var P = [hitX, b];
+  pts.push(P);
+  var n = [P[0] / R, P[1] / R];
+  d = lensRefract(d, n, 1, 1.5);
+  // second intersection inside the ball: P + t d with |.| = R
+  var bb = P[0] * d[0] + P[1] * d[1];
+  var t = -2 * bb;
+  var Q = [P[0] + d[0] * t, P[1] + d[1] * t];
+  pts.push(Q);
+  var nq = [-Q[0] / R, -Q[1] / R];
+  var d2 = lensRefract(d, nq, 1.5, 1);
+  pts.push([Q[0] + d2[0] * 20, Q[1] + d2[1] * 20]);
+  return { pts: pts, captured: false, turned: Math.abs(Math.atan2(d2[1], d2[0])) * 180 / Math.PI };
+}
+
+// Refracts unit direction d at a surface with unit normal n pointing against d.
+function lensRefract(d, n, n1, n2) {
+  var cosi = -(d[0] * n[0] + d[1] * n[1]);
+  if (cosi < 0) {
+    n = [-n[0], -n[1]];
+    cosi = -cosi;
+  }
+  var eta = n1 / n2;
+  var k = 1 - eta * eta * (1 - cosi * cosi);
+  if (k < 0) {
+    return [d[0] + 2 * cosi * n[0], d[1] + 2 * cosi * n[1]];
+  }
+  var c = eta * cosi - Math.sqrt(k);
+  return [eta * d[0] + c * n[0], eta * d[1] + c * n[1]];
+}
+
+function lensDraw() {
+  var svg = document.getElementById('lensFig');
+  var sz = fgSetup(svg, 1.8, { minH: 280 });
+  var W = sz.W;
+  var H = sz.H;
+  var unit = Math.min(W / 17, H / 10);
+  var ox = W * 0.5;
+  var oy = H * 0.5;
+  function X(x) { return ox + x * unit; }
+  function Y(y) { return oy - y * unit; }
+  var i;
+  // index shading: rings
+  if (lens.mode === 0) {
+    for (i = 14; i >= 1; i--) {
+      var rho = 0.25 + i * 0.35;
+      var n = lensIndex(rho);
+      fgCircle(svg, ox, oy, rho * unit, { fill: 'var(--blue)', fillOpacity: Math.min(0.06 + (n - 1) * 0.05, 0.4), stroke: 'none' });
+    }
+    // photon sphere at r = 1.5 r_s, in isotropic radius
+    fgCircle(svg, ox, oy, lensRhoFromR(1.5) * unit, { fill: 'none', stroke: 'var(--orange)', width: 1.2, dash: '4 4' });
+    fgCircle(svg, ox, oy, 0.25 * unit, { fill: 'var(--hole)' });
+  } else {
+    fgCircle(svg, ox, oy, LENS_GLASS_R * unit, { fill: 'var(--blue)', fillOpacity: 0.2, stroke: 'var(--blue)', width: 1.2 });
+  }
+  var bs = [-6, -5, -4, -3.4, -3, -2.8, -2.7, -2.62, -2.2, -1.5, -0.8, 0.8, 1.5, 2.2, 2.62, 2.7, 2.8, 3, 3.4, 4, 5, 6];
+  for (i = 0; i < bs.length; i++) {
+    var tr = lensTrace(bs[i]);
+    var pp = [];
+    var j;
+    for (j = 0; j < tr.pts.length; j++) {
+      pp.push(tr.pts[j] ? [X(tr.pts[j][0]), Y(tr.pts[j][1])] : null);
+    }
+    fgPath(svg, pp, { stroke: 'var(--muted)', width: 1.1, opacity: 0.7 });
+  }
+  var b = fgValue('lensB');
+  var t = lensTrace(b);
+  var hp = [];
+  for (i = 0; i < t.pts.length; i++) {
+    hp.push(t.pts[i] ? [X(t.pts[i][0]), Y(t.pts[i][1])] : null);
+  }
+  fgPath(svg, hp, { stroke: 'var(--orange)', width: 2.6 });
+  var crit = 1.5 * Math.sqrt(3);
+  var read = '<div class="row"><span>impact parameter b</span><b>' + b.toFixed(3) + ' r<sub>s</sub></b></div>';
+  if (lens.mode === 0) {
+    read += '<div class="row"><span>critical value 3√3/2</span><b>' + crit.toFixed(3) + ' r<sub>s</sub></b></div>';
+  }
+  read += '<div class="row"><span>result</span><b>' + (t.captured ? 'captured' : 'escapes, turned by ' + t.turned.toFixed(1) + '°') + '</b></div>';
+  if (lens.mode === 0 && !t.captured) {
+    read += '<div class="row"><span>weak-field estimate 2 r<sub>s</sub>/b</span><b>' + (2 / b * 180 / Math.PI).toFixed(1) + '°</b></div>';
+  }
+  document.getElementById('lensRead').innerHTML = read;
+}
+
+function lensSetMode(k) {
+  lens.mode = k;
+  lensDraw();
+}
+
+function lensFmt(v) {
+  return v.toFixed(3);
+}
+
+function a7Init() {
+  fgOnResize(document.getElementById('snBox'), snDraw);
+  fgDrag(document.getElementById('snFig'), snOnDrag);
+  fgRange('snN', snFmt, snDraw);
+  document.getElementById('snBest').addEventListener('click', snJump);
+  fgOnResize(document.getElementById('lensBox'), lensDraw);
+  fgRange('lensB', lensFmt, lensDraw);
+  fgButtons(['lensMed', 'lensGlass'], lensSetMode, 0);
+}
+
+learnWhenReady(a7Init);
+</script>
+</body>
+</html>

@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A1 — Vectors, derivatives and Taylor series — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_02_coordinates_and_bases.html" rel="next">A2 — Coordinates and basis vectors <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Vectors, derivatives and Taylor series</h1>
+<p class="sub">The calculus every later page leans on. Nothing here is about black holes yet, but each tool reappears in the shader: the dot product decides whether a ray is heading inward, the cross product is the ray's angular momentum, and Taylor series decide how accurate an integrator is.</p>
+
+<p class="lead">A black hole renderer pushes millions of light rays through a few hundred small steps each. To understand how the next position of a ray is computed, why one integration method beats another, and where the shader's formulas come from, we need three things: vectors and their two products, derivatives (including partial derivatives and the chain rule), and Taylor series. This page builds all three from scratch, with an eye on how they are used later.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The dot product measures how much two vectors point the same way, the cross product measures the area they span (and, for position and velocity, the angular momentum), derivatives measure rates of change, and a Taylor series predicts a function a small step away, with an error whose size tells you how good the prediction is.
+</div>
+
+<h2 id="1">1. Vectors and components</h2>
+
+<p>A <b>vector</b> is a quantity with a size and a direction: a displacement, a velocity, a force. Once we pick three perpendicular axes $x, y, z$, a vector is described by three numbers, its <b>components</b>:</p>
+$$\vect a = (a_x, a_y, a_z) = a_x\,\uvec x + a_y\,\uvec y + a_z\,\uvec z,$$
+<p>where $\uvec x, \uvec y, \uvec z$ are the unit vectors along the axes (a hat marks a vector of length 1). In HLSL this is simply a <code>float3</code>. Vectors add component by component, and multiplying by a number scales every component. The length (or <b>norm</b>) comes from Pythagoras:</p>
+$$|\vect a| = \sqrt{a_x^2 + a_y^2 + a_z^2}.$$
+<p>The most important vector in this series is the <b>position</b> $\vect r = (x, y, z)$ of a point of a light ray, measured from the black hole at the origin, and its distance $r = |\vect r|$ from the center. When the position changes with a parameter $\lambda$ (think of it as time for now), its rate of change is the <b>velocity</b> $\vect v = \dd\vect r/\dd\lambda$, computed component by component.</p>
+
+<div class="callout">
+<b>A warning about components.</b> The components of a vector depend on the axes you choose; the vector itself (the arrow) does not. Rotating the axes changes the three numbers but not the length or direction of the arrow. Chapter A is largely about this distinction: in the curved coordinates needed for black holes, the components change from point to point in a more complicated way, and the formulas must be built so that the answer does not depend on the coordinates.
+</div>
+
+<h2 id="2">2. The dot product: how much two vectors agree</h2>
+
+<p>The <b>dot product</b> (or scalar product) of two vectors is a number:</p>
+$$\vect a\cdot\vect b = a_x b_x + a_y b_y + a_z b_z = |\vect a|\,|\vect b|\cos\theta,$$
+<p>where $\theta$ is the angle between them. The two expressions agree, and that is what makes the dot product useful: the first is easy to compute, the second tells you what it means.</p>
+<ul>
+<li>It is positive when the vectors point roughly the same way ($\theta \lt 90°$), zero when they are perpendicular, and negative when they point roughly opposite ways.</li>
+<li>$\vect a\cdot\vect a = |\vect a|^2$: the squared length. A shader computes <code>dot(pos, pos)</code> to get $r^2$ without a square root.</li>
+<li>If $\uvec u$ is a unit vector, $\vect b\cdot\uvec u$ is the length of the <b>projection</b> of $\vect b$ onto the direction $\uvec u$: the shadow $\vect b$ casts on that line.</li>
+</ul>
+<p>The black hole shader uses the sign right away. A ray at position $\vect r$ moving with velocity $\vect v$ is heading toward the center exactly when $\vect r\cdot\vect v \lt 0$: the velocity has a component pointing back along $\vect r$. Drag the two arrows below to see the projection (green) and the sign of the dot product.</p>
+
+<figure>
+<div class="svgfig dragfig" id="dotBox"><svg id="dotFig" role="img" aria-label="Two draggable vectors a and b, with the projection of b onto a and the parallelogram they span."></svg></div>
+<div class="panel" id="dotRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> $\vect a$</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> $\vect b$</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> projection of $\vect b$ on $\vect a$</span>
+  <span><i class="dot" style="background:var(--purple);opacity:.45"></i> parallelogram, area $|\vect a\times\vect b|$</span>
+</div>
+<figcaption>Figure 1. Drag the tips of $\vect a$ and $\vect b$. The dot product is the length of $\vect a$ times the signed length of the green projection; the cross product (section 3) is the shaded area.</figcaption>
+</figure>
+
+<h2 id="3">3. The cross product: area, perpendicularity and angular momentum</h2>
+
+<p>The <b>cross product</b> of two vectors in three dimensions is another vector:</p>
+$$\vect a\times\vect b = (a_y b_z - a_z b_y,\;\; a_z b_x - a_x b_z,\;\; a_x b_y - a_y b_x).$$
+<p>Again the formula hides a geometric meaning:</p>
+<ul>
+<li>Its <b>direction</b> is perpendicular to both $\vect a$ and $\vect b$, following the right-hand rule (curl the fingers of your right hand from $\vect a$ to $\vect b$; the thumb points along $\vect a\times\vect b$).</li>
+<li>Its <b>length</b> is $|\vect a|\,|\vect b|\sin\theta$, the area of the parallelogram spanned by $\vect a$ and $\vect b$.</li>
+<li>It is zero when the vectors are parallel, and it changes sign when you swap them: $\vect b\times\vect a = -\vect a\times\vect b$.</li>
+</ul>
+
+<p>For a moving point, the cross product of position and velocity is its <b>angular momentum</b> (per unit mass):</p>
+$$\vect L = \vect r\times\vect v, \qquad h = |\vect r\times\vect v|.$$
+<p>Two facts about $h$ carry through this whole series. First, for a point moving in a straight line at constant speed, $h$ does not change: as the point slides along the line, the parallelogram spanned by $\vect r$ and $\vect v$ is sheared, but its base $|\vect v|$ and its height (the distance $b$ of the line from the origin) stay the same, so $h = |\vect v|\,b$. Second, the same holds when the point is pulled toward the origin by any force that points along $\vect r$ (a <b>central force</b>): the force adds a change of velocity parallel to $\vect r$, and $\vect r\times\vect r = 0$, so $\vect L$ is constant. That is Kepler's second law (equal areas in equal times), and it is exactly the situation of a light ray passing a non-rotating black hole. The shader computes $h$ once per pixel:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">float3 pos = cameraPos;                 // position of the ray, black hole at the origin
+float3 vel = rayDirection;              // unit length at the start
+float  h   = length(cross(pos, vel));   // angular momentum: constant along the whole ray
+bool inward = dot(pos, vel) &lt; 0.0;      // heading toward the black hole?</code></pre>
+
+<figure>
+<div id="cross3d" role="img" aria-label="3D view of a point moving past the origin, with its position vector r, its velocity v, the parallelogram they span and the angular momentum vector r cross v."></div>
+<div class="ctl">
+  <label>time <input id="crT" type="range" min="0" max="1" step="0.002" value="0.25"></label>
+  <button id="crFree" type="button">no force: straight line</button>
+  <button id="crPull" type="button">pulled toward O</button>
+</div>
+<div class="panel" id="crRead"></div>
+<figcaption>Figure 2. A point moving past the origin $O$ (drag to rotate, scroll to zoom). The purple parallelogram spanned by $\vect r$ (blue) and $\vect v$ (orange) changes shape as the point moves, but its area, $h = |\vect r\times\vect v|$, does not. That stays true when the point is pulled toward $O$, because the pull is parallel to $\vect r$.</figcaption>
+</figure>
+
+<h2 id="4">4. Derivatives: rates of change</h2>
+
+<p>The <b>derivative</b> of a function $f(x)$ is its rate of change: the slope of its graph. It is defined as the limit of the slope of a secant line through two nearby points:</p>
+$$f'(x) = \tder{f}{x} = \lim_{\Delta\to 0}\frac{f(x + \Delta) - f(x)}{\Delta}.$$
+<p>The figure shows the secant (orange) for a finite $\Delta$ and the tangent (green) it approaches. Notice in the readout that the error of the secant slope is roughly proportional to $\Delta$: halve $\Delta$ and the error halves. That "error proportional to the step" is our first example of an <b>order of accuracy</b> (first order). Section 5 explains where it comes from.</p>
+
+<figure>
+<div class="svgfig dragfig" id="derBox"><svg id="derFig" role="img" aria-label="A curve with a secant line and the tangent line at a draggable point."></svg></div>
+<div class="ctl">
+  <label>step $\Delta$ <input id="derD" type="range" min="-3" max="0.3" step="0.01" value="-0.3"> <b id="derDOut"></b></label>
+</div>
+<div class="panel" id="derRead"></div>
+<figcaption>Figure 3. $f(x) = \sin x + 0.25\,x$. Drag the point along the curve and shrink $\Delta$: the secant slope approaches the derivative, and the error divided by $\Delta$ settles to a constant ($f''/2$).</figcaption>
+</figure>
+
+<h3>Notation</h3>
+<p>Physicists write derivatives with respect to "time" with a dot: $\dot r = \dd r/\dd\lambda$, $\ddot r = \dd^2 r/\dd\lambda^2$. A prime means a derivative with respect to the function's own variable, often $r$: $V'(r) = \dd V/\dd r$. Derivatives of vectors act on each component: $\dot{\vect r} = (\dot x, \dot y, \dot z)$.</p>
+
+<h3>The rules you will need</h3>
+<p>Three rules do almost all the work in the derivations ahead.</p>
+<ul>
+<li><b>Product rule:</b> $(fg)' = f'g + fg'$. It also holds for dot and cross products of vectors: $\frac{\dd}{\dd\lambda}(\vect a\cdot\vect b) = \dot{\vect a}\cdot\vect b + \vect a\cdot\dot{\vect b}$.</li>
+<li><b>Chain rule:</b> if $f$ depends on $r$ and $r$ depends on $\lambda$, then $\frac{\dd}{\dd\lambda}f(r(\lambda)) = f'(r)\,\dot r$. The derivation of the black hole's equation of motion uses exactly this, on an "effective potential" $V(r)$: $\frac{\dd}{\dd\lambda}V = V'(r)\,\dot r$.</li>
+<li><b>Powers:</b> $\frac{\dd}{\dd r} r^n = n\,r^{n-1}$, for any $n$, including negative ones: $\frac{\dd}{\dd r}\frac{1}{r^2} = -\frac{2}{r^3}$.</li>
+</ul>
+
+<details class="worked"><summary>Worked example: the angular momentum of a straight line, with derivatives</summary>
+<p>For a point moving in a straight line, $\vect r(\lambda) = \vect r_0 + \lambda\,\vect v$ with constant $\vect v$. By the product rule,</p>
+$$\frac{\dd}{\dd\lambda}(\vect r\times\vect v) = \dot{\vect r}\times\vect v + \vect r\times\dot{\vect v} = \vect v\times\vect v + \vect r\times\vect 0 = \vect 0,$$
+<p>since a vector crossed with itself is zero. With a central force, $\dot{\vect v} = k(r)\,\vect r$ for some function $k$, and the second term is $k\,\vect r\times\vect r = \vect 0$ too. That is the whole proof that $h$ is conserved, used again in lessons A11 and B9.</p>
+</details>
+
+<h3>Partial derivatives and the gradient</h3>
+<p>A function of several variables, like $f(x, y) = x^2 + 3xy$, has a rate of change in each direction. The <b>partial derivative</b> $\partial f/\partial x$ is the ordinary derivative with respect to $x$ while holding $y$ fixed: here $\partial f/\partial x = 2x + 3y$ and $\partial f/\partial y = 3x$. The vector of all partial derivatives is the <b>gradient</b>:</p>
+$$\nabla f = \left(\pd{f}{x}, \pd{f}{y}, \pd{f}{z}\right).$$
+<p>It points in the direction in which $f$ grows fastest, and the rate of change along any unit direction $\uvec u$ is $\nabla f\cdot\uvec u$. The most useful gradient in this series is that of the distance: $\nabla r = \vect r/r$, the unit vector pointing away from the origin. Combined with the chain rule, any function of the distance alone has the gradient $\nabla f(r) = f'(r)\,\vect r/r$: it always points radially. Gravity derived from such a function is a central force, which is why $h$ is conserved around a non-rotating black hole.</p>
+
+<h2 id="5">5. Taylor series: predicting a function one step away</h2>
+
+<p>If you know a function and its derivatives at one point $x_0$, you can predict its value a step $\Delta$ away. The <b>Taylor series</b> is</p>
+$$f(x_0 + \Delta) = f(x_0) + f'(x_0)\,\Delta + \frac{f''(x_0)}{2}\,\Delta^2 + \frac{f'''(x_0)}{6}\,\Delta^3 + \dots = \sum_{k=0}^{\infty}\frac{f^{(k)}(x_0)}{k!}\,\Delta^k.$$
+<p>Keeping only the terms up to $\Delta^n$ gives the Taylor polynomial of order $n$. Its error is dominated by the first term left out, so it is roughly proportional to $\Delta^{n+1}$, written $O(\Delta^{n+1})$ ("of order $\Delta^{n+1}$"). In practice: <b>halving the step divides the error by about $2^{n+1}$</b>. The figure lets you check this.</p>
+
+<figure>
+<div class="svgfig" id="tayBox"><svg id="tayFig" role="img" aria-label="The sine function and its Taylor polynomial of adjustable order around a movable point."></svg></div>
+<div class="ctl">
+  <label>order $n$ <input id="tayN" type="range" min="0" max="7" step="1" value="2"> <b id="tayNOut"></b></label>
+  <label>around $x_0$ <input id="tayX" type="range" min="-3" max="3" step="0.05" value="0.6"> <b id="tayXOut"></b></label>
+</div>
+<div class="panel" id="tayRead"></div>
+<figcaption>Figure 4. $f(x) = \sin x$ (gray) and its Taylor polynomial of order $n$ around $x_0$ (purple). The readout compares the error one unit away and half a unit away: their ratio is close to $2^{n+1}$, which is what "order $n+1$ error" means.</figcaption>
+</figure>
+
+<p>Taylor series appear throughout this tutorial:</p>
+<ul>
+<li><b>Accuracy of an integrator.</b> A numerical integrator (lessons A13 to A15) moves a ray forward by one step. Comparing its formula with the Taylor series of the true path shows how many terms it gets right. Euler's method matches the first two terms and makes an error of order $\Delta^2$ per step; RK4 matches the first five and makes an error of order $\Delta^5$ per step. That is why RK4 can take steps hundreds of times longer than Euler for the same accuracy.</li>
+<li><b>Weak gravity.</b> Far from a mass, the metric of spacetime is close to flat, and expansions like $\frac{1}{1 - x} \approx 1 + x$ and $\sqrt{1 - x} \approx 1 - \frac{x}{2}$ (both Taylor series around $x = 0$) turn general relativity back into Newton's law (lesson B3).</li>
+<li><b>Light bending.</b> The famous bending angle $4M/b$ of light passing the Sun is the first term of a series in $M/b$ (lesson B8).</li>
+</ul>
+
+<details class="worked"><summary>Worked example: why the secant slope in figure 3 has a first-order error</summary>
+<p>Rearranging the Taylor series for $f(x + \Delta)$:</p>
+$$\frac{f(x+\Delta) - f(x)}{\Delta} = f'(x) + \frac{f''(x)}{2}\,\Delta + O(\Delta^2).$$
+<p>The secant slope differs from the derivative by about $\frac{f''}{2}\Delta$: proportional to $\Delta$, as the readout shows. The <b>central difference</b> $\frac{f(x+\Delta) - f(x-\Delta)}{2\Delta}$ cancels the $\Delta$ term (the $f''$ terms of the two series cancel), leaving an error of order $\Delta^2$. The Størmer–Verlet integrator of lesson A14 is built on the same cancellation.</p>
+</details>
+
+<h2 id="6">6. Big-O notation, and why exponents matter</h2>
+
+<p>$O(\Delta^p)$ means "at most a constant times $\Delta^p$ when $\Delta$ is small". Only the exponent matters for how the error shrinks: going from $\Delta$ to $\Delta/10$ divides an $O(\Delta)$ error by 10, an $O(\Delta^2)$ error by 100, and an $O(\Delta^5)$ error by 100&nbsp;000. In a shader the step count is the cost, so a method with a high order lets each ray take fewer, longer steps for the same image quality. The constant in front still matters when comparing methods of the same order, and every method stops improving when its error reaches the size of floating-point rounding (lesson A17).</p>
+
+<h2 id="7">7. Takeaways</h2>
+<ul>
+<li><b>Dot product:</b> $\vect a\cdot\vect b = |\vect a||\vect b|\cos\theta$. Its sign tells whether two vectors agree; $\vect r\cdot\vect v \lt 0$ means a ray is heading inward; $\vect r\cdot\vect r = r^2$.</li>
+<li><b>Cross product:</b> perpendicular to both vectors, with length equal to the area they span. $h = |\vect r\times\vect v|$ is the angular momentum, constant for straight lines and for any central force.</li>
+<li><b>Derivatives:</b> the product rule, the chain rule $\frac{\dd}{\dd\lambda}f(r) = f'(r)\dot r$, and the gradient $\nabla f(r) = f'(r)\,\vect r/r$ of a function of the distance.</li>
+<li><b>Taylor series:</b> a polynomial of order $n$ predicts a function a step $\Delta$ away with an error of order $\Delta^{n+1}$. Comparing integrators with Taylor series is how their accuracy is judged.</li>
+</ul>
+
+<p class="small">References: M. L. Boas, <i>Mathematical Methods in the Physical Sciences</i>, 3rd edition, Wiley (2006): chapter 1 (series and Taylor expansions), chapter 3 (vectors, dot and cross products), chapter 4 (partial differentiation, chain rule) and chapter 6 (gradient). Kepler's second law as conservation of angular momentum: any classical mechanics text, for example H. Goldstein, C. Poole and J. Safko, <i>Classical Mechanics</i>, 3rd edition, Addison-Wesley (2002), section 3.2.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_02_coordinates_and_bases.html" rel="next">A2 — Coordinates and basis vectors <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: dot and cross products in the plane
+
+var dotA = [4, 1];
+var dotB = [1.8, 2.6];
+var dotDragging = null;
+var dotView = null;
+
+function dotDraw() {
+  var svg = document.getElementById('dotFig');
+  var sz = fgSetup(svg, 1.9, { minH: 240 });
+  var W = sz.W;
+  var H = sz.H;
+  var unit = Math.min(W / 11, H / 6.2);
+  var ox = W * 0.36;
+  var oy = H * 0.66;
+  dotView = { unit: unit, ox: ox, oy: oy };
+  function X(x) { return ox + x * unit; }
+  function Y(y) { return oy - y * unit; }
+  var i;
+  for (i = -8; i <= 12; i++) {
+    var gx = X(i);
+    if (gx >= 0 && gx <= W) {
+      fgLine(svg, gx, 0, gx, H, 'var(--grid)', 1);
+    }
+    var gy = Y(i);
+    if (gy >= 0 && gy <= H) {
+      fgLine(svg, 0, gy, W, gy, 'var(--grid)', 1);
+    }
+  }
+  fgLine(svg, 0, oy, W, oy, 'var(--axis)', 1);
+  fgLine(svg, ox, 0, ox, H, 'var(--axis)', 1);
+  var a = dotA;
+  var b = dotB;
+  // parallelogram
+  fgPath(svg, [[X(0), Y(0)], [X(a[0]), Y(a[1])], [X(a[0] + b[0]), Y(a[1] + b[1])], [X(b[0]), Y(b[1])]],
+    { close: true, fill: 'var(--purple)', fillOpacity: 0.13, stroke: 'var(--purple)', width: 1, opacity: 0.8, dash: '4 4' });
+  // projection of b on a
+  var aa = a[0] * a[0] + a[1] * a[1];
+  var ab = a[0] * b[0] + a[1] * b[1];
+  var k = aa > 1e-9 ? ab / aa : 0;
+  var pr = [a[0] * k, a[1] * k];
+  fgLine(svg, X(b[0]), Y(b[1]), X(pr[0]), Y(pr[1]), 'var(--muted)', 1.2, { dash: '4 4' });
+  fgLine(svg, X(0), Y(0), X(pr[0]), Y(pr[1]), 'var(--green)', 6, { opacity: 0.75 });
+  // angle arc
+  var ta = Math.atan2(a[1], a[0]);
+  var tb = Math.atan2(b[1], b[0]);
+  var d = tb - ta;
+  while (d > Math.PI) { d -= 2 * Math.PI; }
+  while (d < -Math.PI) { d += 2 * Math.PI; }
+  var arc = [];
+  var rr = unit * 0.7;
+  for (i = 0; i <= 24; i++) {
+    var t = ta + d * i / 24;
+    arc.push([ox + rr * Math.cos(t), oy - rr * Math.sin(t)]);
+  }
+  fgPath(svg, arc, { stroke: 'var(--muted)', width: 1.3 });
+  var tm = ta + d / 2;
+  fgText(svg, ox + rr * 1.35 * Math.cos(tm), oy - rr * 1.35 * Math.sin(tm) + 4, 'θ', { anchor: 'middle', fill: 'var(--muted)', size: 13, italic: true });
+  fgArrow(svg, X(0), Y(0), X(a[0]), Y(a[1]), 'var(--blue)', 2.6);
+  fgArrow(svg, X(0), Y(0), X(b[0]), Y(b[1]), 'var(--orange)', 2.6);
+  fgCircle(svg, X(a[0]), Y(a[1]), 7, { fill: 'var(--blue)', opacity: 0.25, cls: 'drag' });
+  fgCircle(svg, X(b[0]), Y(b[1]), 7, { fill: 'var(--orange)', opacity: 0.25, cls: 'drag' });
+  fgText(svg, X(a[0]) + 10, Y(a[1]) + 4, '*a*', { fill: 'var(--blue)', size: 15, weight: 700 });
+  fgText(svg, X(b[0]) + 10, Y(b[1]) + 4, '*b*', { fill: 'var(--orange)', size: 15, weight: 700 });
+  fgText(svg, X(0) - 6, Y(0) + 16, 'O', { anchor: 'end', fill: 'var(--muted)', size: 12 });
+  dotReadout();
+}
+
+function dotReadout() {
+  var a = dotA;
+  var b = dotB;
+  var dot = a[0] * b[0] + a[1] * b[1];
+  var crs = a[0] * b[1] - a[1] * b[0];
+  var la = Math.hypot(a[0], a[1]);
+  var lb = Math.hypot(b[0], b[1]);
+  var cos = la * lb > 0 ? dot / (la * lb) : 0;
+  var th = Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI;
+  var sign = dot > 0.005 ? 'positive: they agree' : (dot < -0.005 ? 'negative: they disagree' : 'zero: perpendicular');
+  document.getElementById('dotRead').innerHTML =
+    '<div class="row"><span>a · b = a<sub>x</sub>b<sub>x</sub> + a<sub>y</sub>b<sub>y</sub></span><b>' + fgFmt(dot, 2) + '</b></div>' +
+    '<div class="row"><span>|a| |b| cos θ</span><b>' + fgFmt(la, 2) + ' × ' + fgFmt(lb, 2) + ' × ' + fgFmt(cos, 3) + ' = ' + fgFmt(la * lb * cos, 2) + '</b></div>' +
+    '<div class="row"><span>angle θ</span><b>' + th.toFixed(1) + '°</b></div>' +
+    '<div class="row"><span>sign</span><b>' + sign + '</b></div>' +
+    '<div class="row"><span>a × b (its z component)</span><b>' + fgFmt(crs, 2) + '</b></div>' +
+    '<div class="row"><span>parallelogram area |a||b| sin θ</span><b>' + fgFmt(Math.abs(la * lb * Math.sin(th * Math.PI / 180)), 2) + '</b></div>';
+}
+
+function dotOnDrag(x, y, phase) {
+  var v = dotView;
+  var px = (x - v.ox) / v.unit;
+  var py = (v.oy - y) / v.unit;
+  if (phase === 'down') {
+    var da = Math.hypot(px - dotA[0], py - dotA[1]);
+    var db = Math.hypot(px - dotB[0], py - dotB[1]);
+    dotDragging = (da < db) ? 'a' : 'b';
+  }
+  if (phase === 'up') {
+    dotDragging = null;
+    return;
+  }
+  px = Math.round(px * 10) / 10;
+  py = Math.round(py * 10) / 10;
+  if (dotDragging === 'a') {
+    dotA = [px, py];
+  } else if (dotDragging === 'b') {
+    dotB = [px, py];
+  }
+  dotDraw();
+}
+
+function dotHit(x, y) {
+  var v = dotView;
+  var ax = v.ox + dotA[0] * v.unit;
+  var ay = v.oy - dotA[1] * v.unit;
+  var bx = v.ox + dotB[0] * v.unit;
+  var by = v.oy - dotB[1] * v.unit;
+  return Math.hypot(x - ax, y - ay) < 40 || Math.hypot(x - bx, y - by) < 40;
+}
+
+// ---------------------------------------------------------------- Figure 2: r, v and r x v in 3D
+
+var cr = { scene: null, mode: 1, free: [], pull: [], objs: {} };
+
+// Integrates a point under a = -k r / |r|^3 with small RK4 steps; returns positions and velocities.
+function crTrajectory(k) {
+  var p = [-3.6, -1.5, 0];
+  var v = [1.4, 0, 0];
+  var T = 5.4;
+  var n = 2400;
+  var dt = T / n;
+  var out = [];
+  var i;
+  function acc(q) {
+    var r = v3len(q);
+    return v3scale(q, -k / (r * r * r));
+  }
+  for (i = 0; i <= n; i++) {
+    out.push({ p: p, v: v });
+    var k1p = v;
+    var k1v = acc(p);
+    var k2p = v3add(v, v3scale(k1v, dt / 2));
+    var k2v = acc(v3add(p, v3scale(k1p, dt / 2)));
+    var k3p = v3add(v, v3scale(k2v, dt / 2));
+    var k3v = acc(v3add(p, v3scale(k2p, dt / 2)));
+    var k4p = v3add(v, v3scale(k3v, dt));
+    var k4v = acc(v3add(p, v3scale(k3p, dt)));
+    p = v3add(p, v3scale(v3add(v3add(k1p, v3scale(k2p, 2)), v3add(v3scale(k3p, 2), k4p)), dt / 6));
+    v = v3add(v, v3scale(v3add(v3add(k1v, v3scale(k2v, 2)), v3add(v3scale(k3v, 2), k4v)), dt / 6));
+  }
+  return out;
+}
+
+function crParallelogram(r, v) {
+  var a = [0, 0, 0];
+  var b = r;
+  var c = v3add(r, v);
+  var d = v;
+  var n = v3norm(v3cross(r, v));
+  return {
+    pos: new Float32Array([a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]]),
+    nrm: new Float32Array([n[0], n[1], n[2], n[0], n[1], n[2], n[0], n[1], n[2], n[0], n[1], n[2]]),
+    idx: new Uint32Array([0, 1, 2, 0, 2, 3])
+  };
+}
+
+function crUpdate() {
+  var t = fgValue('crT');
+  var path = cr.mode === 0 ? cr.free : cr.pull;
+  var i = Math.round(t * (path.length - 1));
+  var s = path[i];
+  var r = s.p;
+  var v = s.v;
+  var L = v3cross(r, v);
+  var o = cr.objs;
+  o.path.set(crPathPoints(path));
+  o.r.set([0, 0, 0], r);
+  o.v.set(r, v3add(r, v));
+  o.L.set([0, 0, 0], L);
+  o.par.set(crParallelogram(r, v));
+  o.lr.set(v3scale(r, 0.5), '<i><b>r</b></i>');
+  o.lv.set(v3add(r, v3scale(v, 1.12)), '<i><b>v</b></i>');
+  o.lL.set(v3scale(L, 1.1), '<i><b>r</b></i> × <i><b>v</b></i>');
+  document.getElementById('crRead').innerHTML =
+    '<div class="row"><span>distance |r|</span><b>' + v3len(r).toFixed(3) + '</b></div>' +
+    '<div class="row"><span>speed |v|</span><b>' + v3len(v).toFixed(3) + '</b></div>' +
+    '<div class="row"><span>angle between r and v</span><b>' + (Math.acos(v3dot(r, v) / (v3len(r) * v3len(v))) * 180 / Math.PI).toFixed(1) + '°</b></div>' +
+    '<div class="row"><span>h = |r × v| (parallelogram area)</span><b>' + v3len(L).toFixed(3) + '</b></div>';
+}
+
+function crPathPoints(path) {
+  var pts = [];
+  var i;
+  for (i = 0; i < path.length; i += 8) {
+    pts.push(path[i].p);
+  }
+  return pts;
+}
+
+function crSetMode(k) {
+  cr.mode = k;
+  crUpdate();
+}
+
+function crInit() {
+  cr.free = crTrajectory(0);
+  cr.pull = crTrajectory(1.5);
+  var s = new Scene3D(document.getElementById('cross3d'), {
+    aspect: 1.5, up: 'z', dist: 10.5, yaw: -1.25, pitch: 0.62, target: [0, 0, 0.6],
+    key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  cr.scene = s;
+  var i;
+  var grid = [];
+  for (i = -4; i <= 4; i++) {
+    grid.push([i, -4, 0], [i, 4, 0], [-4, i, 0], [4, i, 0]);
+  }
+  s.lines(grid, { segments: true, color: 'grid', width: 1 });
+  s.arrow([-4.4, 0, 0], [4.6, 0, 0], { color: 'axis', width: 1.4, head: 0.25 });
+  s.arrow([0, -4.4, 0], [0, 4.6, 0], { color: 'axis', width: 1.4, head: 0.25 });
+  s.arrow([0, 0, 0], [0, 0, 3.4], { color: 'axis', width: 1.4, head: 0.25 });
+  s.label([4.9, 0, 0], 'x', { color: 'muted' });
+  s.label([0, 4.9, 0], 'y', { color: 'muted' });
+  s.label([0, 0, 3.7], 'z', { color: 'muted' });
+  s.label([0, 0, 0], 'O', { color: 'muted', dx: -12, dy: 10 });
+  cr.objs.path = s.lines([[0, 0, 0], [1, 0, 0]], { color: 'muted', width: 1.6, dash: [0.15, 0.12] });
+  cr.objs.par = s.mesh(crParallelogram([1, 0, 0], [0, 1, 0]), { color: 'purple', alpha: 0.28, unlit: true });
+  cr.objs.r = s.arrow([0, 0, 0], [1, 0, 0], { color: 'blue', width: 3.2, head: 0.32 });
+  cr.objs.v = s.arrow([0, 0, 0], [1, 0, 0], { color: 'orange', width: 3.2, head: 0.32 });
+  cr.objs.L = s.arrow([0, 0, 0], [0, 0, 1], { color: 'purple', width: 3.2, head: 0.32 });
+  cr.objs.lr = s.label([0, 0, 0], '', { color: 'blue', dy: -12, size: 15 });
+  cr.objs.lv = s.label([0, 0, 0], '', { color: 'orange', size: 15 });
+  cr.objs.lL = s.label([0, 0, 0], '', { color: 'purple', dy: -10, size: 15 });
+  fgRange('crT', null, crUpdate);
+  fgButtons(['crFree', 'crPull'], crSetMode, 1);
+}
+
+// ---------------------------------------------------------------- Figure 3: secant and tangent
+
+var derX0 = 1.7;
+var derView = null;
+
+function derF(x) { return Math.sin(x) + 0.25 * x; }
+function derFp(x) { return Math.cos(x) + 0.25; }
+
+function derDraw() {
+  var svg = document.getElementById('derFig');
+  var sz = fgSetup(svg, 2.0, { minH: 230 });
+  var W = sz.W;
+  var H = sz.H;
+  var box = { x: 40, y: 14, w: W - 56, h: H - 44 };
+  var sx = fgScale(-0.3, 7.3, box.x, box.x + box.w);
+  var sy = fgScale(-1.2, 2.9, box.y + box.h, box.y);
+  derView = { sx: sx, sy: sy };
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 1, 2, 3, 4, 5, 6, 7], yTicks: [-1, 0, 1, 2] });
+  var pts = [];
+  var i;
+  for (i = 0; i <= 300; i++) {
+    var x = -0.3 + 7.6 * i / 300;
+    pts.push([sx(x), sy(derF(x))]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--muted)', width: 2.2 });
+  var D = Math.pow(10, fgValue('derD'));
+  var x0 = derX0;
+  var f0 = derF(x0);
+  var f1 = derF(x0 + D);
+  var sec = (f1 - f0) / D;
+  var tan = derFp(x0);
+  function lineThrough(slope, col, dash) {
+    var xa = -0.3;
+    var xb = 7.3;
+    var ln = fgLine(svg, sx(xa), sy(f0 + slope * (xa - x0)), sx(xb), sy(f0 + slope * (xb - x0)), col, 1.8, { dash: dash });
+    ln.setAttribute('clip-path', 'url(#derClip)');
+  }
+  var clip = fgEl('clipPath', { id: 'derClip' }, svg);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  lineThrough(tan, 'var(--green)', null);
+  lineThrough(sec, 'var(--orange)', '6 4');
+  fgCircle(svg, sx(x0 + D), sy(f1), 4.5, { fill: 'var(--orange)' });
+  fgCircle(svg, sx(x0), sy(f0), 6, { fill: 'var(--ink)', cls: 'drag' });
+  fgCircle(svg, sx(x0), sy(f0), 14, { fill: 'var(--ink)', opacity: 0.08, cls: 'drag' });
+  fgText(svg, sx(x0) + 8, sy(f0) + 20, '*x*', { fill: 'var(--ink)', size: 13 });
+  fgText(svg, sx(x0 + D) + 6, sy(f1) - 8, '*x* + Δ', { fill: 'var(--orange)', size: 12.5 });
+  var err = sec - tan;
+  document.getElementById('derRead').innerHTML =
+    '<div class="row"><span>secant slope (f(x+Δ) − f(x)) / Δ</span><b>' + sec.toFixed(6) + '</b></div>' +
+    '<div class="row"><span>derivative f′(x)</span><b>' + tan.toFixed(6) + '</b></div>' +
+    '<div class="row"><span>error</span><b>' + fgSci(err, 2) + '</b></div>' +
+    '<div class="row"><span>error / Δ</span><b>' + fgFmt(err / D, 4) + '</b></div>' +
+    '<div class="row"><span>f″(x) / 2 (the limit of error / Δ)</span><b>' + fgFmt(-Math.sin(x0) / 2, 4) + '</b></div>';
+}
+
+function derOnDrag(x, y, phase) {
+  if (phase === 'up') {
+    return;
+  }
+  derX0 = fgClamp(derView.sx.invert(x), 0, 6.8);
+  derDraw();
+}
+
+function derFmtD(v) {
+  return fgSci(Math.pow(10, v), 2);
+}
+
+// ---------------------------------------------------------------- Figure 4: Taylor polynomials of sin
+
+function tayDeriv(k, x) {
+  switch (k % 4) {
+    case 0: {
+      return Math.sin(x);
+    }
+    case 1: {
+      return Math.cos(x);
+    }
+    case 2: {
+      return -Math.sin(x);
+    }
+    default: {
+      return -Math.cos(x);
+    }
+  }
+}
+
+function tayPoly(n, x0, d) {
+  var s = 0;
+  var fact = 1;
+  var p = 1;
+  var k;
+  for (k = 0; k <= n; k++) {
+    if (k > 0) {
+      fact *= k;
+      p *= d;
+    }
+    s += tayDeriv(k, x0) * p / fact;
+  }
+  return s;
+}
+
+function tayDraw() {
+  var svg = document.getElementById('tayFig');
+  var sz = fgSetup(svg, 2.0, { minH: 230 });
+  var W = sz.W;
+  var H = sz.H;
+  var n = Math.round(fgValue('tayN'));
+  var x0 = fgValue('tayX');
+  var box = { x: 40, y: 14, w: W - 56, h: H - 44 };
+  var sx = fgScale(-6.5, 6.5, box.x, box.x + box.w);
+  var sy = fgScale(-2.2, 2.2, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [-6, -4, -2, 0, 2, 4, 6], yTicks: [-2, -1, 0, 1, 2] });
+  var f = [];
+  var T = [];
+  var i;
+  for (i = 0; i <= 400; i++) {
+    var x = -6.5 + 13 * i / 400;
+    f.push([sx(x), sy(Math.sin(x))]);
+    var y = tayPoly(n, x0, x - x0);
+    T.push([sx(x), (y > 2.6 || y < -2.6) ? NaN : sy(y)]);
+  }
+  fgPath(svg, f, { stroke: 'var(--muted)', width: 2.4 });
+  fgPath(svg, T, { stroke: 'var(--purple)', width: 2.4 });
+  fgCircle(svg, sx(x0), sy(Math.sin(x0)), 5, { fill: 'var(--ink)' });
+  fgText(svg, sx(x0), sy(Math.sin(x0)) - 10, '*x*_{0}', { anchor: 'middle', fill: 'var(--ink)', size: 13 });
+  var e1 = Math.abs(tayPoly(n, x0, 1) - Math.sin(x0 + 1));
+  var e2 = Math.abs(tayPoly(n, x0, 0.5) - Math.sin(x0 + 0.5));
+  var e3 = Math.abs(tayPoly(n, x0, 0.25) - Math.sin(x0 + 0.25));
+  document.getElementById('tayRead').innerHTML =
+    '<div class="row"><span>error at Δ = 1</span><b>' + fgSci(e1, 2) + '</b></div>' +
+    '<div class="row"><span>error at Δ = 0.5</span><b>' + fgSci(e2, 2) + '</b></div>' +
+    '<div class="row"><span>error at Δ = 0.25</span><b>' + fgSci(e3, 2) + '</b></div>' +
+    '<div class="row"><span>ratio for 0.5 → 0.25</span><b>' + (e3 > 0 ? (e2 / e3).toFixed(1) : '—') + '</b></div>' +
+    '<div class="row"><span>expected about 2<sup>n+1</sup></span><b>' + Math.pow(2, n + 1) + '</b></div>';
+}
+
+function tayFmtN(v) {
+  return String(Math.round(v));
+}
+
+// ---------------------------------------------------------------- start
+
+function a1Init() {
+  var dotSvg = document.getElementById('dotFig');
+  fgOnResize(document.getElementById('dotBox'), dotDraw);
+  fgDrag(dotSvg, dotOnDrag, dotHit);
+  fgOnResize(document.getElementById('derBox'), derDraw);
+  fgDrag(document.getElementById('derFig'), derOnDrag);
+  fgRange('derD', derFmtD, derDraw);
+  fgOnResize(document.getElementById('tayBox'), tayDraw);
+  fgRange('tayN', tayFmtN, tayDraw);
+  fgRange('tayX', null, tayDraw);
+  crInit();
+  crUpdate();
+}
+
+learnWhenReady(a1Init);
+</script>
+</body>
+</html>

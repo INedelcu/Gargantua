@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A2 — Coordinates and basis vectors — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_01_vectors_and_derivatives.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A1 — Vectors, derivatives and Taylor series</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_03_metric_tensor.html" rel="next">A3 — The metric tensor <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Coordinates and basis vectors</h1>
+<p class="sub">Cartesian, polar and spherical coordinates, and the basis vectors that come with them. In polar coordinates the basis turns as you move, which is why a point moving in a perfectly straight line has a changing $r$ with a nonzero second derivative.</p>
+
+<p class="lead">A black hole is round, so the natural way to describe positions around it is by a distance $r$ from the center and one or two angles. The price is that the directions "outward" and "around" change from point to point. This page works out what that means for velocity and acceleration. The result, the acceleration in polar coordinates, is the first half of the derivation that leads to the shader's equation of motion; the second half (gravity) comes in chapter B.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> In polar coordinates the unit vectors $\uvec r$ and $\uvec\phi$ rotate as the point moves, so the acceleration picks up two extra terms, $-r\dot\phi^2$ outward and $2\dot r\dot\phi$ sideways, and a straight line, which has no acceleration at all, satisfies $\ddot r = r\dot\phi^2 = h^2/r^3$.
+</div>
+
+<h2 id="1">1. Coordinates are just labels</h2>
+
+<p>A coordinate system is a rule that gives every point a list of numbers. The same point has different labels in different systems:</p>
+<ul>
+<li><b>Cartesian</b> $(x, y)$: distances along two perpendicular axes.</li>
+<li><b>Polar</b> $(r, \phi)$: distance from the origin and angle from the $x$ axis, with
+$$x = r\cos\phi,\quad y = r\sin\phi, \qquad r = \sqrt{x^2 + y^2},\quad \phi = \operatorname{atan2}(y, x).$$</li>
+<li><b>Spherical</b> $(r, \theta, \phi)$ in three dimensions: distance, the angle $\theta$ down from the $z$ axis (the colatitude: 0 at the north pole, $90°$ at the equator) and the longitude $\phi$:
+$$x = r\sin\theta\cos\phi,\quad y = r\sin\theta\sin\phi,\quad z = r\cos\theta.$$</li>
+</ul>
+<p>The Schwarzschild black hole of chapter B is described in coordinates $(t, r, \theta, \phi)$ that are spherical coordinates plus time, and the HLSL shader that renders it works in Cartesian $(x, y, z)$. Moving between the two is a large part of what makes the derivation look complicated, so it is worth getting comfortable with it here, in a flat plane where everything can be drawn.</p>
+
+<p>Notice that polar coordinates have a flaw: at the origin, $r = 0$ and every value of $\phi$ names the same point. Nothing is wrong with the plane there; the labels just stop being unique. This is our first <b>coordinate singularity</b>. The black hole's horizon will turn out to be one too.</p>
+
+<h2 id="2">2. Basis vectors: which way is "outward"?</h2>
+
+<p>In Cartesian coordinates, the directions of increasing $x$ and increasing $y$ are the same everywhere: $\uvec x$ and $\uvec y$. In polar coordinates, the direction of increasing $r$ (straight out from the origin) and the direction of increasing $\phi$ (around the origin, counterclockwise) depend on where you are:</p>
+$$\uvec r = (\cos\phi,\ \sin\phi), \qquad \uvec\phi = (-\sin\phi,\ \cos\phi).$$
+<p>These are unit vectors, perpendicular to each other, and they rotate with $\phi$. There is a second, equally natural choice that becomes important in general relativity: the <b>coordinate basis</b>, defined as the change of position per unit change of each coordinate:</p>
+$$\vect e_r = \pd{\vect r}{r} = (\cos\phi,\ \sin\phi) = \uvec r, \qquad \vect e_\phi = \pd{\vect r}{\phi} = (-r\sin\phi,\ r\cos\phi) = r\,\uvec\phi.$$
+<p>$\vect e_\phi$ has length $r$: one radian of $\phi$ moves you by $r$ along the circle, more far out, less near the origin, and nothing at all at the origin, where $\vect e_\phi = \vect 0$. Lesson A3 turns these lengths into the metric. Drag the point:</p>
+
+<figure>
+<div class="svgfig dragfig" id="basBox"><svg id="basFig" role="img" aria-label="A polar grid with a draggable point showing the polar unit vectors and the coordinate basis vector e phi of length r."></svg></div>
+<div class="panel" id="basRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> $\uvec r = \vect e_r$</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> $\uvec\phi$ (unit)</span>
+  <span><i class="swatch dash" style="border-color:var(--orange)"></i> $\vect e_\phi = r\,\uvec\phi$</span>
+  <span><i class="swatch" style="border-color:var(--axis)"></i> $\uvec x, \uvec y$</span>
+</div>
+<figcaption>Figure 1. The polar basis at a point. $\uvec x$ and $\uvec y$ (gray) are the same everywhere; $\uvec r$ and $\uvec\phi$ turn as the point moves around the origin, and the coordinate basis vector $\vect e_\phi$ grows with $r$.</figcaption>
+</figure>
+
+<h2 id="3">3. A basis that moves with you</h2>
+
+<p>When a point moves, its angle $\phi$ changes with time, and so do $\uvec r$ and $\uvec\phi$. Differentiating their components with the chain rule ($\frac{\dd}{\dd t}\cos\phi = -\sin\phi\,\dot\phi$):</p>
+$$\dot{\uvec r} = \dot\phi\,(-\sin\phi,\ \cos\phi) = \dot\phi\,\uvec\phi, \qquad \dot{\uvec\phi} = \dot\phi\,(-\cos\phi,\ -\sin\phi) = -\dot\phi\,\uvec r.$$
+<p>Each unit vector turns toward the other at the rate $\dot\phi$, which is what you expect of two perpendicular arrows rotating together.</p>
+
+<h2 id="4">4. Velocity and acceleration in polar coordinates</h2>
+
+<p>The position is $\vect r = r\,\uvec r$. Its time derivative, by the product rule, has two terms: one from the change of length, one from the turning of $\uvec r$:</p>
+$$\vect v = \dot{\vect r} = \dot r\,\uvec r + r\,\dot{\uvec r} = \dot r\,\uvec r + r\dot\phi\,\uvec\phi.$$
+<p>Differentiating once more, again with the product rule on each term and the two turning rates above:</p>
+$$\vect a = \dot{\vect v} = \ddot r\,\uvec r + \dot r\dot\phi\,\uvec\phi + \dot r\dot\phi\,\uvec\phi + r\ddot\phi\,\uvec\phi - r\dot\phi^2\,\uvec r.$$
+<p>Grouping by direction:</p>
+<div class="eqbox">
+$$\vect a = \left(\ddot r - r\dot\phi^2\right)\uvec r + \left(r\ddot\phi + 2\dot r\dot\phi\right)\uvec\phi.$$
+</div>
+<p>The extra terms have names. $r\dot\phi^2$ is the <b>centripetal</b> term: a point going around in a circle ($\dot r = 0$) at angular speed $\dot\phi$ needs an inward acceleration $r\dot\phi^2$ to stay on it. $2\dot r\dot\phi$ is the <b>Coriolis</b> term: moving outward while turning pushes you sideways. Neither is a force; both come from describing motion with a basis that rotates.</p>
+
+<h2 id="5">5. A straight line in polar coordinates</h2>
+
+<p>Take a point moving in a straight line at constant speed. Its acceleration is zero, so both brackets above vanish:</p>
+$$\ddot r = r\dot\phi^2, \qquad r\ddot\phi + 2\dot r\dot\phi = 0.$$
+<p>Multiply the second equation by $r$: it becomes $r^2\ddot\phi + 2r\dot r\dot\phi = \frac{\dd}{\dd t}(r^2\dot\phi) = 0$. So $r^2\dot\phi$ is constant: it is the angular momentum $h = |\vect r\times\vect v|$ of lesson A1 (in polar form, $|\vect r\times\vect v| = r\cdot r\dot\phi$, since only the $\uvec\phi$ part of $\vect v$ contributes). Substituting $\dot\phi = h/r^2$ into the first equation gives the radial motion of a straight line:</p>
+<div class="eqbox">
+$$\ddot r = \frac{h^2}{r^3}.$$
+</div>
+<p>A point that moves in a straight line accelerates <i>in $r$</i>: $r$ decreases, slows down, stops at the closest approach and grows again. The figure shows it. Hold on to this equation: the radial equation of a light ray around a black hole is exactly this plus one gravity term, $\ddot r = \frac{h^2}{r^3} - \frac32\frac{r_s h^2}{r^4}$ (lesson B9). The first term is the straight-line part, the second is what bends the ray.</p>
+
+<figure>
+<div class="svgfig" id="linBox"><svg id="linFig" role="img" aria-label="A point moving on a straight line past the origin, and plots of its distance r and angle phi over time."></svg></div>
+<div class="ctl">
+  <button id="linPlay" type="button">play</button>
+  <label>time $t$ <input id="linT" type="range" min="-4" max="4" step="0.01" value="-2.2"> <b id="linTOut"></b></label>
+  <label>closest distance $b$ <input id="linB" type="range" min="0.4" max="2.5" step="0.05" value="1.2"> <b id="linBOut"></b></label>
+</div>
+<div class="panel" id="linRead"></div>
+<figcaption>Figure 2. A point moving at unit speed along a straight line that passes the origin at distance $b$. Left: the plane. Right: $r(t) = \sqrt{t^2 + b^2}$ curves upward everywhere ($\ddot r \gt 0$), and the readout confirms $\ddot r = r\dot\phi^2 = h^2/r^3$ with $h = b$.</figcaption>
+</figure>
+
+<h2 id="6">6. Spherical coordinates and their basis</h2>
+
+<p>In three dimensions the spherical basis has three unit vectors at every point: $\uvec r$ (outward), $\uvec\theta$ (south, along a meridian) and $\uvec\phi$ (east, along a parallel). The coordinate basis vectors have lengths</p>
+$$|\vect e_r| = 1,\qquad |\vect e_\theta| = r,\qquad |\vect e_\phi| = r\sin\theta.$$
+<p>The last one shrinks to zero on the $z$ axis, where $\sin\theta = 0$: at the poles, changing $\phi$ does not move you at all, and $\phi$ is undefined, exactly like $\phi$ at the origin of the plane. Every spherical coordinate system has this flaw along its axis. The coordinates used for spinning black holes (lesson D2) inherit it, and the shader of chapter D avoids it by working in Cartesian-like coordinates (lesson D9).</p>
+
+<figure>
+<div id="sph3d" role="img" aria-label="3D sphere with a point, its meridian and parallel, and the three spherical basis vectors."></div>
+<div class="ctl">
+  <label>$\theta$ <input id="spTh" type="range" min="0" max="180" step="1" value="55"> <b id="spThOut"></b></label>
+  <label>$\phi$ <input id="spPh" type="range" min="0" max="360" step="1" value="35"> <b id="spPhOut"></b></label>
+  <button id="spUnit" type="button">unit vectors</button>
+  <button id="spCoord" type="button">coordinate basis</button>
+</div>
+<div class="panel" id="spRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> $\vect e_r$</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> $\vect e_\theta$ (along the meridian)</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> $\vect e_\phi$ (along the parallel)</span>
+</div>
+<figcaption>Figure 3. Spherical coordinates on a sphere of radius 2 (drag to rotate). Switch to the coordinate basis and move $\theta$ toward 0° or 180°: $\vect e_\phi$ shrinks to nothing at the poles, where the longitude stops meaning anything.</figcaption>
+</figure>
+
+<h2 id="7">7. Takeaways</h2>
+<ul>
+<li><b>Coordinates are labels.</b> Cartesian, polar and spherical coordinates describe the same points; polar and spherical ones fail to be unique at the origin and on the axis (coordinate singularities).</li>
+<li><b>The polar basis rotates:</b> $\dot{\uvec r} = \dot\phi\,\uvec\phi$ and $\dot{\uvec\phi} = -\dot\phi\,\uvec r$.</li>
+<li><b>Acceleration in polar form:</b> $\vect a = (\ddot r - r\dot\phi^2)\,\uvec r + (r\ddot\phi + 2\dot r\dot\phi)\,\uvec\phi$.</li>
+<li><b>A straight line</b> has $r^2\dot\phi = h$ constant and $\ddot r = h^2/r^3$. Gravity will add one term to this equation.</li>
+<li><b>Coordinate basis vectors</b> $\vect e_\mu = \partial\vect r/\partial x^\mu$ have lengths that depend on position ($1$, $r$, $r\sin\theta$); that dependence is what the metric of lesson A3 records.</li>
+</ul>
+
+<p class="small">References: M. L. Boas, <i>Mathematical Methods in the Physical Sciences</i>, 3rd edition, Wiley (2006), chapter 10, sections 8 and 9 (curvilinear coordinates and their basis vectors). Velocity and acceleration in polar coordinates: D. Kleppner and R. Kolenkow, <i>An Introduction to Mechanics</i>, 2nd edition, Cambridge University Press (2014), section 1.11.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_01_vectors_and_derivatives.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A1 — Vectors, derivatives and Taylor series</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_03_metric_tensor.html" rel="next">A3 — The metric tensor <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: polar basis at a draggable point
+
+var basP = [2.6, 1.7];
+var basView = null;
+
+function basDraw() {
+  var svg = document.getElementById('basFig');
+  var sz = fgSetup(svg, 1.7, { minH: 260 });
+  var W = sz.W;
+  var H = sz.H;
+  var unit = Math.min(W, H) / 11;
+  var ox = W / 2;
+  var oy = H / 2;
+  basView = { unit: unit, ox: ox, oy: oy };
+  var i;
+  for (i = 1; i <= 7; i++) {
+    fgCircle(svg, ox, oy, i * unit, { fill: 'none', stroke: 'var(--grid)', width: 1.2 });
+  }
+  for (i = 0; i < 12; i++) {
+    var t = i * Math.PI / 6;
+    fgLine(svg, ox, oy, ox + 7.5 * unit * Math.cos(t), oy - 7.5 * unit * Math.sin(t), 'var(--grid)', 1.2);
+  }
+  fgLine(svg, 0, oy, W, oy, 'var(--axis)', 1);
+  fgLine(svg, ox, 0, ox, H, 'var(--axis)', 1);
+  var r = Math.hypot(basP[0], basP[1]);
+  var ph = Math.atan2(basP[1], basP[0]);
+  var px = ox + basP[0] * unit;
+  var py = oy - basP[1] * unit;
+  // the point's circle and ray
+  fgCircle(svg, ox, oy, r * unit, { fill: 'none', stroke: 'var(--orange)', width: 1, opacity: 0.5, dash: '3 4' });
+  fgLine(svg, ox, oy, px, py, 'var(--blue)', 1, { dash: '3 4', opacity: 0.6 });
+  var L = 1.6 * unit;
+  fgArrow(svg, px, py, px + L, py, 'var(--axis)', 1.8);
+  fgArrow(svg, px, py, px, py - L, 'var(--axis)', 1.8);
+  var ex = Math.cos(ph);
+  var ey = Math.sin(ph);
+  fgArrow(svg, px, py, px - ey * r * unit, py - ex * r * unit, 'var(--orange)', 1.6);
+  var dashArrow = svg.lastChild;
+  dashArrow.firstChild.setAttribute('stroke-dasharray', '6 4');
+  fgArrow(svg, px, py, px + ex * L, py - ey * L, 'var(--blue)', 3);
+  fgArrow(svg, px, py, px - ey * L, py - ex * L, 'var(--orange)', 3);
+  fgText(svg, px + ex * L * 1.18 + 2, py - ey * L * 1.18 + 4, '*r̂*', { fill: 'var(--blue)', size: 15, weight: 700 });
+  fgText(svg, px - ey * L * 1.2 - 4, py - ex * L * 1.2, '*φ̂*', { fill: 'var(--orange)', size: 15, weight: 700, anchor: 'middle' });
+  fgText(svg, px - ey * r * unit * 1.04 + 4, py - ex * r * unit * 1.04 - 6, '*e*_{φ}', { fill: 'var(--orange)', size: 14, anchor: 'start' });
+  fgText(svg, px + L + 4, py + 14, 'x̂', { fill: 'var(--muted)', size: 13 });
+  fgText(svg, px + 6, py - L - 2, 'ŷ', { fill: 'var(--muted)', size: 13 });
+  fgCircle(svg, px, py, 6, { fill: 'var(--ink)', cls: 'drag' });
+  fgCircle(svg, px, py, 16, { fill: 'var(--ink)', opacity: 0.07, cls: 'drag' });
+  fgText(svg, ox - 6, oy + 15, 'O', { anchor: 'end', fill: 'var(--muted)', size: 12 });
+  var deg = ph * 180 / Math.PI;
+  document.getElementById('basRead').innerHTML =
+    '<div class="row"><span>(x, y)</span><b>(' + fgFmt(basP[0], 2) + ', ' + fgFmt(basP[1], 2) + ')</b></div>' +
+    '<div class="row"><span>(r, φ)</span><b>(' + r.toFixed(2) + ', ' + fgFmt(deg, 1) + '°)</b></div>' +
+    '<div class="row"><span>r̂ = (cos φ, sin φ)</span><b>(' + fgFmt(ex, 3) + ', ' + fgFmt(ey, 3) + ')</b></div>' +
+    '<div class="row"><span>φ̂ = (−sin φ, cos φ)</span><b>(' + fgFmt(-ey, 3) + ', ' + fgFmt(ex, 3) + ')</b></div>' +
+    '<div class="row"><span>|e<sub>r</sub>|</span><b>1</b></div>' +
+    '<div class="row"><span>|e<sub>φ</sub>| = r</span><b>' + r.toFixed(2) + '</b></div>';
+}
+
+function basOnDrag(x, y, phase) {
+  if (phase === 'up') {
+    return;
+  }
+  var v = basView;
+  var px = (x - v.ox) / v.unit;
+  var py = (v.oy - y) / v.unit;
+  var r = Math.hypot(px, py);
+  if (r > 4.8) {
+    px *= 4.8 / r;
+    py *= 4.8 / r;
+  }
+  basP = [px, py];
+  basDraw();
+}
+
+// ---------------------------------------------------------------- Figure 2: straight line in polar coordinates
+
+var linPlaying = false;
+var linLast = 0;
+
+function linDraw() {
+  var svg = document.getElementById('linFig');
+  var sz = fgSetup(svg, 2.2, { minH: 250 });
+  var W = sz.W;
+  var H = sz.H;
+  var t = fgValue('linT');
+  var b = fgValue('linB');
+  var narrow = W < 560;
+  // left panel: the plane
+  var pw = narrow ? W : W * 0.42;
+  var ph = narrow ? H * 0.5 : H;
+  var unit = Math.min(pw / 9, ph / 6.2);
+  var ox = pw / 2;
+  var oy = ph * 0.62;
+  var i;
+  for (i = 1; i <= 4; i++) {
+    fgCircle(svg, ox, oy, i * unit, { fill: 'none', stroke: 'var(--grid)', width: 1 });
+  }
+  fgLine(svg, ox - 4.4 * unit, oy - b * unit, ox + 4.4 * unit, oy - b * unit, 'var(--muted)', 1.4, { dash: '5 4' });
+  var x = t;
+  var y = b;
+  var px = ox + x * unit;
+  var py = oy - y * unit;
+  fgLine(svg, ox, oy, px, py, 'var(--blue)', 2);
+  fgLine(svg, ox, oy, ox, oy - b * unit, 'var(--purple)', 1.4, { dash: '2 3' });
+  fgText(svg, ox + 5, oy - b * unit / 2 + 4, '*b*', { fill: 'var(--purple)', size: 13 });
+  fgArrow(svg, px, py, px + 1.2 * unit, py, 'var(--orange)', 2.4);
+  fgCircle(svg, px, py, 5.5, { fill: 'var(--ink)' });
+  fgCircle(svg, ox, oy, 3, { fill: 'var(--muted)' });
+  fgText(svg, (ox + px) / 2 - 10, (oy + py) / 2 + 4, '*r*', { fill: 'var(--blue)', size: 14, anchor: 'end' });
+  fgText(svg, px + 1.25 * unit, py - 8, '*v*', { fill: 'var(--orange)', size: 14 });
+  // right panel: r(t) and phi(t)
+  var bx = narrow ? 44 : W * 0.48;
+  var by = narrow ? H * 0.55 : 18;
+  var bw = narrow ? W - 60 : W * 0.5;
+  var bh = narrow ? H * 0.38 : H - 52;
+  var box = { x: bx, y: by, w: bw, h: bh };
+  var sx = fgScale(-4, 4, box.x, box.x + box.w);
+  var sy = fgScale(0, 4.5, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [-4, -2, 0, 2, 4], yTicks: [0, 1, 2, 3, 4], xLabel: 'time t' });
+  var rp = [];
+  var pp = [];
+  for (i = 0; i <= 200; i++) {
+    var tt = -4 + 8 * i / 200;
+    rp.push([sx(tt), sy(Math.sqrt(tt * tt + b * b))]);
+    pp.push([sx(tt), sy(Math.atan2(b, tt))]);
+  }
+  fgPath(svg, rp, { stroke: 'var(--blue)', width: 2.4 });
+  fgPath(svg, pp, { stroke: 'var(--green)', width: 2, dash: '6 4' });
+  var r = Math.sqrt(t * t + b * b);
+  fgCircle(svg, sx(t), sy(r), 5, { fill: 'var(--blue)' });
+  fgCircle(svg, sx(t), sy(Math.atan2(b, t)), 4.5, { fill: 'var(--green)' });
+  fgText(svg, sx(0), box.y + 12, '*r*(*t*)', { fill: 'var(--blue)', size: 13, anchor: 'middle', halo: true });
+  fgText(svg, sx(0), box.y + 28, '*φ*(*t*) in radians', { fill: 'var(--green)', size: 13, anchor: 'middle', halo: true });
+  var rdot = t / r;
+  var phidot = -b / (r * r);
+  var rddot = b * b / (r * r * r);
+  document.getElementById('linRead').innerHTML =
+    '<div class="row"><span>r</span><b>' + r.toFixed(3) + '</b></div>' +
+    '<div class="row"><span>ṙ</span><b>' + fgFmt(rdot, 3) + '</b></div>' +
+    '<div class="row"><span>r̈ (second derivative of r)</span><b>' + rddot.toFixed(4) + '</b></div>' +
+    '<div class="row"><span>r φ̇²</span><b>' + (r * phidot * phidot).toFixed(4) + '</b></div>' +
+    '<div class="row"><span>h = r² |φ̇|</span><b>' + (r * r * Math.abs(phidot)).toFixed(4) + '</b></div>' +
+    '<div class="row"><span>h² / r³</span><b>' + (b * b / (r * r * r)).toFixed(4) + '</b></div>';
+}
+
+function linFrame(now) {
+  if (!linPlaying) {
+    return;
+  }
+  var dt = linLast ? (now - linLast) / 1000 : 0;
+  linLast = now;
+  var el = document.getElementById('linT');
+  var t = parseFloat(el.value) + dt * 1.2;
+  if (t > 4) {
+    t = -4;
+  }
+  el.value = t;
+  document.getElementById('linTOut').textContent = t.toFixed(2);
+  linDraw();
+  requestAnimationFrame(linFrame);
+}
+
+function linTogglePlay() {
+  linPlaying = !linPlaying;
+  document.getElementById('linPlay').textContent = linPlaying ? 'pause' : 'play';
+  linLast = 0;
+  if (linPlaying) {
+    requestAnimationFrame(linFrame);
+  }
+}
+
+function linFmt2(v) {
+  return v.toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 3: spherical basis in 3D
+
+var sp = { scene: null, coord: false, o: {} };
+var SP_R = 2;
+
+function spPoint(th, ph, r) {
+  return [r * Math.sin(th) * Math.cos(ph), r * Math.sin(th) * Math.sin(ph), r * Math.cos(th)];
+}
+
+function spUpdate() {
+  var th = fgValue('spTh') * Math.PI / 180;
+  var ph = fgValue('spPh') * Math.PI / 180;
+  var P = spPoint(th, ph, SP_R);
+  var er = [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)];
+  var eth = [Math.cos(th) * Math.cos(ph), Math.cos(th) * Math.sin(ph), -Math.sin(th)];
+  var eph = [-Math.sin(ph), Math.cos(ph), 0];
+  var lr = 1;
+  var lth = sp.coord ? SP_R : 1;
+  var lph = sp.coord ? SP_R * Math.sin(th) : 1;
+  var k = 0.7;
+  var o = sp.o;
+  o.pos.set([0, 0, 0], P);
+  o.er.set(P, v3add(P, v3scale(er, lr * k)));
+  o.eth.set(P, v3add(P, v3scale(eth, lth * k)));
+  o.eph.set(P, v3add(P, v3scale(eph, Math.max(lph, 1e-4) * k)));
+  o.eph.setVisible(lph > 0.02);
+  var mer = [];
+  var par = [];
+  var i;
+  for (i = 0; i <= 96; i++) {
+    mer.push(spPoint(Math.PI * i / 96, ph, SP_R * 1.002));
+    par.push(spPoint(th, 2 * Math.PI * i / 96, SP_R * 1.002));
+  }
+  o.mer.set(mer);
+  o.par.set(par);
+  o.lr.set(v3add(P, v3scale(er, lr * k + 0.18)), '<i><b>e</b></i><sub>r</sub>');
+  o.lth.set(v3add(P, v3scale(eth, lth * k + 0.18)), '<i><b>e</b></i><sub>θ</sub>');
+  o.lph.set(v3add(P, v3scale(eph, Math.max(lph, 0.05) * k + 0.18)), '<i><b>e</b></i><sub>φ</sub>');
+  o.lph.visible = lph > 0.02;
+  o.dot.set(g3Sphere(P, 0.06, 10, 16));
+  document.getElementById('spRead').innerHTML =
+    '<div class="row"><span>point (x, y, z)</span><b>(' + fgFmt(P[0], 2) + ', ' + fgFmt(P[1], 2) + ', ' + fgFmt(P[2], 2) + ')</b></div>' +
+    '<div class="row"><span>|e<sub>r</sub>|</span><b>1</b></div>' +
+    '<div class="row"><span>|e<sub>θ</sub>| = r</span><b>' + SP_R.toFixed(2) + '</b></div>' +
+    '<div class="row"><span>|e<sub>φ</sub>| = r sin θ</span><b>' + (SP_R * Math.sin(th)).toFixed(3) + '</b></div>';
+  sp.scene.requestDraw();
+}
+
+function spSetCoord(k) {
+  sp.coord = k === 1;
+  spUpdate();
+}
+
+function spFmtDeg(v) {
+  return Math.round(v) + '°';
+}
+
+function spInit() {
+  var s = new Scene3D(document.getElementById('sph3d'), {
+    aspect: 1.45, up: 'z', dist: 9, yaw: 0.9, pitch: 0.42, key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  sp.scene = s;
+  s.mesh(g3Sphere([0, 0, 0], SP_R, 32, 64), { color: 'faint', alpha: 0.28 });
+  var i;
+  var j;
+  var grid = [];
+  for (i = 1; i < 6; i++) {
+    var th = Math.PI * i / 6;
+    var ring = [];
+    for (j = 0; j <= 96; j++) {
+      ring.push(spPoint(th, 2 * Math.PI * j / 96, SP_R));
+    }
+    s.lines(ring, { color: 'grid', width: 1 });
+  }
+  for (i = 0; i < 12; i++) {
+    var arc = [];
+    for (j = 0; j <= 48; j++) {
+      arc.push(spPoint(Math.PI * j / 48, Math.PI * i / 6, SP_R));
+    }
+    s.lines(arc, { color: 'grid', width: 1 });
+  }
+  s.arrow([0, 0, -3], [0, 0, 3.2], { color: 'axis', width: 1.4, head: 0.22 });
+  s.arrow([0, 0, 0], [3.2, 0, 0], { color: 'axis', width: 1.2, head: 0.2 });
+  s.arrow([0, 0, 0], [0, 3.2, 0], { color: 'axis', width: 1.2, head: 0.2 });
+  s.label([0, 0, 3.45], 'z', { color: 'muted' });
+  s.label([3.45, 0, 0], 'x', { color: 'muted' });
+  s.label([0, 3.45, 0], 'y', { color: 'muted' });
+  sp.o.mer = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'green', width: 1.6, alpha: 0.7 });
+  sp.o.par = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'orange', width: 1.6, alpha: 0.7 });
+  sp.o.pos = s.arrow([0, 0, 0], [0, 0, 1], { color: 'muted', width: 1.4, head: 0.15 });
+  sp.o.er = s.arrow([0, 0, 0], [0, 0, 1], { color: 'blue', width: 3.2, head: 0.2 });
+  sp.o.eth = s.arrow([0, 0, 0], [0, 0, 1], { color: 'green', width: 3.2, head: 0.2 });
+  sp.o.eph = s.arrow([0, 0, 0], [0, 0, 1], { color: 'orange', width: 3.2, head: 0.2 });
+  sp.o.dot = s.mesh(g3Sphere([0, 0, 0], 0.06, 10, 16), { color: 'ink' });
+  sp.o.lr = s.label([0, 0, 0], '', { color: 'blue', size: 14 });
+  sp.o.lth = s.label([0, 0, 0], '', { color: 'green', size: 14 });
+  sp.o.lph = s.label([0, 0, 0], '', { color: 'orange', size: 14 });
+  fgRange('spTh', spFmtDeg, spUpdate);
+  fgRange('spPh', spFmtDeg, spUpdate);
+  fgButtons(['spUnit', 'spCoord'], spSetCoord, 0);
+  spUpdate();
+}
+
+// ---------------------------------------------------------------- start
+
+function a2Init() {
+  fgOnResize(document.getElementById('basBox'), basDraw);
+  fgDrag(document.getElementById('basFig'), basOnDrag);
+  fgOnResize(document.getElementById('linBox'), linDraw);
+  fgRange('linT', linFmt2, linDraw);
+  fgRange('linB', linFmt2, linDraw);
+  document.getElementById('linPlay').addEventListener('click', linTogglePlay);
+  spInit();
+}
+
+learnWhenReady(a2Init);
+</script>
+</body>
+</html>

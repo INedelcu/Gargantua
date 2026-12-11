@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A15 — Runge–Kutta methods — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_14_stormer_verlet.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A14 — Størmer–Verlet and symplectic integration</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_16_adaptive_steps.html" rel="next">A16 — Choosing the step size <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Runge–Kutta methods, and why the renderer uses RK4</h1>
+<p class="sub">Sample the slope at a few cleverly chosen points inside the step and average them, and the error drops from order $\Delta t$ to order $\Delta t^4$. The classical fourth-order Runge–Kutta method, RK4, is the integrator of the black hole renderers in chapters C and D. This lesson builds it, measures its order, and compares it with Størmer–Verlet on real light rays.</p>
+
+<p class="lead">Euler's method (lesson A13) uses the slope at the start of the step, so it misses the curvature of the solution within the step. Størmer–Verlet (lesson A14) fixes the second-order error by symmetry and adds exact conservation of phase-space area. Runge–Kutta methods take a different route: they probe the slope at a few trial points inside the step, then combine the probes so that the Taylor expansion of the result agrees with the true solution to as many orders as possible. They give up the geometric guarantees of Verlet in exchange for higher accuracy per step and complete generality, and for the short, adaptively stepped light rays of a renderer that is the better trade.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> RK4 evaluates the slope four times per step (at the start, twice at the midpoint, at the end) and averages them with weights $\frac16, \frac26, \frac26, \frac16$, which makes it fourth order: half the step gives 16 times less error; for light rays near a black hole it beats Verlet by one to two orders of magnitude at the same cost, works with step sizes that change along the ray, and applies unchanged to the Kerr Hamiltonian, where Verlet would have to become implicit.
+</div>
+
+<h2 id="1">1. The midpoint method: probing the slope</h2>
+
+<p>The slope at the start of the step is not the best slope to follow across it: the average slope over the step is. A first estimate of the average is the slope at the midpoint, and an Euler half step gets there:</p>
+$$\vect k_1 = \vect f(\vect y_n), \qquad \vect k_2 = \vect f\!\left(\vect y_n + \tfrac12\Delta t\,\vect k_1\right), \qquad \vect y_{n+1} = \vect y_n + \Delta t\,\vect k_2.$$
+<p>This is the <b>midpoint method</b>, Runge's method of 1895. The first half step is only first-order accurate, but the error it makes in the trial point enters the result multiplied by $\Delta t$ once more, so the step is second order. Each step costs two evaluations of $\vect f$.</p>
+
+<details class="worked"><summary>Why the midpoint method is second order</summary>
+<p>For a scalar autonomous equation $\dot y = f(y)$, the exact solution has $\ddot y = f'(y)\,\dot y = f' f$, so</p>
+$$y(t + \Delta t) = y + \Delta t\, f + \tfrac12\Delta t^2 f' f + O(\Delta t^3).$$
+<p>Expand the midpoint step: $k_2 = f\!\left(y + \frac12\Delta t f\right) = f + \frac12\Delta t\, f' f + O(\Delta t^2)$, so</p>
+$$y_{n+1} = y + \Delta t\,k_2 = y + \Delta t\, f + \tfrac12\Delta t^2 f' f + O(\Delta t^3).$$
+<p>The first three terms agree: the local error is $O(\Delta t^3)$ and the global error $O(\Delta t^2)$. Matching more terms of the Taylor series with more probes is the whole idea of Runge–Kutta methods.</p>
+</details>
+
+<h2 id="2">2. The classical RK4</h2>
+
+<p>Wilhelm Kutta (1901) worked out the general recipe and the method now simply called RK4:</p>
+<div class="eqbox">
+$$\begin{aligned}
+\vect k_1 &= \vect f(\vect y_n) && \text{slope at the start}\\
+\vect k_2 &= \vect f\!\left(\vect y_n + \tfrac12\Delta t\,\vect k_1\right) && \text{slope at a first midpoint estimate}\\
+\vect k_3 &= \vect f\!\left(\vect y_n + \tfrac12\Delta t\,\vect k_2\right) && \text{slope at a better midpoint estimate}\\
+\vect k_4 &= \vect f\!\left(\vect y_n + \Delta t\,\vect k_3\right) && \text{slope at an end estimate}\\
+\vect y_{n+1} &= \vect y_n + \tfrac{\Delta t}{6}\left(\vect k_1 + 2\vect k_2 + 2\vect k_3 + \vect k_4\right)
+\end{aligned}$$
+</div>
+<p><b>Where the weights come from.</b> If $\vect f$ depends only on $t$, the problem is just an integral, $\vect y(t + \Delta t) = \vect y(t) + \int \vect f\,\dd t$, and RK4 becomes <b>Simpson's rule</b>: $\frac{\Delta t}{6}(f_{\text{start}} + 4 f_{\text{mid}} + f_{\text{end}})$, with the midpoint weight 4 shared between the two midpoint probes. Simpson's rule is exact for cubic polynomials, which is why the method is fourth order. When $\vect f$ depends on $\vect y$, the two midpoint probes are different and their combination cancels the remaining error terms; checking this requires matching the Taylor series up to $\Delta t^4$, which gives eight conditions on the coefficients. RK4 is the simplest solution.</p>
+
+<p>Runge–Kutta methods are summarized in a <b>Butcher tableau</b>: row $i$ gives the fraction of the step where probe $i$ is taken and how the earlier slopes are combined to reach it; the bottom row gives the final weights.</p>
+$$\begin{array}{c|cccc}
+0 & & & & \\
+\tfrac12 & \tfrac12 & & & \\
+\tfrac12 & 0 & \tfrac12 & & \\
+1 & 0 & 0 & 1 & \\ \hline
+ & \tfrac16 & \tfrac13 & \tfrac13 & \tfrac16
+\end{array}
+\qquad\qquad
+\begin{array}{c|cc}
+0 & & \\
+\tfrac12 & \tfrac12 & \\ \hline
+ & 0 & 1
+\end{array}$$
+<p class="small" style="text-align:center">RK4 (left) and the midpoint method (right).</p>
+
+<figure>
+<div class="svgfig dragfig" id="stBox"><svg id="stFig" role="img" aria-label="One RK4 step on the equation dy/dt = y cos t: the four probe points with their slopes, and the result compared with Euler, the midpoint method and the exact solution."></svg></div>
+<div class="ctl">
+  <label>step $\Delta t$ <input id="stDt" type="range" min="0.3" max="2.2" step="0.05" value="1.6"> <b id="stDtOut"></b></label>
+</div>
+<div class="panel" id="stRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> exact solution, $y = y_0\,e^{\sin t - \sin t_0}$</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> probes $\vect k_1 \dots \vect k_4$ and their slopes</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> RK4 result</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> Euler result</span>
+</div>
+<figcaption>Figure 1. One step of RK4 on $\dot y = y\cos t$, which has an exact solution. Each probe point (purple) is reached from the start by following the previous slope; the short segment through it is the slope measured there. Even with a step as large as the solution's own bend, the weighted average lands close to the exact value. Drag the starting point.</figcaption>
+</figure>
+
+<h2 id="3">3. Measuring the order</h2>
+
+<p>The order of a method shows up as the slope of its error on a log-log plot against the step size, or against the cost. Cost is the fairer axis: a step of RK4 costs four evaluations of $\vect f$, a step of Verlet one. The test below integrates one full revolution of an eccentric Kepler orbit and measures how far from its starting point the planet ends.</p>
+
+<figure>
+<div class="svgfig" id="cvBox"><svg id="cvFig" role="img" aria-label="Log-log plot of position error after one Kepler orbit against evaluations per orbit for Euler, midpoint, Verlet and RK4, with slopes 1, 2, 2 and 4."></svg></div>
+<div class="ctl">
+  <label>evaluations per orbit <input id="cvN" type="range" min="6" max="14" step="1" value="10"> <b id="cvNOut"></b></label>
+</div>
+<div class="panel" id="cvRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> Euler (order 1)</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> midpoint (order 2)</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> Størmer–Verlet (order 2)</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> RK4 (order 4)</span>
+</div>
+<figcaption>Figure 2. Position error after one orbit (eccentricity 0.5), against the number of force evaluations per orbit, both on log scales. Each doubling of the cost divides the error by about 2 for Euler, 4 for the second-order methods and 16 for RK4, once the steps are small enough for the asymptotic behavior. Verlet beats the midpoint method because it costs half as much per step.</figcaption>
+</figure>
+
+<h2 id="4">4. RK4 against Verlet on light rays</h2>
+
+<p>Lesson A14 showed Verlet's great strength: over many orbits its energy error stays bounded, while RK4's grows. So why do the renderers of chapters C and D use RK4? Because a renderer's problem is different from a planetary simulation's in four ways.</p>
+<ol>
+<li><b>Rays are short.</b> A camera ray needs a few hundred steps, not billions. Verlet's long-term advantage needs very many steps to show; over one ray, what matters is the error per step, and RK4's is $O(\Delta t^5)$ against Verlet's $O(\Delta t^3)$.</li>
+<li><b>Errors near the photon sphere explode.</b> A ray that skims the photon sphere is unstable: a deviation is multiplied by about $e^{\pi} \approx 23$ for every extra half turn it makes. A method that is merely good enough elsewhere fails at the edge of the shadow, which is exactly the region that defines the image.</li>
+<li><b>The step size changes along the ray</b> (lesson A16): tiny near the photon sphere, large in empty space. A variable step breaks Verlet's symplectic structure, so its main advantage is lost anyway; RK4 takes any step at any time.</li>
+<li><b>Kerr is not separable.</b> Verlet needs an acceleration that depends on position only, $H = T(p) + V(x)$. The Kerr Hamiltonian of chapter D mixes positions and momenta, and a symplectic integrator for it is implicit: each step would iterate. RK4 only needs a function that returns $\dot{\vect y}$, whatever it is.</li>
+</ol>
+<p>The figure traces the same light ray with Euler, Verlet and RK4, each given the same number of evaluations of the acceleration, with fixed steps, and compares the outgoing direction with a reference computed with RK4 and much smaller steps.</p>
+
+<figure>
+<div class="svgfig" id="phBox"><svg id="phFig" role="img" aria-label="A light ray passing close to a black hole traced with Euler, Verlet and RK4 at equal cost, compared with an accurate reference."></svg></div>
+<div class="ctl">
+  <label>impact parameter $b/r_s$ <input id="phB" type="range" min="2.605" max="5" step="0.005" value="2.7"> <b id="phBOut"></b></label>
+  <label>evaluations per ray <input id="phN" type="range" min="100" max="2000" step="50" value="850"> <b id="phNOut"></b></label>
+</div>
+<div class="panel" id="phRead"></div>
+<div class="legend">
+  <span><i class="swatch dash" style="border-color:var(--ink)"></i> reference</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> Euler</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> Størmer–Verlet</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> RK4</span>
+</div>
+<figcaption>Figure 3. Light rays from a source 40 $r_s$ to the left, with the acceleration of lesson B9 ($r_s = 1$). All methods use fixed steps and the same budget of acceleration evaluations: RK4 takes a quarter as many steps, each four times longer. With about 800 evaluations RK4's outgoing direction is 30 to 200 times more accurate than Verlet's (5 to 7 times with 400), and the advantage grows as the ray approaches the critical impact parameter $b_c = 2.598\,r_s$. With very few evaluations both fail: the steps are then as large as the bend itself.</figcaption>
+</figure>
+
+<div class="callout">
+<b>When Verlet is the better choice.</b> For a fixed-step tracer of the Schwarzschild black hole, Verlet is simpler, uses less state, and its per-ray accuracy may be good enough, which is why chapter B uses it for its first images. In simulations that run for a very long time, such as planetary systems or molecular dynamics, the symplectic methods win clearly. The renderer's needs (short rays, adaptive steps, a non-separable Kerr Hamiltonian, high accuracy at the shadow's edge) are what tip the balance to RK4.
+</div>
+
+<h2 id="5">5. RK4 in HLSL</h2>
+
+<p>For a light ray the state is position and velocity, six numbers. Each stage builds a trial state from the previous slope and evaluates the derivative there. The acceleration uses the squared angular momentum $h^2$, which is conserved and computed once at the camera; evaluating it from the trial state instead is equally valid, because the central force conserves it either way.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">struct RayState
+{
+    float3 pos;
+    float3 vel;
+};
+
+// dy/dlambda for a light ray around a Schwarzschild black hole (lesson B9).
+// h2 = squared angular momentum (constant along the ray), rs = Schwarzschild radius.
+RayState Derivative(RayState s, float h2, float rs)
+{
+    float r2 = dot(s.pos, s.pos);
+    RayState d;
+    d.pos = s.vel;
+    d.vel = -1.5 * rs * h2 * s.pos / (r2 * r2 * sqrt(r2));
+    return d;
+}
+
+RayState Advance(RayState s, RayState d, float stepSize)
+{
+    RayState o;
+    o.pos = s.pos + d.pos * stepSize;
+    o.vel = s.vel + d.vel * stepSize;
+    return o;
+}
+
+// One classical Runge-Kutta step: four evaluations, weights 1/6, 2/6, 2/6, 1/6.
+RayState RK4Step(RayState s, float h2, float rs, float stepSize)
+{
+    RayState k1 = Derivative(s, h2, rs);
+    RayState k2 = Derivative(Advance(s, k1, 0.5 * stepSize), h2, rs);
+    RayState k3 = Derivative(Advance(s, k2, 0.5 * stepSize), h2, rs);
+    RayState k4 = Derivative(Advance(s, k3, stepSize), h2, rs);
+
+    RayState o;
+    o.pos = s.pos + stepSize / 6.0 * (k1.pos + 2.0 * k2.pos + 2.0 * k3.pos + k4.pos);
+    o.vel = s.vel + stepSize / 6.0 * (k1.vel + 2.0 * k2.vel + 2.0 * k3.vel + k4.vel);
+    return o;
+}</code></pre>
+
+<p>The Kerr tracer of chapter D uses exactly the same <code>RK4Step</code>; only <code>Derivative</code> changes, to Hamilton's equations for the Kerr Hamiltonian (lesson A12).</p>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li><b>Runge–Kutta:</b> probe the slope at trial points inside the step, combine to match the Taylor series. Midpoint: 2 probes, order 2.</li>
+<li><b>RK4:</b> slopes at start, midpoint (twice), end; weights $\frac16(1, 2, 2, 1)$, Simpson's rule in disguise. Order 4: halving the step divides the error by 16.</li>
+<li><b>Verlet vs RK4:</b> Verlet wins over very long runs with fixed steps and separable forces. RK4 wins on short rays, with adaptive steps, near the unstable photon sphere, and for Kerr, which is everything a renderer needs.</li>
+<li>In code, RK4 needs one function returning the derivative of the state; changing the physics means changing only that function.</li>
+</ul>
+
+<p class="small">References: C. Runge, "Über die numerische Auflösung von Differentialgleichungen", <i>Mathematische Annalen</i> 46, 167 (1895). W. Kutta, "Beitrag zur näherungsweisen Integration totaler Differentialgleichungen", <i>Zeitschrift für Mathematik und Physik</i> 46, 435 (1901). J. C. Butcher, <i>Numerical Methods for Ordinary Differential Equations</i>, 3rd ed., Wiley (2016). W. H. Press et al., <i>Numerical Recipes</i>, 3rd ed., Cambridge (2007), chapter 17. The instability of orbits near the photon sphere: V. Cardoso et al., "Geodesic stability, Lyapunov exponents and quasinormal modes", <i>Physical Review D</i> 79, 064016 (2009).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_14_stormer_verlet.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A14 — Størmer–Verlet and symplectic integration</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_16_adaptive_steps.html" rel="next">A16 — Choosing the step size <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: the four RK4 probes
+
+var st = { t0: 0.2, y0: 0.7, sx: null, sy: null };
+var ST_T = 3.2;
+var ST_Y = 3.0;
+
+function stF(t, y) {
+  return y * Math.cos(t);
+}
+
+function stExact(t) {
+  return st.y0 * Math.exp(Math.sin(t) - Math.sin(st.t0));
+}
+
+function stDraw() {
+  var svg = document.getElementById('stFig');
+  var sz = fgSetup(svg, 1.9, { minH: 290 });
+  var W = sz.W;
+  var H = sz.H;
+  var dt = fgValue('stDt');
+  var box = { x: 46, y: 24, w: W - 60, h: H - 58 };
+  var sx = fgScale(0, ST_T, box.x, box.x + box.w);
+  var sy = fgScale(0, ST_Y, box.y + box.h, box.y);
+  st.sx = sx;
+  st.sy = sy;
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 1, 2, 3], yTicks: [0, 1, 2, 3], xLabel: 't', yLabel: 'y' });
+  var clip = fgEl('clipPath', { id: 'stClip' }, svg);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#stClip)' }, svg);
+  var ex = [];
+  var i;
+  for (i = 0; i <= 200; i++) {
+    var t = ST_T * i / 200;
+    ex.push([sx(t), sy(stExact(t))]);
+  }
+  fgPath(g, ex, { stroke: 'var(--blue)', width: 2.4 });
+  var t0 = st.t0;
+  var y0 = st.y0;
+  var k1 = stF(t0, y0);
+  var p2 = [t0 + dt / 2, y0 + dt / 2 * k1];
+  var k2 = stF(p2[0], p2[1]);
+  var p3 = [t0 + dt / 2, y0 + dt / 2 * k2];
+  var k3 = stF(p3[0], p3[1]);
+  var p4 = [t0 + dt, y0 + dt * k3];
+  var k4 = stF(p4[0], p4[1]);
+  var yRk = y0 + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
+  var yEu = y0 + dt * k1;
+  var yMid = y0 + dt * k2;
+  var yEx = stExact(t0 + dt);
+  // guide lines from the start to each probe
+  fgLine(g, sx(t0), sy(y0), sx(p2[0]), sy(p2[1]), 'var(--purple)', 1.2, { dash: '4 4' });
+  fgLine(g, sx(t0), sy(y0), sx(p3[0]), sy(p3[1]), 'var(--purple)', 1.2, { dash: '4 4' });
+  fgLine(g, sx(t0), sy(y0), sx(p4[0]), sy(p4[1]), 'var(--purple)', 1.2, { dash: '4 4' });
+  fgLine(g, sx(t0 + dt), box.y, sx(t0 + dt), box.y + box.h, 'var(--grid)', 1);
+  fgLine(g, sx(t0 + dt / 2), box.y, sx(t0 + dt / 2), box.y + box.h, 'var(--grid)', 1);
+  var probes = [[t0, y0, k1, 'k_1'], [p2[0], p2[1], k2, 'k_2'], [p3[0], p3[1], k3, 'k_3'], [p4[0], p4[1], k4, 'k_4']];
+  var ax = sx(1) - sx(0);
+  var ay = sy(0) - sy(1);
+  for (i = 0; i < 4; i++) {
+    var pr = probes[i];
+    var dx = ax;
+    var dy = -pr[2] * ay;
+    var l = Math.hypot(dx, dy);
+    var L = 34;
+    fgLine(g, sx(pr[0]) - dx / l * L, sy(pr[1]) - dy / l * L, sx(pr[0]) + dx / l * L, sy(pr[1]) + dy / l * L, 'var(--purple)', 3, { cap: 'round' });
+    fgCircle(g, sx(pr[0]), sy(pr[1]), 4.5, { fill: 'var(--purple)', stroke: 'var(--card)', width: 1.5 });
+    fgText(svg, sx(pr[0]) + 8, sy(pr[1]) + (i === 2 ? 18 : -10), '*' + pr[3].replace('_', '*_{') + '}', { fill: 'var(--purple)', size: 13, halo: true });
+  }
+  fgCircle(g, sx(t0 + dt), sy(yEu), 6, { fill: 'none', stroke: 'var(--orange)', width: 2.4 });
+  fgCircle(g, sx(t0 + dt), sy(yRk), 6, { fill: 'var(--green)', stroke: 'var(--card)', width: 1.5 });
+  fgCircle(svg, sx(t0), sy(y0), 7, { fill: 'var(--blue)', stroke: 'var(--card)', width: 2 });
+  document.getElementById('stRead').innerHTML =
+    '<div class="row"><span>exact y(t<sub>0</sub> + Δt)</span><b>' + yEx.toFixed(4) + '</b></div>' +
+    '<div class="row"><span>Euler (1 evaluation), error</span><b>' + fgFmt(yEu - yEx, 4) + '</b></div>' +
+    '<div class="row"><span>midpoint (2 evaluations), error</span><b>' + fgFmt(yMid - yEx, 4) + '</b></div>' +
+    '<div class="row"><span>RK4 (4 evaluations), error</span><b>' + fgFmt(yRk - yEx, 4) + '</b></div>';
+}
+
+function stOnDrag(x, y) {
+  st.t0 = fgClamp(st.sx.invert(x), 0, 1.6);
+  st.y0 = fgClamp(st.sy.invert(y), 0.2, 1.6);
+  stDraw();
+}
+
+function stHit(x, y) {
+  return Math.hypot(x - st.sx(st.t0), y - st.sy(st.y0)) < 30;
+}
+
+function stFmt(v) {
+  return v.toFixed(2);
+}
+
+// ---------------------------------------------------------------- shared integrators (2D, state [x, y, vx, vy])
+
+var CV_E = 0.5;
+
+function kepAcc(x, y) {
+  var r = Math.hypot(x, y);
+  var r3 = r * r * r;
+  return [-x / r3, -y / r3];
+}
+
+function kepDeriv(s) {
+  var a = kepAcc(s[0], s[1]);
+  return [s[2], s[3], a[0], a[1]];
+}
+
+function stAdd(q, k, m) {
+  return [q[0] + k[0] * m, q[1] + k[1] * m, q[2] + k[2] * m, q[3] + k[3] * m];
+}
+
+function stepEuler(s, d, deriv) {
+  return stAdd(s, deriv(s), d);
+}
+
+function stepMid(s, d, deriv) {
+  var k1 = deriv(s);
+  return stAdd(s, deriv(stAdd(s, k1, d / 2)), d);
+}
+
+function stepRk4(s, d, deriv) {
+  var k1 = deriv(s);
+  var k2 = deriv(stAdd(s, k1, d / 2));
+  var k3 = deriv(stAdd(s, k2, d / 2));
+  var k4 = deriv(stAdd(s, k3, d));
+  var out = [];
+  var i;
+  for (i = 0; i < 4; i++) {
+    out.push(s[i] + d / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+  }
+  return out;
+}
+
+// Velocity Verlet: needs the acceleration as a function of position (deriv's last two outputs).
+function stepVerlet(s, d, deriv) {
+  var a = deriv(s);
+  var vx = s[2] + 0.5 * d * a[2];
+  var vy = s[3] + 0.5 * d * a[3];
+  var n = [s[0] + d * vx, s[1] + d * vy, vx, vy];
+  var b = deriv(n);
+  return [n[0], n[1], vx + 0.5 * d * b[2], vy + 0.5 * d * b[3]];
+}
+
+// ---------------------------------------------------------------- Figure 2: convergence
+
+var CV_METHODS = [
+  { name: 'Euler', fn: stepEuler, evals: 1, color: 'var(--orange)' },
+  { name: 'midpoint', fn: stepMid, evals: 2, color: 'var(--purple)' },
+  { name: 'Verlet', fn: stepVerlet, evals: 1, color: 'var(--green)' },
+  { name: 'RK4', fn: stepRk4, evals: 4, color: 'var(--blue)' }
+];
+var cv = { data: null };
+
+function cvError(m, evals) {
+  var steps = Math.round(evals / m.evals);
+  var d = 2 * Math.PI / steps;
+  var s0 = [1 - CV_E, 0, 0, Math.sqrt((1 + CV_E) / (1 - CV_E))];
+  var s = s0.slice();
+  var i;
+  for (i = 0; i < steps; i++) {
+    s = m.fn(s, d, kepDeriv);
+  }
+  return Math.hypot(s[0] - s0[0], s[1] - s0[1]);
+}
+
+function cvCompute() {
+  cv.data = [];
+  var k;
+  var e;
+  for (k = 0; k < CV_METHODS.length; k++) {
+    var row = [];
+    for (e = 6; e <= 14; e++) {
+      row.push(cvError(CV_METHODS[k], Math.pow(2, e)));
+    }
+    cv.data.push(row);
+  }
+}
+
+function cvDraw() {
+  var svg = document.getElementById('cvFig');
+  var sz = fgSetup(svg, 1.9, { minH: 300 });
+  var W = sz.W;
+  var H = sz.H;
+  var box = { x: 58, y: 26, w: W - 76, h: H - 62 };
+  var lx = fgScale(6, 14, box.x, box.x + box.w);
+  var ly = fgScale(-11, 1, box.y + box.h, box.y);
+  function xFmt(v) {
+    return String(Math.pow(2, v));
+  }
+  function yFmt(v) {
+    return v === 0 ? '1' : '10^{' + String(v).replace('-', '−') + '}';
+  }
+  fgAxes(svg, box, lx, ly, { xTicks: [6, 8, 10, 12, 14], yTicks: [-10, -8, -6, -4, -2, 0], xFmt: xFmt, yFmt: yFmt, xLabel: 'evaluations per orbit', yLabel: 'position error after one orbit' });
+  var sel = fgValue('cvN');
+  fgLine(svg, lx(sel), box.y, lx(sel), box.y + box.h, 'var(--muted)', 1.2, { dash: '4 4' });
+  var k;
+  var e;
+  for (k = 0; k < CV_METHODS.length; k++) {
+    var pts = [];
+    for (e = 6; e <= 14; e++) {
+      var v = cv.data[k][e - 6];
+      pts.push([lx(e), ly(fgClamp(Math.log10(v), -11.5, 1.5))]);
+    }
+    fgPath(svg, pts, { stroke: CV_METHODS[k].color, width: 2.2 });
+    for (e = 0; e < pts.length; e++) {
+      fgCircle(svg, pts[e][0], pts[e][1], 3.5, { fill: CV_METHODS[k].color });
+    }
+  }
+  // slope guides: error ~ N^-p, drawn as short dashed segments at the lower left
+  var guides = [[1, 'slope −1'], [2, 'slope −2'], [4, 'slope −4']];
+  var gx0 = 11.6;
+  var gx1 = 13.6;
+  var gy = [-1.0, -4.6, -6.4];
+  var gi;
+  for (gi = 0; gi < 3; gi++) {
+    var p = guides[gi][0];
+    var y0 = gy[gi];
+    var y1 = y0 - p * (gx1 - gx0) * Math.log10(2);
+    fgLine(svg, lx(gx0), ly(y0), lx(gx1), ly(y1), 'var(--muted)', 1.2, { dash: '3 3' });
+    fgText(svg, lx(gx1) + 4, ly(y1) + 4, guides[gi][1], { fill: 'var(--muted)', size: 11 });
+  }
+  var idx = sel - 6;
+  var rows = '';
+  for (k = 0; k < CV_METHODS.length; k++) {
+    var cur = cv.data[k][idx];
+    var ratio = idx > 0 ? cv.data[k][idx - 1] / cur : NaN;
+    rows += '<div class="row"><span>' + CV_METHODS[k].name + ' (gain from the last doubling)</span><b>' + fgSci(cur, 2) + (isFinite(ratio) ? ' (×' + ratio.toFixed(1) + ')' : '') + '</b></div>';
+  }
+  document.getElementById('cvRead').innerHTML = rows;
+}
+
+function cvFmt(v) {
+  return String(Math.pow(2, Math.round(v)));
+}
+
+// ---------------------------------------------------------------- Figure 3: light rays at equal cost (r_s = 1)
+
+var PH_X0 = 40;
+var ph = { h2: 0, ref: null, refB: -1 };
+
+function phDeriv(s) {
+  var r2 = s[0] * s[0] + s[1] * s[1];
+  var k = -1.5 * ph.h2 / (r2 * r2 * Math.sqrt(r2));
+  return [s[2], s[3], k * s[0], k * s[1]];
+}
+
+// Traces with a fixed step; returns the path (every few steps) and the outgoing angle, or capture.
+function phTrace(fn, d, b, maxSteps, keep) {
+  ph.h2 = b * b;
+  var s = [-PH_X0, b, 1, 0];
+  var pts = [[s[0], s[1]]];
+  var n = 0;
+  var every = Math.max(1, Math.round(0.05 / d));
+  while (n < maxSteps) {
+    s = fn(s, d, phDeriv);
+    n++;
+    var r = Math.hypot(s[0], s[1]);
+    if (keep && n % every === 0) {
+      pts.push([s[0], s[1]]);
+    }
+    if (!(r >= 1)) {
+      pts.push([s[0], s[1]]);
+      return { pts: pts, captured: true, n: n };
+    }
+    if (r > PH_X0 + 1 && s[0] * s[2] + s[1] * s[3] > 0) {
+      pts.push([s[0], s[1]]);
+      return { pts: pts, captured: false, angle: Math.atan2(s[3], s[2]), n: n };
+    }
+  }
+  return { pts: pts, captured: false, angle: NaN, n: n };
+}
+
+function phAngleErr(t) {
+  if (ph.ref.captured || t.captured) {
+    if (ph.ref.captured && t.captured) {
+      return 'captured, correct';
+    }
+    return t.captured ? 'captured, wrongly' : 'escapes, wrongly';
+  }
+  var d = Math.abs(t.angle - ph.ref.angle);
+  d = Math.min(d, 2 * Math.PI - d) * 180 / Math.PI;
+  return fgSci(d, 2) + '°';
+}
+
+function phDraw() {
+  var svg = document.getElementById('phFig');
+  var sz = fgSetup(svg, 1.9, { minH: 290 });
+  var W = sz.W;
+  var H = sz.H;
+  var b = fgValue('phB');
+  var N = fgValue('phN');
+  if (ph.refB !== b) {
+    ph.ref = phTrace(stepRk4, 0.004, b, 2e6, true);
+    ph.refB = b;
+  }
+  // path length of the reference sets the fixed step for the budget N
+  var L = ph.ref.n * 0.004;
+  var dEval = L / N;
+  var runs = [
+    { t: phTrace(stepEuler, dEval, b, 4 * N, true), color: 'var(--orange)' },
+    { t: phTrace(stepVerlet, dEval, b, 4 * N, true), color: 'var(--green)' },
+    { t: phTrace(stepRk4, 4 * dEval, b, 4 * N, true), color: 'var(--blue)' }
+  ];
+  var unit = Math.min(W / 26, H / 15);
+  var ox = W * 0.52;
+  var oy = H * 0.5;
+  function X(x) { return ox + x * unit; }
+  function Y(y) { return oy - y * unit; }
+  var clip = fgEl('clipPath', { id: 'phClip' }, svg);
+  fgEl('rect', { x: 0, y: 0, width: W, height: H }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#phClip)' }, svg);
+  fgCircle(g, ox, oy, 1.5 * unit, { fill: 'none', stroke: 'var(--red)', width: 1.2, dash: '3 3' });
+  fgCircle(g, ox, oy, unit, { fill: 'var(--hole)' });
+  function toSvg(P) {
+    var out = [];
+    var i;
+    for (i = 0; i < P.length; i++) {
+      out.push([X(fgClamp(P[i][0], -200, 200)), Y(fgClamp(P[i][1], -200, 200))]);
+    }
+    return out;
+  }
+  var k;
+  for (k = 0; k < runs.length; k++) {
+    fgPath(g, toSvg(runs[k].t.pts), { stroke: runs[k].color, width: 2.2, opacity: 0.9 });
+  }
+  fgPath(g, toSvg(ph.ref.pts), { stroke: 'var(--ink)', width: 1.4, dash: '6 5' });
+  document.getElementById('phRead').innerHTML =
+    '<div class="row"><span>reference deflection (mod 360°)</span><b>' + (ph.ref.captured ? 'captured' : ((-ph.ref.angle % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) * 180 / Math.PI).toFixed(2) + '°') + '</b></div>' +
+    '<div class="row"><span>Euler: ' + runs[0].t.n + ' steps, direction error</span><b>' + phAngleErr(runs[0].t) + '</b></div>' +
+    '<div class="row"><span>Verlet: ' + runs[1].t.n + ' steps, direction error</span><b>' + phAngleErr(runs[1].t) + '</b></div>' +
+    '<div class="row"><span>RK4: ' + runs[2].t.n + ' steps, direction error</span><b>' + phAngleErr(runs[2].t) + '</b></div>';
+}
+
+function phFmtB(v) {
+  return v.toFixed(3);
+}
+
+function phFmtN(v) {
+  return String(Math.round(v));
+}
+
+function a15Init() {
+  fgOnResize(document.getElementById('stBox'), stDraw);
+  fgRange('stDt', stFmt, stDraw);
+  fgDrag(document.getElementById('stFig'), stOnDrag, stHit);
+  cvCompute();
+  fgOnResize(document.getElementById('cvBox'), cvDraw);
+  fgRange('cvN', cvFmt, cvDraw);
+  fgOnResize(document.getElementById('phBox'), phDraw);
+  fgRange('phB', phFmtB, phDraw);
+  fgRange('phN', phFmtN, phDraw);
+}
+
+learnWhenReady(a15Init);
+</script>
+</body>
+</html>

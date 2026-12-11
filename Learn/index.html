@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black Holes in HLSL — Tutorial Explainers</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body class="index">
+
+<div class="wrap">
+
+<h1>Black Holes in HLSL — Tutorial Explainers</h1>
+<p class="sub">Interactive pages that build a Schwarzschild and a Kerr black hole renderer in Unity, starting from the math.</p>
+
+<div class="hero"><img src="images/hero.jpg" width="1600" height="757" alt="A rendered black hole: a glowing accretion disk crosses in front of a dark shadow, and the far side of the disk is lensed into an arc above and below it. A small planet sits at the right edge of the disk."></div>
+
+<p class="lead">Each page explains one idea, with the math typeset, the shader code annotated, and figures you can play with in the browser: 2D diagrams and 3D scenes drawn with WebGPU. Chapter A builds the math from scratch and chapter B the physics, so no general relativity is assumed. Chapters C to E build the renderer in Unity: first a non-rotating black hole, then a spinning one, then the spinning one shaded the way it would really look.</p>
+
+<div class="callout">
+The whole series rests on one idea: light follows the straightest possible path through curved spacetime. Trace that path backward from the camera, one ray per pixel, and see what it reaches: the sky, the glowing gas around the hole, or nothing at all.
+</div>
+
+<div class="overview" id="overview"></div>
+
+<div class="toolbar">
+  <label class="search">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M11 11l3.5 3.5"/></svg>
+    <input id="q" type="search" placeholder="Filter lessons — try &ldquo;RK4&rdquo;, &ldquo;metric&rdquo;, &ldquo;Doppler&rdquo;&hellip;" autocomplete="off" spellcheck="false">
+  </label>
+  <button class="tb-btn" id="expandAll" type="button">Expand all</button>
+  <button class="tb-btn" id="collapseAll" type="button">Collapse all</button>
+  <span class="tb-count" id="count"></span>
+</div>
+
+<p class="empty" id="empty">No lessons match that filter.</p>
+
+<section class="ch" id="ch-A">
+<h2 class="ch-h2"><button class="ch-head" type="button" aria-expanded="true" aria-controls="chb-A">
+  <span class="ch-badge">A</span>
+  <span class="ch-head-main"><span class="ch-title">The math toolkit</span><span class="ch-sub">Coordinates, metrics, geodesics and curvature, then the numerical methods that trace light. Every idea on the flat plane first.</span></span>
+  <span class="ch-meta"><span class="ch-range">A1–A17</span><span class="ch-count">17 lessons</span></span>
+  <svg class="ch-chevron" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+</button></h2>
+<div class="ch-wrap"><div class="ch-body" id="chb-A">
+<p class="ch-intro">Coordinates, metrics, geodesics and curvature, then the numerical methods that trace light. Every idea on the flat plane first.</p>
+<div class="toc">
+  <a class="entry" href="A_01_vectors_and_derivatives.html">
+    <span class="num">A1</span>
+    <span class="body">
+      <h3>Vectors, derivatives and Taylor series</h3>
+      <p class="d">The calculus every later page leans on: dot and cross products (the cross product $\vect r\times\vect v$ becomes angular momentum), partial derivatives and the gradient, the chain and product rules, and Taylor series, which decide how accurate an integrator is.</p>
+      <span class="tags"><span class="tag">cross product</span><span class="tag">chain rule</span><span class="tag">Taylor series</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_02_coordinates_and_bases.html">
+    <span class="num">A2</span>
+    <span class="body">
+      <h3>Coordinates and basis vectors</h3>
+      <p class="d">Cartesian, polar and spherical coordinates. In polar coordinates the basis vectors turn as you move, so a particle moving in a straight line still has $\ddot r = r\dot\phi^2 \neq 0$. Velocity and acceleration in polar form, the first step toward the black hole's equation of motion.</p>
+      <span class="tags"><span class="tag">polar coordinates</span><span class="tag">moving basis</span><span class="tag">centripetal term</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_03_metric_tensor.html">
+    <span class="num">A3</span>
+    <span class="body">
+      <h3>The metric tensor</h3>
+      <p class="d">How a coordinate system measures length, angle and area: $\dd s^2 = g_{\mu\nu}\,\dd x^\mu \dd x^\nu$. Worked on the plane in Cartesian and polar form, on a sphere, and on a cone that is flat in disguise.</p>
+      <span class="tags"><span class="tag">line element</span><span class="tag">arc length</span><span class="tag">area element</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_04_index_notation.html">
+    <span class="num">A4</span>
+    <span class="body">
+      <h3>Vectors, covectors and index notation</h3>
+      <p class="d">Upper and lower indices, the summation convention, the Jacobian, how components change between coordinate systems, and raising and lowering with the metric. Why a gradient is a different kind of object than a velocity.</p>
+      <span class="tags"><span class="tag">summation convention</span><span class="tag">Jacobian</span><span class="tag">covectors</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_05_christoffel_symbols.html">
+    <span class="num">A5</span>
+    <span class="body">
+      <h3>Christoffel symbols</h3>
+      <p class="d">How the basis vectors change from point to point, $\partial_\mu \vect e_\nu = \Gamma^\lambda{}_{\mu\nu}\,\vect e_\lambda$, and how to compute $\Gamma$ from the metric. Every symbol of polar and spherical coordinates worked by hand, and the covariant derivative.</p>
+      <span class="tags"><span class="tag">Christoffel symbols</span><span class="tag">covariant derivative</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_06_geodesics.html">
+    <span class="num">A6</span>
+    <span class="body">
+      <h3>Geodesics: the straightest lines</h3>
+      <p class="d">The geodesic equation $\ddot x^\lambda + \Gamma^\lambda{}_{\mu\nu}\dot x^\mu \dot x^\nu = 0$. In polar coordinates it gives back straight lines; on a sphere, great circles. The affine parameter, and why light rays will be geodesics too.</p>
+      <span class="tags"><span class="tag">geodesic equation</span><span class="tag">great circles</span><span class="tag">affine parameter</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_07_calculus_of_variations.html">
+    <span class="num">A7</span>
+    <span class="body">
+      <h3>Shortest paths: the calculus of variations</h3>
+      <p class="d">Geodesics as paths of extremal length, the Euler–Lagrange equations, and the Lagrangian shortcut that gives the Christoffel symbols with almost no algebra. Fermat's principle: light crossing glass of varying density bends the way light bends near a mass.</p>
+      <span class="tags"><span class="tag">Euler–Lagrange</span><span class="tag">Fermat's principle</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_08_parallel_transport.html">
+    <span class="num">A8</span>
+    <span class="body">
+      <h3>Parallel transport and curvature</h3>
+      <p class="d">Carry an arrow around a loop without turning it and it comes back rotated, by the enclosed area times the curvature. Triangles whose angles add up to more than 180°, and Gaussian curvature.</p>
+      <span class="tags"><span class="tag">holonomy</span><span class="tag">Gaussian curvature</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_09_riemann_tensor.html">
+    <span class="num">A9</span>
+    <span class="body">
+      <h3>The Riemann tensor, Ricci tensor and scalar curvature</h3>
+      <p class="d">Curvature as a tensor built from $\Gamma$: how many independent numbers it has in 2, 3 and 4 dimensions, its contractions, and what it means physically. Neighbouring geodesics converge: the seed of tidal forces.</p>
+      <span class="tags"><span class="tag">Riemann tensor</span><span class="tag">Ricci tensor</span><span class="tag">geodesic deviation</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_10_embedding_diagrams.html">
+    <span class="num">A10</span>
+    <span class="body">
+      <h3>Picturing curved spaces: embedding diagrams</h3>
+      <p class="d">Turning a 2D metric into a surface you can look at. Surfaces of revolution, intrinsic and extrinsic curvature (a rolled-up sheet is still flat), and the recipe used later to draw the space around a black hole.</p>
+      <span class="tags"><span class="tag">embedding</span><span class="tag">surfaces of revolution</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_11_symmetries_conserved.html">
+    <span class="num">A11</span>
+    <span class="body">
+      <h3>Symmetries and conserved quantities</h3>
+      <p class="d">When the metric does not depend on a coordinate, a momentum is conserved. Angular momentum from rotational symmetry, Killing vectors, Clairaut's relation on surfaces of revolution, and effective potentials with turning points.</p>
+      <span class="tags"><span class="tag">Noether</span><span class="tag">Killing vectors</span><span class="tag">effective potential</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_12_hamiltonian_mechanics.html">
+    <span class="num">A12</span>
+    <span class="body">
+      <h3>Hamilton's equations</h3>
+      <p class="d">Positions and momenta instead of positions and velocities: $H = \tfrac12 g^{\mu\nu}p_\mu p_\nu$ and Hamilton's equations. Phase space, a conserved $H$, the null condition for light, and why this is the form the rotating black hole shader integrates.</p>
+      <span class="tags"><span class="tag">Hamiltonian</span><span class="tag">phase space</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_13_odes_and_euler.html">
+    <span class="num">A13</span>
+    <span class="body">
+      <h3>Differential equations and Euler's method</h3>
+      <p class="d">Turning second-order equations of motion into a first-order state $(\vect x, \vect v)$, slope fields, Euler's method, local and global error, order of accuracy, and why Euler spirals out of every orbit.</p>
+      <span class="tags"><span class="tag">ODE</span><span class="tag">state vector</span><span class="tag">Euler's method</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_14_stormer_verlet.html">
+    <span class="num">A14</span>
+    <span class="body">
+      <h3>Størmer–Verlet and symplectic integration</h3>
+      <p class="d">The integrator of the first black hole renderer. Derived from Taylor series: second order, time reversible and symplectic, so its energy error stays bounded forever. What it needs (a constant step and a force that depends on position only) and why the black hole outgrows it.</p>
+      <span class="tags"><span class="tag">Verlet</span><span class="tag">symplectic</span><span class="tag">leapfrog</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_15_runge_kutta.html">
+    <span class="num">A15</span>
+    <span class="body">
+      <h3>Runge–Kutta methods and RK4</h3>
+      <p class="d">Matching a Taylor series with well-chosen slope samples: midpoint, Heun and the classical fourth-order Runge–Kutta method. Why four stages, why the error drops 16× when the step halves, and why RK4 is the right tool for both black hole shaders.</p>
+      <span class="tags"><span class="tag">RK4</span><span class="tag">order conditions</span><span class="tag">Butcher tableau</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_16_adaptive_steps.html">
+    <span class="num">A16</span>
+    <span class="body">
+      <h3>Choosing the step size</h3>
+      <p class="d">Error estimates from step doubling and embedded pairs, step-size controllers, and the cheap geometric rule a shader uses instead: small steps near the photon sphere, large ones far away.</p>
+      <span class="tags"><span class="tag">adaptive step</span><span class="tag">error control</span></span>
+    </span>
+  </a>
+  <a class="entry" href="A_17_floating_point.html">
+    <span class="num">A17</span>
+    <span class="body">
+      <h3>Floating-point numbers on the GPU</h3>
+      <p class="d">What a float32 can represent, rounding and ULPs, cancellation when nearly equal numbers are subtracted, comparing squares instead of square roots, and how NaN sneaks into a ray tracer.</p>
+      <span class="tags"><span class="tag">float32</span><span class="tag">ULP</span><span class="tag">cancellation</span></span>
+    </span>
+  </a>
+</div>
+</div></div>
+</section>
+
+<section class="ch" id="ch-B">
+<h2 class="ch-h2"><button class="ch-head" type="button" aria-expanded="true" aria-controls="chb-B">
+  <span class="ch-badge">B</span>
+  <span class="ch-head-main"><span class="ch-title">Gravity is geometry</span><span class="ch-sub">From special relativity and Einstein's field equations to the Schwarzschild black hole and the light around it.</span></span>
+  <span class="ch-meta"><span class="ch-range">B1–B9</span><span class="ch-count">9 lessons</span></span>
+  <svg class="ch-chevron" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+</button></h2>
+<div class="ch-wrap"><div class="ch-body" id="chb-B">
+<p class="ch-intro">From special relativity and Einstein's field equations to the Schwarzschild black hole and the light around it.</p>
+<div class="toc">
+  <a class="entry" href="B_01_spacetime.html">
+    <span class="num">B1</span>
+    <span class="body">
+      <h3>Spacetime and special relativity</h3>
+      <p class="d">Events, worldlines and light cones; the Minkowski metric $\dd s^2 = -\dd t^2 + \dd x^2 + \dd y^2 + \dd z^2$; proper time; Lorentz boosts and why every observer measures the same speed of light.</p>
+      <span class="tags"><span class="tag">Minkowski metric</span><span class="tag">light cone</span><span class="tag">proper time</span></span>
+    </span>
+  </a>
+  <div class="entry soon">
+    <span class="num">B2</span>
+    <span class="body">
+      <h3>Four-vectors and the energy of light</h3>
+      <p class="d">Four-velocity and four-momentum, null vectors for light, and the formula behind every redshift: the energy an observer measures is $E = -\vect p\cdot\vect u$. Relativistic Doppler shift and aberration.</p>
+      <span class="tags"><span class="tag">four-momentum</span><span class="tag">Doppler shift</span><span class="tag">aberration</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">B3</span>
+    <span class="body">
+      <h3>Gravity as curved spacetime</h3>
+      <p class="d">The equivalence principle, free fall as a geodesic, and Newton's law recovered from the geodesic equation in weakly curved spacetime: everyday gravity is mostly curved time. Gravitational time dilation and GPS.</p>
+      <span class="tags"><span class="tag">equivalence principle</span><span class="tag">Newtonian limit</span><span class="tag">time dilation</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">B4</span>
+    <span class="body">
+      <h3>Einstein's field equations, term by term</h3>
+      <p class="d">Every symbol of $G_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu}$: the Einstein tensor, the stress–energy tensor, the cosmological constant. Why that combination, ten coupled equations, vacuum solutions, and Poisson's equation as the weak-field limit.</p>
+      <span class="tags"><span class="tag">Einstein tensor</span><span class="tag">stress–energy tensor</span><span class="tag">vacuum solutions</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">B5</span>
+    <span class="body">
+      <h3>The Schwarzschild solution</h3>
+      <p class="d">Solving the vacuum equations for a static, spherical mass. The meaning of $r$ and $t$, the horizon at $r_s = 2GM/c^2$ (a coordinate singularity) and the true singularity at $r = 0$. The Earth squeezed into a black hole would have a radius of 8.9 mm.</p>
+      <span class="tags"><span class="tag">Schwarzschild metric</span><span class="tag">event horizon</span><span class="tag">Birkhoff's theorem</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">B6</span>
+    <span class="body">
+      <h3>Falling in: horizons and light cones</h3>
+      <p class="d">Coordinates that cross the horizon, light cones tipping inward, the finite proper time of a fall that looks endless from far away, and the redshift of a falling source.</p>
+      <span class="tags"><span class="tag">Eddington–Finkelstein</span><span class="tag">infall</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">B7</span>
+    <span class="body">
+      <h3>Orbits of matter</h3>
+      <p class="d">Timelike geodesics, the effective potential with angular momentum, stable and unstable circular orbits, the innermost stable circular orbit at $3r_s$, and orbital speeds. The gas of an accretion disk lives here.</p>
+      <span class="tags"><span class="tag">ISCO</span><span class="tag">effective potential</span><span class="tag">precession</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">B8</span>
+    <span class="body">
+      <h3>How light moves around a black hole</h3>
+      <p class="d">Null geodesics, the photon sphere at $1.5\,r_s$, the critical impact parameter $\frac{3\sqrt3}{2}r_s$ and the shadow, bending by $4M/b$ (twice Newton's value), and the photon ring.</p>
+      <span class="tags"><span class="tag">photon sphere</span><span class="tag">shadow</span><span class="tag">light bending</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">B9</span>
+    <span class="body">
+      <h3>From the orbit equation to a 3D acceleration</h3>
+      <p class="d">The derivation behind the shader: from the effective potential to $\vect a = -\frac32 r_s h^2\,\vect r / r^5$, why it is exact, what position and velocity mean along a light ray, and a per-pixel test for rays that will fall in.</p>
+      <span class="tags"><span class="tag">equation of motion</span><span class="tag">capture test</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+</div>
+</div></div>
+</section>
+
+<section class="ch" id="ch-C">
+<h2 class="ch-h2"><button class="ch-head" type="button" aria-expanded="true" aria-controls="chb-C">
+  <span class="ch-badge">C</span>
+  <span class="ch-head-main"><span class="ch-title">Building the renderer in Unity</span><span class="ch-sub">A Schwarzschild black hole with a glowing, billowing accretion disk: one compute shader, built up step by step.</span></span>
+  <span class="ch-meta"><span class="ch-range">C1–C10</span><span class="ch-count">10 lessons</span></span>
+  <svg class="ch-chevron" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+</button></h2>
+<div class="ch-wrap"><div class="ch-body" id="chb-C">
+<p class="ch-intro">A Schwarzschild black hole with a glowing, billowing accretion disk: one compute shader, built up step by step.</p>
+<div class="toc">
+  <div class="entry soon">
+    <span class="num">C1</span>
+    <span class="body">
+      <h3>Setup: a compute shader as the camera</h3>
+      <p class="d">A Built-in Render Pipeline camera script, a float render target, one thread per pixel and a ray through every pixel from the camera matrix. The first kernel draws the sky along straight rays.</p>
+      <span class="tags"><span class="tag">compute shader</span><span class="tag">OnRenderImage</span><span class="tag">camera rays</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">C2</span>
+    <span class="body">
+      <h3>Bending the rays: the first black hole</h3>
+      <p class="d">The Størmer–Verlet loop in HLSL: the horizon test, an escape radius and the sky along the final direction. The lensed sky and the black hole's shadow appear.</p>
+      <span class="tags"><span class="tag">Verlet in HLSL</span><span class="tag">lensing</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">C3</span>
+    <span class="body">
+      <h3>RK4 with adaptive steps in HLSL</h3>
+      <p class="d">Replacing Verlet with RK4 over an explicit position and velocity, a step size that follows the photon sphere, the step budget, and what goes wrong when it runs out.</p>
+      <span class="tags"><span class="tag">RK4</span><span class="tag">step size</span><span class="tag">step budget</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">C4</span>
+    <span class="body">
+      <h3>Which rays fall in: an early exit</h3>
+      <p class="d">The capture test from chapter B in HLSL, stopping captured rays once nothing is left to hit, what it saves, and its limits for a camera inside the photon sphere.</p>
+      <span class="tags"><span class="tag">impact parameter</span><span class="tag">optimization</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">C5</span>
+    <span class="body">
+      <h3>A thin accretion disk</h3>
+      <p class="d">Intersecting each ray segment with the disk plane, polar texture coordinates, a physical brightness profile, rotation, and why the disk appears above and below the shadow.</p>
+      <span class="tags"><span class="tag">accretion disk</span><span class="tag">lensed images</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">C6</span>
+    <span class="body">
+      <h3>Ray marching a volumetric disk</h3>
+      <p class="d">Emission and absorption, Beer–Lambert transmittance, front-to-back compositing, step lengths that follow the disk's thickness, blue-noise jitter, and stopping once the gas is opaque.</p>
+      <span class="tags"><span class="tag">ray marching</span><span class="tag">Beer–Lambert</span><span class="tag">blue noise</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">C7</span>
+    <span class="body">
+      <h3>Billowing gas: procedural 3D noise</h3>
+      <p class="d">Perlin–Worley noise baked into a tiling 3D texture, wrapped around the disk in polar coordinates, pushing the disk's surface up and down into billows.</p>
+      <span class="tags"><span class="tag">Perlin–Worley</span><span class="tag">3D texture</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">C8</span>
+    <span class="body">
+      <h3>Adding a planet</h3>
+      <p class="d">An opaque sphere tested against every curved ray segment, texture mapping and simple lighting, and how lensing shows it more than once.</p>
+      <span class="tags"><span class="tag">ray–sphere test</span><span class="tag">lensing</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">C9</span>
+    <span class="body">
+      <h3>Color, HDR, tone mapping and bloom</h3>
+      <p class="d">A color ramp, a brightness falloff and texture contrast for a film-like disk, HDR output, a tone curve with a soft shoulder, and bloom.</p>
+      <span class="tags"><span class="tag">HDR</span><span class="tag">tone mapping</span><span class="tag">bloom</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">C10</span>
+    <span class="body">
+      <h3>Performance and pitfalls</h3>
+      <p class="d">Where the milliseconds go, optimizations that leave the image identical, the cutoff that cut a lensed ring in half, and the artifacts that remain.</p>
+      <span class="tags"><span class="tag">profiling</span><span class="tag">artifacts</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+</div>
+</div></div>
+</section>
+
+<section class="ch" id="ch-D">
+<h2 class="ch-h2"><button class="ch-head" type="button" aria-expanded="true" aria-controls="chb-D">
+  <span class="ch-badge">D</span>
+  <span class="ch-head-main"><span class="ch-title">Rotating black holes: Kerr</span><span class="ch-sub">Spin, frame dragging and Carter's constant, coordinates that survive the horizon, and a Hamiltonian ray tracer.</span></span>
+  <span class="ch-meta"><span class="ch-range">D1–D13</span><span class="ch-count">13 lessons</span></span>
+  <svg class="ch-chevron" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+</button></h2>
+<div class="ch-wrap"><div class="ch-body" id="chb-D">
+<p class="ch-intro">Spin, frame dragging and Carter's constant, coordinates that survive the horizon, and a Hamiltonian ray tracer.</p>
+<div class="toc">
+  <div class="entry soon">
+    <span class="num">D1</span>
+    <span class="body">
+      <h3>Why black holes spin</h3>
+      <p class="d">Angular momentum survives collapse. The spin $a = J/M$ and its limit $|a| \le M$, the no-hair theorem, measured spins, and the Thorne limit of 0.998.</p>
+      <span class="tags"><span class="tag">angular momentum</span><span class="tag">no-hair theorem</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">D2</span>
+    <span class="body">
+      <h3>The Kerr metric</h3>
+      <p class="d">Every component of the metric in Boyer–Lindquist coordinates, the functions $\Sigma$ and $\Delta$, the off-diagonal $g_{t\phi}$ that couples time and rotation, and how zero spin gives Schwarzschild back.</p>
+      <span class="tags"><span class="tag">Boyer–Lindquist</span><span class="tag">g_tφ</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">D3</span>
+    <span class="body">
+      <h3>Horizons, the ergosphere and the ring singularity</h3>
+      <p class="d">Two horizons $r_\pm = M \pm \sqrt{M^2 - a^2}$, the ergosphere where nothing can stand still, the ring-shaped singularity, and the Penrose process that extracts energy from spin.</p>
+      <span class="tags"><span class="tag">ergosphere</span><span class="tag">horizons</span><span class="tag">Penrose process</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">D4</span>
+    <span class="body">
+      <h3>Frame dragging</h3>
+      <p class="d">Space is swept around the hole. Zero-angular-momentum observers, the dragging angular velocity $\omega$, light emitted at rest swept forward, and the weak-field Lense–Thirring effect measured by Gravity Probe B.</p>
+      <span class="tags"><span class="tag">frame dragging</span><span class="tag">ZAMO</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">D5</span>
+    <span class="body">
+      <h3>Orbits around a spinning hole</h3>
+      <p class="d">Circular orbits in the equatorial plane, with and against the spin; the innermost stable orbit, from $6M$ down to $M$; orbital frequencies; and how much energy a disk can radiate, from 6% to 42%.</p>
+      <span class="tags"><span class="tag">ISCO</span><span class="tag">efficiency</span><span class="tag">orbital frequency</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">D6</span>
+    <span class="body">
+      <h3>Carter's constant and the separated equations</h3>
+      <p class="d">A hidden symmetry (a Killing tensor) gives a fourth constant of motion. Hamilton–Jacobi separation, the radial and polar potentials $R(r)$ and $\Theta(\theta)$, Mino time, and turning points.</p>
+      <span class="tags"><span class="tag">Carter's constant</span><span class="tag">separation of variables</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">D7</span>
+    <span class="body">
+      <h3>Spherical photon orbits and the photon region</h3>
+      <p class="d">Light circling at constant $r$ on tilted, precessing orbits, the photon region between the co- and counter-rotating circular orbits, and orbits that pass over the poles.</p>
+      <span class="tags"><span class="tag">photon orbits</span><span class="tag">photon region</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">D8</span>
+    <span class="body">
+      <h3>The shadow of a spinning black hole</h3>
+      <p class="d">The critical curve on the observer's sky, its D shape at high spin and inclination, its shift sideways, and why its size barely changes: the basis of the Event Horizon Telescope's measurements.</p>
+      <span class="tags"><span class="tag">shadow</span><span class="tag">critical curve</span><span class="tag">EHT</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">D9</span>
+    <span class="body">
+      <h3>Coordinates that don't break: Kerr–Schild</h3>
+      <p class="d">Why Boyer–Lindquist coordinates fail at the horizon and on the axis, the Cartesian Kerr–Schild form $g = \eta + f\,k\,k$, finding $r$ from $(x, y, z)$, and the link back to polar coordinates.</p>
+      <span class="tags"><span class="tag">Kerr–Schild</span><span class="tag">coordinate singularity</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">D10</span>
+    <span class="body">
+      <h3>The Hamiltonian ray tracer in HLSL</h3>
+      <p class="d">The Hamiltonian $H = \tfrac12(|\vect p|^2 - 1 - f s^2)$, its gradients in closed form, the initial momentum from $H = 0$, RK4 in the affine parameter, the exits, and a 4000-step budget.</p>
+      <span class="tags"><span class="tag">Hamiltonian</span><span class="tag">HLSL</span><span class="tag">RK4</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">D11</span>
+    <span class="body">
+      <h3>Tracing backward in time</h3>
+      <p class="d">Rays leave the camera but light arrives at it, and reversing time reverses the spin. Why the shader traces with $-a$, and the experiment that shows it.</p>
+      <span class="tags"><span class="tag">time reversal</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">D12</span>
+    <span class="body">
+      <h3>Schwarzschild vs Kerr</h3>
+      <p class="d">The same scene at spins 0, 0.6, 0.9, 0.99 and −0.9 from five views: the flattened shadow, the shifted photon ring, the asymmetric disk, and the cost.</p>
+      <span class="tags"><span class="tag">comparison</span><span class="tag">renders</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">D13</span>
+    <span class="body">
+      <h3>Checking it's right</h3>
+      <p class="d">Spin 0 against the Schwarzschild shader, shadow edges against the exact formula, every pixel's fate against Carter's constant, conservation laws and convergence.</p>
+      <span class="tags"><span class="tag">validation</span><span class="tag">conservation</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+</div>
+</div></div>
+</section>
+
+<section class="ch" id="ch-E">
+<h2 class="ch-h2"><button class="ch-head" type="button" aria-expanded="true" aria-controls="chb-E">
+  <span class="ch-badge">E</span>
+  <span class="ch-head-main"><span class="ch-title">Making a Kerr black hole look natural</span><span class="ch-sub">Doppler beaming, gravitational redshift, gas that orbits and glows at its own temperature, a moving camera, and time dilation.</span></span>
+  <span class="ch-meta"><span class="ch-range">E1–E10</span><span class="ch-count">10 lessons</span></span>
+  <svg class="ch-chevron" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+</button></h2>
+<div class="ch-wrap"><div class="ch-body" id="chb-E">
+<p class="ch-intro">Doppler beaming, gravitational redshift, gas that orbits and glows at its own temperature, a moving camera, and time dilation.</p>
+<div class="toc">
+  <div class="entry soon">
+    <span class="num">E1</span>
+    <span class="body">
+      <h3>What a real black hole would look like</h3>
+      <p class="d">Everything the renders so far leave out, why the film Interstellar left some of it out on purpose, and a preview of the finished, physically shaded black hole.</p>
+      <span class="tags"><span class="tag">overview</span><span class="tag">realism</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">E2</span>
+    <span class="body">
+      <h3>The redshift factor</h3>
+      <p class="d">Light's energy measured where it is emitted and at the camera: $g = (\vect p\cdot\vect u)_\text{cam} / (\vect p\cdot\vect u)_\text{gas}$. Gravitational and Doppler shifts in one number, computed from the momentum the ray tracer already has.</p>
+      <span class="tags"><span class="tag">redshift</span><span class="tag">g factor</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">E3</span>
+    <span class="body">
+      <h3>Brightness and color under a shift</h3>
+      <p class="d">Liouville's theorem: $I_\nu/\nu^3$ is constant along a ray, so the observed brightness scales as $g^3$ or $g^4$, and a blackbody stays a blackbody at temperature $gT$.</p>
+      <span class="tags"><span class="tag">Liouville's theorem</span><span class="tag">beaming</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">E4</span>
+    <span class="body">
+      <h3>How the gas moves</h3>
+      <p class="d">Circular orbits at angular velocity $\Omega(r)$ around a spinning hole, the four-velocity of the gas, its components in Kerr–Schild coordinates for the shader, and the plunge inside the innermost stable orbit.</p>
+      <span class="tags"><span class="tag">Keplerian orbits</span><span class="tag">four-velocity</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">E5</span>
+    <span class="body">
+      <h3>Doppler beaming</h3>
+      <p class="d">Gas moving toward the camera at half the speed of light is several times brighter and bluer than gas moving away. A map of $g$ over the disk, and how it changes with inclination and spin.</p>
+      <span class="tags"><span class="tag">Doppler beaming</span><span class="tag">asymmetry</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">E6</span>
+    <span class="body">
+      <h3>Gravitational redshift and the inner edge</h3>
+      <p class="d">The disk's inner edge at the innermost stable orbit, the dim plunging gas inside it, and the deep redshift close to the horizon.</p>
+      <span class="tags"><span class="tag">ISCO</span><span class="tag">gravitational redshift</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">E7</span>
+    <span class="body">
+      <h3>Temperature and blackbody color</h3>
+      <p class="d">The Novikov–Thorne temperature profile of a relativistic disk, blackbody spectra turned into sRGB, exposure, and shifting the temperature by $g$.</p>
+      <span class="tags"><span class="tag">blackbody</span><span class="tag">Novikov–Thorne</span><span class="tag">color</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">E8</span>
+    <span class="body">
+      <h3>Cameras that move</h3>
+      <p class="d">Static, zero-angular-momentum and orbiting observers, local orthonormal frames, and how the camera's own motion squeezes and shifts the sky.</p>
+      <span class="tags"><span class="tag">tetrad</span><span class="tag">aberration</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">E9</span>
+    <span class="body">
+      <h3>Time dilation and Miller's planet</h3>
+      <p class="d">How fast clocks tick near a spinning hole, what it takes for one hour to be seven years, and how the planet's own light is shifted.</p>
+      <span class="tags"><span class="tag">time dilation</span><span class="tag">Miller's planet</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+  <div class="entry soon">
+    <span class="num">E10</span>
+    <span class="body">
+      <h3>Putting it together in HLSL</h3>
+      <p class="d">The shader changes for redshift, beaming, temperature color and the inner edge, controls that blend the physical and the cinematic look, the cost, and side-by-side results.</p>
+      <span class="tags"><span class="tag">HLSL</span><span class="tag">results</span><span class="tag planned">planned</span></span>
+    </span>
+  </div>
+</div>
+</div></div>
+</section>
+
+<p class="foot">18 of 59 lessons written so far. Entries with a dashed border are planned. Units: unless a page says otherwise, $G = c = 1$, so a mass is measured as a length ($M$) and the Schwarzschild radius is $r_s = 2M$.</p>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/contents.js"></script>
+</body>
+</html>

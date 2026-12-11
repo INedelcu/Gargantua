@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A13 — Differential equations and Euler's method — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_12_hamiltonian_mechanics.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A12 — Hamilton's equations</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_14_stormer_verlet.html" rel="next">A14 — Størmer–Verlet and symplectic integration <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Differential equations and Euler's method</h1>
+<p class="sub">A ray tracer for curved spacetime solves one differential equation per pixel. This lesson sets up the problem every integrator in the series solves, then takes the simplest possible approach, Euler's method, and measures exactly how and why it goes wrong.</p>
+
+<p class="lead">Lessons A6 and A12 turned "light follows the straightest path" into equations of the form "the rate of change of the state is a known function of the state". Only the simplest of these can be solved with pen and paper; a renderer has to approximate the solution numerically, in small steps. Euler's method is the obvious first idea: follow the current slope for a short distance, then look again. It is too crude for a black hole renderer, and seeing precisely why sets up the better methods of the next three lessons.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> An initial value problem $\dot{\vect y} = \vect f(t, \vect y)$, $\vect y(0) = \vect y_0$ is solved step by step; Euler's method $\vect y_{n+1} = \vect y_n + \Delta t\,\vect f(t_n, \vect y_n)$ makes an error of order $\Delta t^2$ per step and $\Delta t$ overall (first order), and on oscillating systems it multiplies the energy by $1 + \Delta t^2$ every step, so orbits spiral outward.
+</div>
+
+<h2 id="1">1. Initial value problems</h2>
+
+<p>An <b>ordinary differential equation</b> (ODE) gives the rate of change of a quantity as a function of the quantity itself and of time:</p>
+$$\frac{\dd y}{\dd t} = f(t, y).$$
+<p>Given the starting value $y(0) = y_0$, this is an <b>initial value problem</b>. At every point $(t, y)$ the equation prescribes a slope, and the solution is the curve that follows these slopes from the starting point. If $f$ is smooth, there is exactly one such curve. (The precise condition, Lipschitz continuity, is the Picard–Lindelöf theorem.)</p>
+<p>In a ray tracer, $t$ is the parameter along the ray, $\lambda$, and the starting values come from the camera: the pixel's position and direction.</p>
+
+<h2 id="2">2. Everything is a first-order system</h2>
+
+<p>The equations of motion are second order: the acceleration, not the velocity, is given. The standard trick is to promote the velocity to an unknown of its own. A second-order equation $\ddot x = a(x, \dot x)$ becomes two first-order equations:</p>
+$$\dot x = v, \qquad \dot v = a(x, v).$$
+<p>Collect everything into one <b>state vector</b> $\vect y$ and the problem is $\dot{\vect y} = \vect f(\vect y)$ again. For a light ray around a Schwarzschild black hole (lesson B9) the state has six numbers:</p>
+$$\vect y = (\vect r, \vect v), \qquad \vect f(\vect y) = \left(\vect v,\; -\tfrac32 r_s h^2\,\frac{\vect r}{r^5}\right).$$
+<p>The Hamiltonian form of lesson A12 is already first order, with the state $(x, p)$. Every integrator in this series takes a function that evaluates $\vect f$ and a step size, and returns the next state.</p>
+
+<h2 id="3">3. Euler's method</h2>
+
+<p>The definition of the derivative says $\vect y(t + \Delta t) \approx \vect y(t) + \Delta t\,\dot{\vect y}(t)$ for small $\Delta t$. Turning the approximation into a rule gives <b>Euler's method</b> (Leonhard Euler, 1768):</p>
+<div class="eqbox">
+$$\vect y_{n+1} = \vect y_n + \Delta t\; \vect f(t_n, \vect y_n).$$
+</div>
+<p>Each step walks along the tangent of the solution through the current point. Because the solution curves, the walk drifts off it, onto a neighboring solution, and the next step follows that one.</p>
+
+<figure>
+<div class="svgfig dragfig" id="sfBox"><svg id="sfFig" role="img" aria-label="Slope field of dy/dt = t - y squared, with the accurate solution and Euler's polygon from a draggable starting point."></svg></div>
+<div class="ctl">
+  <label>step $\Delta t$ <input id="sfDt" type="range" min="0" max="5" step="1" value="2"> <b id="sfDtOut"></b></label>
+</div>
+<div class="panel" id="sfRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--grid)"></i> slope field $f(t, y) = t - y^2$</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> accurate solution</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> Euler's method</span>
+</div>
+<figcaption>Figure 1. The short gray segments show the slope the equation prescribes at each point. Euler's method (orange) follows the slope at the start of each step. Drag the starting point up and down the left edge. Halving the step halves the error at the end, which is what "first order" means; with large steps the polygon overshoots and can even jump onto a different kind of solution.</figcaption>
+</figure>
+
+<h2 id="4">4. How large is the error?</h2>
+
+<p>Taylor's theorem (lesson A1) answers this. The exact solution satisfies</p>
+$$\vect y(t + \Delta t) = \vect y(t) + \Delta t\,\dot{\vect y}(t) + \tfrac12\Delta t^2\,\ddot{\vect y}(t) + O(\Delta t^3),$$
+<p>and Euler keeps only the first two terms, so each step makes a <b>local error</b> of about $\frac12\Delta t^2\,\ddot{\vect y}$. Covering a fixed interval $T$ takes $T/\Delta t$ steps, so the local errors add up to a <b>global error</b> of order $\Delta t$. A method whose global error scales as $\Delta t^p$ is called <b>order $p$</b>: Euler is order 1. To make the error 10 times smaller, Euler needs 10 times more steps. The classical Runge–Kutta method of lesson A15 is order 4: 10 times more accuracy for $10^{1/4} \approx 1.8$ times more steps.</p>
+
+<h2 id="5">5. Euler on an oscillator: energy grows</h2>
+
+<p>Errors in the solution of an orbit do not only add up, they can also feed on themselves. The simplest oscillator, $\dot x = v$, $\dot v = -x$, has the exact solutions $x = A\cos t$, $v = -A\sin t$: circles in the phase plane, with constant energy $E = \frac12(x^2 + v^2)$. One Euler step is a matrix multiplication,</p>
+$$\begin{pmatrix} x_{n+1} \\ v_{n+1}\end{pmatrix} = \begin{pmatrix} 1 & \Delta t \\ -\Delta t & 1\end{pmatrix}\begin{pmatrix} x_n \\ v_n\end{pmatrix}, \qquad x_{n+1}^2 + v_{n+1}^2 = (1 + \Delta t^2)(x_n^2 + v_n^2).$$
+<p>Every step multiplies the energy by exactly $1 + \Delta t^2$: the orbit spirals outward, however small the step. In the language of lesson A12, the step matrix has determinant $1 + \Delta t^2 \gt 1$, so it inflates phase-space area, which the true flow never does. Two variants show the possible cures:</p>
+<ul>
+<li><b>Implicit (backward) Euler</b> uses the slope at the <i>end</i> of the step: $\vect y_{n+1} = \vect y_n + \Delta t\,\vect f(\vect y_{n+1})$. Here that divides the energy by $1 + \Delta t^2$: the orbit spirals inward. Implicit methods are stable, but damp the motion, and in general need to solve an equation at every step.</li>
+<li><b>Symplectic (semi-implicit) Euler</b> updates the position with the old velocity, then the velocity with the <i>new</i> position: $x_{n+1} = x_n + \Delta t\,v_n$, $v_{n+1} = v_n - \Delta t\,x_{n+1}$. The step matrix $\begin{pmatrix} 1 & \Delta t \\ -\Delta t & 1 - \Delta t^2\end{pmatrix}$ has determinant exactly 1. Area is preserved and the energy only wobbles, forever. This is the seed of Størmer–Verlet (lesson A14).</li>
+</ul>
+
+<figure>
+<div class="svgfig" id="oscBox"><svg id="oscFig" role="img" aria-label="Phase plane of the harmonic oscillator with explicit Euler spiralling out, implicit Euler spiralling in, and symplectic Euler staying on a closed curve; energy over time on a log scale."></svg></div>
+<div class="ctl">
+  <label>step $\Delta t$ <input id="oscDt" type="range" min="0.02" max="0.4" step="0.01" value="0.1"> <b id="oscDtOut"></b></label>
+  <label>time span <input id="oscT" type="range" min="5" max="60" step="1" value="20"> <b id="oscTOut"></b></label>
+</div>
+<div class="panel" id="oscRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> explicit Euler</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> implicit Euler</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> symplectic Euler</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> exact orbit</span>
+</div>
+<figcaption>Figure 2. Left: the phase plane $(x, v)$, all three methods started at $(1, 0)$. Right: the energy relative to the start, on a logarithmic scale. Explicit Euler gains a factor $(1 + \Delta t^2)^n$ after $n$ steps, implicit Euler loses the same factor, and symplectic Euler stays within a band around 1 whose width shrinks with $\Delta t$.</figcaption>
+</figure>
+
+<h2 id="6">6. Euler in a shader</h2>
+
+<p>For a light ray the Euler step is two lines. It is a fine way to get a first image on screen, and the image will even look plausible far from the black hole. Close to the photon sphere, where rays wind around many times, the outward drift of figure 2 turns into rays that escape when they should be captured, and the edge of the shadow moves with the step size.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// One explicit Euler step of a light ray around a Schwarzschild black hole.
+// h2 = |pos x vel|^2 is the squared angular momentum (conserved), rs the Schwarzschild radius.
+void EulerStep(inout float3 pos, inout float3 vel, float h2, float rs, float stepSize)
+{
+    float  r   = length(pos);
+    float3 acc = -1.5 * rs * h2 * pos / (r * r * r * r * r);
+    pos += vel * stepSize;     // uses the velocity at the start of the step
+    vel += acc * stepSize;     // uses the acceleration at the start of the step
+}</code></pre>
+
+<div class="callout warn">
+<b>Stiffness.</b> Some equations mix very fast and very slow behavior, for example a quickly decaying transient. Explicit methods then need tiny steps to stay stable even where the solution is smooth; such problems are called <i>stiff</i>, and they are the reason implicit methods exist. Light rays are not stiff, so this series uses explicit methods throughout.
+</div>
+
+<h2 id="7">7. Takeaways</h2>
+<ul>
+<li><b>Initial value problem:</b> $\dot{\vect y} = \vect f(t, \vect y)$ from a known start; second-order equations become first-order systems by adding velocities to the state.</li>
+<li><b>Euler:</b> $\vect y_{n+1} = \vect y_n + \Delta t\,\vect f(\vect y_n)$. Local error $O(\Delta t^2)$, global error $O(\Delta t)$: order 1.</li>
+<li><b>On orbits</b> explicit Euler multiplies the energy by $1 + \Delta t^2$ per step (it inflates phase-space area); implicit Euler damps it.</li>
+<li><b>Symplectic Euler</b> (position first, then velocity from the new position) preserves area and keeps the energy bounded. Lesson A14 symmetrizes it into Størmer–Verlet.</li>
+</ul>
+
+<p class="small">References: E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I: Nonstiff Problems</i>, 2nd ed., Springer (1993), chapters I.7 and II.1. E. Hairer, C. Lubich and G. Wanner, <i>Geometric Numerical Integration</i>, 2nd ed., Springer (2006), chapter I.1 (Euler methods on the oscillator).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_12_hamiltonian_mechanics.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A12 — Hamilton's equations</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_14_stormer_verlet.html" rel="next">A14 — Størmer–Verlet and symplectic integration <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: slope field and Euler's polygon
+
+var sf = { y0: 1.6, sx: null, sy: null };
+var SF_T = 4;
+var SF_Y0 = -1.2;
+var SF_Y1 = 2.8;
+var SF_STEPS = [0.8, 0.4, 0.2, 0.1, 0.05, 0.025];
+
+function sfF(t, y) {
+  return t - y * y;
+}
+
+function sfEuler(y0, dt) {
+  var pts = [[0, y0]];
+  var y = y0;
+  var t = 0;
+  var n = Math.round(SF_T / dt);
+  var i;
+  for (i = 0; i < n; i++) {
+    y = y + dt * sfF(t, y);
+    t = t + dt;
+    if (!isFinite(y) || Math.abs(y) > 1e6) {
+      break;
+    }
+    pts.push([t, y]);
+  }
+  return pts;
+}
+
+function sfAccurate(y0) {
+  var pts = [[0, y0]];
+  var y = y0;
+  var t = 0;
+  var dt = 0.002;
+  var n = Math.round(SF_T / dt);
+  var i;
+  for (i = 0; i < n; i++) {
+    var k1 = sfF(t, y);
+    var k2 = sfF(t + dt / 2, y + k1 * dt / 2);
+    var k3 = sfF(t + dt / 2, y + k2 * dt / 2);
+    var k4 = sfF(t + dt, y + k3 * dt);
+    y = y + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
+    t = t + dt;
+    if (i % 5 === 4) {
+      pts.push([t, y]);
+    }
+  }
+  return pts;
+}
+
+function sfDraw() {
+  var svg = document.getElementById('sfFig');
+  var sz = fgSetup(svg, 1.9, { minH: 280 });
+  var W = sz.W;
+  var H = sz.H;
+  var box = { x: 46, y: 14, w: W - 60, h: H - 48 };
+  var sx = fgScale(0, SF_T, box.x, box.x + box.w);
+  var sy = fgScale(SF_Y0, SF_Y1, box.y + box.h, box.y);
+  sf.sx = sx;
+  sf.sy = sy;
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 1, 2, 3, 4], yTicks: [-1, 0, 1, 2], xLabel: 't', yLabel: 'y' });
+  var clip = fgEl('clipPath', { id: 'sfClip' }, svg);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#sfClip)' }, svg);
+  // slope field, segments of fixed screen length
+  var nx = Math.max(12, Math.round(box.w / 34));
+  var ny = Math.max(8, Math.round(box.h / 30));
+  var i;
+  var j;
+  var segLen = Math.min(box.w / nx, box.h / ny) * 0.36;
+  var ax = (sx(1) - sx(0));
+  var ay = (sy(0) - sy(1));
+  for (i = 0; i < nx; i++) {
+    for (j = 0; j < ny; j++) {
+      var t = SF_T * (i + 0.5) / nx;
+      var y = SF_Y0 + (SF_Y1 - SF_Y0) * (j + 0.5) / ny;
+      var s = sfF(t, y);
+      var dx = ax;
+      var dy = -s * ay;
+      var l = Math.hypot(dx, dy);
+      dx = dx / l * segLen;
+      dy = dy / l * segLen;
+      fgLine(g, sx(t) - dx, sy(y) - dy, sx(t) + dx, sy(y) + dy, 'var(--muted)', 1.2, { opacity: 0.55 });
+    }
+  }
+  var acc = sfAccurate(sf.y0);
+  var pts = [];
+  for (i = 0; i < acc.length; i++) {
+    pts.push([sx(acc[i][0]), sy(acc[i][1])]);
+  }
+  fgPath(g, pts, { stroke: 'var(--blue)', width: 2.6 });
+  var dt = SF_STEPS[Math.round(fgValue('sfDt'))];
+  var eu = sfEuler(sf.y0, dt);
+  var ep = [];
+  for (i = 0; i < eu.length; i++) {
+    ep.push([sx(eu[i][0]), sy(Math.max(Math.min(eu[i][1], 50), -50))]);
+  }
+  fgPath(g, ep, { stroke: 'var(--orange)', width: 2.2 });
+  if (eu.length < 200) {
+    for (i = 0; i < eu.length; i++) {
+      fgCircle(g, ep[i][0], ep[i][1], 3, { fill: 'var(--orange)' });
+    }
+  }
+  fgCircle(svg, sx(0), sy(sf.y0), 7, { fill: 'var(--blue)', stroke: 'var(--card)', width: 2 });
+  var yEnd = acc[acc.length - 1][1];
+  var e1 = sfEuler(sf.y0, dt);
+  var e2 = sfEuler(sf.y0, dt / 2);
+  var err1 = e1.length === Math.round(SF_T / dt) + 1 ? e1[e1.length - 1][1] - yEnd : NaN;
+  var err2 = e2.length === Math.round(SF_T / (dt / 2)) + 1 ? e2[e2.length - 1][1] - yEnd : NaN;
+  document.getElementById('sfRead').innerHTML =
+    '<div class="row"><span>accurate y(4)</span><b>' + fgFmt(yEnd, 4) + '</b></div>' +
+    '<div class="row"><span>Euler error at t = 4, step ' + dt + '</span><b>' + (isFinite(err1) ? fgFmt(err1, 4) : 'blew up') + '</b></div>' +
+    '<div class="row"><span>Euler error with half the step</span><b>' + (isFinite(err2) ? fgFmt(err2, 4) : 'blew up') + '</b></div>' +
+    '<div class="row"><span>ratio (→ 2 for a first-order method)</span><b>' + (isFinite(err1) && isFinite(err2) ? (err1 / err2).toFixed(2) : '—') + '</b></div>';
+}
+
+function sfOnDrag(x, y) {
+  sf.y0 = fgClamp(sf.sy.invert(y), -0.5, 2.6);
+  sfDraw();
+}
+
+function sfHit(x, y) {
+  return Math.abs(x - sf.sx(0)) < 40;
+}
+
+function sfFmt(v) {
+  return String(SF_STEPS[Math.round(v)]);
+}
+
+// ---------------------------------------------------------------- Figure 2: three Euler variants on the oscillator
+
+function oscRun(kind, dt, T) {
+  var x = 1;
+  var v = 0;
+  var pts = [[x, v]];
+  var en = [[0, 1]];
+  var n = Math.round(T / dt);
+  var i;
+  var d = 1 + dt * dt;
+  for (i = 0; i < n; i++) {
+    var nx;
+    var nv;
+    switch (kind) {
+      case 0: {
+        nx = x + dt * v;
+        nv = v - dt * x;
+        break;
+      }
+      case 1: {
+        // solve x' = x + dt v', v' = v - dt x'
+        nx = (x + dt * v) / d;
+        nv = (v - dt * x) / d;
+        break;
+      }
+      default: {
+        nx = x + dt * v;
+        nv = v - dt * nx;
+        break;
+      }
+    }
+    x = nx;
+    v = nv;
+    pts.push([x, v]);
+    en.push([(i + 1) * dt, x * x + v * v]);
+  }
+  return { pts: pts, en: en };
+}
+
+function oscDraw() {
+  var svg = document.getElementById('oscFig');
+  var sz = fgSetup(svg, document.getElementById('oscBox').clientWidth < 620 ? 0.8 : 2.2, { minH: 300 });
+  var W = sz.W;
+  var H = sz.H;
+  var dt = fgValue('oscDt');
+  var T = fgValue('oscT');
+  var narrow = W < 620;
+  var side = narrow ? Math.min(W - 20, H * 0.5) : Math.min(H - 56, W * 0.42);
+  var pbox = { x: narrow ? (W - side) / 2 : 36, y: 24, w: side, h: side };
+  var R = 3;
+  var px = fgScale(-R, R, pbox.x, pbox.x + pbox.w);
+  var py = fgScale(-R, R, pbox.y + pbox.h, pbox.y);
+  fgAxes(svg, pbox, px, py, { xTicks: [-2, 0, 2], yTicks: [-2, 0, 2], xLabel: 'x', yLabel: 'v' });
+  var clip = fgEl('clipPath', { id: 'oscClip' }, svg);
+  fgEl('rect', { x: pbox.x, y: pbox.y, width: pbox.w, height: pbox.h }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#oscClip)' }, svg);
+  fgCircle(g, px(0), py(0), px(1) - px(0), { fill: 'none', stroke: 'var(--muted)', width: 1.5, dash: '5 4' });
+  var colors = ['var(--orange)', 'var(--purple)', 'var(--green)'];
+  var runs = [];
+  var k;
+  var i;
+  for (k = 0; k < 3; k++) {
+    var run = oscRun(k, dt, T);
+    runs.push(run);
+    var pp = [];
+    for (i = 0; i < run.pts.length; i++) {
+      pp.push([px(fgClamp(run.pts[i][0], -50, 50)), py(fgClamp(run.pts[i][1], -50, 50))]);
+    }
+    fgPath(g, pp, { stroke: colors[k], width: 1.8 });
+  }
+  // energy plot (log scale)
+  var ebox = narrow ? { x: 52, y: pbox.y + pbox.h + 56, w: W - 66, h: H - (pbox.y + pbox.h + 56) - 40 } : { x: pbox.x + pbox.w + 70, y: 24, w: W - (pbox.x + pbox.w + 70) - 14, h: H - 64 };
+  var ex = fgScale(0, T, ebox.x, ebox.x + ebox.w);
+  var lmin = Math.log(0.05);
+  var lmax = Math.log(20);
+  var eyRaw = fgScale(lmin, lmax, ebox.y + ebox.h, ebox.y);
+  function ey(v) {
+    return eyRaw(Math.log(fgClamp(v, 0.04, 25)));
+  }
+  ey.invert = eyRaw.invert;
+  function eFmt(v) {
+    return String(v);
+  }
+  var tickT = T <= 20 ? [0, 5, 10, 15, 20] : [0, 20, 40, 60];
+  var tickList = [];
+  for (i = 0; i < tickT.length; i++) {
+    if (tickT[i] <= T) {
+      tickList.push(tickT[i]);
+    }
+  }
+  fgAxes(svg, ebox, ex, ey, { xTicks: tickList, yTicks: [0.1, 0.3, 1, 3, 10], yFmt: eFmt, xLabel: 'time', yLabel: 'energy / start' });
+  var clip2 = fgEl('clipPath', { id: 'oscClip2' }, svg);
+  fgEl('rect', { x: ebox.x, y: ebox.y, width: ebox.w, height: ebox.h }, clip2);
+  var g2 = fgEl('g', { 'clip-path': 'url(#oscClip2)' }, svg);
+  fgLine(g2, ebox.x, ey(1), ebox.x + ebox.w, ey(1), 'var(--muted)', 1.2, { dash: '5 4' });
+  for (k = 0; k < 3; k++) {
+    var ep = [];
+    var en = runs[k].en;
+    var stride = Math.max(1, Math.floor(en.length / 600));
+    for (i = 0; i < en.length; i += stride) {
+      ep.push([ex(en[i][0]), ey(en[i][1])]);
+    }
+    fgPath(g2, ep, { stroke: colors[k], width: 2 });
+  }
+  var n = Math.round(T / dt);
+  var sMin = 1e9;
+  var sMax = -1e9;
+  var en2 = runs[2].en;
+  for (i = 0; i < en2.length; i++) {
+    sMin = Math.min(sMin, en2[i][1]);
+    sMax = Math.max(sMax, en2[i][1]);
+  }
+  document.getElementById('oscRead').innerHTML =
+    '<div class="row"><span>steps</span><b>' + n + '</b></div>' +
+    '<div class="row"><span>explicit Euler, (1 + Δt²)<sup>n</sup></span><b>' + fgSci(Math.pow(1 + dt * dt, n), 3) + '</b></div>' +
+    '<div class="row"><span>implicit Euler, (1 + Δt²)<sup>−n</sup></span><b>' + fgSci(Math.pow(1 + dt * dt, -n), 3) + '</b></div>' +
+    '<div class="row"><span>symplectic Euler, energy range</span><b>' + sMin.toFixed(3) + ' … ' + sMax.toFixed(3) + '</b></div>';
+}
+
+function oscFmt(v) {
+  return v.toFixed(2);
+}
+
+function oscFmtT(v) {
+  return String(Math.round(v));
+}
+
+function a13Init() {
+  fgOnResize(document.getElementById('sfBox'), sfDraw);
+  fgRange('sfDt', sfFmt, sfDraw);
+  fgDrag(document.getElementById('sfFig'), sfOnDrag, sfHit);
+  fgOnResize(document.getElementById('oscBox'), oscDraw);
+  fgRange('oscDt', oscFmt, oscDraw);
+  fgRange('oscT', oscFmtT, oscDraw);
+}
+
+learnWhenReady(a13Init);
+</script>
+</body>
+</html>
