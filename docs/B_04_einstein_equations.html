@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B4 — Einstein's field equations, term by term — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+.dq{display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 4px}
+.eqcard{display:none; border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:12px 16px; margin-top:10px}
+.eqcard.on{display:block}
+.eqcard h4{margin:0 0 6px; font-size:15px}
+.eqcard p{margin:6px 0}
+table.counts{border-collapse:collapse; margin:14px 0; font-size:14.5px; width:100%}
+table.counts th, table.counts td{border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
+table.counts th{color:var(--muted); font-weight:600}
+.ccgrid{display:grid; grid-template-columns:1fr 1fr; gap:14px 28px; margin-top:12px; font-size:14px}
+.ccgrid h5{margin:0 0 4px; font-size:13px; color:var(--muted); font-weight:600}
+.ccgrid .wide{grid-column:1 / -1}
+table.mx{border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:13.5px}
+table.mx th, table.mx td{padding:2px 9px; text-align:right}
+table.mx th{color:var(--muted); font-weight:600; font-style:italic}
+table.mx td.z{color:var(--faint)}
+.gamma{display:flex; flex-wrap:wrap; gap:4px 18px; font-variant-numeric:tabular-nums; font-size:13.5px}
+.ccformula{font-size:15px; padding:8px 12px; background:var(--codebg); border-radius:8px; margin-top:10px}
+.verdict{font-weight:600}
+select{font:inherit; font-size:14px; padding:5px 8px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="B_03_gravity_as_geometry.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> B3 — Gravity as curved spacetime</a>
+  <a class="toc" href="index.html#ch-B">Table of contents</a>
+  <a class="next" href="B_05_schwarzschild_solution.html" rel="next">B5 — The Schwarzschild solution <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Einstein's field equations, term by term</h1>
+<p class="sub">One line of symbols that says how matter curves spacetime. Every term taken apart: what it is, how it is built from the metric, how big it is, and why it has to be exactly this combination. Then the equation in plain words, and Newton's law of gravity hiding inside it.</p>
+
+<p class="lead">Lesson B3 showed that gravity is the geometry of spacetime: bodies fall along geodesics of a curved metric. That leaves the other half of the theory: what decides the metric? Newton's answer for his potential $\Phi$ was Poisson's equation, $\nabla^2\Phi = 4\pi G\rho$: mass density on one side, second derivatives of the potential on the other. Einstein spent eight years, from 1907 to November 1915, looking for the version that treats space and time together and respects every coordinate system. The result relates a particular combination of curvatures, built from the metric's second derivatives, to the density and flow of energy and momentum. This page takes it apart term by term, using the tools of part A, and includes a calculator that computes every quantity in it for real metrics.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Einstein's equations $G_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu}$ set the Einstein tensor $G_{\mu\nu} = R_{\mu\nu} - \frac12 R\,g_{\mu\nu}$, the only conserved combination of curvatures, equal to the stress–energy of matter; they are ten coupled nonlinear equations for the ten metric functions, they say that matter makes a small ball of falling particles shrink at the rate $-4\pi G(\rho + 3p)$, they leave tidal curvature free outside matter ($R_{\mu\nu} = 0$, where black holes live), and in weak fields they reduce to Poisson's equation.
+</div>
+
+<h2 id="1">1. The equation, piece by piece</h2>
+
+<p>In units where $G$ and $c$ are kept, Einstein's field equations read</p>
+<div class="eqbox">
+$$\underbrace{R_{\mu\nu} - \tfrac12 R\,g_{\mu\nu}}_{G_{\mu\nu}\ \text{(geometry)}} + \Lambda\,g_{\mu\nu} = \frac{8\pi G}{c^4}\,\underbrace{T_{\mu\nu}}_{\text{matter}}.$$
+</div>
+<p>The left side is geometry, built entirely from the metric. The right side is matter and energy. John Wheeler's summary: spacetime tells matter how to move (the geodesic equation of lessons A6 and B3); matter tells spacetime how to curve (this equation). Click a term to see what it is.</p>
+
+<figure>
+<div class="dq">
+  <button id="dqG" type="button">$G_{\mu\nu}$ Einstein tensor</button>
+  <button id="dqRic" type="button">$R_{\mu\nu}$ Ricci tensor</button>
+  <button id="dqR" type="button">$R$ Ricci scalar</button>
+  <button id="dqg" type="button">$g_{\mu\nu}$ metric</button>
+  <button id="dqL" type="button">$\Lambda$ cosmological constant</button>
+  <button id="dqK" type="button">$8\pi G/c^4$ coupling</button>
+  <button id="dqT" type="button">$T_{\mu\nu}$ stress–energy</button>
+  <button id="dqI" type="button">$\mu\nu$ indices</button>
+</div>
+<div class="eqcard" id="dqCard0">
+  <h4>$G_{\mu\nu} = R_{\mu\nu} - \frac12 R\,g_{\mu\nu}$, the Einstein tensor</h4>
+  <p>The part of spacetime's curvature that matter controls, built from the metric and its first and second derivatives. It is the unique combination of curvatures whose divergence vanishes automatically, $\nabla^\mu G_{\mu\nu} = 0$, which matches the conservation of energy and momentum on the right side (section 4). Units: one over length squared, like every curvature.</p>
+</div>
+<div class="eqcard" id="dqCard1">
+  <h4>$R_{\mu\nu} = R^\lambda{}_{\mu\lambda\nu}$, the Ricci tensor</h4>
+  <p>A contraction of the Riemann tensor of lesson A9: 10 of its 20 independent components. Geometrically, it says how fast the <i>volume</i> of a small ball of freely falling particles starts to change (section 5). Outside matter it is zero, but the rest of the Riemann tensor, the tides, need not be.</p>
+</div>
+<div class="eqcard" id="dqCard2">
+  <h4>$R = g^{\mu\nu}R_{\mu\nu}$, the Ricci scalar</h4>
+  <p>The trace of the Ricci tensor: one number per point. For a sphere of radius $a$ it is $2/a^2$ (lesson A9). Taking the trace of Einstein's equation (with $\Lambda = 0$) gives $R - 2R = \frac{8\pi G}{c^4}T$, so the scalar curvature is fixed by the trace of the matter, $R = -\frac{8\pi G}{c^4}T$. The term $-\frac12 R\,g_{\mu\nu}$ is what makes the left side conserved.</p>
+</div>
+<div class="eqcard" id="dqCard3">
+  <h4>$g_{\mu\nu}$, the metric</h4>
+  <p>The unknown. Ten functions of the four coordinates (lessons A3 and B1): the Christoffel symbols are built from its first derivatives (lesson A5) and the curvatures from its second. Solving Einstein's equations means finding the metric, and lessons B5 and D2 do it for a black hole that is static and one that rotates.</p>
+</div>
+<div class="eqcard" id="dqCard4">
+  <h4>$\Lambda$, the cosmological constant</h4>
+  <p>A constant times the metric is the only other conserved tensor available, so the equation may include it. Einstein added it in 1917 to allow a static universe and later dropped it; since 1998 observations of the accelerating expansion of the universe say it is there, $\Lambda \approx 1.1\times10^{-52}\ \text{m}^{-2}$. Its length scale, ten billion light-years, makes it irrelevant near a black hole (section 6).</p>
+</div>
+<div class="eqcard" id="dqCard5">
+  <h4>$8\pi G/c^4$, the coupling</h4>
+  <p>How much curvature a given energy density produces: $2.08\times10^{-43}\ \text{s}^2\,\text{kg}^{-1}\,\text{m}^{-1}$. Spacetime is extraordinarily stiff, which is why a whole planet bends it by only a part in a billion. The $8\pi$ is not a guess: it is fixed by demanding that the weak-field limit be Newton's gravity (section 7). With $G = c = 1$ it is just $8\pi$.</p>
+</div>
+<div class="eqcard" id="dqCard6">
+  <h4>$T_{\mu\nu}$, the stress–energy tensor</h4>
+  <p>The source: the density of energy, the density and flow of momentum, pressure and shear stress, for everything except gravity itself (section 3). Mass is only one entry: in general relativity pressure, motion and electromagnetic fields all gravitate. Units: energy per volume, the same as pressure.</p>
+</div>
+<div class="eqcard" id="dqCard7">
+  <h4>$\mu, \nu$: the indices</h4>
+  <p>Each runs over $t, x, y, z$ (or any other four coordinates), and both sides are symmetric in $\mu\nu$, so the line stands for 10 equations: coupled, nonlinear, second-order partial differential equations for the 10 metric functions. Four of them are constraints rather than evolution equations, and four functions are free choices of coordinates (section 7).</p>
+</div>
+<figcaption>Figure 1. Einstein's field equations, one term at a time. Each card says what the term is, how big it is, and which section of this page or which earlier lesson explains it.</figcaption>
+</figure>
+
+<h2 id="2">2. Newton's version: Poisson's equation</h2>
+
+<p>Newton's theory has a field equation too, written by Laplace and Poisson around 1800. The potential $\Phi$ obeys</p>
+<div class="eqbox">
+$$\nabla^2\Phi = \frac{\partial^2\Phi}{\partial x^2} + \frac{\partial^2\Phi}{\partial y^2} + \frac{\partial^2\Phi}{\partial z^2} = 4\pi G\rho,$$
+</div>
+<p>and bodies accelerate as $\ddot{\vec x} = -\nabla\Phi$. The Laplacian $\nabla^2\Phi$ measures how much $\Phi$ at a point falls below its average over a small sphere around it: mass makes a dip in the potential. Outside matter $\nabla^2\Phi = 0$, but $\Phi$ itself is not zero; the field reaches out into empty space.</p>
+
+<details class="worked"><summary>Worked example: the vacuum solution in polar coordinates, in three and in two dimensions</summary>
+<p>In spherical coordinates, for a potential that depends only on $r$, the Laplacian is $\nabla^2\Phi = \frac{1}{r^2}\frac{\dd}{\dd r}\!\left(r^2\frac{\dd\Phi}{\dd r}\right)$ (the $r^2$ comes from the area of a sphere, the $\sqrt{\det g}$ of lesson A3). Outside a mass it must vanish, so $r^2\,\dd\Phi/\dd r$ is a constant, $GM$, and $\Phi = -GM/r$: Newton's inverse-square law, derived instead of assumed.</p>
+<p>In a flat two-dimensional world with polar coordinates, $\nabla^2\Phi = \frac1r\frac{\dd}{\dd r}\!\left(r\frac{\dd\Phi}{\dd r}\right)$, so outside a mass $r\,\dd\Phi/\dd r$ is constant and $\Phi = C\ln r$: the force falls off as $1/r$, not $1/r^2$. The field equation, not a separate law, decides how gravity spreads out, and it depends on the number of dimensions. Section 4 shows that for Einstein's equations the dependence is even more dramatic.</p>
+</details>
+
+<p>Einstein's task, from 1912 on, was to replace each piece with an object that is the same in every coordinate system. Lesson B3 showed that the potential lives in the metric, $g_{tt} \approx -(1 + 2\Phi)$, so the second derivatives of $\Phi$ become curvature, built from second derivatives of the metric. The mass density $\rho$ is the energy density of one observer; it becomes one component of a tensor that holds all of them.</p>
+
+<h2 id="3">3. The right side: the stress–energy tensor</h2>
+
+<p>Energy density is not the same for all observers: a box of gas moving past you has more energy per volume (its particles are faster, and the box is shorter) and it carries momentum. The full description is a symmetric $4\times4$ tensor, $T^{\mu\nu}$, the <b>flux of $\mu$-momentum across a surface of constant $x^\nu$</b> (lesson B2: the time component of four-momentum is energy):</p>
+$$T^{\mu\nu} = \begin{pmatrix}
+\text{energy density} & \text{energy flux} \\
+\text{momentum density} & \text{momentum flux: pressure and shear stress}
+\end{pmatrix}
+\qquad\text{(time row and column first, then } x, y, z\text{)}.$$
+<p>For a <b>perfect fluid</b>, a gas or liquid without viscosity, everything follows from its energy density $\rho$ and pressure $p$ in its own rest frame, and its four-velocity $\vect u$:</p>
+<div class="eqbox">
+$$T^{\mu\nu} = (\rho + p)\,u^\mu u^\nu + p\,g^{\mu\nu}, \qquad \text{at rest: } T^{\mu\nu} = \operatorname{diag}(\rho, p, p, p).$$
+</div>
+<ul>
+<li><b>Dust</b> (particles at rest relative to each other, $p = 0$): $T^{\mu\nu} = \rho\,u^\mu u^\nu$. Stars and planets are almost dust: at the center of the Earth $p/\rho c^2 \approx 3\times10^{-10}$.</li>
+<li><b>Radiation</b> (a gas of photons): $p = \rho/3$. Pressure gravitates as much as energy does, a purely relativistic effect that matters inside neutron stars, where $p$ is a sizable fraction of $\rho$.</li>
+<li><b>Vacuum energy</b>: $p = -\rho$, which is how the cosmological constant behaves (section 6).</li>
+</ul>
+<p>Energy and momentum are conserved, which in curved spacetime reads $\nabla_\mu T^{\mu\nu} = 0$, with the covariant derivative of lesson A5. That one equation will force the shape of the left side.</p>
+
+<figure>
+<div class="svgfig" id="gsBox"><svg id="gsFig" role="img" aria-label="A box of gas particles moving in random directions, optionally carried along to the right, next to the stress–energy tensor computed from their momenta."></svg></div>
+<div class="ctl">
+  <label>temperature (spread of rapidities) <input id="gsT" type="range" min="0" max="1.6" step="0.01" value="0.6"> <b id="gsTOut"></b></label>
+  <label>bulk velocity $V$ <input id="gsV" type="range" min="0" max="0.9" step="0.01" value="0"> <b id="gsVOut"></b></label>
+  <button id="gsPlay" type="button">pause</button>
+</div>
+<div class="panel" id="gsRead"></div>
+<figcaption>Figure 2. A two-dimensional gas of particles of mass 1, one per unit area in the gas's rest frame ($c = 1$). The tensor $T^{\mu\nu}$ (rows and columns $t, x, y$) is computed from the particles' four-momenta, $T^{\mu\nu} = n\,\langle p^\mu p^\nu / p^t\rangle$, in the rest frame and then boosted to the frame of the box. Particles drawn in orange move faster than 0.82$c$ in the rest frame (kinetic energy above three quarters of the rest energy). Heat raises both the energy density and the pressure; moving the whole gas mixes them into a momentum density $T^{tx}$. The last row checks the perfect-fluid formula. In two space dimensions a gas of light has $p = \rho/2$, instead of $\rho/3$ in three.</figcaption>
+</figure>
+
+<h2 id="4">4. The left side: why this combination of curvatures</h2>
+
+<p>Lesson A9 built the curvature of a space from its metric: the Christoffel symbols from first derivatives (lesson A5), then the Riemann tensor $R^\rho{}_{\sigma\mu\nu}$ from their derivatives, with 20 independent components in four dimensions. It has two contractions: the Ricci tensor $R_{\mu\nu} = R^\lambda{}_{\mu\lambda\nu}$ (10 components, symmetric like $T_{\mu\nu}$) and the Ricci scalar $R = g^{\mu\nu}R_{\mu\nu}$.</p>
+<p>The obvious guess is $R_{\mu\nu} = \kappa\,T_{\mu\nu}$, and Einstein tried it. It fails because the right side is conserved, $\nabla^\mu T_{\mu\nu} = 0$, while the Ricci tensor is not: the Riemann tensor obeys the <b>Bianchi identity</b>, whose contracted form says</p>
+$$\nabla^\mu R_{\mu\nu} = \tfrac12\,\partial_\nu R.$$
+<p>So $R_{\mu\nu} = \kappa T_{\mu\nu}$ would force $R$, and hence $T$, to be constant everywhere: no stars. Subtracting half the trace repairs it. With $\nabla^\mu(R\,g_{\mu\nu}) = \partial_\nu R$ (the metric is covariantly constant),</p>
+<div class="eqbox">
+$$G_{\mu\nu} = R_{\mu\nu} - \tfrac12 R\,g_{\mu\nu}, \qquad \nabla^\mu G_{\mu\nu} = \tfrac12\partial_\nu R - \tfrac12\partial_\nu R = 0 \quad\text{for every metric}.$$
+</div>
+<p>Einstein reached this form on 25 November 1915. In 1971 David Lovelock proved that in four dimensions it is essentially unique: the only symmetric, conserved tensors built from the metric and its first two derivatives are $G_{\mu\nu}$ and $g_{\mu\nu}$ itself. Given that gravity is geometry and energy is conserved, the field equation is $G_{\mu\nu} + \Lambda g_{\mu\nu} = \kappa T_{\mu\nu}$, and only the two constants are left to measure.</p>
+<p>Taking the trace (in four dimensions $g^{\mu\nu}g_{\mu\nu} = 4$) gives $-R = \kappa T$, and putting it back gives the equivalent <b>trace-reversed form</b></p>
+$$R_{\mu\nu} = \kappa\left(T_{\mu\nu} - \tfrac12 T\,g_{\mu\nu}\right) \qquad (\Lambda = 0).$$
+<p>Where there is no matter, $T_{\mu\nu} = 0$, Einstein's equations are simply <b>$R_{\mu\nu} = 0$</b>. That is the equation the Schwarzschild metric (lesson B5) and the Kerr metric (lesson D2) solve.</p>
+
+<p><b>How much is left over in vacuum depends on the dimension.</b> The Riemann tensor has $n^2(n^2-1)/12$ independent components in $n$ dimensions and the Ricci tensor $n(n+1)/2$:</p>
+<table class="counts">
+<tr><th>dimensions</th><th>Riemann</th><th>Ricci</th><th>left free in vacuum (the Weyl tensor)</th><th>what Einstein's equations would mean</th></tr>
+<tr><td>2</td><td>1</td><td>3, all fixed by the one curvature $K$: $R_{\mu\nu} = K\,g_{\mu\nu}$</td><td>0</td><td>nothing: $G_{\mu\nu} = 0$ for every surface, curved or not</td></tr>
+<tr><td>3</td><td>6</td><td>6</td><td>0</td><td>outside matter spacetime is flat: no attraction at a distance, no waves</td></tr>
+<tr><td>4</td><td>20</td><td>10</td><td>10</td><td>outside matter tides remain: planets orbit, gravitational waves travel, black holes exist</td></tr>
+</table>
+
+<details class="worked"><summary>Worked example: the Einstein tensor of a sphere is zero</summary>
+<p>For the unit sphere, lesson A9 found $R^\theta{}_{\phi\theta\phi} = \sin^2\theta$ and $K = 1$. Its Ricci tensor is $R_{\theta\theta} = 1$, $R_{\phi\phi} = \sin^2\theta$, which is $K\,g_{\mu\nu}$, and its scalar is $R = g^{\theta\theta}R_{\theta\theta} + g^{\phi\phi}R_{\phi\phi} = 1 + 1 = 2$. Then</p>
+$$G_{\theta\theta} = 1 - \tfrac12\cdot 2\cdot 1 = 0, \qquad G_{\phi\phi} = \sin^2\theta - \tfrac12\cdot 2\cdot\sin^2\theta = 0.$$
+<p>The sphere is curved, yet its Einstein tensor vanishes, and the same happens for every surface. A two-dimensional "general relativity" would have no field equation at all, which is one reason the toy surfaces of part A can illustrate geodesics and curvature but not gravity's field equation. The calculator below confirms it for the sphere, the plane and the saddle-shaped hyperbolic plane.</p>
+</details>
+
+<figure>
+<div class="ctl">
+  <label>metric <select id="ccMetric"></select></label>
+  <label><span id="ccPosName">r</span> <input id="ccPos" type="range" min="0.3" max="3" step="0.01" value="2"> <b id="ccPosOut"></b></label>
+</div>
+<div class="ccformula" id="ccFormula"></div>
+<div class="ccgrid" id="ccOut"></div>
+<figcaption>Figure 3. A curvature calculator. For the chosen metric and point it computes, numerically from the metric alone, every quantity of this page: the Christoffel symbols (from first derivatives of the metric), the Ricci tensor and scalar (from the Riemann tensor, second derivatives), the Einstein tensor, the stress–energy the field equations then require, $T^\mu{}_\nu = G^\mu{}_\nu / 8\pi$ (with $G = c = 1$), and the Kretschmann scalar $R_{\alpha\beta\gamma\delta}R^{\alpha\beta\gamma\delta}$, which is zero only where spacetime is flat. Mixed components $T^\mu{}_\nu$ are shown because for these diagonal metrics they read directly as the energy density ($-T^t{}_t$) and the pressures. Derivatives use fourth-order central differences; entries below a millionth of the curvature are shown as 0.</figcaption>
+</figure>
+
+<p>Things to try: in the polar plane and in flat spacetime in spherical coordinates, Christoffel symbols are everywhere but every curvature is zero. On the sphere the Ricci tensor is not zero, but the Einstein tensor is. Outside the Schwarzschild black hole the Ricci tensor vanishes while the Kretschmann scalar, $12r_s^2/r^6$, does not: curved vacuum. Inside the uniform star the equations demand a constant energy density and a pressure that grows toward the center. The expanding universe with $a = t^{2/3}$ needs dust of density $1/(6\pi t^2)$, Friedmann's solution of 1922; the one with $a = e^{Ht}$ needs $p = -\rho$, a cosmological constant.</p>
+
+<h2 id="5">5. What the equation says, in words</h2>
+
+<p>The 10 equations hide a simple statement, worked out by John Baez and Emory Bunn. Take a small ball of test particles, at rest relative to each other, falling freely. Its volume $V$ starts to change at the rate</p>
+<div class="eqbox">
+$$\left.\frac{\ddot V}{V}\right|_{t = 0} = -4\pi G\left(\rho + \frac{p_x + p_y + p_z}{c^2}\right),$$
+</div>
+<p>where $\rho$ is the energy density (divided by $c^2$) at the center of the ball and $p_x, p_y, p_z$ the pressures in three directions, as measured by the particles. That is the $tt$ component of the trace-reversed form, $R_{tt} = 4\pi G(\rho + 3p)$, read through the geodesic deviation of lesson A9. It contains all of Einstein's equations, because it must hold for every ball and every observer.</p>
+<ul>
+<li><b>Inside matter</b> the ball shrinks: matter attracts. For dust at rest this is Poisson's equation: the divergence of the acceleration, $\nabla\cdot\vec a = -\nabla^2\Phi$, is the rate at which the ball's volume shrinks.</li>
+<li><b>In vacuum</b> its volume does not change at first, but its shape can: it stretches toward a distant mass and squeezes sideways. That is the Weyl curvature, the tide.</li>
+<li><b>Pressure counts three times</b>, once per direction. A star cannot hold itself up indefinitely by raising its pressure, since the pressure itself pulls; this is why heavy neutron stars must collapse into black holes.</li>
+</ul>
+
+<figure>
+<div id="bb3d" role="img" aria-label="A uniform planet with a tunnel through it, and a small ball of test particles at a chosen distance from the center: inside the planet the ball shrinks uniformly, outside it stretches toward the planet and squeezes sideways."></div>
+<div class="ctl">
+  <label>position (planet radii from the center) <input id="bbD" type="range" min="0" max="2.5" step="0.01" value="0.6"> <b id="bbDOut"></b></label>
+  <label>time since release <input id="bbT" type="range" min="0" max="0.6" step="0.005" value="0.5"> <b id="bbTOut"></b></label>
+  <button id="bbPlay" type="button">play</button>
+</div>
+<div class="panel" id="bbRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> ball of test particles, magnified</span>
+  <span><i class="swatch" style="border-color:var(--muted)"></i> its starting shape</span>
+</div>
+<figcaption>Figure 4. A small ball of particles released at rest in a tunnel through a planet of uniform density (Newtonian gravity, which these weak-field tides follow). Inside, the tide is the same in every direction and the ball shrinks uniformly: pure Ricci curvature, $\ddot V/V = -4\pi G\rho$. Outside, the density is zero and the volume starts out unchanged while the shape stretches toward the planet: pure Weyl curvature. (Once the shape has changed a lot, the volume drifts in vacuum too, a few percent here near the surface; the statement is about how the ball starts out.) Time is in units of $1/\sqrt{GM/R^3}$, about 13 minutes for the Earth.</figcaption>
+</figure>
+
+<h2 id="6">6. The cosmological constant</h2>
+
+<p>Lovelock's theorem allows the extra term $\Lambda g_{\mu\nu}$. Moved to the right side, it acts like a fluid with energy density $\rho_\Lambda = \Lambda c^2/8\pi G$ and pressure $p_\Lambda = -\rho_\Lambda c^2$, the same in every frame: the energy of empty space. In the ball statement, $\rho + 3p/c^2 = -2\rho_\Lambda$ is negative, so the ball <i>expands</i>: a positive $\Lambda$ pushes everything apart.</p>
+<p>Einstein introduced it in 1917 to balance the attraction of matter in a static universe, and abandoned it after Hubble found the universe expanding. In 1998 two teams measuring distant supernovae found the expansion accelerating, and $\Lambda$ came back. Its measured value, about $1.1\times10^{-52}\ \text{m}^{-2}$, corresponds to $\rho_\Lambda \approx 6\times10^{-27}$ kg/m³, the mass of three or four protons per cubic meter. Its length scale $1/\sqrt\Lambda$ is about ten billion light-years, while the horizon of the largest known black holes is a few hundred astronomical units across, so near a black hole $\Lambda$ is negligible. The rest of this series sets $\Lambda = 0$.</p>
+
+<h2 id="7">7. Ten equations, and Newton inside them</h2>
+
+<p><b>Counting.</b> $\mu\nu$ runs over 10 independent pairs. The Bianchi identity $\nabla^\mu G_{\mu\nu} = 0$ links them, so only 6 are independent evolution equations; the other 4 are constraints that the initial data must satisfy (like Gauss's law in electromagnetism). That matches the freedom: 10 metric functions minus 4 free choices of coordinates leave 6 to determine.</p>
+<p><b>Nonlinear.</b> The Ricci tensor contains products of Christoffel symbols, so the metric of two masses is not the sum of two one-mass metrics: gravitational energy itself gravitates. There is no general method of solution. Exact solutions come from assuming symmetry: a static spherical one (Schwarzschild, 1916, lesson B5), a rotating one (Kerr, 1963, lesson D2), a uniform expanding universe (Friedmann, 1922). Two black holes orbiting and merging needed computers; the first full simulations succeeded in 2005, ten years before LIGO detected such a merger.</p>
+
+<p><b>The weak-field limit.</b> Write the metric of a slowly changing, weak field as $\dd s^2 = -(1 + 2\Phi)\,\dd t^2 + (1 - 2\Psi)\,\dd\vec x^2$, with two small potentials. To first order in them, the Einstein tensor is (with $c = 1$)</p>
+$$G_{tt} = 2\nabla^2\Psi, \qquad G_{ij} = \left(\delta_{ij}\nabla^2 - \partial_i\partial_j\right)(\Phi - \Psi).$$
+<p>For ordinary matter the stress is negligible, $T_{ij} \approx 0$, so the second equation forces $\Phi = \Psi$: the space part of the metric equals the time part, which lesson B3 assumed and lesson B8 needs for light bending. With $T_{tt} = \rho$, the first equation is</p>
+<div class="eqbox">
+$$2\nabla^2\Phi = 8\pi G\rho \quad\Longleftrightarrow\quad \nabla^2\Phi = 4\pi G\rho.$$
+</div>
+<p>Poisson's equation, which is why the coupling is $8\pi G/c^4$: the factor $8\pi$ is exactly what reproduces Newton.</p>
+
+<div class="callout math">
+<b>Checking it with the calculator.</b> The "weak field of a uniform ball" metric in Figure 3 uses $\Phi = \Psi$ with Newton's potential of a ball of radius 2 and mass 0.002. Inside, the field equations ask for an energy density within 1% of $3M/4\pi R^3 = 5.97\times10^{-5}$; outside, for one about ten thousand times smaller, the second-order terms that the weak-field metric leaves out.
+</div>
+
+<h2 id="8">8. What a black hole renderer takes from this</h2>
+
+<p>The shader never solves Einstein's equations. It uses solutions found once and for all: the Schwarzschild metric for a static black hole and the Kerr metric for a rotating one, both solutions of the vacuum equation $R_{\mu\nu} = 0$. The light rays only need the metric and its Christoffel symbols, and the matter in the scene (the accretion disk, a planet) is assumed too light to change the metric: a test body, like the ball in Figure 4.</p>
+<p>The curvature the equations leave in vacuum is still useful for intuition. The Kretschmann scalar of a Schwarzschild black hole is $12\,r_s^2/r^6$: finite at the horizon and infinite only at $r = 0$, the first sign (lesson B5) that the horizon is not a place where anything special happens locally. Tidal accelerations scale with the curvature, so they depend on the size of the black hole:</p>
+
+<details class="worked"><summary>Worked example: tides at the horizon of three black holes</summary>
+<p>The difference in acceleration between the head and the feet of a person of height $L$ falling feet first at radius $r$ is $\Delta a \approx 2GML/r^3 = r_s c^2 L / r^3$. At the horizon, $r = r_s$, this is $c^2 L / r_s^2$. For $L = 2$ m:</p>
+<ul>
+<li>a stellar black hole of 10 solar masses ($r_s = 30$ km): $\Delta a \approx 2\times10^8\ \text{m/s}^2$, twenty million $g$. The fall tears a person apart long before the horizon.</li>
+<li>the black hole at the center of the Milky Way, 4.3 million solar masses ($r_s = 1.3\times10^7$ km): $1\times10^{-3}\ \text{m/s}^2$, a ten-thousandth of $g$.</li>
+<li>the black hole in the galaxy M87, 6.5 billion solar masses ($r_s = 1.9\times10^{10}$ km): $5\times10^{-10}\ \text{m/s}^2$. Crossing its horizon would not be felt at all.</li>
+</ul>
+</details>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Curvature of the Schwarzschild metric, c = 1. Useful for debug views, not needed to trace rays.
+
+// Kretschmann scalar R_abcd R^abcd = 12 rs^2 / r^6: finite at the horizon r = rs,
+// infinite only at r = 0, the true singularity.
+float SchwarzschildKretschmann(float r, float rs)
+{
+    float k = rs / (r * r * r);
+    return 12.0 * k * k;
+}
+
+// Difference in acceleration across a length 'len' along the radial direction at radius r
+// (stretching): rs len / r^3. Across the radial direction the squeeze is half of it.
+float RadialTidalAcceleration(float r, float rs, float len)
+{
+    return rs * len / (r * r * r);
+}</code></pre>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li><b>The equation:</b> $G_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}T_{\mu\nu}$; geometry on the left, built from the metric's second derivatives, energy and momentum on the right.</li>
+<li><b>$T_{\mu\nu}$:</b> densities and fluxes of energy and momentum; a perfect fluid has $(\rho + p)u^\mu u^\nu + p\,g^{\mu\nu}$. Pressure gravitates.</li>
+<li><b>$G_{\mu\nu} = R_{\mu\nu} - \frac12 R g_{\mu\nu}$</b> is the conserved combination (Bianchi identity), unique by Lovelock's theorem. In vacuum the equations reduce to $R_{\mu\nu} = 0$.</li>
+<li><b>Dimensions:</b> in 2D the Einstein tensor vanishes identically, in 3D vacuum is flat, in 4D vacuum keeps 10 components of tidal (Weyl) curvature.</li>
+<li><b>In words:</b> a small falling ball shrinks at the rate $\ddot V/V = -4\pi G(\rho + 3p)$. In weak fields this is Poisson's equation, and the space part of the metric equals the time part.</li>
+<li><b>Practice:</b> 10 coupled nonlinear equations, solved exactly only with symmetry. Black hole renderers use the exact vacuum solutions, Schwarzschild and Kerr.</li>
+</ul>
+
+<p class="small">References: A. Einstein, "Die Feldgleichungen der Gravitation", <i>Sitzungsberichte der Preussischen Akademie der Wissenschaften</i>, 844 (1915). A. Einstein, "Kosmologische Betrachtungen zur allgemeinen Relativitätstheorie", <i>Sitzungsberichte</i>, 142 (1917). D. Lovelock, "The Einstein tensor and its generalizations", <i>Journal of Mathematical Physics</i> 12, 498 (1971). J. C. Baez and E. F. Bunn, "The meaning of Einstein's equation", <i>American Journal of Physics</i> 73, 644 (2005). A. G. Riess et al., <i>Astronomical Journal</i> 116, 1009 (1998); S. Perlmutter et al., <i>Astrophysical Journal</i> 517, 565 (1999). F. Pretorius, "Evolution of binary black-hole spacetimes", <i>Physical Review Letters</i> 95, 121101 (2005). Planck Collaboration, "Planck 2018 results. VI. Cosmological parameters", <i>Astronomy &amp; Astrophysics</i> 641, A6 (2020). C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), chapter 17. S. Carroll, <i>Spacetime and Geometry</i>, Addison-Wesley (2004), chapter 4 and section 7.2.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="B_03_gravity_as_geometry.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> B3 — Gravity as curved spacetime</a>
+  <a class="toc" href="index.html#ch-B">Table of contents</a>
+  <a class="next" href="B_05_schwarzschild_solution.html" rel="next">B5 — The Schwarzschild solution <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: the equation, term by term
+
+function dqShow(k) {
+  var i;
+  for (i = 0; i < 8; i++) {
+    document.getElementById('dqCard' + i).classList.toggle('on', i === k);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 2: stress-energy of a gas
+
+var gs = { base: null, pos: null, playing: true, visible: true, last: 0, raf: 0 };
+var GS_BASE = 48;          // velocity directions drawn at random; each is used in 4 rotations
+var GS_LIGHT = 0.35;       // speed of light in the drawing, box widths per second
+
+// Small deterministic random generator (mulberry32).
+function gsRandom(seed) {
+  var s = seed >>> 0;
+  function next() {
+    s = (s + 0x6D2B79F5) >>> 0;
+    var t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  return next;
+}
+
+function gsMake() {
+  var rnd = gsRandom(4);
+  gs.base = [];
+  gs.pos = [];
+  var i;
+  for (i = 0; i < GS_BASE; i++) {
+    // |gaussian| by Box-Muller, and a direction
+    var u1 = Math.max(rnd(), 1e-9);
+    var z = Math.abs(Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * rnd()));
+    gs.base.push({ z: z, a: 2 * Math.PI * rnd() });
+  }
+  for (i = 0; i < GS_BASE * 4; i++) {
+    gs.pos.push([rnd(), rnd()]);
+  }
+}
+
+// Rest-frame velocity of particle i: the base direction turned by a multiple of 90 degrees,
+// so the set has no net momentum and the same pressure along x and y.
+function gsRestVelocity(i, sigma) {
+  var b = gs.base[i >> 2];
+  var a = b.a + (i & 3) * Math.PI / 2;
+  var zeta = sigma * b.z;
+  return { zeta: zeta, vx: Math.tanh(zeta) * Math.cos(a), vy: Math.tanh(zeta) * Math.sin(a), c: Math.cos(a), s: Math.sin(a) };
+}
+
+// Rest-frame energy density and pressure, from n <p^mu p^nu / p^t> with n = 1 and mass 1.
+function gsRestTensor(sigma) {
+  var e = 0;
+  var pxx = 0;
+  var pyy = 0;
+  var n = GS_BASE * 4;
+  var i;
+  for (i = 0; i < n; i++) {
+    var v = gsRestVelocity(i, sigma);
+    var E = Math.cosh(v.zeta);
+    var p = Math.sinh(v.zeta);
+    e += E;
+    pxx += p * p * v.c * v.c / E;
+    pyy += p * p * v.s * v.s / E;
+  }
+  return { rho: e / n, px: pxx / n, py: pyy / n };
+}
+
+function gsDraw() {
+  var svg = document.getElementById('gsFig');
+  var sz = fgSetup(svg, 2.6, { minH: 260, maxH: 380 });
+  var W = sz.W;
+  var H = sz.H;
+  var side = H - 36;
+  var bx = 10;
+  var by = 10;
+  var sigma = fgValue('gsT');
+  var V = fgValue('gsV');
+  fgEl('rect', { x: bx, y: by, width: side, height: side, rx: 6, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 1.5 }, svg);
+  var i;
+  var n = GS_BASE * 4;
+  for (i = 0; i < n; i++) {
+    var p = gs.pos[i];
+    var v = gsRestVelocity(i, sigma);
+    var hot = Math.min(1, (Math.cosh(v.zeta) - 1) / 1.5);
+    fgCircle(svg, bx + 4 + p[0] * (side - 8), by + 4 + p[1] * (side - 8), 3, { fill: hot > 0.5 ? 'var(--orange)' : 'var(--blue)', opacity: 0.85 });
+  }
+  if (V > 0.005) {
+    fgArrow(svg, bx + side * 0.3, by + side + 14, bx + side * (0.3 + 0.4 * V / 0.9), by + side + 14, 'var(--green)', 2.4);
+  }
+  // the tensor as a matrix beside the box
+  var r = gsRestTensor(sigma);
+  var gam = 1 / Math.sqrt(1 - V * V);
+  var rho = r.rho;
+  var pr = r.px;
+  var T = [
+    [gam * gam * (rho + V * V * pr), gam * gam * V * (rho + pr), 0],
+    [gam * gam * V * (rho + pr), gam * gam * (V * V * rho + pr), 0],
+    [0, 0, r.py]
+  ];
+  var mx = bx + side + 50;
+  var cell = Math.min(96, (W - mx - 40) / 3);
+  var my = by + 40;
+  var names = ['t', 'x', 'y'];
+  fgText(svg, mx, by + 18, '*T*^{*μν*} in the frame of the box', { fill: 'var(--muted)', size: 13 });
+  var row;
+  var col;
+  for (row = 0; row < 3; row++) {
+    fgText(svg, mx - 10, my + 30 + row * 40, names[row], { fill: 'var(--muted)', size: 13, anchor: 'end', italic: true });
+    for (col = 0; col < 3; col++) {
+      if (row === 0) {
+        fgText(svg, mx + cell * (col + 0.5), my, names[col], { fill: 'var(--muted)', size: 13, anchor: 'middle', italic: true });
+      }
+      var val = T[row][col];
+      var zero = Math.abs(val) < 1e-9;
+      var colr = zero ? 'var(--faint)' : (row === 0 && col === 0 ? 'var(--orange)' : (row === 0 || col === 0 ? 'var(--green)' : 'var(--blue)'));
+      fgText(svg, mx + cell * (col + 0.5), my + 30 + row * 40, zero ? '0' : val.toFixed(3), { fill: colr, size: 16, anchor: 'middle', weight: 600 });
+    }
+  }
+  // brackets
+  var top = my + 8;
+  var bot = my + 30 + 2 * 40 + 12;
+  fgPath(svg, [[mx + 8, top], [mx, top], [mx, bot], [mx + 8, bot]], { stroke: 'var(--ink)', width: 1.5 });
+  fgPath(svg, [[mx + 3 * cell - 8, top], [mx + 3 * cell, top], [mx + 3 * cell, bot], [mx + 3 * cell - 8, bot]], { stroke: 'var(--ink)', width: 1.5 });
+  fgText(svg, mx, bot + 24, 'orange: energy density · green: momentum density and energy flux · blue: pressure', { fill: 'var(--muted)', size: 12 });
+  var check = (rho + pr) * gam * gam - pr;
+  document.getElementById('gsRead').innerHTML =
+    '<div class="row"><span>rest frame: energy density ρ (rest mass is 1)</span><b>' + rho.toFixed(4) + '</b></div>' +
+    '<div class="row"><span>rest frame: pressure p, and p/ρ</span><b>' + pr.toFixed(4) + ', ' + (pr / rho).toFixed(3) + '</b></div>' +
+    '<div class="row"><span>share of the energy that is motion, (ρ − 1)/ρ</span><b>' + ((rho - 1) / rho * 100).toFixed(1) + '%</b></div>' +
+    '<div class="row"><span>γ of the bulk motion</span><b>' + gam.toFixed(3) + '</b></div>' +
+    '<div class="row"><span>momentum density T<sup>tx</sup> = γ²V(ρ + p)</span><b>' + T[0][1].toFixed(4) + '</b></div>' +
+    '<div class="row"><span>perfect fluid: (ρ + p)u<sup>t</sup>u<sup>t</sup> − p, against T<sup>tt</sup></span><b>' + check.toFixed(4) + ', ' + T[0][0].toFixed(4) + '</b></div>';
+}
+
+function gsStep(dt) {
+  var sigma = fgValue('gsT');
+  var V = fgValue('gsV');
+  var gam = 1 / Math.sqrt(1 - V * V);
+  var n = GS_BASE * 4;
+  var i;
+  for (i = 0; i < n; i++) {
+    var v = gsRestVelocity(i, sigma);
+    // relativistic addition of the bulk velocity V along x
+    var d = 1 + v.vx * V;
+    var ux = (v.vx + V) / d;
+    var uy = v.vy / (gam * d);
+    var p = gs.pos[i];
+    p[0] = (p[0] + ux * GS_LIGHT * dt + 1) % 1;
+    p[1] = (p[1] + uy * GS_LIGHT * dt + 1) % 1;
+  }
+}
+
+function gsFrame(now) {
+  gs.raf = 0;
+  if (!gs.playing || !gs.visible) {
+    return;
+  }
+  var dt = gs.last ? Math.min((now - gs.last) / 1000, 0.05) : 0;
+  gs.last = now;
+  gsStep(dt);
+  gsDraw();
+  gs.raf = requestAnimationFrame(gsFrame);
+}
+
+function gsStart() {
+  if (!gs.raf && gs.playing && gs.visible) {
+    gs.last = 0;
+    gs.raf = requestAnimationFrame(gsFrame);
+  }
+}
+
+function gsTogglePlay() {
+  gs.playing = !gs.playing;
+  document.getElementById('gsPlay').textContent = gs.playing ? 'pause' : 'play';
+  gsStart();
+}
+
+function gsOnVisible(entries) {
+  gs.visible = entries[0].isIntersecting;
+  gsStart();
+}
+
+function gsFmt(v) {
+  return v.toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 3: curvature calculator
+
+var CC_STEP = 2e-3;
+
+function ccDiag(v) {
+  var n = v.length;
+  var m = [];
+  var i;
+  var j;
+  for (i = 0; i < n; i++) {
+    m.push([]);
+    for (j = 0; j < n; j++) {
+      m[i].push(i === j ? v[i] : 0);
+    }
+  }
+  return m;
+}
+
+// Inverse of a small matrix by Gauss-Jordan elimination with partial pivoting.
+function ccInverse(a) {
+  var n = a.length;
+  var m = [];
+  var i;
+  var j;
+  var k;
+  for (i = 0; i < n; i++) {
+    m.push(a[i].slice());
+    for (j = 0; j < n; j++) {
+      m[i].push(i === j ? 1 : 0);
+    }
+  }
+  for (i = 0; i < n; i++) {
+    var p = i;
+    for (k = i + 1; k < n; k++) {
+      if (Math.abs(m[k][i]) > Math.abs(m[p][i])) {
+        p = k;
+      }
+    }
+    var t = m[i];
+    m[i] = m[p];
+    m[p] = t;
+    var d = m[i][i];
+    for (j = 0; j < 2 * n; j++) {
+      m[i][j] /= d;
+    }
+    for (k = 0; k < n; k++) {
+      if (k !== i) {
+        var f = m[k][i];
+        for (j = 0; j < 2 * n; j++) {
+          m[k][j] -= f * m[i][j];
+        }
+      }
+    }
+  }
+  var r = [];
+  for (i = 0; i < n; i++) {
+    r.push(m[i].slice(n));
+  }
+  return r;
+}
+
+function ccShift(x, k, d) {
+  var y = x.slice();
+  y[k] += d;
+  return y;
+}
+
+// Fourth-order central difference of any function returning nested arrays of numbers.
+function ccCombine(fp, fm, fp2, fm2, h) {
+  if (typeof fp === 'number') {
+    return (8 * (fp - fm) - (fp2 - fm2)) / (12 * h);
+  }
+  var out = [];
+  var i;
+  for (i = 0; i < fp.length; i++) {
+    out.push(ccCombine(fp[i], fm[i], fp2[i], fm2[i], h));
+  }
+  return out;
+}
+
+// dg[k][i][j] = d g_ij / d x^k
+function ccMetricDerivative(g, x) {
+  var dg = [];
+  var k;
+  for (k = 0; k < x.length; k++) {
+    dg.push(ccCombine(g(ccShift(x, k, CC_STEP)), g(ccShift(x, k, -CC_STEP)), g(ccShift(x, k, 2 * CC_STEP)), g(ccShift(x, k, -2 * CC_STEP)), CC_STEP));
+  }
+  return dg;
+}
+
+// Gamma[a][b][c] = 1/2 g^ad (d_b g_dc + d_c g_db - d_d g_bc)
+function ccChristoffel(g, x) {
+  var n = x.length;
+  var gi = ccInverse(g(x));
+  var dg = ccMetricDerivative(g, x);
+  var G = [];
+  var a;
+  var b;
+  var c;
+  var d;
+  for (a = 0; a < n; a++) {
+    G.push([]);
+    for (b = 0; b < n; b++) {
+      G[a].push([]);
+      for (c = 0; c < n; c++) {
+        var s = 0;
+        for (d = 0; d < n; d++) {
+          s += gi[a][d] * (dg[b][d][c] + dg[c][d][b] - dg[d][b][c]);
+        }
+        G[a][b].push(0.5 * s);
+      }
+    }
+  }
+  return G;
+}
+
+function ccCurvature(g, x) {
+  var n = x.length;
+  var G = ccChristoffel(g, x);
+  var dG = [];
+  var k;
+  var a;
+  var b;
+  var c;
+  var d;
+  var e;
+  var f;
+  var h;
+  for (k = 0; k < n; k++) {
+    dG.push(ccCombine(ccChristoffel(g, ccShift(x, k, CC_STEP)), ccChristoffel(g, ccShift(x, k, -CC_STEP)),
+      ccChristoffel(g, ccShift(x, k, 2 * CC_STEP)), ccChristoffel(g, ccShift(x, k, -2 * CC_STEP)), CC_STEP));
+  }
+  // Riemann R^a_bcd = d_c G^a_db - d_d G^a_cb + G^a_ce G^e_db - G^a_de G^e_cb
+  var Rm = [];
+  var maxR = 0;
+  for (a = 0; a < n; a++) {
+    Rm.push([]);
+    for (b = 0; b < n; b++) {
+      Rm[a].push([]);
+      for (c = 0; c < n; c++) {
+        Rm[a][b].push([]);
+        for (d = 0; d < n; d++) {
+          var s = dG[c][a][d][b] - dG[d][a][c][b];
+          for (e = 0; e < n; e++) {
+            s += G[a][c][e] * G[e][d][b] - G[a][d][e] * G[e][c][b];
+          }
+          Rm[a][b][c].push(s);
+          maxR = Math.max(maxR, Math.abs(s));
+        }
+      }
+    }
+  }
+  var gm = g(x);
+  var gi = ccInverse(gm);
+  var Ric = [];
+  for (b = 0; b < n; b++) {
+    Ric.push([]);
+    for (d = 0; d < n; d++) {
+      var s2 = 0;
+      for (a = 0; a < n; a++) {
+        s2 += Rm[a][b][a][d];
+      }
+      Ric[b].push(s2);
+    }
+  }
+  var R = 0;
+  for (b = 0; b < n; b++) {
+    for (d = 0; d < n; d++) {
+      R += gi[b][d] * Ric[b][d];
+    }
+  }
+  var Gmix = [];
+  for (a = 0; a < n; a++) {
+    Gmix.push([]);
+    for (b = 0; b < n; b++) {
+      var s3 = 0;
+      for (c = 0; c < n; c++) {
+        s3 += gi[a][c] * (Ric[c][b] - 0.5 * R * gm[c][b]);
+      }
+      Gmix[a].push(s3);
+    }
+  }
+  // Kretschmann scalar R_abcd R^abcd
+  var K = 0;
+  for (a = 0; a < n; a++) {
+    for (b = 0; b < n; b++) {
+      for (c = 0; c < n; c++) {
+        for (d = 0; d < n; d++) {
+          var low = 0;
+          for (e = 0; e < n; e++) {
+            low += gm[a][e] * Rm[e][b][c][d];
+          }
+          if (low === 0) {
+            continue;
+          }
+          var up = 0;
+          for (f = 0; f < n; f++) {
+            for (h = 0; h < n; h++) {
+              for (e = 0; e < n; e++) {
+                var w = gi[b][f] * gi[c][h] * gi[d][e];
+                if (w !== 0) {
+                  up += w * Rm[a][f][h][e];
+                }
+              }
+            }
+          }
+          K += low * up;
+        }
+      }
+    }
+  }
+  return { G: G, Ric: Ric, R: R, Gmix: Gmix, K: K, maxR: maxR, g: gm };
+}
+
+// The metrics. Each has coordinates, a formula, the slider for its position and the metric function.
+var CC_THETA = 1.0;
+
+function ccPlanePolar(x) {
+  return ccDiag([1, x[0] * x[0]]);
+}
+
+function ccSphere(x) {
+  var s = Math.sin(x[0]);
+  return ccDiag([1, s * s]);
+}
+
+function ccHyperbolic(x) {
+  var s = Math.sinh(x[0]);
+  return ccDiag([1, s * s]);
+}
+
+function ccFlatSpherical(x) {
+  var r = x[1];
+  var s = Math.sin(x[2]);
+  return ccDiag([-1, 1, r * r, r * r * s * s]);
+}
+
+var CC_BALL_M = 0.002;
+var CC_BALL_R = 2;
+
+function ccBallPotential(r) {
+  if (r >= CC_BALL_R) {
+    return -CC_BALL_M / r;
+  }
+  return -CC_BALL_M * (3 * CC_BALL_R * CC_BALL_R - r * r) / (2 * CC_BALL_R * CC_BALL_R * CC_BALL_R);
+}
+
+function ccWeakBall(x) {
+  var r = x[1];
+  var P = ccBallPotential(r);
+  var s = Math.sin(x[2]);
+  return ccDiag([-(1 + 2 * P), 1 - 2 * P, (1 - 2 * P) * r * r, (1 - 2 * P) * r * r * s * s]);
+}
+
+function ccSchwarzschild(x) {
+  var r = x[1];
+  var f = 1 - 1 / r;
+  var s = Math.sin(x[2]);
+  return ccDiag([-f, 1 / f, r * r, r * r * s * s]);
+}
+
+var CC_STAR_R = 3;
+
+function ccStar(x) {
+  var r = x[1];
+  if (r >= CC_STAR_R) {
+    return ccSchwarzschild(x);
+  }
+  var A = Math.sqrt(1 - 1 / CC_STAR_R);
+  var B = Math.sqrt(1 - r * r / (CC_STAR_R * CC_STAR_R * CC_STAR_R));
+  var gt = (1.5 * A - 0.5 * B) * (1.5 * A - 0.5 * B);
+  var s = Math.sin(x[2]);
+  return ccDiag([-gt, 1 / (B * B), r * r, r * r * s * s]);
+}
+
+function ccDust(x) {
+  var a = Math.pow(x[0], 2 / 3);
+  return ccDiag([-1, a * a, a * a, a * a]);
+}
+
+var CC_HUBBLE = 0.5;
+
+function ccDeSitter(x) {
+  var a = Math.exp(CC_HUBBLE * x[0]);
+  return ccDiag([-1, a * a, a * a, a * a]);
+}
+
+function ccPointR2(s) {
+  return [s, 0.3];
+}
+
+function ccPointR4(s) {
+  return [0, s, CC_THETA, 0];
+}
+
+function ccPointT4(s) {
+  return [s, 0, 0, 0];
+}
+
+var CC_METRICS = [
+  { name: 'plane, polar coordinates (2D)', coords: ['r', 'φ'], f: ccPlanePolar, point: ccPointR2, pos: 'r', min: 0.3, max: 3, value: 1.5,
+    formula: 'ds² = dr² + r² dφ²' },
+  { name: 'sphere of radius 1 (2D)', coords: ['θ', 'φ'], f: ccSphere, point: ccPointR2, pos: 'θ', min: 0.2, max: 2.9, value: 1.0,
+    formula: 'ds² = dθ² + sin²θ dφ²' },
+  { name: 'hyperbolic plane (2D)', coords: ['r', 'φ'], f: ccHyperbolic, point: ccPointR2, pos: 'r', min: 0.3, max: 2.5, value: 1.0,
+    formula: 'ds² = dr² + sinh²r dφ²   (curvature −1 everywhere, like a saddle at every point)' },
+  { name: 'flat spacetime, spherical coordinates', coords: ['t', 'r', 'θ', 'φ'], f: ccFlatSpherical, point: ccPointR4, pos: 'r', min: 0.3, max: 5, value: 2,
+    formula: 'ds² = −dt² + dr² + r² (dθ² + sin²θ dφ²)   at θ = 1' },
+  { name: 'weak field of a uniform ball (radius 2, mass 0.002)', coords: ['t', 'r', 'θ', 'φ'], f: ccWeakBall, point: ccPointR4, pos: 'r', min: 0.305, max: 5, value: 1.005,
+    formula: 'ds² = −(1 + 2Φ) dt² + (1 − 2Φ)(dr² + r² dΩ²),   Φ = Newton\'s potential of the ball' },
+  { name: 'Schwarzschild black hole (rₛ = 1)', coords: ['t', 'r', 'θ', 'φ'], f: ccSchwarzschild, point: ccPointR4, pos: 'r', min: 1.1, max: 6, value: 2.5,
+    formula: 'ds² = −(1 − 1/r) dt² + dr² / (1 − 1/r) + r² dΩ²   (lesson B5)' },
+  { name: 'star of uniform density (rₛ = 1, radius 3)', coords: ['t', 'r', 'θ', 'φ'], f: ccStar, point: ccPointR4, pos: 'r', min: 0.205, max: 5.005, value: 1.505,
+    formula: 'inside: ds² = −(1.5√(1 − 1/3) − 0.5√(1 − r²/27))² dt² + dr² / (1 − r²/27) + r² dΩ²;  outside: Schwarzschild' },
+  { name: 'expanding universe of dust, a = t^(2/3)', coords: ['t', 'x', 'y', 'z'], f: ccDust, point: ccPointT4, pos: 't', min: 0.5, max: 4, value: 1,
+    formula: 'ds² = −dt² + a(t)² (dx² + dy² + dz²),   a = t^(2/3)' },
+  { name: 'expanding universe of dark energy, a = e^(Ht)', coords: ['t', 'x', 'y', 'z'], f: ccDeSitter, point: ccPointT4, pos: 't', min: -1, max: 2, value: 0,
+    formula: 'ds² = −dt² + a(t)² (dx² + dy² + dz²),   a = e^(Ht), H = 0.5' }
+];
+
+function ccNum(v, tol) {
+  if (Math.abs(v) < tol) {
+    return '0';
+  }
+  var s = Math.abs(v) >= 1e4 || Math.abs(v) < 1e-3 ? v.toExponential(3) : v.toPrecision(4);
+  return s.replace(/-/g, '−');
+}
+
+function ccMatrix(m, names, tol, mixed) {
+  var html = '<table class="mx"><tr><th></th>';
+  var i;
+  var j;
+  for (j = 0; j < names.length; j++) {
+    html += '<th>' + names[j] + '</th>';
+  }
+  html += '</tr>';
+  for (i = 0; i < names.length; i++) {
+    html += '<tr><th>' + names[i] + '</th>';
+    for (j = 0; j < names.length; j++) {
+      var s = ccNum(m[i][j], tol);
+      html += '<td' + (s === '0' ? ' class="z"' : '') + '>' + s + '</td>';
+    }
+    html += '</tr>';
+  }
+  return html + '</table>' + (mixed ? '<div class="small" style="color:var(--muted)">row: upper index, column: lower index</div>' : '');
+}
+
+function ccOnMetric() {
+  var m = CC_METRICS[+document.getElementById('ccMetric').value];
+  var s = document.getElementById('ccPos');
+  s.min = m.min;
+  s.max = m.max;
+  s.value = m.value;
+  document.getElementById('ccPosName').textContent = 'position ' + m.pos;
+  document.getElementById('ccFormula').textContent = m.formula;
+  ccUpdate();
+}
+
+function ccUpdate() {
+  var m = CC_METRICS[+document.getElementById('ccMetric').value];
+  var pos = fgValue('ccPos');
+  document.getElementById('ccPosOut').textContent = pos.toFixed(2);
+  var x = m.point(pos);
+  var c = ccCurvature(m.f, x);
+  var n = x.length;
+  var names = m.coords;
+  var tolR = Math.max(1e-8, 1e-6 * c.maxR);
+  var a;
+  var b;
+  var d;
+  // Christoffel symbols
+  var maxG = 0;
+  for (a = 0; a < n; a++) {
+    for (b = 0; b < n; b++) {
+      for (d = 0; d < n; d++) {
+        maxG = Math.max(maxG, Math.abs(c.G[a][b][d]));
+      }
+    }
+  }
+  var tolG = Math.max(1e-9, 1e-7 * maxG);
+  var gam = [];
+  for (a = 0; a < n; a++) {
+    for (b = 0; b < n; b++) {
+      for (d = b; d < n; d++) {
+        if (Math.abs(c.G[a][b][d]) >= tolG) {
+          gam.push('<span>Γ<sup>' + names[a] + '</sup><sub>' + names[b] + names[d] + '</sub> = ' + ccNum(c.G[a][b][d], tolG) + '</span>');
+        }
+      }
+    }
+  }
+  var ricZero = true;
+  var gZero = true;
+  for (a = 0; a < n; a++) {
+    for (b = 0; b < n; b++) {
+      if (Math.abs(c.Ric[a][b]) >= tolR) {
+        ricZero = false;
+      }
+      if (Math.abs(c.Gmix[a][b]) >= tolR) {
+        gZero = false;
+      }
+    }
+  }
+  var flat = c.maxR < 1e-8;
+  var verdict;
+  if (flat) {
+    verdict = 'Flat: the Riemann tensor is zero, although ' + (gam.length ? 'the Christoffel symbols are not' : 'nothing else is either') + '. These are just curved coordinates.';
+  } else if (n === 2) {
+    verdict = 'Curved (Gaussian curvature ' + ccNum(c.R / 2, 1e-9) + '), yet the Einstein tensor is zero, as for every surface.';
+  } else if (m.f === ccWeakBall && pos >= CC_BALL_R) {
+    verdict = 'Almost vacuum: what is left is about ten thousand times smaller than inside the ball, the second-order terms that this approximate metric leaves out.';
+  } else if (ricZero) {
+    verdict = 'Curved vacuum: the Ricci tensor is zero, so no matter is needed, but the Riemann tensor is not (tidal, Weyl curvature).';
+  } else {
+    verdict = 'Curved, with matter: the field equations require the stress–energy below.';
+  }
+  var html = '';
+  html += '<div class="wide verdict">' + verdict + '</div>';
+  html += '<div class="wide"><h5>nonzero Christoffel symbols (Γ<sup>a</sup><sub>bc</sub> = Γ<sup>a</sup><sub>cb</sub>, listed once)</h5><div class="gamma">' + (gam.length ? gam.join('') : '<span>none</span>') + '</div></div>';
+  html += '<div><h5>Ricci tensor R<sub>μν</sub></h5>' + ccMatrix(c.Ric, names, tolR, false) + '</div>';
+  html += '<div><h5>Einstein tensor G<sup>μ</sup><sub>ν</sub></h5>' + ccMatrix(c.Gmix, names, tolR, true) + '</div>';
+  var scal = '<div class="panel" style="margin-top:0">' +
+    '<div class="row"><span>Ricci scalar R</span><b>' + ccNum(c.R, tolR) + '</b></div>' +
+    '<div class="row"><span>Kretschmann scalar R<sub>αβγδ</sub>R<sup>αβγδ</sup></span><b>' + ccNum(c.K, Math.max(1e-14, 1e-10 * c.maxR * c.maxR)) + '</b></div>';
+  if (n === 4) {
+    var rho = -c.Gmix[0][0] / (8 * Math.PI);
+    var p1 = c.Gmix[1][1] / (8 * Math.PI);
+    var p2 = c.Gmix[2][2] / (8 * Math.PI);
+    var tolT = tolR / (8 * Math.PI);
+    scal += '<div class="row"><span>energy density ρ = −G<sup>t</sup><sub>t</sub>/8π</span><b>' + ccNum(rho, tolT) + '</b></div>' +
+      '<div class="row"><span>pressures G<sup>' + names[1] + '</sup><sub>' + names[1] + '</sub>/8π, G<sup>' + names[2] + '</sup><sub>' + names[2] + '</sub>/8π</span><b>' + ccNum(p1, tolT) + ', ' + ccNum(p2, tolT) + '</b></div>';
+    var extra = ccExpected(m, pos);
+    if (extra) {
+      scal += '<div class="row"><span>' + extra[0] + '</span><b>' + extra[1] + '</b></div>';
+    }
+  } else {
+    scal += '<div class="row"><span>Gaussian curvature K = R/2</span><b>' + ccNum(c.R / 2, tolR) + '</b></div>';
+  }
+  scal += '</div>';
+  html += '<div class="wide">' + scal + '</div>';
+  document.getElementById('ccOut').innerHTML = html;
+}
+
+// The value the textbooks give, to compare with the numbers computed from the metric.
+function ccExpected(m, pos) {
+  switch (m.f) {
+    case ccSchwarzschild: {
+      return ['expected Kretschmann 12 rₛ²/r⁶', ccNum(12 / Math.pow(pos, 6), 1e-14)];
+    }
+    case ccWeakBall: {
+      return ['Newton: ρ = 3M/4πR³ inside, 0 outside', pos < CC_BALL_R ? ccNum(3 * CC_BALL_M / (4 * Math.PI * Math.pow(CC_BALL_R, 3)), 1e-14) : '0'];
+    }
+    case ccStar: {
+      if (pos >= CC_STAR_R) {
+        return ['expected outside the star', 'vacuum'];
+      }
+      var A = Math.sqrt(1 - 1 / CC_STAR_R);
+      var B = Math.sqrt(1 - pos * pos / Math.pow(CC_STAR_R, 3));
+      var rho = 3 / (8 * Math.PI * Math.pow(CC_STAR_R, 3));
+      return ['expected ρ = 3rₛ/8πR³ and p (Schwarzschild 1916)', ccNum(rho, 1e-14) + ', ' + ccNum(rho * (B - A) / (3 * A - B), 1e-14)];
+    }
+    case ccDust: {
+      return ['Friedmann: ρ = 1/(6πt²), p = 0', ccNum(1 / (6 * Math.PI * pos * pos), 1e-14)];
+    }
+    case ccDeSitter: {
+      return ['expected ρ = −p = 3H²/8π (Λ = 3H²)', ccNum(3 * CC_HUBBLE * CC_HUBBLE / (8 * Math.PI), 1e-14)];
+    }
+    default: {
+      return null;
+    }
+  }
+}
+
+function ccInit() {
+  var sel = document.getElementById('ccMetric');
+  var i;
+  for (i = 0; i < CC_METRICS.length; i++) {
+    var o = document.createElement('option');
+    o.value = i;
+    o.textContent = CC_METRICS[i].name;
+    sel.appendChild(o);
+  }
+  sel.value = 5;
+  sel.addEventListener('change', ccOnMetric);
+  document.getElementById('ccPos').addEventListener('input', ccUpdate);
+  ccOnMetric();
+}
+
+// ---------------------------------------------------------------- Figure 4: a ball of test particles inside and outside a planet
+
+var bb = { scene: null, o: {}, playing: false, t0: 0 };
+var BB_PLANET = 1.3;      // planet radius in the drawing
+var BB_BALL = 0.4;        // drawn radius of the (magnified) ball
+var bbRings = null;
+
+// Unit-sphere rings: three great circles and two latitude circles.
+function bbMakeRings() {
+  var rings = [];
+  var i;
+  var k;
+  var c;
+  var lat = [-0.5, 0.5];
+  for (k = 0; k < 3; k++) {
+    var ring = [];
+    for (i = 0; i <= 64; i++) {
+      var a = 2 * Math.PI * i / 64;
+      c = Math.cos(a);
+      var s = Math.sin(a);
+      ring.push(k === 0 ? [c, s, 0] : (k === 1 ? [c, 0, s] : [0, c, s]));
+    }
+    rings.push(ring);
+  }
+  for (k = 0; k < lat.length; k++) {
+    var r2 = [];
+    var rr = Math.sqrt(1 - lat[k] * lat[k]);
+    for (i = 0; i <= 64; i++) {
+      var b = 2 * Math.PI * i / 64;
+      r2.push([rr * Math.cos(b), rr * Math.sin(b), lat[k]]);
+    }
+    rings.push(r2);
+  }
+  return rings;
+}
+
+// Tidal growth factor of a separation with tidal coefficient k (xi'' = -k xi), starting at rest.
+function bbGrow(k, t) {
+  if (k > 0) {
+    return Math.cos(Math.sqrt(k) * t);
+  }
+  return Math.cosh(Math.sqrt(-k) * t);
+}
+
+function bbShape(d, t) {
+  // time unit 1/sqrt(GM/R^3); inside a uniform planet the tide is GM/R^3 in every direction
+  var kr;
+  var kt;
+  if (d < 1) {
+    kr = 1;
+    kt = 1;
+  } else {
+    kr = -2 / (d * d * d);
+    kt = 1 / (d * d * d);
+  }
+  return { sr: bbGrow(kr, t), st: bbGrow(kt, t), kr: kr, kt: kt };
+}
+
+function bbUpdate() {
+  var d = fgValue('bbD');
+  var t = fgValue('bbT');
+  var sh = bbShape(d, t);
+  var cx = d * BB_PLANET;
+  var pts = [];
+  var ghost = [];
+  var i;
+  var j;
+  // separate segments (pairs of points), so the rings don't join up
+  for (i = 0; i < bbRings.length; i++) {
+    for (j = 0; j + 1 < bbRings[i].length; j++) {
+      var p = bbRings[i][j];
+      var q = bbRings[i][j + 1];
+      pts.push([cx + BB_BALL * sh.sr * p[0], BB_BALL * sh.st * p[1], BB_BALL * sh.st * p[2]]);
+      pts.push([cx + BB_BALL * sh.sr * q[0], BB_BALL * sh.st * q[1], BB_BALL * sh.st * q[2]]);
+      ghost.push([cx + BB_BALL * p[0], BB_BALL * p[1], BB_BALL * p[2]]);
+      ghost.push([cx + BB_BALL * q[0], BB_BALL * q[1], BB_BALL * q[2]]);
+    }
+  }
+  bb.o.ball.set(pts);
+  bb.o.ghost.set(ghost);
+  var dots = [];
+  var ax = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  for (i = 0; i < ax.length; i++) {
+    dots.push(g3Sphere([cx + BB_BALL * sh.sr * ax[i][0], BB_BALL * sh.st * ax[i][1], BB_BALL * sh.st * ax[i][2]], 0.035, 8, 12));
+  }
+  bb.o.dots.set(g3Merge(dots));
+  var vol = sh.sr * sh.st * sh.st;
+  var inside = d < 1;
+  document.getElementById('bbRead').innerHTML =
+    '<div class="row"><span>where</span><b>' + (inside ? 'inside the planet (density ρ)' : 'outside the planet (vacuum)') + '</b></div>' +
+    '<div class="row"><span>stretch toward the center, across</span><b>' + sh.sr.toFixed(3) + ', ' + sh.st.toFixed(3) + '</b></div>' +
+    '<div class="row"><span>volume V/V₀</span><b>' + vol.toFixed(3) + '</b></div>' +
+    '<div class="row"><span>V̈/V at release, in units of GM/R³</span><b>' + fgFmt(-(sh.kr + 2 * sh.kt), 3) + (inside ? ' = −4πGρ' : ' (vacuum: 0)') + '</b></div>';
+  bb.scene.requestDraw();
+}
+
+function bbTick(t) {
+  if (!bb.playing) {
+    return false;
+  }
+  var tt = Math.min(((t - bb.t0) * 0.25) % 0.75, 0.6);
+  document.getElementById('bbT').value = tt;
+  document.getElementById('bbTOut').textContent = tt.toFixed(2);
+  bbUpdate();
+  return true;
+}
+
+function bbTogglePlay() {
+  bb.playing = !bb.playing;
+  document.getElementById('bbPlay').textContent = bb.playing ? 'pause' : 'play';
+  if (bb.playing) {
+    bb.t0 = 0;
+    bb.scene.animate(bbTick);
+  }
+}
+
+function bbFmt(v) {
+  return v.toFixed(2);
+}
+
+function bbInit() {
+  var s = new Scene3D(document.getElementById('bb3d'), {
+    aspect: 1.7, up: 'z', dist: 5.6, yaw: -1.2, pitch: 0.35, target: [1.2, 0, 0],
+    key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  bb.scene = s;
+  bbRings = bbMakeRings();
+  s.mesh(g3Sphere([0, 0, 0], BB_PLANET, 40, 64), { color: 'blue', alpha: 0.16 });
+  s.lines(g3Circle([0, 0, 0], [0, 0, 1], BB_PLANET, 96), { color: 'blue', width: 1.4, alpha: 0.7 });
+  s.lines([[-BB_PLANET, 0, 0], [3.4, 0, 0]], { color: 'muted', width: 1.2, dash: [0.08, 0.06] });
+  s.label([0, 0, BB_PLANET], 'planet of uniform density', { color: 'blue', dx: -40, dy: -12 });
+  s.label([3.3, 0, 0], 'tunnel', { color: 'muted', dx: 6, dy: 4 });
+  bb.o.ghost = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'muted', width: 1, alpha: 0.7, segments: true });
+  bb.o.ball = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'orange', width: 2.2, segments: true });
+  bb.o.dots = s.mesh(g3Sphere([0, 0, 0], 0.001, 3, 3), { color: 'orange' });
+  fgRange('bbD', bbFmt, bbUpdate);
+  fgRange('bbT', bbFmt, bbUpdate);
+  document.getElementById('bbPlay').addEventListener('click', bbTogglePlay);
+  bbUpdate();
+}
+
+function b4Init() {
+  fgButtons(['dqG', 'dqRic', 'dqR', 'dqg', 'dqL', 'dqK', 'dqT', 'dqI'], dqShow, 0);
+  dqShow(0);
+  gsMake();
+  var gsBox = document.getElementById('gsBox');
+  fgOnResize(gsBox, gsDraw);
+  fgRange('gsT', gsFmt, gsDraw);
+  fgRange('gsV', gsFmt, gsDraw);
+  document.getElementById('gsPlay').addEventListener('click', gsTogglePlay);
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(gsOnVisible).observe(gsBox);
+  }
+  gsStart();
+  ccInit();
+  bbInit();
+}
+
+learnWhenReady(b4Init);
+</script>
+</body>
+</html>

@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B8 — How light moves around a black hole — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="B_07_orbits_of_matter.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> B7 — Orbits of matter</a>
+  <a class="toc" href="index.html#ch-B">Table of contents</a>
+  <span class="next soon" title="Planned">B9 — From the orbit equation to a 3D acceleration <span class="ico" aria-hidden="true">►</span></span>
+</nav>
+
+<h1>How light moves around a black hole</h1>
+<p class="sub">The paths of light rays near a black hole: the orbit equation for light, the photon sphere where light can circle, the critical impact parameter that draws the shadow, the bending of starlight by twice Newton's value, and the thin rings of light that wrap around the shadow.</p>
+
+<p class="lead">A black hole renderer is a machine for answering one question per pixel: where did the light arriving here come from? The answer is a null geodesic, traced backward from the camera. This page works out what those paths look like before any code is written. Two conserved quantities reduce every ray to one number, its impact parameter; one value of it separates rays that escape from rays that fall in, and that value draws the black hole's shadow on the sky. Rays just above it wind around the black hole, sometimes several times, and carry the thin rings of light that make the edge of the shadow so striking, and so hard to render cleanly.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A light ray around a black hole is fixed by its impact parameter $b$ and obeys $u'' + u = \frac32 r_s u^2$ with $u = 1/r$; light can circle, unstably, on the photon sphere at $1.5\,r_s$; rays with $b \lt b_c = \frac{3\sqrt3}{2}r_s \approx 2.6\,r_s$ fall in, which makes the shadow 2.6 times wider than the horizon; far away light bends by $2r_s/b = 4GM/c^2b$, twice Newton's value, and near $b_c$ it winds around, each extra half-turn needing $b - b_c$ about $e^\pi \approx 23$ times smaller, which stacks ever thinner images of the surroundings into the photon ring.
+</div>
+
+<h2 id="1">1. The orbit equation for light</h2>
+
+<p>Light follows null geodesics, $\dd s^2 = 0$, parametrized by an affine parameter $\lambda$ (lesson A6), since proper time does not advance along them. As for matter in lesson B7, the orbit lies in a plane through the center, and the two symmetries of the Schwarzschild metric conserve</p>
+$$E = \left(1 - \frac{r_s}{r}\right)\frac{\dd t}{\dd\lambda}, \qquad h = r^2\frac{\dd\phi}{\dd\lambda}.$$
+<p>Putting them into $\dd s^2 = 0$ in the equatorial plane gives the radial equation of lesson A11:</p>
+$$\left(\frac{\dd r}{\dd\lambda}\right)^2 = E^2 - h^2\,\frac{1 - r_s/r}{r^2}.$$
+<p>Stretching the affine parameter, $\lambda \to k\lambda$, divides $E$ and $h$ by the same $k$ and changes nothing about the path; only their ratio matters. It is the <b>impact parameter</b> $b = h/E$: far from the black hole the ray is a straight line, and $b$ is the distance by which that line would miss the center. Every ray in Schwarzschild's spacetime is fixed, up to rotation, by this one number.</p>
+<p>The shape of the path follows as in Newton's theory, with $u = 1/r$ as a function of $\phi$. Since $\dd r/\dd\lambda = -(1/u^2)\,(\dd u/\dd\phi)\,h u^2 = -h\,\dd u/\dd\phi$, dividing by $h^2$ gives $(\dd u/\dd\phi)^2 = 1/b^2 - u^2 + r_s u^3$, and differentiating by $\phi$:</p>
+<div class="eqbox">
+$$\frac{\dd^2u}{\dd\phi^2} + u = \frac32\,r_s\,u^2.$$
+</div>
+<p>Without the right side the solutions are $u = \sin(\phi - \phi_0)/b$, straight lines at distance $b$ from the center. The right side, the light version of the relativistic term of lesson B7, bends them toward the black hole, strongly once $r$ is a few $r_s$. Neither the energy nor the color of the light appears: all wavelengths follow the same path, and gravitational lenses, unlike glass ones, have no chromatic aberration.</p>
+
+<figure>
+<div class="svgfig" id="bmBox"><svg id="bmFig" role="img" aria-label="A parallel beam of light rays passing a black hole: rays close to the center fall in, rays farther out are bent, and one selected ray is highlighted."></svg></div>
+<div class="ctl">
+  <label>impact parameter $b$ <input id="bmB" type="range" min="0" max="8" step="0.001" value="4"> <b id="bmBOut"></b></label>
+</div>
+<div class="ctl">
+  <span class="small">examples</span>
+  <button id="bmP0" type="button">far, weakly bent</button>
+  <button id="bmP1" type="button">turned back (180°)</button>
+  <button id="bmP2" type="button">one full loop (360°)</button>
+  <button id="bmP3" type="button">just captured</button>
+</div>
+<div class="panel" id="bmRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> rays that escape</span>
+  <span><i class="swatch" style="border-color:var(--muted)"></i> rays that fall in</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> selected ray</span>
+  <span><i class="swatch dash" style="border-color:var(--purple)"></i> photon sphere, $1.5\,r_s$</span>
+</div>
+<figcaption>Figure 1. A parallel beam of light coming from the left, every ray integrated from $u'' + u = \frac32 u^2$ (units of $r_s$). The band of rays with $|b| \lt b_c$ falls into the black hole whatever happens later; just outside it, rays wrap around the photon sphere before leaving. The deflection is the angle between the ray's final and initial directions.</figcaption>
+</figure>
+
+<h2 id="2">2. The photon sphere</h2>
+
+<p>The equation has one constant solution: $u = \frac32 r_s u^2$ gives $u = 2/(3r_s)$, a circle of radius $r = 1.5\,r_s$. Light can orbit the black hole there, on every great circle of the sphere $r = 1.5\,r_s$, the <b>photon sphere</b>. It is the peak of the effective potential $W(r) = (1 - r_s/r)/r^2$ of lesson A11, where $W = 4/(27r_s^2)$, and it is where the circular orbits of matter of lesson B7 end, with infinite energy: only light can circle there. It is the neck of lesson A11's surface of revolution, in spacetime.</p>
+<p>The orbit is unstable. Write $u = \frac{2}{3r_s} + \delta$ and keep first order in $\delta$: $\delta'' + \delta = 3r_s\cdot\frac{2}{3r_s}\,\delta = 2\delta$, so</p>
+$$\delta'' = \delta, \qquad \delta \propto e^{\pm\phi}.$$
+<p>A ray that starts slightly off the photon sphere drifts away from it by a factor $e^{2\pi} \approx 535$ per turn, and within a few turns either escapes or falls in. The same factor decides how thin the rings of section 5 are.</p>
+
+<details class="worked"><summary>Worked example: how many turns can a float32 ray follow?</summary>
+<p>A GPU tracer stores positions in 32-bit floats, with a relative precision of about $6\times10^{-8}$ (lesson A17). Each step rounds the position, so a ray near the photon sphere is knocked off it by about that much, and the error then grows as $e^\phi$. It reaches order 1, the ray going somewhere quite different, after</p>
+$$\phi = \ln\frac{1}{6\times10^{-8}} \approx 16.6\ \text{rad} \approx 2.6\ \text{turns}.$$
+<p>No float32 tracer follows a ray around the photon sphere more than two or three times, whatever its step size. Fortunately the images carried by such rays are far thinner than a pixel (section 5), so nothing visible is lost.</p>
+</details>
+
+<h2 id="3">3. The critical impact parameter and the shadow</h2>
+
+<p>A ray coming from far away reaches radius $r$ only where $W(r) \le 1/b^2$. If $1/b^2$ is above the peak of $W$, nothing turns the ray back and it falls in:</p>
+<div class="eqbox">
+$$b \lt b_c = \frac{1}{\sqrt{W(1.5\,r_s)}} = \frac{3\sqrt3}{2}\,r_s \approx 2.598\,r_s \quad\Longrightarrow\quad \text{captured.}$$
+</div>
+<p>Run backward from a distant camera, every ray with $b \lt b_c$ ends on the horizon, so no light reaches the camera from those directions: the camera sees a dark disk of radius $b_c$ on the sky, the <b>shadow</b>. It is 2.6 times wider than the horizon, and 1.7 times wider than the photon sphere, because the black hole bends the rays that graze it toward the camera, magnifying itself. Its edge is the photon sphere seen from outside, drawn by rays that skim it.</p>
+<p>A camera at a finite distance $r$, at rest, sees the shadow with angular radius $\alpha$, measured from the direction to the black hole, given by John Synge's formula (1966):</p>
+$$\sin\alpha = \frac{b_c}{r}\sqrt{1 - \frac{r_s}{r}}.$$
+<p>Far away this is $b_c/r$. At $r = 10\,r_s$ the shadow has a radius of $14.3°$; at $3\,r_s$, $45°$; at the photon sphere it covers exactly half the sky, and closer in more than half, the remaining sky shrinking toward the point straight overhead as the camera approaches the horizon.</p>
+
+<figure>
+<div class="svgfig" id="shBox"><svg id="shFig" role="img" aria-label="Rays sent backward from a camera at a chosen distance from a black hole: those inside a cone around the direction of the black hole fall in, forming the shadow."></svg></div>
+<div class="ctl">
+  <label>camera at $r$ <input id="shR" type="range" min="1.1" max="20" step="0.01" value="6"> <b id="shROut"></b></label>
+</div>
+<div class="panel" id="shRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> rays that reach the sky</span>
+  <span><i class="swatch" style="border-color:var(--muted)"></i> rays that end on the horizon</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> the edge of the shadow</span>
+</div>
+<figcaption>Figure 2. Rays traced backward from a camera at rest (left), every $7.5°$, in units of $r_s$. The camera sees dark wherever a ray ends on the horizon: the shadow, a cone of half-angle $\alpha$ around the direction of the black hole (shaded). Its edge is drawn by the rays that wind around the photon sphere. Move the camera inside $1.5\,r_s$ and the shadow covers more than half of the sky.</figcaption>
+</figure>
+
+<details class="worked"><summary>Worked example: the shadows the Event Horizon Telescope saw</summary>
+<p>M87* has a mass of about $6.5\times10^9$ Suns, so $r_s = 1.92\times10^{13}$ m, and lies $16.8$ Mpc $= 5.18\times10^{23}$ m away. The shadow's angular diameter is</p>
+$$\frac{2b_c}{D} = \frac{2 \times 2.598 \times 1.92\times10^{13}}{5.18\times10^{23}} = 1.92\times10^{-10}\ \text{rad} = 39.7\ \mu\text{as}.$$
+<p>The Event Horizon Telescope's 2019 image showed a ring $42 \pm 3$ microarcseconds across, the glowing gas just outside the shadow; the horizon alone would be $15\ \mu$as. For Sagittarius A*, $4.3\times10^6$ Suns at $8.28$ kpc, the same formula gives $53\ \mu$as, and the 2022 image showed a ring of $51.8 \pm 2.3\ \mu$as. The shadow of M87* is about as wide as an orange on the Moon would look from the Earth. Spin changes the shadow's size by only a few percent (part D).</p>
+</details>
+
+<h2 id="4">4. Bending of light</h2>
+
+<p><b>Far away.</b> A ray that passes at $b \gg r_s$ is deflected by</p>
+<div class="eqbox">
+$$\Delta\phi \approx \frac{2r_s}{b} = \frac{4GM}{c^2 b}.$$
+</div>
+<p>For a ray grazing the Sun this is $1.75''$, the value the 1919 eclipse expeditions organized by Frank Dyson and Arthur Eddington measured, which made Einstein famous. Treating light as a fast Newtonian particle gives half of it, $0.87''$, as Johann von Soldner computed in 1801, and as Einstein himself did in 1911 from the equivalence principle alone.</p>
+
+<details class="worked"><summary>Worked example: the deflection from the orbit equation</summary>
+<p>Expand around the straight line: $u = \sin\phi/b + u_1$ with $u_1$ small, of order $r_s/b^2$. To first order the right side of the orbit equation only needs the straight line:</p>
+$$u_1'' + u_1 = \frac{3r_s}{2b^2}\sin^2\phi = \frac{3r_s}{4b^2}\left(1 - \cos2\phi\right).$$
+<p>A constant solves the constant part, $\frac{3r_s}{4b^2}$, and $A\cos2\phi$ solves the rest with $A(1 - 4) = -\frac{3r_s}{4b^2}$, so</p>
+$$u_1 = \frac{r_s}{4b^2}\left(3 + \cos2\phi\right) = \frac{r_s}{2b^2}\left(1 + \cos^2\phi\right).$$
+<p>The ray reaches infinity where $u = 0$. Near $\phi = 0$, with $\phi = -\epsilon$: $-\epsilon/b + r_s/b^2 = 0$, so $\epsilon = r_s/b$, and the same at the other end, $\phi = \pi + \epsilon$. The ray sweeps $\pi + 2r_s/b$ instead of $\pi$: the deflection is $2r_s/b$.</p>
+</details>
+
+<p><b>Why twice Newton.</b> In the weak field the metric is $\dd s^2 = -(1 + 2\Phi)\,\dd t^2 + (1 - 2\Psi)\,\dd\vect x^2$ with $\Phi = \Psi = -GM/r$ (lessons B3 and B4). Light, with $\dd s = 0$, moves at coordinate speed $\sqrt{(1 + 2\Phi)/(1 - 2\Psi)} \approx 1 + \Phi + \Psi$, as if through glass with refractive index</p>
+$$n = 1 - \Phi - \Psi = 1 + \frac{2GM}{c^2 r}.$$
+<p>Rays bend toward higher index, by $\int \partial n/\partial b\,\dd x = 4GM/(c^2 b)$ along the line. Half of it comes from $\Phi$, the time part of the metric, the slowing of clocks that already pulls slow bodies in Newton's way; the other half from $\Psi$, the curvature of space, which barely matters for a planet but counts as much as time for light (lesson B3).</p>
+
+<p><b>Closer in.</b> The weak-field value is the first term of a series in $r_s/b$, the one lesson A1 promised:</p>
+$$\Delta\phi = 2\frac{r_s}{b} + \frac{15\pi}{16}\left(\frac{r_s}{b}\right)^2 + \frac{16}{3}\left(\frac{r_s}{b}\right)^3 + \dots$$
+<p>Near $b_c$ the series fails: the ray winds around the photon sphere, and the deflection grows without limit as $b \to b_c$, but only logarithmically (Charles Darwin 1959, Valerio Bozza 2002):</p>
+$$\Delta\phi \approx -\ln\left(\frac{b}{b_c} - 1\right) - 0.400.$$
+<p>Each extra half-turn, $\pi$ more deflection, takes a value of $b - b_c$ that is $e^\pi \approx 23$ times smaller: the $e^\phi$ instability of the photon sphere, run backward. A ray with $b = 1.031\,b_c$ comes back toward where it came from, deflected by $180°$; one with $b = 1.0013\,b_c$ makes a full loop.</p>
+
+<figure>
+<div class="svgfig" id="dfBox"><svg id="dfFig" role="img" aria-label="Deflection angle against how close the impact parameter is to the critical value, on a logarithmic scale: the exact curve follows the weak-field formula far away and a straight logarithmic line close to the critical value."></svg></div>
+<div class="ctl">
+  <label>$b/b_c - 1$ <input id="dfX" type="range" min="-7" max="1.5" step="0.01" value="-1.5"> <b id="dfXOut"></b></label>
+</div>
+<div class="panel" id="dfRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> exact</span>
+  <span><i class="swatch dash" style="border-color:var(--blue)"></i> strong field, $-\ln(b/b_c - 1) - 0.400$</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> weak field, $2r_s/b$</span>
+  <span><i class="swatch dash" style="border-color:var(--green)"></i> Newton, $r_s/b$</span>
+</div>
+<figcaption>Figure 3. Deflection against $b/b_c - 1$ on a logarithmic scale, from rays a hundred times farther out than $b_c$ to rays within $10^{-7}$ of it. Far out the exact deflection follows $2r_s/b$, twice Newton's line; close in it follows the strong-field line, rising by $180°$ every time $b - b_c$ shrinks by $e^\pi \approx 23$.</figcaption>
+</figure>
+
+<p><b>Einstein rings.</b> Rays with the same $b$ passing the black hole on all sides are deflected by the same angle, each in its own plane through the center, so they meet on the axis behind it. An observer there sees a source straight behind the black hole not as a point but as a ring, an Einstein ring; for weak deflection the meeting point is at $b/\Delta\phi \approx b^2/2r_s$. Figure 4 shows such a cone of rays in 3D, and how it changes as $b$ approaches $b_c$ and the rays start to wrap around.</p>
+
+<figure>
+<div id="rg3d" role="img" aria-label="A ring of parallel light rays with the same impact parameter passing a black hole from all sides, bent toward the axis and meeting behind it; close to the critical value they wrap around the photon sphere."></div>
+<div class="ctl">
+  <label>$b/b_c - 1$ <input id="rgX" type="range" min="-4" max="0.7" step="0.01" value="0"> <b id="rgXOut"></b></label>
+</div>
+<div class="panel" id="rgRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> rays with the same $b$</span>
+  <span><i class="swatch" style="border-color:var(--muted)"></i> rays with $b = 0.8\,b_c$, captured</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> photon sphere</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> where the rays meet</span>
+</div>
+<figcaption>Figure 4. Sixteen parallel rays come from the left at the same distance $b$ from the axis (units of $r_s$; drag to rotate). They are bent toward the axis and meet on it behind the black hole (green). Near $b_c$ they meet ever closer and then wrap around the photon sphere, meeting on the axis again in front of the black hole after half a turn more.</figcaption>
+</figure>
+
+<h2 id="5">5. The photon ring</h2>
+
+<p>Everything around a black hole is seen more than once. Light from a glowing disk reaches the camera directly, but also after going an extra half-turn around the black hole, and a full turn, and so on. The images of order $n = 0, 1, 2, \dots$ come from rays with ever smaller $b - b_c$, so on the sky they crowd toward the circle $b = b_c$, and each is thinner than the one before by a factor that approaches $e^\pi \approx 23$. Their stack is the <b>photon ring</b>: a sequence of ever thinner, ever fainter copies of the surroundings, converging on the edge of the shadow.</p>
+<p>Figure 5 shows this for the simplest case, a thin, transparent disk seen face-on from far away. A ray from the camera with impact parameter $b$ crosses the disk's plane each time its swept angle reaches $\frac{\pi}{2}, \frac{3\pi}{2}, \frac{5\pi}{2}$, and each crossing adds the disk's light at the radius where it happens. The first crossing gives the direct image; the second, the $n = 1$ "lensing ring"; the third, the $n = 2$ photon ring proper (Samuel Gralla, Daniel Holz and Robert Wald 2019).</p>
+
+<figure>
+<div class="svgfig" id="pgBox"><svg id="pgFig" role="img" aria-label="Left: a face-on image of a thin glowing disk around a black hole, with a dark shadow and thin bright rings near its edge. Right: brightness against impact parameter, split into the direct image and the first two lensed images."></svg></div>
+<div class="ctl">
+  <label>inner edge of the disk <input id="pgR" type="range" min="1" max="6" step="0.01" value="3"> <b id="pgROut"></b></label>
+  <button id="pgV0" type="button">whole disk</button>
+  <button id="pgV1" type="button">zoom on the rings</button>
+</div>
+<div class="panel" id="pgRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> direct image, $n = 0$</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> lensing ring, $n = 1$</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> photon ring, $n = 2$</span>
+  <span><i class="swatch dash" style="border-color:var(--red)"></i> critical curve $b = b_c$</span>
+</div>
+<figcaption>Figure 5. A thin, transparent disk glowing as $(r_{\text{in}}/r)^3$ outside its inner edge, seen face-on from far away, without redshift (part E adds it). Left: the image; right: its brightness against $b$, split by the number of times the light crossed the disk's plane. The zoom shows a patch of the image $0.2\,r_s$ wide around the edge of the shadow, about 60 times magnified, where the $n = 2$ ring appears as a thin line and $n = 3$ as a fainter one inside it. The dark area is not the whole shadow: with the inner edge at the horizon, the direct image covers it down to $b = 1.42\,r_s$.</figcaption>
+</figure>
+
+<p>Two consequences matter for a renderer. First, the darkest region in an image is not always the shadow: it is wherever no ray meets any glowing gas, which depends on where the disk ends. Second, the photon rings are far thinner than a pixel. From a camera $10\,r_s$ away, at 1080 pixels over $60°$, a pixel covers about $0.01\,r_s$ of impact parameter near the shadow, so for rings as wide as in Figure 5 the $n = 1$ ring spans tens of pixels, the $n = 2$ ring about one, and $n = 3$ a twentieth of one. With one ray per pixel, the thin rings are hit or missed depending on where each pixel's ray happens to fall: they come out beaded and flicker as the camera moves. Shooting several rays only in the pixels whose impact parameter is close to $b_c$, which is known before tracing (lesson C4), smooths them for a small cost.</p>
+
+<h2 id="6">6. What a black hole renderer takes from this</h2>
+
+<ul>
+<li><b>Capture is known at the camera.</b> A ray from a distant camera falls in exactly when $b \lt b_c$; lessons B9 and C4 turn this into a test made before the first step.</li>
+<li><b>Steps must shrink near the photon sphere.</b> Rays near $b_c$ circle at $1.5\,r_s$, where every error grows by $e^{2\pi}$ per turn; the step size of lesson C3 follows the distance to the photon sphere.</li>
+<li><b>The shadow's size checks the whole tracer.</b> A rendered shadow must have Synge's angular radius; it is the first test to run on a new tracer.</li>
+<li><b>The photon rings alias.</b> Supersample near $b_c$, or accept the sparkle.</li>
+</ul>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Light can circle the black hole on this sphere, unstably.
+float PhotonSphereRadius(float rs)
+{
+    return 1.5 * rs;
+}
+
+// Rays from far away with a smaller impact parameter fall in: 3 sqrt(3) / 2 rs.
+float CriticalImpactParameter(float rs)
+{
+    return 2.5980762 * rs;
+}
+
+// Angular radius of the shadow seen by a camera at rest at radius r, in radians (Synge 1966).
+float ShadowAngularRadius(float r, float rs)
+{
+    float s = CriticalImpactParameter(rs) / r * sqrt(1.0 - rs / r);
+    float a = asin(min(s, 1.0));
+    return r >= 1.5 * rs ? a : 3.14159265 - a;
+}
+
+// Deflection of a ray passing far from the black hole, in radians: the first three terms in rs / b.
+float WeakDeflection(float b, float rs)
+{
+    float x = rs / b;
+    return x * (2.0 + x * (2.9452431 + x * 5.3333333));   // 2, 15 pi / 16, 16 / 3
+}
+
+// Deflection of a ray with b just above the critical value, in radians (Bozza 2002).
+float StrongDeflection(float b, float rs)
+{
+    return -log(b / CriticalImpactParameter(rs) - 1.0) - 0.4002300;
+}</code></pre>
+
+<h2 id="7">7. Takeaways</h2>
+<ul>
+<li><b>One number per ray:</b> the impact parameter $b = h/E$; the path obeys $u'' + u = \frac32 r_s u^2$, the same for every color.</li>
+<li><b>Photon sphere:</b> light circles at $1.5\,r_s$, unstably; deviations grow by $e^{2\pi} \approx 535$ per turn.</li>
+<li><b>Shadow:</b> rays with $b \lt b_c = \frac{3\sqrt3}{2}r_s$ fall in; from far away the shadow has radius $b_c$, from a camera at $r$, $\sin\alpha = (b_c/r)\sqrt{1 - r_s/r}$. M87*: about $40\ \mu$as.</li>
+<li><b>Bending:</b> $2r_s/b = 4GM/c^2b$ far away, twice Newton's because space curves as much as time does; $-\ln(b/b_c - 1) - 0.400$ close in.</li>
+<li><b>Photon ring:</b> images of order $n$ crowd toward $b_c$, each about $e^\pi$ times thinner; they are thinner than a pixel and alias.</li>
+</ul>
+
+<p class="small">References: J. G. von Soldner, "Ueber die Ablenkung eines Lichtstrals von seiner geradlinigen Bewegung", <i>Berliner Astronomisches Jahrbuch</i>, 161 (1804). A. Einstein, "Über den Einfluß der Schwerkraft auf die Ausbreitung des Lichtes", <i>Annalen der Physik</i> 35, 898 (1911). F. W. Dyson, A. S. Eddington and C. Davidson, "A determination of the deflection of light by the Sun's gravitational field", <i>Philosophical Transactions of the Royal Society A</i> 220, 291 (1920). C. Darwin, "The gravity field of a particle", <i>Proceedings of the Royal Society A</i> 249, 180 (1959). J. L. Synge, "The escape of photons from gravitationally intense stars", <i>Monthly Notices of the Royal Astronomical Society</i> 131, 463 (1966). J.-P. Luminet, "Image of a spherical black hole with thin accretion disk", <i>Astronomy and Astrophysics</i> 75, 228 (1979). V. Bozza, "Gravitational lensing in the strong field limit", <i>Physical Review D</i> 66, 103001 (2002). C. R. Keeton and A. O. Petters, "Formalism for testing theories of gravity using lensing by compact objects", <i>Physical Review D</i> 72, 104006 (2005). S. E. Gralla, D. E. Holz and R. M. Wald, "Black hole shadows, photon rings, and lensing rings", <i>Physical Review D</i> 100, 024018 (2019). M. D. Johnson et al., "Universal interferometric signatures of a black hole's photon ring", <i>Science Advances</i> 6, eaaz1310 (2020). Event Horizon Telescope Collaboration, "First M87 Event Horizon Telescope results. I. The shadow of the supermassive black hole", <i>Astrophysical Journal Letters</i> 875, L1 (2019), and "First Sagittarius A* Event Horizon Telescope results. I.", <i>Astrophysical Journal Letters</i> 930, L12 (2022). C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), chapter 25. J. B. Hartle, <i>Gravity</i>, Addison-Wesley (2003), chapter 9.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="B_07_orbits_of_matter.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> B7 — Orbits of matter</a>
+  <a class="toc" href="index.html#ch-B">Table of contents</a>
+  <span class="next soon" title="Planned">B9 — From the orbit equation to a 3D acceleration <span class="ico" aria-hidden="true">►</span></span>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// Lengths in units of rs. A ray is integrated as u(psi), u = 1/r, psi the angle it has swept.
+
+var BC = 1.5 * Math.sqrt(3);
+var LG_BOZZA = Math.log(216 * (7 - 4 * Math.sqrt(3))) - Math.PI;
+
+function lgDeriv(s) {
+  return [s[1], -s[0] + 1.5 * s[0] * s[0]];
+}
+
+function lgStep(s, d) {
+  var k1 = lgDeriv(s);
+  var k2 = lgDeriv([s[0] + 0.5 * d * k1[0], s[1] + 0.5 * d * k1[1]]);
+  var k3 = lgDeriv([s[0] + 0.5 * d * k2[0], s[1] + 0.5 * d * k2[1]]);
+  var k4 = lgDeriv([s[0] + d * k3[0], s[1] + d * k3[1]]);
+  return [s[0] + d / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), s[1] + d / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])];
+}
+
+// Integrates from (u0, du0) until the ray falls in (u > 1), escapes past uEnd, or psi reaches psiMax.
+// Returns the samples [psi, u], the fate, and the swept angle where u returned to 0 (escape).
+function lgTrace(u0, du0, dpsi, psiMax, uEnd) {
+  var s = [u0, du0];
+  var psi = 0;
+  var pts = [[0, u0]];
+  var res = { pts: pts, fate: 'orbit', sweep: NaN };
+  while (psi < psiMax) {
+    var n = lgStep(s, dpsi);
+    if (n[0] > 1) {
+      var f = (1 - s[0]) / (n[0] - s[0]);
+      pts.push([psi + f * dpsi, 1]);
+      res.fate = 'capture';
+      return res;
+    }
+    if (n[0] <= 0 && n[1] < 0) {
+      var g = s[0] / (s[0] - n[0]);
+      res.sweep = psi + g * dpsi;
+      pts.push([res.sweep, 0]);
+      res.fate = 'escape';
+      return res;
+    }
+    psi += dpsi;
+    s = n;
+    pts.push([psi, s[0]]);
+    if (s[1] < 0 && s[0] < uEnd) {
+      res.fate = 'escape';
+      return res;
+    }
+  }
+  return res;
+}
+
+// Exact deflection of a ray from infinity with impact parameter b (NaN if captured).
+function lgDeflection(b) {
+  var s = [0, 1 / b];
+  var psi = 0;
+  var d = b > 20 ? 0.004 : 0.002;
+  while (psi < 400) {
+    var n = lgStep(s, d);
+    if (n[0] > 1) {
+      return NaN;
+    }
+    if (n[0] <= 0 && n[1] < 0) {
+      return psi + d * s[0] / (s[0] - n[0]) - Math.PI;
+    }
+    psi += d;
+    s = n;
+  }
+  return NaN;
+}
+
+// Closest approach of a ray with b > b_c: the largest root of r^3 - b^2 r + b^2 = 0.
+function lgClosest(b) {
+  return 2 * b / Math.sqrt(3) * Math.cos(Math.acos(-3 * Math.sqrt(3) / (2 * b)) / 3);
+}
+
+function lgDeg(rad) {
+  var d = rad * 180 / Math.PI;
+  if (d >= 1) {
+    return fgFmt(d, d < 10 ? 2 : 1) + '°';
+  }
+  if (d * 60 >= 1) {
+    return fgFmt(d * 60, 2) + '′';
+  }
+  return fgFmt(d * 3600, 2) + '″';
+}
+
+function lgClip(svg, id, box) {
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: id }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  return fgEl('g', { 'clip-path': 'url(#' + id + ')' }, svg);
+}
+
+// Impact parameter with a given exact deflection (bisection; deflection falls as b grows).
+function lgImpactFor(defl) {
+  var lo = BC * (1 + 1e-12);
+  var hi = 40;
+  var i;
+  for (i = 0; i < 60; i++) {
+    var mid = 0.5 * (lo + hi);
+    if (lgDeflection(mid) > defl) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return 0.5 * (lo + hi);
+}
+
+// ---------------------------------------------------------------- Figure 1: a parallel beam
+
+var BM_BEAM = [0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.75, 3.1, 3.6, 4.2, 4.9, 5.7];
+var bm = { b: 4, presets: null };
+
+function bmRayPath(b, sx, sy, rClip) {
+  var sign = b < 0 ? -1 : 1;
+  var a = Math.abs(b);
+  var res = lgTrace(0, 1 / Math.max(a, 1e-6), 0.003, 12 * Math.PI, 1 / rClip);
+  var pts = [];
+  var i;
+  for (i = 0; i < res.pts.length; i++) {
+    var p = res.pts[i];
+    if (p[1] < 1 / rClip) {
+      continue;
+    }
+    var r = 1 / p[1];
+    pts.push([sx(-r * Math.cos(p[0])), sy(sign * r * Math.sin(p[0]))]);
+  }
+  if (a < 1e-6) {
+    pts = [[sx(-rClip), sy(0)], [sx(-1), sy(0)]];
+  }
+  return { pts: pts, res: res };
+}
+
+function bmDraw() {
+  var svg = document.getElementById('bmFig');
+  var sz = fgSetup(svg, 2.0, { minH: 340, maxH: 480 });
+  var W = sz.W;
+  var H = sz.H;
+  var box = { x: 10, y: 10, w: W - 20, h: H - 20 };
+  var halfW = 9.5;
+  var k = box.w / (2 * halfW);
+  var halfH = box.h / (2 * k);
+  var cx = box.x + box.w / 2 + 1.2 * k;
+  var cy = box.y + box.h / 2;
+  function sx(x) {
+    return cx + k * x;
+  }
+  function sy(y) {
+    return cy - k * y;
+  }
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h, fill: 'none', stroke: 'var(--line)' }, svg);
+  var g = lgClip(svg, 'bmClip', box);
+  fgEl('rect', { x: box.x, y: sy(BC), width: sx(-4) - box.x, height: 2 * BC * k, fill: 'var(--muted)', opacity: 0.08 }, g);
+  var rClip = 40;
+  var i;
+  var j;
+  for (i = 0; i < BM_BEAM.length; i++) {
+    for (j = -1; j <= 1; j += 2) {
+      var b = j * BM_BEAM[i];
+      var ray = bmRayPath(b, sx, sy, rClip);
+      var esc = ray.res.fate !== 'capture';
+      fgPath(g, ray.pts, { stroke: esc ? 'var(--blue)' : 'var(--muted)', width: 1.2, opacity: esc ? 0.75 : 0.6 });
+    }
+  }
+  fgCircle(g, sx(0), sy(0), 1.5 * k, { fill: 'none', stroke: 'var(--purple)', width: 1.3, dash: '5 4' });
+  fgCircle(g, sx(0), sy(0), k, { fill: '#16161b', stroke: 'var(--muted)', width: 1 });
+  var sel = bmRayPath(bm.b, sx, sy, rClip);
+  fgPath(g, sel.pts, { stroke: 'var(--orange)', width: 2.8 });
+  // the captured band
+  var xb = box.x + 14;
+  fgLine(svg, xb, sy(BC), xb, sy(-BC), 'var(--ink)', 1.4);
+  fgLine(svg, xb - 4, sy(BC), xb + 4, sy(BC), 'var(--ink)', 1.4);
+  fgLine(svg, xb - 4, sy(-BC), xb + 4, sy(-BC), 'var(--ink)', 1.4);
+  fgText(svg, xb + 8, sy(0) - 6, 'captured:', { fill: 'var(--ink)', size: 12, halo: true });
+  fgText(svg, xb + 8, sy(0) + 10, '|*b*| < *b*_{c} = 2.6 *r*_{s}', { fill: 'var(--ink)', size: 12, halo: true });
+  fgText(svg, box.x + box.w - 6, box.y + 16, 'width ' + fgFmt(2 * halfW, 0) + ' *r*_{s}', { anchor: 'end', fill: 'var(--muted)', size: 11.5, halo: true });
+  bmReadout(sel.res);
+}
+
+function bmReadout(res) {
+  var b = bm.b;
+  var html = '<div class="row"><span>b / b_c</span><b>' + (Math.abs(b / BC - 1) < 1e-3 ? '1 ' + (b > BC ? '+ ' : '− ') + fgSci(Math.abs(b / BC - 1), 2) : fgFmt(b / BC, 4)) + '</b></div>';
+  if (res.fate === 'capture' || b < BC) {
+    html += '<div class="row"><span>the ray</span><b>falls into the black hole</b></div>';
+    html += '<div class="row"><span>closest approach</span><b>none: no turning point</b></div>';
+    html += '<div class="row"><span>deflection</span><b>—</b></div>';
+  } else {
+    var defl = lgDeflection(b);
+    var turns = defl / (2 * Math.PI);
+    html += '<div class="row"><span>closest approach</span><b>r = ' + fgFmt(lgClosest(b), 4) + ' rₛ</b></div>';
+    html += '<div class="row"><span>deflection (exact)</span><b>' + lgDeg(defl) + (turns >= 0.5 ? ', ' + fgFmt(turns, 2) + ' turns' : '') + '</b></div>';
+    html += '<div class="row"><span>weak field 2rₛ/b, Newton rₛ/b</span><b>' + lgDeg(2 / b) + ', ' + lgDeg(1 / b) + '</b></div>';
+  }
+  document.getElementById('bmRead').innerHTML = html;
+}
+
+function bmFmt(v) {
+  return v.toFixed(3) + ' rₛ';
+}
+
+function bmSlider() {
+  bm.b = fgValue('bmB');
+  bmDraw();
+}
+
+function bmSet(b) {
+  bm.b = b;
+  document.getElementById('bmB').value = b;
+  document.getElementById('bmBOut').textContent = bmFmt(b);
+  bmDraw();
+}
+
+function bmPresets() {
+  if (!bm.presets) {
+    bm.presets = [6, lgImpactFor(Math.PI), lgImpactFor(2 * Math.PI), 2.55];
+  }
+  return bm.presets;
+}
+
+function bmPreset0() {
+  bmSet(bmPresets()[0]);
+}
+
+function bmPreset1() {
+  bmSet(bmPresets()[1]);
+}
+
+function bmPreset2() {
+  bmSet(bmPresets()[2]);
+}
+
+function bmPreset3() {
+  bmSet(bmPresets()[3]);
+}
+
+// ---------------------------------------------------------------- Figure 2: the shadow from a camera
+
+function shHalfAngle(r) {
+  var s = BC / r * Math.sqrt(1 - 1 / r);
+  var a = Math.asin(Math.min(1, s));
+  return r >= 1.5 ? a : Math.PI - a;
+}
+
+// A ray leaving the camera at radius ro at angle alpha from the direction to the black hole.
+function shRay(ro, alpha, uEnd, psiMax) {
+  var b = ro * Math.sin(alpha) / Math.sqrt(1 - 1 / ro);
+  var u0 = 1 / ro;
+  var w = 1 / (b * b) - u0 * u0 * (1 - u0);
+  var du = (alpha < Math.PI / 2 ? 1 : -1) * Math.sqrt(Math.max(w, 0));
+  return lgTrace(u0, du, 0.004, psiMax, uEnd);
+}
+
+function shDraw() {
+  var svg = document.getElementById('shFig');
+  var sz = fgSetup(svg, 2.0, { minH: 330, maxH: 460 });
+  var W = sz.W;
+  var H = sz.H;
+  var box = { x: 10, y: 10, w: W - 20, h: H - 20 };
+  var ro = fgValue('shR');
+  var left = ro + 0.6;
+  var right = Math.max(3.2, 0.45 * ro + 2);
+  var k = box.w / (left + right);
+  var halfH = box.h / (2 * k);
+  function sx(x) {
+    return box.x + k * (x + left);
+  }
+  function sy(y) {
+    return box.y + box.h / 2 - k * y;
+  }
+  var rView = Math.hypot(Math.max(left, right), halfH) + 1;
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h, fill: 'none', stroke: 'var(--line)' }, svg);
+  var g = lgClip(svg, 'shClip', box);
+  var alpha = shHalfAngle(ro);
+  // shaded cone at the camera
+  var R = Math.min(2.2, 0.35 * ro + 0.4) * k;
+  var ox = sx(-ro);
+  var oy = sy(0);
+  var d = 'M' + ox + ',' + oy;
+  var i;
+  for (i = 0; i <= 40; i++) {
+    var a = -alpha + 2 * alpha * i / 40;
+    d += 'L' + (ox + R * Math.cos(a)) + ',' + (oy - R * Math.sin(a));
+  }
+  fgEl('path', { d: d + 'Z', fill: 'var(--orange)', opacity: 0.16 }, g);
+  var j;
+  for (i = 0; i < 24; i++) {
+    var al = (i + 0.5) * Math.PI / 24;
+    var ray = shRay(ro, al, 1 / rView, 8 * Math.PI);
+    var cap = ray.fate === 'capture';
+    for (j = -1; j <= 1; j += 2) {
+      var pts = [];
+      var m;
+      for (m = 0; m < ray.pts.length; m++) {
+        var p = ray.pts[m];
+        if (p[1] <= 0) {
+          continue;
+        }
+        var r = 1 / p[1];
+        pts.push([sx(-r * Math.cos(p[0])), sy(j * r * Math.sin(p[0]))]);
+      }
+      fgPath(g, pts, { stroke: cap ? 'var(--muted)' : 'var(--blue)', width: 1.2, opacity: cap ? 0.6 : 0.8 });
+    }
+  }
+  // the edge rays, just outside the shadow
+  for (j = -1; j <= 1; j += 2) {
+    var edge = shRay(ro, ro >= 1.5 ? alpha * (1 + 1e-7) : alpha * (1 + 1e-7), 1 / rView, 6 * Math.PI);
+    var ep = [];
+    for (i = 0; i < edge.pts.length; i++) {
+      var q = edge.pts[i];
+      if (q[1] <= 0) {
+        continue;
+      }
+      var rr = 1 / q[1];
+      ep.push([sx(-rr * Math.cos(q[0])), sy(j * rr * Math.sin(q[0]))]);
+    }
+    fgPath(g, ep, { stroke: 'var(--orange)', width: 2.2 });
+  }
+  fgCircle(g, sx(0), sy(0), 1.5 * k, { fill: 'none', stroke: 'var(--purple)', width: 1.2, dash: '5 4' });
+  fgCircle(g, sx(0), sy(0), k, { fill: '#16161b', stroke: 'var(--muted)', width: 1 });
+  fgCircle(svg, ox, oy, 6, { fill: 'var(--ink)', stroke: 'var(--surface)', width: 2 });
+  fgText(svg, ox + 8, oy + 20, 'camera', { fill: 'var(--ink)', size: 12, weight: 600, halo: true });
+  shReadout(ro, alpha);
+}
+
+function shReadout(ro, alpha) {
+  var naive = Math.asin(Math.min(1, 1 / ro));
+  var far = Math.atan(BC / ro);
+  var frac = (1 - Math.cos(alpha)) / 2;
+  document.getElementById('shRead').innerHTML =
+    '<div class="row"><span>shadow radius α (Synge)</span><b>' + fgFmt(alpha * 180 / Math.PI, 2) + '°</b></div>' +
+    '<div class="row"><span>fraction of the sky that is dark</span><b>' + fgFmt(frac * 100, frac < 0.01 ? 3 : 1) + '%</b></div>' +
+    '<div class="row"><span>horizon\'s size if light went straight</span><b>' + fgFmt(naive * 180 / Math.PI, 2) + '°</b></div>' +
+    '<div class="row"><span>far-away estimate, arctan(b_c / r)</span><b>' + fgFmt(far * 180 / Math.PI, 2) + '°</b></div>';
+}
+
+function shFmt(v) {
+  return v.toFixed(2) + ' rₛ';
+}
+
+// ---------------------------------------------------------------- Figure 3: deflection angle
+
+var df = { table: null };
+
+function dfBuildTable() {
+  var t = [];
+  var i;
+  for (i = 0; i <= 170; i++) {
+    var x = -7 + 8.5 * i / 170;
+    var b = BC * (1 + Math.pow(10, x));
+    t.push([x, lgDeflection(b)]);
+  }
+  df.table = t;
+}
+
+function dfDraw() {
+  if (!df.table) {
+    dfBuildTable();
+  }
+  var svg = document.getElementById('dfFig');
+  var sz = fgSetup(svg, 2.3, { minH: 320, maxH: 420 });
+  var W = sz.W;
+  var H = sz.H;
+  var box = { x: 54, y: 30, w: W - 72, h: H - 30 - 46 };
+  var sx = fgScale(-7, 1.5, box.x, box.x + box.w);
+  var sy = fgScale(0, 1080, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [-7, -6, -5, -4, -3, -2, -1, 0, 1], xFmt: dfPow10, yTicks: [0, 180, 360, 540, 720, 900, 1080], yFmt: dfDegFmt, xLabel: '*b*/*b*_{c} − 1', yLabel: 'deflection' });
+  var g = lgClip(svg, 'dfClip', box);
+  fgText(svg, box.x + box.w - 6, sy(180) - 5, 'sent back toward its source', { anchor: 'end', fill: 'var(--muted)', size: 11, halo: true });
+  fgText(svg, box.x + box.w - 6, sy(360) - 5, 'one full loop', { anchor: 'end', fill: 'var(--muted)', size: 11, halo: true });
+  var ex = [];
+  var st = [];
+  var wk = [];
+  var nw = [];
+  var i;
+  for (i = 0; i < df.table.length; i++) {
+    var x = df.table[i][0];
+    var b = BC * (1 + Math.pow(10, x));
+    ex.push([sx(x), sy(df.table[i][1] * 180 / Math.PI)]);
+    st.push([sx(x), sy((-Math.log(b / BC - 1) + LG_BOZZA) * 180 / Math.PI)]);
+    wk.push([sx(x), sy(2 / b * 180 / Math.PI)]);
+    nw.push([sx(x), sy(1 / b * 180 / Math.PI)]);
+  }
+  fgPath(g, nw, { stroke: 'var(--green)', width: 1.5, dash: '3 4' });
+  fgPath(g, wk, { stroke: 'var(--muted)', width: 1.6, dash: '6 4' });
+  fgPath(g, st, { stroke: 'var(--blue)', width: 1.6, dash: '6 4' });
+  fgPath(g, ex, { stroke: 'var(--orange)', width: 2.6 });
+  var xs = fgValue('dfX');
+  var bs = BC * (1 + Math.pow(10, xs));
+  var dExact = lgDeflection(bs);
+  fgLine(svg, sx(xs), box.y, sx(xs), box.y + box.h, 'var(--muted)', 1, { dash: '3 4' });
+  fgCircle(svg, sx(xs), sy(Math.min(dExact * 180 / Math.PI, 1080)), 5.5, { fill: 'var(--orange)', stroke: 'var(--surface)', width: 2 });
+  var xr = 1 / bs;
+  var series = 2 * xr + 15 * Math.PI / 16 * xr * xr + 16 / 3 * xr * xr * xr;
+  var strong = -Math.log(bs / BC - 1) + LG_BOZZA;
+  document.getElementById('dfRead').innerHTML =
+    '<div class="row"><span>impact parameter b</span><b>' + fgFmt(bs, bs - BC < 1e-3 ? 7 : 4) + ' rₛ</b></div>' +
+    '<div class="row"><span>exact deflection</span><b>' + lgDeg(dExact) + '</b></div>' +
+    '<div class="row"><span>weak field 2rₛ/b</span><b>' + lgDeg(2 * xr) + '</b></div>' +
+    '<div class="row"><span>three-term series</span><b>' + lgDeg(series) + '</b></div>' +
+    '<div class="row"><span>strong field</span><b>' + (strong > 0 ? lgDeg(strong) : 'negative: not valid here') + '</b></div>' +
+    '<div class="row"><span>half-turns around the black hole</span><b>' + fgFmt(dExact / Math.PI, 2) + '</b></div>';
+}
+
+function dfPow10(v) {
+  return v === 0 ? '1' : (v === 1 ? '10' : '10^{' + v + '}');
+}
+
+function dfDegFmt(v) {
+  return v + '°';
+}
+
+function dfFmt(v) {
+  return fgSci(Math.pow(10, v), 1);
+}
+
+// ---------------------------------------------------------------- Figure 4: a ring of rays in 3D
+
+var RG_N = 16;
+var RG_X0 = 15;
+var rg = { scene: null, o: {} };
+
+// Path in the ray's plane: [X along the axis, Y away from it], clipped to the scene.
+function rgPlanePath(b) {
+  var res = lgTrace(0, 1 / b, 0.004, 10 * Math.PI, 1 / 22);
+  var pts = [];
+  var meet = NaN;
+  var i;
+  for (i = 0; i < res.pts.length; i++) {
+    var p = res.pts[i];
+    if (p[1] <= 0) {
+      continue;
+    }
+    var r = 1 / p[1];
+    var X = -r * Math.cos(p[0]);
+    var Y = r * Math.sin(p[0]);
+    if (isNaN(meet) && i > 0 && res.pts[i - 1][0] < Math.PI && p[0] >= Math.PI) {
+      meet = X;
+    }
+    if (Math.abs(X) <= RG_X0 && Math.abs(Y) <= 9) {
+      pts.push([X, Y]);
+    }
+  }
+  return { pts: pts, res: res, meet: meet };
+}
+
+function rgRing(path) {
+  var out = [];
+  var k;
+  var i;
+  for (k = 0; k < RG_N; k++) {
+    var th = 2 * Math.PI * k / RG_N;
+    var c = Math.cos(th);
+    var s = Math.sin(th);
+    for (i = 1; i < path.length; i++) {
+      out.push([path[i - 1][0], path[i - 1][1] * c, path[i - 1][1] * s], [path[i][0], path[i][1] * c, path[i][1] * s]);
+    }
+  }
+  return out;
+}
+
+function rgUpdate() {
+  var x = fgValue('rgX');
+  var b = BC * (1 + Math.pow(10, x));
+  var path = rgPlanePath(b);
+  rg.o.rays.set(rgRing(path.pts));
+  rg.o.inRing.set(g3Circle([-RG_X0, 0, 0], [1, 0, 0], b, 64));
+  var defl = lgDeflection(b);
+  if (!isNaN(path.meet) && Math.abs(path.meet) < RG_X0) {
+    rg.o.meet.set(g3Sphere([path.meet, 0, 0], 0.22, 12, 20));
+    rg.o.meetLabel.set([path.meet, 0, 0], 'rays meet');
+  } else {
+    rg.o.meet.set(g3Sphere([0, 0, -50], 0.001, 3, 3));
+    rg.o.meetLabel.set([0, 0, -50], '');
+  }
+  var meetText = isNaN(path.meet) ? '—' : (path.meet > 0 ? fgFmt(path.meet, 2) + ' rₛ behind the black hole' : fgFmt(-path.meet, 2) + ' rₛ in front of it, after wrapping around');
+  document.getElementById('rgRead').innerHTML =
+    '<div class="row"><span>impact parameter b</span><b>' + fgFmt(b, b - BC < 1e-2 ? 6 : 3) + ' rₛ</b></div>' +
+    '<div class="row"><span>deflection</span><b>' + lgDeg(defl) + '</b></div>' +
+    '<div class="row"><span>the rays first meet on the axis</span><b>' + meetText + '</b></div>' +
+    '<div class="row"><span>weak-field estimate b² / 2rₛ</span><b>' + fgFmt(b * b / 2, 1) + ' rₛ behind</b></div>';
+  rg.scene.requestDraw();
+}
+
+function rgInit() {
+  var s = new Scene3D(document.getElementById('rg3d'), {
+    aspect: 1.8, up: 'z', dist: 30, yaw: -1.2, pitch: 0.38, target: [1.5, 0, 0],
+    key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  rg.scene = s;
+  s.mesh(g3Sphere([0, 0, 0], 1, 28, 56), { color: '#16161b' });
+  s.mesh(g3Sphere([0, 0, 0], 1.5, 24, 48), { color: 'purple', alpha: 0.12 });
+  s.lines([[-RG_X0, 0, 0], [RG_X0, 0, 0]], { color: 'muted', width: 1, dash: [6, 5] });
+  var cap = rgPlanePath(0.8 * BC).pts;
+  var capRing = [];
+  var k;
+  var i;
+  for (k = 0; k < 8; k++) {
+    var th = 2 * Math.PI * (k + 0.5) / 8;
+    for (i = 1; i < cap.length; i++) {
+      capRing.push([cap[i - 1][0], cap[i - 1][1] * Math.cos(th), cap[i - 1][1] * Math.sin(th)], [cap[i][0], cap[i][1] * Math.cos(th), cap[i][1] * Math.sin(th)]);
+    }
+  }
+  s.lines(capRing, { color: 'muted', width: 1.4, alpha: 0.7, segments: true });
+  rg.o.rays = s.lines([[0, 0, -50], [0, 0, -50]], { color: 'orange', width: 2, segments: true });
+  rg.o.inRing = s.lines(g3Circle([-RG_X0, 0, 0], [1, 0, 0], 3, 64), { color: 'orange', width: 1.4, alpha: 0.6 });
+  rg.o.meet = s.mesh(g3Sphere([0, 0, -50], 0.001, 3, 3), { color: 'green' });
+  rg.o.meetLabel = s.label([0, 0, -50], '', { color: 'green', dx: 8, dy: -10, bold: true });
+  s.label([-RG_X0, 0, 0], 'from far away', { color: 'muted', dx: -10, dy: 18 });
+  fgRange('rgX', rgFmt, rgUpdate);
+  document.getElementById('rgXOut').textContent = rgFmt(fgValue('rgX'));
+  rgUpdate();
+}
+
+function rgFmt(v) {
+  return fgSci(Math.pow(10, v), 1);
+}
+
+// ---------------------------------------------------------------- Figure 5: the photon ring
+
+var PG_FULL = { b0: 0, b1: 6.5, n: 1300 };
+var PG_ZOOM = { b0: 2.555, b1: 2.765, n: 4200 };
+var PG_PATCH = { x0: 2.56, x1: 2.76 };
+var pg = { full: null, zoom: null, zoomed: false };
+
+// Radii where a ray with impact parameter b crosses the disk plane, for n = 0..3 (NaN if it does not).
+function pgCrossings(b) {
+  var s = [0, 1 / b];
+  var psi = 0;
+  var d = 0.0025;
+  var out = [NaN, NaN, NaN, NaN];
+  var n = 0;
+  var target = Math.PI / 2;
+  while (n < 4) {
+    var m = lgStep(s, d);
+    if (m[0] > 1 || m[0] < 0) {
+      break;
+    }
+    if (psi + d >= target) {
+      var f = (target - psi) / d;
+      out[n] = 1 / (s[0] + f * (m[0] - s[0]));
+      n++;
+      target += Math.PI;
+    }
+    s = m;
+    psi += d;
+  }
+  return out;
+}
+
+function pgBuild(grid) {
+  var t = [];
+  var i;
+  for (i = 0; i < grid.n; i++) {
+    var b = grid.b0 + (grid.b1 - grid.b0) * (i + 0.5) / grid.n;
+    t.push(b < 0.02 ? [NaN, NaN, NaN, NaN] : pgCrossings(b));
+  }
+  return t;
+}
+
+function pgEmission(r, rin) {
+  return r >= rin ? Math.pow(rin / r, 3) : 0;
+}
+
+function pgSample(table, grid, b, rin, which) {
+  var f = (b - grid.b0) / (grid.b1 - grid.b0) * grid.n - 0.5;
+  var i = Math.round(f);
+  if (i < 0 || i >= grid.n) {
+    return 0;
+  }
+  var c = table[i];
+  if (which >= 0) {
+    return pgEmission(c[which], rin);
+  }
+  return pgEmission(c[0], rin) + pgEmission(c[1], rin) + pgEmission(c[2], rin) + pgEmission(c[3], rin);
+}
+
+function pgColor(v) {
+  var t = 1 - Math.exp(-1.6 * v);
+  var r;
+  var g;
+  var b;
+  if (t < 0.6) {
+    var a = t / 0.6;
+    r = 255 * a;
+    g = 110 * a * a;
+    b = 20 * a;
+  } else {
+    var c = (t - 0.6) / 0.4;
+    r = 255;
+    g = 110 + 140 * c;
+    b = 20 + 200 * c;
+  }
+  return [r, g, b];
+}
+
+function pgImage(rin, zoomed) {
+  var N = 320;
+  var cv = document.createElement('canvas');
+  cv.width = N;
+  cv.height = N;
+  var ctx = cv.getContext('2d');
+  var img = ctx.createImageData(N, N);
+  var x;
+  var y;
+  var S = 4;
+  for (y = 0; y < N; y++) {
+    for (x = 0; x < N; x++) {
+      // average S x S samples per pixel, like a renderer shooting several rays per pixel
+      var v = 0;
+      var i;
+      var j;
+      for (j = 0; j < S; j++) {
+        for (i = 0; i < S; i++) {
+          var fx = (x + (i + 0.5) / S) / N;
+          var fy = (y + (j + 0.5) / S) / N;
+          var bx;
+          var by;
+          if (zoomed) {
+            bx = PG_PATCH.x0 + (PG_PATCH.x1 - PG_PATCH.x0) * fx;
+            by = (PG_PATCH.x1 - PG_PATCH.x0) * (fy - 0.5);
+          } else {
+            bx = 12 * (fx - 0.5);
+            by = 12 * (fy - 0.5);
+          }
+          var b = Math.hypot(bx, by);
+          v += zoomed && b >= PG_ZOOM.b0 && b < PG_ZOOM.b1 ? pgSample(pg.zoom, PG_ZOOM, b, rin, -1) : pgSample(pg.full, PG_FULL, b, rin, -1);
+        }
+      }
+      var c = pgColor(v / (S * S));
+      var o = 4 * (y * N + x);
+      img.data[o] = c[0];
+      img.data[o + 1] = c[1];
+      img.data[o + 2] = c[2];
+      img.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return cv.toDataURL();
+}
+
+// Range of b over which image n shows the disk (from the grid), [lo, hi] or null.
+function pgRange(table, grid, n, rin) {
+  var lo = Infinity;
+  var hi = -Infinity;
+  var i;
+  for (i = 0; i < grid.n; i++) {
+    if (table[i][n] >= rin) {
+      var b = grid.b0 + (grid.b1 - grid.b0) * (i + 0.5) / grid.n;
+      lo = Math.min(lo, b);
+      hi = Math.max(hi, b);
+    }
+  }
+  return lo < hi ? [lo, hi] : null;
+}
+
+function pgDraw() {
+  if (!pg.full) {
+    pg.full = pgBuild(PG_FULL);
+    pg.zoom = pgBuild(PG_ZOOM);
+  }
+  var svg = document.getElementById('pgFig');
+  var sz = fgSetup(svg, 2.2, { minH: 330, maxH: 440 });
+  var W = sz.W;
+  var H = sz.H;
+  var rin = fgValue('pgR');
+  var zoomed = pg.zoomed;
+  var side = H - 20;
+  fgEl('image', { href: pgImage(rin, zoomed), x: 10, y: 10, width: side, height: side, preserveAspectRatio: 'none', style: 'image-rendering:auto' }, svg);
+  fgEl('rect', { x: 10, y: 10, width: side, height: side, fill: 'none', stroke: 'var(--line)' }, svg);
+  fgText(svg, 18, 26, zoomed ? 'patch 0.2 *r*_{s} wide at the shadow\'s edge' : 'face-on, 12 *r*_{s} across', { fill: '#e8e8e8', size: 11.5 });
+  var box = { x: side + 70, y: 30, w: W - side - 70 - 16, h: H - 30 - 46 };
+  var bx0 = zoomed ? PG_PATCH.x0 : 0;
+  var bx1 = zoomed ? PG_PATCH.x1 : 6;
+  var sx = fgScale(bx0, bx1, box.x, box.x + box.w);
+  var sy = fgScale(0, 1.05, box.y + box.h, box.y);
+  var xt = zoomed ? [2.56, 2.6, 2.64, 2.68, 2.72, 2.76] : [0, 1, 2, 3, 4, 5, 6];
+  fgAxes(svg, box, sx, sy, { xTicks: xt, xFmt: zoomed ? pgFmt2 : fgFmt0, yTicks: [0, 0.5, 1], yFmt: pgFmt1, xLabel: '*b* (*r*_{s})', yLabel: 'brightness' });
+  var g = lgClip(svg, 'pgClip', box);
+  fgLine(g, sx(BC), box.y, sx(BC), box.y + box.h, 'var(--red)', 1.2, { dash: '5 4' });
+  var colors = ['var(--orange)', 'var(--blue)', 'var(--purple)'];
+  var table = zoomed ? pg.zoom : pg.full;
+  var grid = zoomed ? PG_ZOOM : PG_FULL;
+  var n;
+  var i;
+  for (n = 2; n >= 0; n--) {
+    var pts = [];
+    for (i = 0; i < grid.n; i++) {
+      var b = grid.b0 + (grid.b1 - grid.b0) * (i + 0.5) / grid.n;
+      if (b < bx0 || b > bx1) {
+        continue;
+      }
+      pts.push([sx(b), sy(pgEmission(table[i][n], rin))]);
+    }
+    fgPath(g, pts, { stroke: colors[n], width: n === 0 ? 2.4 : 1.8 });
+  }
+  pgReadout(rin);
+}
+
+function pgReadout(rin) {
+  var edge = pgRange(pg.full, PG_FULL, 0, rin);
+  var r1 = pgRange(pg.full, PG_FULL, 1, rin);
+  var r2 = pgRange(pg.zoom, PG_ZOOM, 2, rin);
+  var w1 = r1 ? r1[1] - r1[0] : NaN;
+  var w2 = r2 ? r2[1] - r2[0] : NaN;
+  document.getElementById('pgRead').innerHTML =
+    '<div class="row"><span>direct image of the inner edge</span><b>b = ' + (edge ? fgFmt(edge[0], 2) : '—') + ' rₛ (critical curve ' + fgFmt(BC, 3) + ')</b></div>' +
+    '<div class="row"><span>n = 1 lensing ring</span><b>' + (r1 ? fgFmt(r1[0], 3) + ' to ' + fgFmt(r1[1], 3) + ' rₛ, width ' + fgFmt(w1, 3) : '—') + '</b></div>' +
+    '<div class="row"><span>n = 2 photon ring</span><b>' + (r2 ? fgFmt(r2[0], 4) + ' to ' + fgFmt(r2[1], 4) + ' rₛ, width ' + fgFmt(w2, 4) : '—') + '</b></div>' +
+    '<div class="row"><span>width ratio n = 2 / n = 1 (e^−π = 0.043)</span><b>' + (r1 && r2 ? fgFmt(w2 / w1, 3) : '—') + '</b></div>';
+}
+
+function pgFmt1(v) {
+  return v.toFixed(1);
+}
+
+function pgFmt2(v) {
+  return v.toFixed(2);
+}
+
+function pgRFmt(v) {
+  return v.toFixed(2) + ' rₛ';
+}
+
+function pgSetView(k) {
+  pg.zoomed = k === 1;
+  pgDraw();
+}
+
+function b8Init() {
+  fgOnResize(document.getElementById('bmBox'), bmDraw);
+  fgRange('bmB', bmFmt, bmSlider);
+  document.getElementById('bmBOut').textContent = bmFmt(fgValue('bmB'));
+  document.getElementById('bmP0').addEventListener('click', bmPreset0);
+  document.getElementById('bmP1').addEventListener('click', bmPreset1);
+  document.getElementById('bmP2').addEventListener('click', bmPreset2);
+  document.getElementById('bmP3').addEventListener('click', bmPreset3);
+  fgOnResize(document.getElementById('shBox'), shDraw);
+  fgRange('shR', shFmt, shDraw);
+  document.getElementById('shROut').textContent = shFmt(fgValue('shR'));
+  fgOnResize(document.getElementById('dfBox'), dfDraw);
+  fgRange('dfX', dfFmt, dfDraw);
+  document.getElementById('dfXOut').textContent = dfFmt(fgValue('dfX'));
+  rgInit();
+  fgOnResize(document.getElementById('pgBox'), pgDraw);
+  fgRange('pgR', pgRFmt, pgDraw);
+  document.getElementById('pgROut').textContent = pgRFmt(fgValue('pgR'));
+  fgButtons(['pgV0', 'pgV1'], pgSetView, 0);
+}
+
+learnWhenReady(b8Init);
+</script>
+</body>
+</html>

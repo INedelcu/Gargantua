@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B5 — The Schwarzschild solution — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+table.sizes{border-collapse:collapse; margin:14px 0; font-size:14.5px; width:100%}
+table.sizes th, table.sizes td{border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
+table.sizes th{color:var(--muted); font-weight:600}
+table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="B_04_einstein_equations.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> B4 — Einstein's field equations, term by term</a>
+  <a class="toc" href="index.html#ch-B">Table of contents</a>
+  <a class="next" href="B_06_horizon_and_infall.html" rel="next">B6 — Falling in: horizons and light cones <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>The Schwarzschild solution</h1>
+<p class="sub">Solving Einstein's vacuum equations for the spacetime around a static, spherical mass, in three short steps. What its coordinates $r$ and $t$ really measure, why the horizon at $r_s = 2GM/c^2$ only looks singular, where the real singularity is, and how small things must become to turn into black holes.</p>
+
+<p class="lead">Lesson B4 ended with the equation that empty space must obey: $R_{\mu\nu} = 0$. In December 1915, a month after Einstein published it, Karl Schwarzschild, an astronomer then serving in the German army on the Russian front, found its first exact solution: the spacetime outside a static, spherical mass. Einstein had not expected an exact solution to be found so soon, or to be so simple. Schwarzschild died of an illness the following May, and his solution became the foundation of everything after it: the bending of light, the perihelion of Mercury, and the black hole that this series renders. This page solves the equations by hand, using only the tools of parts A and B, and then explores what the solution means.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Outside any spherical mass, static or not, spacetime is $\dd s^2 = -\left(1 - \frac{r_s}{r}\right)c^2\dd t^2 + \frac{\dd r^2}{1 - r_s/r} + r^2\dd\Omega^2$ with $r_s = 2GM/c^2$, where $r$ is defined by the area of spheres (not the distance to the center) and $t$ is the time of a distant clock; the blow-up at $r = r_s$ is a failure of these coordinates, like the equator in the coordinate $r = \sin\theta$ on a sphere, while $r = 0$ is a true singularity where curvature becomes infinite.
+</div>
+
+<h2 id="1">1. The assumptions, and the most general metric that fits them</h2>
+
+<p>Solving ten coupled nonlinear equations in general is hopeless, so assume as much symmetry as the problem allows:</p>
+<ul>
+<li><b>Spherical symmetry.</b> Space is arranged in nested spheres, and nothing distinguishes one direction on a sphere from another. Each sphere has an area, and we <i>define</i> the coordinate $r$ of a sphere by writing its area as $4\pi r^2$, or its circumference as $2\pi r$. That is the only labeling every observer agrees on, and it does not say how far the sphere is from the center. For a black hole, there turns out to be no center in space at all.</li>
+<li><b>Static.</b> Nothing changes with time, and running time backward changes nothing either (no rotation), so the metric has no cross term $\dd t\,\dd r$ and nothing depends on $t$.</li>
+<li><b>Vacuum.</b> We solve for the region outside the mass, where $T_{\mu\nu} = 0$ and Einstein's equations reduce to $R_{\mu\nu} = 0$.</li>
+<li><b>Flat far away.</b> At large $r$ spacetime becomes Minkowski space in spherical coordinates (lesson B1).</li>
+</ul>
+<p>With these assumptions, two unknown functions of $r$ remain. Writing them as exponentials keeps them positive and makes the algebra shorter (with $c = 1$ from here on):</p>
+<div class="eqbox">
+$$\dd s^2 = -e^{2\alpha(r)}\,\dd t^2 + e^{2\beta(r)}\,\dd r^2 + r^2\left(\dd\theta^2 + \sin^2\theta\,\dd\phi^2\right).$$
+</div>
+<p>The last term says that a sphere of coordinate $r$ is an ordinary sphere of radius $r$, with the metric of lesson A3. The angles are the usual ones. The whole job is now to find $\alpha(r)$ and $\beta(r)$.</p>
+
+<h2 id="2">2. Solving $R_{\mu\nu} = 0$ in three steps</h2>
+
+<p>The recipe of lessons A5 and A9: Christoffel symbols from the metric's first derivatives, then the Ricci tensor from their derivatives. A prime means $\dd/\dd r$.</p>
+
+<details class="worked"><summary>Worked example: the Christoffel symbols of the general static, spherical metric</summary>
+<p>With $\Gamma^\lambda{}_{\mu\nu} = \frac12 g^{\lambda\sigma}(\partial_\mu g_{\sigma\nu} + \partial_\nu g_{\sigma\mu} - \partial_\sigma g_{\mu\nu})$ and a diagonal metric, most terms vanish. For example, only $g_{tt}$ depends on $r$ among the time components, so</p>
+$$\Gamma^t{}_{tr} = \tfrac12 g^{tt}\,\partial_r g_{tt} = \tfrac12\left(-e^{-2\alpha}\right)\left(-2\alpha' e^{2\alpha}\right) = \alpha'.$$
+<p>The complete list of nonzero symbols (each symmetric in its lower indices):</p>
+$$\begin{gathered}
+\Gamma^t{}_{tr} = \alpha', \qquad \Gamma^r{}_{tt} = e^{2(\alpha-\beta)}\alpha', \qquad \Gamma^r{}_{rr} = \beta', \qquad \Gamma^r{}_{\theta\theta} = -r e^{-2\beta}, \qquad \Gamma^r{}_{\phi\phi} = -r e^{-2\beta}\sin^2\theta, \\
+\Gamma^\theta{}_{r\theta} = \Gamma^\phi{}_{r\phi} = \frac1r, \qquad \Gamma^\theta{}_{\phi\phi} = -\sin\theta\cos\theta, \qquad \Gamma^\phi{}_{\theta\phi} = \cot\theta.
+\end{gathered}$$
+<p>The last four are those of a sphere (lesson A5). $\Gamma^r{}_{tt}$ is the one that makes things fall: in the geodesic equation of a slow body it gives $\ddot r \approx -\Gamma^r{}_{tt}$, as in lesson B3.</p>
+</details>
+
+<p>A page of algebra (Carroll's textbook, section 5.2, has it line by line, and the curvature calculator of lesson B4 confirms it numerically) gives the Ricci tensor:</p>
+$$\begin{aligned}
+R_{tt} &= e^{2(\alpha-\beta)}\left[\alpha'' + \alpha'^2 - \alpha'\beta' + \tfrac2r\alpha'\right], \\
+R_{rr} &= -\alpha'' - \alpha'^2 + \alpha'\beta' + \tfrac2r\beta', \\
+R_{\theta\theta} &= e^{-2\beta}\left[r(\beta' - \alpha') - 1\right] + 1, \qquad R_{\phi\phi} = \sin^2\theta\,R_{\theta\theta},
+\end{aligned}$$
+<p>and all the other components are zero. Setting them to zero:</p>
+<p><b>Step 1.</b> Combine the first two so that the second derivatives cancel:</p>
+$$e^{2(\beta-\alpha)}R_{tt} + R_{rr} = \frac2r\left(\alpha' + \beta'\right) = 0 \quad\Longrightarrow\quad \alpha + \beta = \text{constant}.$$
+<p>Far away the metric must become flat, $\alpha, \beta \to 0$, so the constant is zero and $\beta = -\alpha$: the time and radial factors are inverses of each other, $g_{tt}\,g_{rr} = -1$.</p>
+<p><b>Step 2.</b> Put $\beta = -\alpha$ into $R_{\theta\theta} = 0$:</p>
+$$e^{2\alpha}\left(2r\alpha' + 1\right) = 1 \quad\Longleftrightarrow\quad \frac{\dd}{\dd r}\left(r\,e^{2\alpha}\right) = 1 \quad\Longrightarrow\quad r\,e^{2\alpha} = r - r_s,$$
+<p>with an integration constant $r_s$. So $e^{2\alpha} = 1 - r_s/r$ and $e^{2\beta} = 1/(1 - r_s/r)$. The remaining equation, $R_{tt} = 0$, is then satisfied automatically, as the Bianchi identity of lesson B4 promises.</p>
+<p><b>Step 3.</b> Identify the constant. Far away, lesson B3 showed that $g_{tt} \approx -(1 + 2\Phi/c^2)$, with Newton's potential $\Phi = -GM/r$. Comparing with $-(1 - r_s/r)$ gives $r_s = 2GM/c^2$. The result is the <b>Schwarzschild metric</b>:</p>
+<div class="eqbox">
+$$\dd s^2 = -\left(1 - \frac{r_s}{r}\right)c^2\,\dd t^2 + \frac{\dd r^2}{1 - \dfrac{r_s}{r}} + r^2\left(\dd\theta^2 + \sin^2\theta\,\dd\phi^2\right), \qquad r_s = \frac{2GM}{c^2}.$$
+</div>
+<p>One integration constant, one physical parameter: a Schwarzschild black hole is described completely by its mass. Its Christoffel symbols follow from the list above with $\alpha' = -\beta' = \frac{r_s}{2r(r - r_s)}$; for example $\Gamma^r{}_{tt} = \frac{r_s(r - r_s)}{2r^3}$ and $\Gamma^r{}_{\theta\theta} = -(r - r_s)$. They are all a light ray needs, and lessons B8, B9 and C use them.</p>
+
+<div class="callout math">
+<b>How much one line holds.</b> The geodesic equation uses only the Christoffel symbols, and the metric determines them. So the boxed line fixes every orbit, every light ray and every clock rate around a non-rotating black hole: everything this series renders for the static black hole follows from it.
+</div>
+
+<h2 id="3">3. Birkhoff's theorem: the star does not matter</h2>
+
+<p>The derivation assumed a static spacetime. In 1921 Jørg Jebsen, and in 1923 George Birkhoff, proved that this assumption is unnecessary: <b>any spherically symmetric region of empty space is a piece of the Schwarzschild solution</b>, even if the matter inside pulses, explodes or collapses, as long as it stays spherical. Some consequences:</p>
+<ul>
+<li>Outside the star, only the total mass counts, as in Newton's shell theorem. If the Sun collapsed into a black hole of radius 3 km, the Earth's orbit would not change.</li>
+<li>A star that pulses while staying spherical emits no gravitational waves. Waves need a departure from spherical symmetry, as in two orbiting stars.</li>
+<li>Inside an empty spherical shell, the metric is Schwarzschild with $M = 0$: flat spacetime.</li>
+</ul>
+<p>Inside the star the equations need the stress–energy of its matter. For a star of uniform density, Schwarzschild himself found the interior solution in February 1916. The figure joins it to the exterior one.</p>
+
+<figure>
+<div class="svgfig" id="stBox"><svg id="stFig" role="img" aria-label="The metric functions inside and outside a star of uniform density, plotted against r. Outside the star they follow the same curve for every star radius."></svg></div>
+<div class="ctl">
+  <label>star radius $R$ <input id="stR" type="range" min="1.13" max="5" step="0.01" value="2.5"> <b id="stROut"></b></label>
+  <button id="stPlay" type="button">collapse</button>
+</div>
+<div class="panel" id="stRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> $-g_{tt}$, the clock rate squared</span>
+  <span><i class="swatch dash" style="border-color:var(--orange)"></i> $1/g_{rr}$</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> the black hole's metric, where the star is</span>
+</div>
+<figcaption>Figure 1. A star of uniform density and radius $R$, with $r$ in units of $r_s$. Outside the star, both $-g_{tt}$ and $1/g_{rr}$ equal $1 - r_s/r$ whatever the radius: shrink the star and the exterior stays exactly the same (Birkhoff's theorem). Inside, $1/g_{rr} = 1 - r_s r^2/R^3$ and the clock rate dips lowest at the center. Press "collapse": as the star approaches $R = \frac98 r_s$, the clock rate at its center falls to zero and the pressure needed to hold it up becomes infinite. Hans Buchdahl proved in 1959 that no static star whose density does not increase outward can be smaller than that, whatever it is made of; a more compact star must collapse.</figcaption>
+</figure>
+
+<h2 id="4">4. What $r$ means: space is stretched</h2>
+
+<p>The coordinate $r$ is defined by circumference: a ring of coordinate $r$ is $2\pi r$ around. The distance between two rings, measured with rulers at rest, is longer than the difference in $r$. Along a radial line ($\dd t = \dd\theta = \dd\phi = 0$) the metric gives</p>
+$$\dd\ell = \frac{\dd r}{\sqrt{1 - r_s/r}}, \qquad \ell(r) = \sqrt{r(r - r_s)} + r_s\ln\frac{\sqrt r + \sqrt{r - r_s}}{\sqrt{r_s}},$$
+<p>where $\ell(r)$ is the distance out from the horizon. Close to the horizon the factor grows without bound, yet the distance stays finite: the integral of $1/\sqrt{r - r_s}$ converges.</p>
+
+<details class="worked"><summary>Worked example: measuring between rings</summary>
+<p>Take two rings around a black hole at $r = 2r_s$ and $r = 3r_s$: circumferences $4\pi r_s$ and $6\pi r_s$. In flat space they would be $r_s$ apart. Here</p>
+$$\ell(3r_s) - \ell(2r_s) = \left(\sqrt6 + \ln(\sqrt3 + \sqrt2)\right)r_s - \left(\sqrt2 + \ln(\sqrt2 + 1)\right)r_s = 1.30\,r_s.$$
+<p>From the horizon out to $3r_s$, a coordinate difference of $2r_s$, the distance is $\ell(3r_s) = 3.60\,r_s$. Far from the hole the stretching fades: between $r = 100\,r_s$ and $101\,r_s$ the distance is $1.005\,r_s$.</p>
+</details>
+
+<p>One way to picture this, due to Ludwig Flamm in 1916: take the equatorial plane at one moment ($t$ constant, $\theta = \pi/2$), with metric $\dd\ell^2 = \dd r^2/(1 - r_s/r) + r^2\dd\phi^2$, and find a surface in ordinary three-dimensional space with the same distances. The answer is a paraboloid of revolution, height $z = 2\sqrt{r_s(r - r_s)}$, whose rings of radius $r$ get farther apart along the surface as they approach the throat at $r = r_s$. Inside a star, the same construction gives a spherical cap of radius $\sqrt{R^3/r_s}$, joined smoothly to the paraboloid at the star's surface.</p>
+
+<figure>
+<div id="fl3d" role="img" aria-label="The curved geometry of space around a black hole or a star, drawn as a funnel-shaped surface: rings of equal coordinate spacing get farther apart toward the middle."></div>
+<div class="ctl">
+  <label>star radius $R$ <input id="flR" type="range" min="1" max="5" step="0.01" value="1"> <b id="flROut"></b></label>
+</div>
+<div class="panel" id="flRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> rings at $r = 1, 2, \dots, 7\,r_s$, outside the star</span>
+  <span><i class="swatch" style="border-color:var(--gold)"></i> inside the star</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> horizon</span>
+</div>
+<figcaption>Figure 2. The geometry of space at one moment, in the equatorial plane, drawn as a surface in flat space with the same distances (an embedding diagram). Only distances along the surface mean something; the height is a drawing aid, not a fourth dimension of space. The rings are equally spaced in $r$, and the numbers give the distance along the surface between neighbors, in units of $r_s$. Set $R = 1$ for a black hole, where the surface ends at the throat (in the idealized eternal black hole the surface continues through the throat into a mirror copy; lesson B6 shows what really lies beyond the horizon). For a star, the middle is a smooth spherical cap.</figcaption>
+</figure>
+
+<h2 id="5">5. What $t$ means: the time of a distant clock</h2>
+
+<p>The coordinate $t$ is the time on a clock at rest far away, where the metric is flat. Because nothing depends on $t$, it is also a time everyone can share: a light signal sent from one fixed radius to another always takes the same $\Delta t$, so all static observers can synchronize to it. But nobody near the black hole measures it directly. A static clock at radius $r$ ticks at the rate</p>
+$$\frac{\dd\tau}{\dd t} = \sqrt{1 - \frac{r_s}{r}},$$
+<p>lesson B3's result, now exact: 82% at $3r_s$, 58% at $1.5r_s$, zero at the horizon. Light from a static source at $r$ arrives far away redshifted by $1 + z = 1/\sqrt{1 - r_s/r}$: 1.22 from $3r_s$, 1.73 from $1.5r_s$, infinite from the horizon.</p>
+<p>The same factor appears in the speed of light written in these coordinates. A radial light ray has $\dd s = 0$, so</p>
+$$\frac{\dd r}{\dd t} = \pm\left(1 - \frac{r_s}{r}\right)c.$$
+<p>In $t$ and $r$, light slows down near the horizon and seems to stop there. A static observer on the spot measures lengths with $\dd\ell = \dd r/\sqrt{1 - r_s/r}$ and times with $\dd\tau = \sqrt{1 - r_s/r}\,\dd t$, so they find $\dd\ell/\dd\tau = c$, as everyone always does locally. The slowing is a property of the coordinates, not of light. Staying static gets harder too: holding a mass at rest at radius $r$ takes a proper acceleration $GM/(r^2\sqrt{1 - r_s/r})$, which grows without bound at the horizon. No rocket can hover there.</p>
+
+<h2 id="6">6. The horizon: a singularity of the coordinates</h2>
+
+<p>At $r = r_s$ the metric breaks down: $g_{tt}$ becomes zero and $g_{rr}$ infinite. For decades it was unclear whether anything physical happens there. It does not, locally: the curvature there is finite. The Kretschmann scalar of lesson B4, which does not depend on coordinates, is</p>
+$$R_{\alpha\beta\gamma\delta}R^{\alpha\beta\gamma\delta} = \frac{12\,r_s^2}{r^6},$$
+<p>smooth and finite at $r = r_s$. Around M87*, the curvature at the horizon is a hundred million times smaller than at the surface of the Earth. Coordinates can misbehave on perfectly smooth spaces. Polar coordinates fail at the origin of the plane, where $\phi$ is undefined. A closer analogy is a sphere described by the distance from its axis.</p>
+
+<details class="worked"><summary>Worked example: a sphere with a "horizon" at its equator</summary>
+<p>On a unit sphere, use as a coordinate the distance from the axis, $r = \sin\theta$, instead of the angle $\theta$. Then $\dd r = \cos\theta\,\dd\theta$, so $\dd\theta^2 = \dd r^2/\cos^2\theta = \dd r^2/(1 - r^2)$, and the metric becomes</p>
+$$\dd s^2 = \frac{\dd r^2}{1 - r^2} + r^2\,\dd\phi^2.$$
+<p>This is the same form as the spatial part of the Schwarzschild metric. Now $g_{rr}$ is infinite at $r = 1$, the equator. Nothing happens there: the curvature is $K = 1$ everywhere, and the distance from the pole is $\arcsin r$, which reaches a finite $\pi/2$. The coordinate fails because $r$ stops growing at the equator and decreases again in the southern hemisphere, so it cannot label points past it. A better coordinate, $\theta$, covers the whole sphere. Georges Lemaître found such coordinates for the Schwarzschild horizon in 1933, and David Finkelstein others in 1958; lesson B6 uses them.</p>
+</details>
+
+<figure>
+<div class="svgfig" id="csBox"><svg id="csFig" role="img" aria-label="Left: a sphere with rings at equal steps of the distance from its axis, or a black hole's embedding surface with rings at equal steps of r. Right: the radial metric component diverging at the singular radius while the distance to it stays finite."></svg></div>
+<div class="ctl">
+  <button id="csSph" type="button">sphere, $r = \sin\theta$</button>
+  <button id="csSch" type="button">Schwarzschild, $t$ fixed</button>
+  <label>position $r$ <input id="csR" type="range" min="0" max="0.995" step="0.001" value="0.8"> <b id="csROut"></b></label>
+</div>
+<div class="panel" id="csRead"></div>
+<figcaption>Figure 3. Two coordinate singularities side by side. On the sphere, rings at equal steps of $r = \sin\theta$ get farther apart, measured along the surface, toward the equator, where the surface turns vertical and $r$ stops growing; on the black hole's surface of Figure 2, rings at equal steps of $r$ spread apart toward the throat in the same way. In both, $g_{rr}$ (top right) becomes infinite while the distance to the singular ring (bottom right, and the orange arc) stays finite, and the curvature there is perfectly ordinary.</figcaption>
+</figure>
+
+<p><b>Inside the horizon</b> the two factors change sign. For $r &lt; r_s$, $1 - r_s/r$ is negative: the $\dd t^2$ term becomes positive, a direction of space, and the $\dd r^2$ term negative, a direction of time. Decreasing $r$ is then as unavoidable as moving into the future, and nothing inside can stay at constant $r$, let alone come back out. That is what makes the horizon a point of no return, even though nothing happens locally when crossing it. Lesson B6 draws the light cones that show it.</p>
+
+<h2 id="7">7. The real singularity at $r = 0$</h2>
+
+<p>At $r = 0$ the Kretschmann scalar $12r_s^2/r^6$ becomes infinite, in every coordinate system: a true curvature singularity. Tidal forces grow without bound, so anything that reaches it is stretched radially and squeezed sideways without limit. Because $r$ is a time inside the horizon, $r = 0$ is not a point in space at the center of the black hole. It is a moment in the future of everything inside, reached at the latest $\frac{\pi}{2}r_s/c$ after crossing the horizon: 15 microseconds for a black hole of one solar mass, 28 hours for the one in the galaxy M87 (lesson B6). General relativity predicts its own breakdown there: a quantum theory of gravity is needed to say what really happens, but nothing from there can reach the outside, and a renderer only needs the region outside the horizon.</p>
+
+<h2 id="8">8. How big is a black hole?</h2>
+
+<p>The Schwarzschild radius grows in proportion to the mass, 2.95 km per solar mass. Any object whose matter fits inside its own $r_s$ cannot be static (Buchdahl's limit is even a little larger) and becomes a black hole. Remarkably, John Michell in 1783 and Pierre-Simon Laplace in 1796 found the same radius with Newton's theory and the particle theory of light: the escape speed $\sqrt{2GM/r}$ equals $c$ at $r = 2GM/c^2$. Their "dark stars" were the right size for the wrong reasons: in general relativity light is not slowed by gravity on the way up, and the horizon is not a surface from which things fall back.</p>
+
+<table class="sizes">
+<tr><th>object</th><th>mass</th><th>actual radius</th><th>Schwarzschild radius</th><th>mean density if squeezed to $r_s$</th></tr>
+<tr><td>Earth</td><td class="num">$6.0\times10^{24}$ kg</td><td class="num">6371 km</td><td class="num">8.9 mm</td><td class="num">$2\times10^{30}$ kg/m³</td></tr>
+<tr><td>Sun</td><td class="num">$2.0\times10^{30}$ kg</td><td class="num">696 000 km</td><td class="num">2.95 km</td><td class="num">$1.8\times10^{19}$ kg/m³</td></tr>
+<tr><td>neutron star (1.4 Suns)</td><td class="num">$2.8\times10^{30}$ kg</td><td class="num">about 12 km</td><td class="num">4.1 km</td><td class="num">$9\times10^{18}$ kg/m³</td></tr>
+<tr><td>Sagittarius A*, the Milky Way's center (4.3 million Suns)</td><td class="num">$8.6\times10^{36}$ kg</td><td class="num">(black hole)</td><td class="num">12.7 million km, 0.085 AU</td><td class="num">$1\times10^{6}$ kg/m³</td></tr>
+<tr><td>M87* (6.5 billion Suns)</td><td class="num">$1.3\times10^{40}$ kg</td><td class="num">(black hole)</td><td class="num">$1.9\times10^{10}$ km, 128 AU</td><td class="num">0.44 kg/m³</td></tr>
+</table>
+<p>The density needed falls as $1/M^2$. A neutron star is within a factor of three of its Schwarzschild radius already. A black hole of 136 million Suns has the mean density of water inside its horizon, and M87*'s is thinner than air. The horizon of Sagittarius A* would fit well inside Mercury's orbit; that of M87* is three times the size of Pluto's.</p>
+
+<figure>
+<div class="svgfig" id="szBox"><svg id="szFig" role="img" aria-label="Mass against radius on logarithmic scales for the Moon, Earth, Jupiter, the Sun, a white dwarf, a neutron star and two black holes, with the line where the radius equals the Schwarzschild radius."></svg></div>
+<div class="ctl">
+  <label>squeeze the Earth <input id="szR" type="range" min="0" max="1" step="0.001" value="0"> <b id="szROut"></b></label>
+</div>
+<div class="panel" id="szRead"></div>
+<figcaption>Figure 4. Masses and radii of real objects on logarithmic scales. Below the red line an object would be smaller than its own Schwarzschild radius: there are no static objects there, only black holes, which sit on the line. The dashed line marks the mean density of water. Squeezing the Earth (keeping its mass) moves it straight down: at 8.9 mm it becomes a black hole. The readouts are for the squeezed Earth's surface: the escape speed is $c\sqrt{r_s/R}$, exactly as Michell found, and the weight of 1 kg held at rest there is the force needed to hover.</figcaption>
+</figure>
+
+<h2 id="9">9. What a black hole renderer takes from this</h2>
+
+<p>The metric depends only on $r_s/r$, so a renderer can pick its unit of length freely: setting $r_s = 1$ (or any convenient number) and measuring everything in it describes black holes of every mass at once. A ray of light near a black hole of 10 Suns and one of 10 billion Suns follow the same paths, scaled. The coordinates map naturally onto a scene: put the black hole at the origin, take $r$, $\theta$, $\phi$ as the spherical coordinates of a world position, and keep in mind that $r$ is the circumference radius. Distances and times near the hole are stretched as described above, which matters for physics (where the accretion disk ends, how fast its gas orbits) but not for where things are drawn.</p>
+<p>Two features of the metric will carry the rest of the series. It does not depend on $t$ or on $\phi$, and each of these symmetries gives a conserved quantity along every geodesic (lesson A11): an energy and an angular momentum $h$. Lessons B7 and B8 use them to find orbits and light paths without solving the full geodesic equation, and lesson B9 turns them into the per-pixel acceleration the shader integrates.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Schwarzschild radius in meters of a mass in kilograms: rs = 2 G M / c^2.
+float SchwarzschildRadius(float massKg)
+{
+    const float G = 6.674e-11;
+    const float c = 2.998e8;
+    return 2.0 * G * massKg / (c * c);
+}
+
+// Diagonal of the Schwarzschild metric (g_tt, g_rr, g_thth, g_phph) with c = 1, for r > rs.
+float4 SchwarzschildMetric(float r, float theta, float rs)
+{
+    float f = 1.0 - rs / r;
+    float s = sin(theta);
+    return float4(-f, 1.0 / f, r * r, r * r * s * s);
+}
+
+// World position, black hole at the origin, polar axis along +y (Unity's up), to (r, theta, phi).
+float3 WorldToSchwarzschild(float3 p)
+{
+    float r = length(p);
+    float theta = acos(clamp(p.y / r, -1.0, 1.0));
+    float phi = atan2(p.z, p.x);
+    return float3(r, theta, phi);
+}
+
+// Distance from the horizon out to radius r, as static rulers measure it along a radial line.
+float DistanceFromHorizon(float r, float rs)
+{
+    return sqrt(r * (r - rs)) + rs * log((sqrt(r) + sqrt(r - rs)) / sqrt(rs));
+}</code></pre>
+
+<h2 id="10">10. Takeaways</h2>
+<ul>
+<li><b>The solution:</b> outside a spherical mass, $\dd s^2 = -(1 - r_s/r)\,c^2\dd t^2 + \dd r^2/(1 - r_s/r) + r^2\dd\Omega^2$ with $r_s = 2GM/c^2$. Three steps of algebra from $R_{\mu\nu} = 0$; the only parameter is the mass.</li>
+<li><b>Birkhoff:</b> every spherical vacuum is Schwarzschild, static or not. Inside a static star, Buchdahl's limit $R > \frac98 r_s$ holds; smaller stars collapse.</li>
+<li><b>$r$</b> is the circumference radius, not the distance to the center; radial distances are stretched by $1/\sqrt{1 - r_s/r}$ but stay finite down to the horizon.</li>
+<li><b>$t$</b> is the time of a distant clock; static clocks tick at $\sqrt{1 - r_s/r}$, and light seems to stop at the horizon only in these coordinates.</li>
+<li><b>The horizon</b> is a coordinate singularity with finite curvature, like the equator in the coordinate $r = \sin\theta$; inside it, $r$ becomes a time and decreases unavoidably.</li>
+<li><b>$r = 0$</b> is a true singularity, a moment in the future of everything inside. Size: 2.95 km per solar mass, 8.9 mm for the Earth.</li>
+</ul>
+
+<p class="small">References: K. Schwarzschild, "Über das Gravitationsfeld eines Massenpunktes nach der Einsteinschen Theorie", <i>Sitzungsberichte der Preussischen Akademie der Wissenschaften</i>, 189 (1916), and "Über das Gravitationsfeld einer Kugel aus inkompressibler Flüssigkeit", ibid., 424 (1916). L. Flamm, "Beiträge zur Einsteinschen Gravitationstheorie", <i>Physikalische Zeitschrift</i> 17, 448 (1916). J. T. Jebsen, <i>Arkiv för Matematik, Astronomi och Fysik</i> 15, 18 (1921); G. D. Birkhoff, <i>Relativity and Modern Physics</i>, Harvard University Press (1923). G. Lemaître, "L'univers en expansion", <i>Annales de la Société Scientifique de Bruxelles</i> A53, 51 (1933). D. Finkelstein, "Past-future asymmetry of the gravitational field of a point particle", <i>Physical Review</i> 110, 965 (1958). H. A. Buchdahl, "General relativistic fluid spheres", <i>Physical Review</i> 116, 1027 (1959). J. Michell, <i>Philosophical Transactions of the Royal Society</i> 74, 35 (1784). Event Horizon Telescope Collaboration, <i>Astrophysical Journal Letters</i> 875, L1 (2019) and 930, L12 (2022). GRAVITY Collaboration, <i>Astronomy &amp; Astrophysics</i> 657, L12 (2022). S. Carroll, <i>Spacetime and Geometry</i>, Addison-Wesley (2004), chapter 5. J. B. Hartle, <i>Gravity</i>, Addison-Wesley (2003), chapters 9 and 12. C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), chapters 23, 31 and 32.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="B_04_einstein_equations.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> B4 — Einstein's field equations, term by term</a>
+  <a class="toc" href="index.html#ch-B">Table of contents</a>
+  <a class="next" href="B_06_horizon_and_infall.html" rel="next">B6 — Falling in: horizons and light cones <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// Lengths in this script are in units of the Schwarzschild radius (rs = 1).
+
+// Distance from the horizon out to r, along a radial line.
+function bhHorizonDistance(r) {
+  if (r <= 1) {
+    return 0;
+  }
+  return Math.sqrt(r * (r - 1)) + Math.log(Math.sqrt(r) + Math.sqrt(r - 1));
+}
+
+// ---------------------------------------------------------------- Figure 1: a star of uniform density
+
+var st = { playing: false, raf: 0, start: 0, from: 5 };
+var ST_RMIN = 1.13;
+var ST_COLLAPSE_TIME = 5;
+
+function stInteriorA(r, R) {
+  var a = 1.5 * Math.sqrt(1 - 1 / R) - 0.5 * Math.sqrt(1 - r * r / (R * R * R));
+  return a * a;
+}
+
+function stInteriorInvB(r, R) {
+  return 1 - r * r / (R * R * R);
+}
+
+function stDraw() {
+  var svg = document.getElementById('stFig');
+  var sz = fgSetup(svg, 2.3, { minH: 280, maxH: 400 });
+  var W = sz.W;
+  var H = sz.H;
+  var R = fgValue('stR');
+  var box = { x: 50, y: 30, w: W - 66, h: H - 30 - 46 };
+  var sx = fgScale(0, 6, box.x, box.x + box.w);
+  var sy = fgScale(0, 1.05, box.y + box.h, box.y);
+  fgEl('rect', { x: sx(0), y: box.y, width: sx(R) - sx(0), height: box.h, fill: 'var(--gold)', opacity: 0.13 }, svg);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 1, 2, 3, 4, 5, 6], yTicks: [0, 0.25, 0.5, 0.75, 1], xLabel: '*r* (in units of *r*_{s})', yLabel: 'metric functions' });
+  fgText(svg, sx(R / 2), box.y + 16, 'star', { anchor: 'middle', fill: 'var(--muted)', size: 12.5 });
+  fgLine(svg, sx(1), box.y, sx(1), box.y + box.h, 'var(--red)', 1.2, { dash: '4 4' });
+  fgText(svg, sx(1) + 4, box.y + box.h - 8, '*r*_{s}', { fill: 'var(--red)', size: 12.5 });
+  fgLine(svg, sx(9 / 8), box.y + box.h - 18, sx(9 / 8), box.y + box.h, 'var(--muted)', 1);
+  var bh = [];
+  var ext = [];
+  var inA = [];
+  var inB = [];
+  var i;
+  var n = 160;
+  var r;
+  for (i = 0; i <= n; i++) {
+    r = 1 + (R - 1) * i / n;
+    bh.push([sx(r), sy(Math.max(0, 1 - 1 / r))]);
+    r = R + (6 - R) * i / n;
+    ext.push([sx(r), sy(1 - 1 / r)]);
+    r = R * i / n;
+    inA.push([sx(r), sy(stInteriorA(r, R))]);
+    inB.push([sx(r), sy(stInteriorInvB(r, R))]);
+  }
+  fgPath(svg, bh, { stroke: 'var(--muted)', width: 1.5, dash: '2 4' });
+  fgPath(svg, ext, { stroke: 'var(--blue)', width: 2.5 });
+  fgPath(svg, ext, { stroke: 'var(--orange)', width: 2, dash: '7 6' });
+  fgPath(svg, inA, { stroke: 'var(--blue)', width: 2.5 });
+  fgPath(svg, inB, { stroke: 'var(--orange)', width: 2, dash: '7 6' });
+  fgLine(svg, sx(R), box.y, sx(R), box.y + box.h, 'var(--gold)', 1.5);
+  fgText(svg, sx(5.1), sy(1 - 1 / 5.1) + 20, '−*g*_{tt} = 1/*g*_{rr} = 1 − *r*_{s}/*r*', { anchor: 'middle', fill: 'var(--ink)', size: 12.5, halo: true });
+  var s = Math.sqrt(1 - 1 / R);
+  var a0 = stInteriorA(0, R);
+  var pc = (1 - s) / (3 * s - 1);
+  var html = '<div class="row"><span>star radius</span><b>' + R.toFixed(2) + ' rₛ</b></div>' +
+    '<div class="row"><span>outside the star: −g<sub>tt</sub> = 1/g<sub>rr</sub></span><b>1 − rₛ/r, for every R</b></div>' +
+    '<div class="row"><span>clock rate at the surface, redshift of its light</span><b>' + s.toFixed(3) + ', z = ' + (1 / s - 1).toFixed(3) + '</b></div>' +
+    '<div class="row"><span>clock rate at the center</span><b>' + Math.sqrt(a0).toFixed(3) + '</b></div>' +
+    '<div class="row"><span>central pressure / energy density, p/ρc²</span><b>' + fgFmt(pc, pc < 10 ? 3 : 1) + '</b></div>';
+  if (R < 1.25) {
+    html += '<div class="row"><span>Buchdahl\'s limit 9/8 rₛ = 1.125 rₛ</span><b>' + (R < 1.16 ? 'almost reached' : 'close') + '</b></div>';
+  }
+  document.getElementById('stRead').innerHTML = html;
+}
+
+function stFrame(now) {
+  st.raf = 0;
+  if (!st.playing) {
+    return;
+  }
+  if (!st.start) {
+    st.start = now;
+  }
+  var u = Math.min((now - st.start) / 1000 / ST_COLLAPSE_TIME, 1);
+  // shrink fast at first, slowly near the limit
+  var R = ST_RMIN + (st.from - ST_RMIN) * (1 - u) * (1 - u);
+  document.getElementById('stR').value = R;
+  document.getElementById('stROut').textContent = stFmt(R);
+  stDraw();
+  if (u < 1) {
+    st.raf = requestAnimationFrame(stFrame);
+  } else {
+    st.playing = false;
+    document.getElementById('stPlay').textContent = 'collapse';
+  }
+}
+
+function stTogglePlay() {
+  st.playing = !st.playing;
+  document.getElementById('stPlay').textContent = st.playing ? 'stop' : 'collapse';
+  if (st.playing) {
+    st.start = 0;
+    st.from = fgValue('stR') < 1.3 ? 5 : fgValue('stR');
+    st.raf = requestAnimationFrame(stFrame);
+  }
+}
+
+function stFmt(v) {
+  return v.toFixed(2) + ' rₛ';
+}
+
+// ---------------------------------------------------------------- Figure 2: embedding diagram
+
+var fl = { scene: null, o: {}, labels: [] };
+var FL_RMAX = 7;
+var FL_YAW = -0.75;
+var FL_DIST = 13.8;
+// the distance labels go along the radial line seen side-on from the starting camera
+var FL_LABEL_PHI = FL_YAW + Math.PI / 2 + 0.12;
+
+// Star radius from the slider; 0 means a black hole.
+function flStarRadius() {
+  var R = fgValue('flR');
+  return R <= 1.001 ? 0 : R;
+}
+
+// Height of the embedded surface at radius r, for a star of radius R (0: black hole).
+function flHeight(r, R) {
+  if (R === 0) {
+    return 2 * Math.sqrt(Math.max(r - 1, 0));
+  }
+  var a = Math.sqrt(R * R * R);
+  if (r <= R) {
+    return a - Math.sqrt(a * a - r * r);
+  }
+  return a - Math.sqrt(a * a - R * R) + 2 * Math.sqrt(r - 1) - 2 * Math.sqrt(R - 1);
+}
+
+// Distance along a radial line from the center (star) or the horizon (black hole) out to r.
+function flDistance(r, R) {
+  if (R === 0) {
+    return bhHorizonDistance(r);
+  }
+  var a = Math.sqrt(R * R * R);
+  if (r <= R) {
+    return a * Math.asin(r / a);
+  }
+  return a * Math.asin(R / a) + bhHorizonDistance(r) - bhHorizonDistance(R);
+}
+
+function flPoint(r, phi, R, top) {
+  return [r * Math.cos(phi), r * Math.sin(phi), flHeight(r, R) - top];
+}
+
+function flRing(r, R, top, out) {
+  var i;
+  var n = 96;
+  for (i = 0; i < n; i++) {
+    out.push(flPoint(r, 2 * Math.PI * i / n, R, top));
+    out.push(flPoint(r, 2 * Math.PI * (i + 1) / n, R, top));
+  }
+}
+
+function flUpdate() {
+  var R = flStarRadius();
+  var r0 = R === 0 ? 1 : R;
+  var top = flHeight(FL_RMAX, R);
+  function outer(u, v) {
+    return flPoint(r0 + (FL_RMAX - r0) * u * u, v, R, top);
+  }
+  function inner(u, v) {
+    return flPoint(r0 * u, v, R, top);
+  }
+  fl.o.surf.set(g3Parametric(outer, 0, 1, 40, 0, 2 * Math.PI, 96));
+  if (R === 0) {
+    fl.o.cap.set(g3Sphere([0, 0, -50], 0.001, 3, 3));
+  } else {
+    fl.o.cap.set(g3Parametric(inner, 0, 1, 24, 0, 2 * Math.PI, 96));
+  }
+  var outRings = [];
+  var inRings = [];
+  var k;
+  for (k = 1; k <= FL_RMAX; k++) {
+    if (R === 0 && k === 1) {
+      continue;
+    }
+    flRing(k, R, top, k >= r0 ? outRings : inRings);
+  }
+  var spokes = [];
+  var j;
+  var i;
+  for (j = 0; j < 12; j++) {
+    var phi = j * Math.PI / 6;
+    var rStart = R === 0 ? 1 : 0;
+    for (i = 0; i < 60; i++) {
+      var ra = rStart + (FL_RMAX - rStart) * Math.pow(i / 60, 1.6);
+      var rb = rStart + (FL_RMAX - rStart) * Math.pow((i + 1) / 60, 1.6);
+      spokes.push(flPoint(ra, phi, R, top));
+      spokes.push(flPoint(rb, phi, R, top));
+    }
+  }
+  var edge = [];
+  flRing(r0, R, top, edge);
+  var none = [[0, 0, -50], [0, 0, -50]];
+  fl.o.rings.set(outRings);
+  fl.o.inner.set(inRings.length ? inRings : none);
+  fl.o.spokes.set(spokes);
+  fl.o.horizon.set(R === 0 ? edge : none);
+  fl.o.surface.set(R === 0 ? none : edge);
+  // distances between neighboring rings, written next to the line phi = 0
+  for (k = 0; k < FL_RMAX; k++) {
+    var lab = fl.labels[k];
+    var a = k;
+    var b = k + 1;
+    if (R === 0 && k === 0) {
+      lab.set([0, 0, -50], '');
+      continue;
+    }
+    var d = flDistance(b, R) - flDistance(a, R);
+    var p = flPoint(k + 0.5, FL_LABEL_PHI, R, top);
+    lab.set([p[0], p[1], p[2] + 0.2], d.toFixed(2));
+  }
+  var pe = flPoint(r0, FL_YAW, R, top);
+  fl.o.edgeLabel.set([pe[0], pe[1], pe[2]], R === 0 ? 'horizon' : 'star surface');
+  var d23 = flDistance(3, R) - flDistance(2, R);
+  var d3 = flDistance(3, R);
+  var html = '<div class="row"><span>what is in the middle</span><b>' + (R === 0 ? 'a black hole' : 'a star of radius ' + R.toFixed(2) + ' rₛ') + '</b></div>' +
+    '<div class="row"><span>distance between the rings r = 2 rₛ and 3 rₛ</span><b>' + d23.toFixed(3) + ' rₛ (flat space: 1)</b></div>' +
+    '<div class="row"><span>distance from the ' + (R === 0 ? 'horizon' : 'center') + ' to the ring r = 3 rₛ</span><b>' + d3.toFixed(3) + ' rₛ (flat space: ' + (R === 0 ? 2 : 3) + ')</b></div>' +
+    '<div class="row"><span>circumference of the ring r = 3 rₛ</span><b>6π rₛ = 18.85 rₛ, by definition of r</b></div>';
+  if (R > 0 && R < 1.125) {
+    html += '<div class="row"><span>below Buchdahl\'s limit, 9/8 rₛ</span><b>no static star can be this small</b></div>';
+  }
+  document.getElementById('flRead').innerHTML = html;
+  fl.scene.requestDraw();
+}
+
+function flFmt(v) {
+  return v <= 1.001 ? 'black hole' : v.toFixed(2) + ' rₛ';
+}
+
+function flInit() {
+  var s = new Scene3D(document.getElementById('fl3d'), {
+    aspect: 1.7, up: 'z', dist: FL_DIST, yaw: FL_YAW, pitch: 0.28, target: [0, 0, -2.2],
+    key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  fl.scene = s;
+  var none = [[0, 0, -50], [0, 0, -50]];
+  fl.o.surf = s.mesh(g3Sphere([0, 0, -50], 0.001, 3, 3), { color: 'blue', alpha: 0.28 });
+  fl.o.cap = s.mesh(g3Sphere([0, 0, -50], 0.001, 3, 3), { color: 'gold', alpha: 0.45 });
+  fl.o.spokes = s.lines(none, { color: 'muted', width: 1, alpha: 0.45, segments: true });
+  fl.o.rings = s.lines(none, { color: 'blue', width: 1.6, segments: true });
+  fl.o.inner = s.lines(none, { color: 'gold', width: 1.6, segments: true });
+  fl.o.horizon = s.lines(none, { color: 'red', width: 2.4, segments: true });
+  fl.o.surface = s.lines(none, { color: 'orange', width: 2.4, segments: true });
+  var k;
+  for (k = 0; k < FL_RMAX; k++) {
+    fl.labels.push(s.label([0, 0, -50], '', { color: 'ink', size: 12, dx: 0, dy: 0 }));
+  }
+  fl.o.edgeLabel = s.label([0, 0, -50], '', { color: 'muted', dx: 8, dy: 14 });
+  s.label([FL_RMAX, 0, 0], '<i>r</i> = 7 <i>r</i><sub>s</sub>', { color: 'muted', dx: 6, dy: -4 });
+  fgRange('flR', flFmt, flUpdate);
+  flUpdate();
+}
+
+// ---------------------------------------------------------------- Figure 3: two coordinate singularities
+
+var cs = { mode: 0, value: [0.8, 1.6] };
+var CS_RANGE = [[0, 0.995], [1.005, 4]];
+
+function csGrr(r) {
+  return cs.mode === 0 ? 1 / (1 - r * r) : 1 / (1 - 1 / r);
+}
+
+function csDist(r) {
+  return cs.mode === 0 ? Math.asin(r) : bhHorizonDistance(r);
+}
+
+function csDrawSphere(svg, L, H, r) {
+  var cx = L / 2;
+  var Rp = Math.min(L * 0.36, (H - 70) / 2);
+  var cy = 26 + Rp;
+  var i;
+  fgPath(svg, csArc(cx, cy, Rp, -Math.PI, 0), { stroke: 'var(--muted)', width: 1.2, dash: '4 4' });
+  fgPath(svg, csArc(cx, cy, Rp, 0, Math.PI), { stroke: 'var(--ink)', width: 1.6 });
+  fgLine(svg, cx, cy - Rp - 12, cx, cy + Rp + 6, 'var(--muted)', 1, { dash: '3 4' });
+  for (i = 1; i <= 9; i++) {
+    var ri = i / 10;
+    csRing(svg, cx, cy - Math.sqrt(1 - ri * ri) * Rp, ri * Rp, 'var(--blue)', 1.2, null);
+  }
+  csRing(svg, cx, cy, Rp, 'var(--red)', 1.8, '5 4');
+  var th = Math.asin(r);
+  var arc = [];
+  for (i = 0; i <= 40; i++) {
+    var t = th * i / 40;
+    arc.push([cx + Rp * Math.sin(t), cy - Rp * Math.cos(t)]);
+  }
+  csRing(svg, cx, cy - Math.cos(th) * Rp, r * Rp, 'var(--orange)', 2.2, null);
+  fgPath(svg, arc, { stroke: 'var(--orange)', width: 3.5 });
+  fgCircle(svg, cx + Rp * Math.sin(th), cy - Rp * Math.cos(th), 5, { fill: 'var(--orange)', stroke: 'var(--surface)', width: 2 });
+  fgText(svg, cx, cy - Rp - 16, 'pole, *r* = 0', { anchor: 'middle', fill: 'var(--muted)', size: 12 });
+  fgText(svg, cx + Rp + 6, cy + 4, '*r* = 1', { fill: 'var(--red)', size: 12.5 });
+  fgText(svg, cx, cy + Rp * 0.55, 'southern half: not covered', { anchor: 'middle', fill: 'var(--muted)', size: 11.5 });
+  fgText(svg, cx, cy + Rp * 0.55 + 15, '(*r* would decrease again)', { anchor: 'middle', fill: 'var(--muted)', size: 11.5 });
+}
+
+function csDrawSchwarzschild(svg, L, H, r) {
+  var k = Math.min(L * 0.92 / 8, (H - 90) / (4 * Math.sqrt(3)));
+  var cx = L / 2;
+  var yThroat = 26 + 2 * Math.sqrt(3) * k + 10;
+  var i;
+  function prof(rr) {
+    return yThroat - 2 * Math.sqrt(rr - 1) * k;
+  }
+  var right = [];
+  var left = [];
+  var rightM = [];
+  var leftM = [];
+  for (i = 0; i <= 60; i++) {
+    var rr = 1 + 3 * Math.pow(i / 60, 2);
+    right.push([cx + rr * k, prof(rr)]);
+    left.push([cx - rr * k, prof(rr)]);
+    rightM.push([cx + rr * k, 2 * yThroat - prof(rr)]);
+    leftM.push([cx - rr * k, 2 * yThroat - prof(rr)]);
+  }
+  fgPath(svg, rightM, { stroke: 'var(--muted)', width: 1.2, dash: '4 4' });
+  fgPath(svg, leftM, { stroke: 'var(--muted)', width: 1.2, dash: '4 4' });
+  fgPath(svg, right, { stroke: 'var(--ink)', width: 1.6 });
+  fgPath(svg, left, { stroke: 'var(--ink)', width: 1.6 });
+  for (i = 1; i <= 12; i++) {
+    var ri = 1 + i * 0.25;
+    csRing(svg, cx, prof(ri), ri * k, 'var(--blue)', 1.2, null);
+  }
+  csRing(svg, cx, yThroat, k, 'var(--red)', 1.8, '5 4');
+  var arc = [];
+  for (i = 0; i <= 50; i++) {
+    var ra = 1 + (r - 1) * Math.pow(i / 50, 2);
+    arc.push([cx + ra * k, prof(ra)]);
+  }
+  csRing(svg, cx, prof(r), r * k, 'var(--orange)', 2.2, null);
+  fgPath(svg, arc, { stroke: 'var(--orange)', width: 3.5 });
+  fgCircle(svg, cx + r * k, prof(r), 5, { fill: 'var(--orange)', stroke: 'var(--surface)', width: 2 });
+  fgText(svg, cx + k + 8, yThroat + 4, '*r* = *r*_{s}', { fill: 'var(--red)', size: 12.5, halo: true });
+  fgText(svg, cx, 2 * yThroat - prof(4) + 16, 'the surface continues (lesson B6)', { anchor: 'middle', fill: 'var(--muted)', size: 11.5 });
+  fgText(svg, cx + 4 * k + 6, prof(4) + 4, '*r* = 4 *r*_{s}', { fill: 'var(--muted)', size: 12 });
+}
+
+function csArc(cx, cy, R, a0, a1) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 80; i++) {
+    var a = a0 + (a1 - a0) * i / 80;
+    pts.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]);
+  }
+  return pts;
+}
+
+// A horizontal ring seen slightly from above: an ellipse.
+function csRing(svg, cx, cy, rx, color, width, dash) {
+  fgEl('ellipse', { cx: cx, cy: cy, rx: Math.max(rx, 0.1), ry: Math.max(rx * 0.16, 0.1), fill: 'none', stroke: color, 'stroke-width': width, 'stroke-dasharray': dash }, svg);
+}
+
+function csDraw() {
+  var svg = document.getElementById('csFig');
+  var sz = fgSetup(svg, 2.3, { minH: 320, maxH: 430 });
+  var W = sz.W;
+  var H = sz.H;
+  var L = Math.round(W * 0.4);
+  var r = fgValue('csR');
+  if (cs.mode === 0) {
+    csDrawSphere(svg, L, H, r);
+  } else {
+    csDrawSchwarzschild(svg, L, H, r);
+  }
+  var x0 = L + 56;
+  var w = W - x0 - 16;
+  var h1 = Math.round((H - 30 - 46 - 44) / 2);
+  var top = { x: x0, y: 30, w: w, h: h1 };
+  var bot = { x: x0, y: 30 + h1 + 44, w: w, h: h1 };
+  var xMin = cs.mode === 0 ? 0 : 1;
+  var xMax = cs.mode === 0 ? 1 : 4;
+  var sx = fgScale(xMin, xMax, x0, x0 + w);
+  var syT = fgScale(0, 12, top.y + top.h, top.y);
+  var dMax = cs.mode === 0 ? 1.8 : 5;
+  var syB = fgScale(0, dMax, bot.y + bot.h, bot.y);
+  var xTicks = cs.mode === 0 ? [0, 0.2, 0.4, 0.6, 0.8, 1] : [1, 2, 3, 4];
+  var unit = cs.mode === 0 ? '' : ' (*r*_{s})';
+  fgAxes(svg, top, sx, syT, { xTicks: xTicks, xFmt: csNoLabel, yTicks: [0, 4, 8, 12], yLabel: '*g*_{rr}' });
+  fgAxes(svg, bot, sx, syB, { xTicks: xTicks, xFmt: cs.mode === 0 ? csTick : fgFmt0, yTicks: cs.mode === 0 ? [0, 0.5, 1, 1.5] : [0, 1, 2, 3, 4, 5], xLabel: '*r*' + unit, yLabel: cs.mode === 0 ? 'distance from the pole' : 'distance from the horizon (*r*_{s})' });
+  fgLine(svg, sx(1), top.y, sx(1), top.y + top.h, 'var(--red)', 1.2, { dash: '4 4' });
+  fgLine(svg, sx(1), bot.y, sx(1), bot.y + bot.h, 'var(--red)', 1.2, { dash: '4 4' });
+  var g = [];
+  var d = [];
+  var i;
+  var n = 300;
+  for (i = 0; i <= n; i++) {
+    var rr;
+    if (cs.mode === 0) {
+      rr = 0.9999 * Math.sin(Math.PI / 2 * i / n);
+    } else {
+      rr = 1.0001 + 2.9999 * Math.pow(i / n, 2);
+    }
+    var gv = csGrr(rr);
+    g.push(gv <= 12.5 ? [sx(rr), syT(gv)] : null);
+    d.push([sx(rr), syB(csDist(rr))]);
+  }
+  fgPath(svg, g, { stroke: 'var(--blue)', width: 2.5 });
+  fgPath(svg, d, { stroke: 'var(--orange)', width: 2.5 });
+  var gr = csGrr(r);
+  if (gr <= 12) {
+    fgCircle(svg, sx(r), syT(gr), 5, { fill: 'var(--blue)', stroke: 'var(--surface)', width: 2 });
+  }
+  fgCircle(svg, sx(r), syB(csDist(r)), 5, { fill: 'var(--orange)', stroke: 'var(--surface)', width: 2 });
+  if (cs.mode === 0) {
+    fgLine(svg, sx(0), syB(Math.PI / 2), sx(1), syB(Math.PI / 2), 'var(--muted)', 1, { dash: '3 4' });
+    fgText(svg, sx(0.02), syB(Math.PI / 2) - 5, 'π/2: the equator is a finite distance away', { fill: 'var(--muted)', size: 11.5 });
+  }
+  var curv = cs.mode === 0 ? 'Gaussian curvature K = 1, as everywhere on the sphere' :
+    'Kretschmann scalar 12 rₛ²/r⁶ = ' + fgFmt(12 / Math.pow(r, 6), 3) + ' / rₛ⁴ (12 at the horizon)';
+  document.getElementById('csRead').innerHTML =
+    '<div class="row"><span>r</span><b>' + r.toFixed(3) + (cs.mode === 0 ? '' : ' rₛ') + '</b></div>' +
+    '<div class="row"><span>g<sub>rr</sub> = ' + (cs.mode === 0 ? '1/(1 − r²)' : '1/(1 − rₛ/r)') + '</span><b>' + fgFmt(gr, gr < 100 ? 3 : 1) + '</b></div>' +
+    '<div class="row"><span>distance from the ' + (cs.mode === 0 ? 'pole (arcsin r)' : 'horizon') + '</span><b>' + csDist(r).toFixed(3) + (cs.mode === 0 ? '' : ' rₛ') + '</b></div>' +
+    '<div class="row"><span>curvature at this point</span><b>' + curv + '</b></div>';
+}
+
+function csSetMode(k) {
+  cs.value[cs.mode] = fgValue('csR');
+  cs.mode = k;
+  var s = document.getElementById('csR');
+  s.min = CS_RANGE[k][0];
+  s.max = CS_RANGE[k][1];
+  s.value = cs.value[k];
+  document.getElementById('csROut').textContent = csFmt(cs.value[k]);
+  csDraw();
+}
+
+function csNoLabel(v) {
+  return '';
+}
+
+function csTick(v) {
+  return v === 0 || v === 1 ? String(v) : v.toFixed(1);
+}
+
+function csFmt(v) {
+  return v.toFixed(3);
+}
+
+// ---------------------------------------------------------------- Figure 4: sizes
+
+var SZ_G = 6.6743e-11;
+var SZ_C = 299792458;
+var SZ_MSUN = 1.98892e30;
+var SZ_EARTH_M = 5.972e24;
+var SZ_EARTH_R = 6.371e6;
+var SZ_EARTH_RS = 2 * SZ_G * SZ_EARTH_M / (SZ_C * SZ_C);
+var SZ_OBJECTS = [
+  { name: 'Moon', m: 7.342e22, r: 1.7374e6, dx: -8, dy: 4, anchor: 'end' },
+  { name: 'Earth', m: SZ_EARTH_M, r: SZ_EARTH_R, dx: 11, dy: 16, anchor: 'start' },
+  { name: 'Jupiter', m: 1.898e27, r: 6.9911e7, dx: 8, dy: -6, anchor: 'start' },
+  { name: 'Sun', m: SZ_MSUN, r: 6.957e8, dx: 8, dy: -6, anchor: 'start' },
+  { name: 'white dwarf (Sirius B)', m: 1.018 * SZ_MSUN, r: 5.8e6, dx: 9, dy: 4, anchor: 'start' },
+  { name: 'neutron star', m: 1.4 * SZ_MSUN, r: 1.2e4, dx: 9, dy: 4, anchor: 'start' },
+  { name: 'Sagittarius A∗', m: 4.3e6 * SZ_MSUN, r: 0, dx: -9, dy: -6, anchor: 'end' },
+  { name: 'M87∗', m: 6.5e9 * SZ_MSUN, r: 0, dx: -9, dy: -6, anchor: 'end' }
+];
+
+function szRs(m) {
+  return 2 * SZ_G * m / (SZ_C * SZ_C);
+}
+
+function szLogScale(v0, v1, p0, p1) {
+  var l0 = Math.log(v0);
+  var l1 = Math.log(v1);
+  function scale(v) {
+    return p0 + (Math.log(v) - l0) / (l1 - l0) * (p1 - p0);
+  }
+  scale.invert = function szInvert(p) {
+    return Math.exp(l0 + (p - p0) / (p1 - p0) * (l1 - l0));
+  };
+  return scale;
+}
+
+function szPow10(v) {
+  var e = Math.round(Math.log10(v));
+  return '10^{' + String(e).replace('-', '−') + '}';
+}
+
+// Earth radius from the slider, from its real size (0) down to its Schwarzschild radius (1).
+function szEarthRadius() {
+  var u = fgValue('szR');
+  return Math.exp(Math.log(SZ_EARTH_R) + (Math.log(SZ_EARTH_RS) - Math.log(SZ_EARTH_R)) * u);
+}
+
+function szLength(r) {
+  if (r >= 1000) {
+    return fgFmt(r / 1000, r < 1e4 ? 1 : 0) + ' km';
+  }
+  if (r >= 1) {
+    return fgFmt(r, 2) + ' m';
+  }
+  return fgFmt(r * 1000, 2) + ' mm';
+}
+
+function szDraw() {
+  var svg = document.getElementById('szFig');
+  var sz = fgSetup(svg, 1.9, { minH: 320, maxH: 470 });
+  var W = sz.W;
+  var H = sz.H;
+  var box = { x: 58, y: 30, w: W - 74, h: H - 30 - 46 };
+  var sx = szLogScale(1e22, 1e41, box.x, box.x + box.w);
+  var sy = szLogScale(1e-3, 1e15, box.y + box.h, box.y);
+  // region below the black hole line
+  var mA = 1e22;
+  var mB = 1e41;
+  var mLow = 1e-3 * SZ_C * SZ_C / (2 * SZ_G);
+  var mHigh = Math.min(mB, 1e15 * SZ_C * SZ_C / (2 * SZ_G));
+  var below = [[sx(mLow), sy(1e-3)], [sx(mHigh), sy(szRs(mHigh))], [sx(mB), sy(szRs(mHigh))], [sx(mB), sy(1e-3)]];
+  fgEl('polygon', { points: szPoints(below), fill: 'var(--red)', opacity: 0.08 }, svg);
+  fgAxes(svg, box, sx, sy, {
+    xTicks: [1e22, 1e25, 1e28, 1e31, 1e34, 1e37, 1e40], yTicks: [1e-3, 1, 1e3, 1e6, 1e9, 1e12, 1e15],
+    xFmt: szPow10, yFmt: szPow10, xLabel: 'mass (kg)', yLabel: 'radius (m)'
+  });
+  fgLine(svg, sx(mLow), sy(1e-3), sx(mHigh), sy(szRs(mHigh)), 'var(--red)', 2);
+  var mT = 3e35;
+  fgText(svg, sx(mT) + 10, sy(szRs(mT)) + 16, '*r* = *r*_{s}: black holes', { fill: 'var(--red)', size: 12.5, halo: true });
+  fgText(svg, sx(1e37), sy(1e-1), 'smaller than its own *r*_{s}:', { anchor: 'middle', fill: 'var(--muted)', size: 12 });
+  fgText(svg, sx(1e37), sy(1e-1) + 15, 'no static objects', { anchor: 'middle', fill: 'var(--muted)', size: 12 });
+  // mean density of water
+  var w0 = Math.pow(3 * mA / (4 * Math.PI * 1000), 1 / 3);
+  var w1 = Math.pow(3 * mB / (4 * Math.PI * 1000), 1 / 3);
+  fgLine(svg, sx(mA), sy(w0), sx(mB), sy(w1), 'var(--teal)', 1.5, { dash: '6 5' });
+  fgText(svg, sx(1e33), sy(Math.pow(3 * 1e33 / (4 * Math.PI * 1000), 1 / 3)) + 18, 'mean density of water', { anchor: 'middle', fill: 'var(--teal)', size: 12, halo: true });
+  // squeezed Earth path
+  var Re = szEarthRadius();
+  fgLine(svg, sx(SZ_EARTH_M), sy(SZ_EARTH_R), sx(SZ_EARTH_M), sy(SZ_EARTH_RS), 'var(--orange)', 1.5, { dash: '3 4' });
+  var i;
+  for (i = 0; i < SZ_OBJECTS.length; i++) {
+    var o = SZ_OBJECTS[i];
+    var rr = o.r || szRs(o.m);
+    var px = sx(o.m);
+    var py = sy(rr);
+    fgCircle(svg, px, py, 4.5, { fill: o.r ? 'var(--ink)' : 'var(--red)', stroke: 'var(--surface)', width: 1.5 });
+    fgText(svg, px + o.dx, py + o.dy, o.name, { anchor: o.anchor, fill: 'var(--ink)', size: 12, halo: true });
+  }
+  fgCircle(svg, sx(SZ_EARTH_M), sy(Re), 6.5, { fill: 'var(--orange)', stroke: 'var(--surface)', width: 2 });
+  if (fgValue('szR') > 0.02) {
+    fgText(svg, sx(SZ_EARTH_M) + 10, sy(Re) + 4, 'squeezed Earth', { fill: 'var(--orange)', size: 12, weight: 600, halo: true });
+  }
+  szReadout(Re);
+}
+
+function szPoints(pts) {
+  var s = [];
+  var i;
+  for (i = 0; i < pts.length; i++) {
+    s.push(pts[i][0].toFixed(1) + ',' + pts[i][1].toFixed(1));
+  }
+  return s.join(' ');
+}
+
+function szReadout(R) {
+  var ratio = SZ_EARTH_RS / R;
+  var atHorizon = ratio > 0.9999;
+  var rho = SZ_EARTH_M / (4 / 3 * Math.PI * R * R * R);
+  var esc = Math.sqrt(Math.min(ratio, 1));
+  var escTxt = esc < 0.01 ? fgFmt(esc * SZ_C / 1000, 1) + ' km/s' : fgFmt(esc, 3) + ' c';
+  var clock = Math.sqrt(Math.max(1 - ratio, 0));
+  var weight = atHorizon ? Infinity : SZ_G * SZ_EARTH_M / (R * R) / Math.sqrt(1 - ratio);
+  var tide = SZ_EARTH_RS * SZ_C * SZ_C * 2 / (R * R * R);
+  document.getElementById('szRead').innerHTML =
+    '<div class="row"><span>radius of the Earth</span><b>' + szLength(R) + (atHorizon ? ': its Schwarzschild radius' : '') + '</b></div>' +
+    '<div class="row"><span>mean density (water: 1000 kg/m³)</span><b>' + fgSci(rho, 2) + ' kg/m³</b></div>' +
+    '<div class="row"><span>escape speed c√(rₛ/R)</span><b>' + escTxt + '</b></div>' +
+    '<div class="row"><span>clock rate at the surface</span><b>' + (clock > 0.9999 ? '1 − ' + fgSci(1 - clock, 2) : fgFmt(clock, 4)) + '</b></div>' +
+    '<div class="row"><span>weight of 1 kg held at rest at the surface</span><b>' + (atHorizon ? '∞: nothing can stay there' : fgSci(weight, 3) + ' N') + '</b></div>' +
+    '<div class="row"><span>head-to-feet tide on a 2 m person</span><b>' + fgSci(tide, 2) + ' m/s²</b></div>';
+}
+
+function szFmt(u) {
+  return szLength(szEarthRadius());
+}
+
+function b5Init() {
+  fgOnResize(document.getElementById('stBox'), stDraw);
+  fgRange('stR', stFmt, stDraw);
+  document.getElementById('stPlay').addEventListener('click', stTogglePlay);
+  flInit();
+  fgOnResize(document.getElementById('csBox'), csDraw);
+  fgButtons(['csSph', 'csSch'], csSetMode, 0);
+  fgRange('csR', csFmt, csDraw);
+  fgOnResize(document.getElementById('szBox'), szDraw);
+  fgRange('szR', szFmt, szDraw);
+  document.getElementById('stROut').textContent = stFmt(fgValue('stR'));
+  document.getElementById('flROut').textContent = flFmt(fgValue('flR'));
+  document.getElementById('csROut').textContent = csFmt(fgValue('csR'));
+  document.getElementById('szROut').textContent = szFmt(0);
+}
+
+learnWhenReady(b5Init);
+</script>
+</body>
+</html>

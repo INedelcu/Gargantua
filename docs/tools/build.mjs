@@ -1,5 +1,5 @@
-// Builds Learn/index.html from the manifest and rewrites the prev / contents / next navigation of every lesson page.
-// Usage: node Learn/tools/build.mjs (from anywhere)
+// Builds docs/index.html from the manifest and rewrites the prev / contents / next navigation of every lesson page.
+// Usage: node docs/tools/build.mjs (from anywhere)
 
 import fs from 'node:fs';
 import path from 'node:path';
