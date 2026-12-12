@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E2 — The redshift factor — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="E_01_what_is_missing.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E1 — What a real black hole would look like</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_03_brightness_under_shift.html" rel="next">E3 — Brightness and color under a shift <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>The redshift factor</h1>
+<p class="sub">Light's energy measured where it is emitted and at the camera, $g = (\vect p\cdot\vect u)_\text{cam}/(\vect p\cdot\vect u)_\text{gas}$; gravitational and Doppler shifts in one number, computed from the momentum the ray tracer already has.</p>
+
+<p class="lead">Lesson B2 showed that an observer moving with four-velocity $\vect u$ measures the energy $E = -\vect p\cdot\vect u$ for a photon of four-momentum $\vect p$. That one dot product holds in curved spacetime too, because at any single event spacetime looks flat. This lesson applies it twice, once at the gas where the light is emitted and once at the camera, and turns the ratio into a formula a shader can evaluate in a few lines, using a number the ray tracer already carries.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The redshift factor $g = E_\text{cam}/E_\text{gas}$ is the ratio of the photon energies measured by the camera and by the gas; because the Kerr metric does not change with time or around the spin axis, the photon carries two constants, its energy at infinity $E$ and its angular momentum $L$, and for gas on a circular orbit with angular velocity $\Omega$ and time dilation $u^t$, seen from a camera at rest far away, $g = 1/\big(u^t\,(1 - \Omega\lambda)\big)$ with $\lambda = L/E$, a constant the tracer computes once per pixel.
+</div>
+
+<h2 id="1">1. One photon, two observers</h2>
+
+<p>A photon leaves a bit of gas in the disk and, after bending around the hole, reaches the camera. It is the same photon all the way: the geodesic equation carries its four-momentum $\vect p$ from one event to the other, and that is exactly what the ray tracer integrates (backward, from the camera). What differs is who measures it. The gas, moving with four-velocity $\vect u_\text{gas}$, measures the energy $E_\text{gas} = -\vect p\cdot\vect u_\text{gas}$ at the emission event. The camera, with $\vect u_\text{cam}$, measures $E_\text{cam} = -\vect p\cdot\vect u_\text{cam}$ at the reception event. Their ratio is the <b>redshift factor</b>:</p>
+$$g = \frac{E_\text{cam}}{E_\text{gas}} = \frac{\nu_\text{cam}}{\nu_\text{gas}} = \frac{(\vect p\cdot\vect u)_\text{cam}}{(\vect p\cdot\vect u)_\text{gas}}.$$
+<p>A photon's energy is proportional to its frequency, $E = h\nu$ (here $h$ is Planck's constant; in the rest of this tutorial $h$ is angular momentum, so it will not appear again), so $g$ is also the ratio of frequencies, and the wavelength is divided by $g$. When $g &gt; 1$ the light arrives bluer than it left (a blueshift), when $g &lt; 1$ redder (a redshift). Astronomers usually quote the redshift $z = 1/g - 1$; in rendering $g$ is the natural number, because colors and brightnesses scale with powers of it (lesson E3).</p>
+
+<p>Everything that shifts the light is inside this one ratio. There is no separate "gravitational redshift" and "Doppler shift" to add up: the four-velocities and the curved geometry between the two events decide $g$ together. Section 4 shows how the familiar effects fall out as special cases.</p>
+
+<h2 id="2">2. What stays the same along the ray</h2>
+
+<p>Evaluating $\vect p\cdot\vect u$ at the gas seems to need the photon's full four-momentum there, which a shader would have to convert from the tracer's coordinates. It does not, thanks to two conserved quantities. The Kerr metric in Boyer–Lindquist coordinates (lesson D2) does not depend on $t$ or on $\phi$. Lesson A11 showed that when a metric does not depend on a coordinate, the matching lower component of the momentum is constant along every geodesic. For the photon that gives two constants:</p>
+$$p_t = -E \quad\text{(the energy measured by an observer at rest far away)}, \qquad p_\phi = L \quad\text{(its angular momentum about the spin axis)}.$$
+<p>Only their ratio matters for the path and for $g$, so the shader keeps $\lambda = L/E$. In the Kerr–Schild coordinates of lesson D9 both are just as easy: the Kerr–Schild time differs from $t$ and the Kerr–Schild angle from $\phi$ by functions of $r$ alone, so the same two components are conserved, and in Cartesian form the angular momentum is the familiar $L = x\,p_y - y\,p_x$. The tracer starts every ray with $E = 1$ (lesson D10), so $\lambda$ is simply $x\,p_y - y\,p_x$ at the camera.</p>
+
+<div class="callout math">
+<p><b>Why $\lambda$ is something you can see.</b> For a camera far away at inclination $i$ from the spin axis, a photon arriving at horizontal position $\alpha$ on the sky (measured from the hole's center, in units of $M$) has $\lambda = -\alpha \sin i$ exactly (with the sign set by which way the hole turns). The angular momentum of a photon is its lever arm about the spin axis, and the lever arm is visible on the sky. Seen from the pole ($i = 0$), every photon has $\lambda = 0$.</p>
+</div>
+
+<h2 id="3">3. Gas on a circular orbit</h2>
+
+<p>Gas in a thin disk orbits in circles (lesson D5; lesson E4 covers the gas that does not). An orbit at radius $r$ with angular velocity $\Omega = \dd\phi/\dd t$ has, in Boyer–Lindquist coordinates, only a time and an angle component:</p>
+$$\vect u_\text{gas} = u^t\,(1,\ 0,\ 0,\ \Omega), \qquad \Omega = \frac{\sqrt M}{r^{3/2} + a\sqrt M}, \qquad u^t = \frac{\dd t}{\dd\tau} = \frac{r^{3/2} + a\sqrt M}{r^{3/4}\sqrt{r^{3/2} - 3M\sqrt r + 2a\sqrt M}},$$
+<p>for gas turning the same way as the hole when $a &gt; 0$ (put $a &lt; 0$ for gas turning against it). The time dilation $u^t$ follows from $\vect u\cdot\vect u = -1$ and the metric; lesson E4 derives both formulas. The dot product with the photon now uses only the two conserved components:</p>
+$$\vect p\cdot\vect u_\text{gas} = p_t u^t + p_\phi u^\phi = u^t\,(p_t + \Omega\,p_\phi) = -E\,u^t\,(1 - \Omega\lambda).$$
+<p>A camera at rest far away has $\vect u_\text{cam} = (1, 0, 0, 0)$, so $\vect p\cdot\vect u_\text{cam} = p_t = -E$. The energies cancel and</p>
+$$\boxed{\,g = \frac{1}{u^t\,(1 - \Omega\lambda)}\,}$$
+<p>Two numbers belong to the gas and depend only on its radius ($u^t$ and $\Omega$), one belongs to the photon and is fixed for the whole pixel ($\lambda$). A camera at rest closer in, at a place where $g_{tt} = -(1 - 2Mr/\Sigma)$, measures $E_\text{cam} = E/\sqrt{1 - 2Mr/\Sigma}$ instead of $E$, which multiplies $g$ by $1/\sqrt{1 - 2Mr/\Sigma}$ at the camera: the camera sits in the gravity well too, and sees everything slightly bluer. For the default camera of part C, about $22\,M$ from the hole, that factor is 1.049. A camera that moves is lesson E8.</p>
+
+<h2 id="4">4. Gravity times Doppler</h2>
+
+<p>The boxed formula contains three effects you may have met separately.</p>
+<ul>
+<li><b>Gravitational redshift.</b> Gas at rest ($\Omega = 0$, possible only outside the ergosphere) has $u^t = 1/\sqrt{1 - 2Mr/\Sigma}$, so $g = \sqrt{1 - 2Mr/\Sigma}$, which is $\sqrt{1 - r_s/r}$ without spin: light loses energy climbing out of the well, the same in every direction.</li>
+<li><b>Time dilation.</b> A photon with $\lambda = 0$ (one a camera on the spin axis receives) has $g = 1/u^t$: the gas's clock runs slow by $u^t$, from gravity and from its speed together, so it emits slowly as seen from far away.</li>
+<li><b>The Doppler shift.</b> Far from the hole $u^t \approx \gamma = 1/\sqrt{1 - v^2}$, with $v = \Omega r$ the orbital speed. A photon leaving at angle $\theta$ from the direction of motion has angular momentum $L = r\,E\cos\theta$ (its momentum along the orbit, times the lever arm $r$), so $\Omega\lambda = v\cos\theta$ and $g = 1/\big(\gamma\,(1 - v\cos\theta)\big)$, lesson B2's Doppler formula.</li>
+</ul>
+
+<p>Close to the hole the effects cannot be pulled apart cleanly, but there is a useful split. The zero-angular-momentum observer of lesson D4 hovers at the gas's radius and turns with the dragged space at $\omega$, with clock rate $\alpha$ relative to far away (lesson E8 builds its frame). It measures the photon's energy $E\,(1 - \omega\lambda)/\alpha$ and the gas passing at speed $v$, and the gas sees the photon Doppler shifted relative to it in the ordinary flat-space way:</p>
+$$g = \underbrace{\frac{\alpha}{1 - \omega\lambda}}_\text{gravity and frame dragging} \times \underbrace{\frac{1}{\gamma\,(1 - v\cos\theta)}}_\text{Doppler, measured locally},$$
+<p>with $\theta$ the angle between the photon and the gas's motion in that observer's frame. At the innermost stable orbit of spin 0.6 the gas passes at $v = 0.58$; for the photon leaving straight ahead the two factors are $0.776 \times 1.93 = 1.50$, for the one leaving straight backward $0.615 \times 0.518 = 0.32$.</p>
+
+<p>Figure 1 plots $g$ against radius for four cases: light from the approaching and the receding edge of a ring seen edge-on, light with $\lambda = 0$, and light from gas held at rest.</p>
+
+<figure>
+<div class="svgfig" id="grBox"><svg id="grFig" role="img" aria-label="Plot of the redshift factor g against radius on a log scale for four cases: the approaching edge of a ring above 1, the receding edge below 1, zero angular momentum photons and gas at rest just below 1, with a vertical line at the innermost stable orbit."></svg></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> approaching edge, seen edge-on</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> receding edge, seen edge-on</span>
+  <span><i class="swatch" style="border-color:var(--teal)"></i> $\lambda = 0$ (seen from the pole): $1/u^t$</span>
+  <span><i class="swatch dash" style="border-color:var(--gold)"></i> gas at rest</span>
+</div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="grA" type="range" min="-0.99" max="0.998" step="0.001" value="0"> <b id="grAOut"></b></label>
+</div>
+<div class="panel" id="grRead"></div>
+<figcaption>Figure 1. The redshift factor of light from gas on circular orbits, for a camera at rest far away (hover for values). The curves are solid where orbits are stable, outside the innermost stable circular orbit (ISCO), and faint inside it, down to the photon orbit, where circular orbits end. The edge photons leave the ring tangentially and have the largest and smallest $\lambda$ any photon from that radius can carry, so the blue and red curves bound $g$ at each radius for an edge-on view. Negative spins are gas turning against the hole.</figcaption>
+</figure>
+
+<p>Far out, the edge curves approach the Doppler shift of slow orbits and the two middle curves approach 1. Moving inward, the gravity part pulls everything down: at the Schwarzschild ISCO ($r = 6\,M$) the gas at rest would show $g = 0.82$ and the zero angular momentum photons $g = 0.71$, while the Doppler part spreads the edges apart, to 1.41 and 0.47. Raise the spin and the ISCO moves in: the approaching edge gains a little, to 1.6 at spin 0.9, while the receding edge and the middle collapse toward zero. Near a fast-spinning hole, most of the inner disk's light arrives with a small fraction of its energy.</p>
+
+<h2 id="5">5. Around one ring</h2>
+
+<p>An edge-on view shows the extremes. Figure 2 colors one ring of gas by $g$ for any inclination, with the same colors as the map view of the renderer: white for $g = 1$, blue for more energy, red for less.</p>
+
+<figure>
+<div class="svgfig" id="rgBox"><svg id="rgFig" role="img" aria-label="Left: a ring of gas seen at an angle, drawn as an ellipse colored by the redshift factor, blue on the left where the gas approaches and red on the right where it recedes, with a color bar. Right: g against position around the ring."></svg></div>
+<div class="ctl">
+  <label>radius $r/M$ <input id="rgR" type="range" min="1.3" max="30" step="0.1" value="6"> <b id="rgROut"></b></label>
+  <label>inclination $i$ <input id="rgI" type="range" min="0" max="90" step="1" value="75"> <b id="rgIOut"></b></label>
+  <label>spin $a/M$ <input id="rgA" type="range" min="-0.99" max="0.998" step="0.001" value="0"> <b id="rgAOut"></b></label>
+</div>
+<div class="panel" id="rgRead"></div>
+<figcaption>Figure 2. A ring of gas on a circular orbit, seen by a camera far away at inclination $i$ (0° looks down the spin axis, 90° is edge-on); the gas turns counterclockwise seen from above, so it comes toward the camera on the left. The ring is drawn with straight lines of sight, and each point's photon is given $\lambda = \sin i\,|\cos\varphi|$ times the angular momentum of the tangential photon of Figure 1 on that side ($\varphi$ is the angle around the ring from its right end). That is exact at the two ends seen edge-on and at $i = 0$; lesson E5 shows the traced map, where the far side's image is bent over the shadow. The black disk is the horizon, to scale. The colors saturate at $g = 2$ and $g = 1/2$. The radius slider stops at the photon orbit, below which no circular orbit exists.</figcaption>
+</figure>
+
+<p>Looking straight down ($i = 0$), the whole ring has one color, $g = 1/u^t$: no gas moves toward or away from the camera, and only gravity and time dilation remain. Tilting the ring turns on the Doppler part, blue on the approaching side and red on the receding side. The near and far points stay at nearly the face-on value, because their motion is across the line of sight. The ratio of brightnesses in the readout uses the $g^4$ law of lesson E3: at the Schwarzschild ISCO seen at 75°, already about 70 between the two sides.</p>
+
+<details class="worked">
+<summary>Worked example: the Schwarzschild ISCO, edge-on</summary>
+<p>Take $a = 0$ and $r = 6\,M$. Then $\Omega = 1/6^{3/2} = 0.0680/M$ and $u^t = 6^{3/2} / \big(6^{3/4}\sqrt{6^{3/2} - 3\sqrt 6}\big) = 14.70/(3.834 \times 2.711) = \sqrt 2 = 1.414$.</p>
+<p>The photon that leaves the approaching edge tangentially has its turning point at $r = 6\,M$, where (lesson B8) its impact parameter is $\lambda = r/\sqrt{1 - 2M/r} = 6/\sqrt{2/3} = 7.348\,M$. So $\Omega\lambda = 0.0680 \times 7.348 = 0.500$ and</p>
+$$g_\text{approaching} = \frac{1}{1.414 \times (1 - 0.500)} = 1.414, \qquad g_\text{receding} = \frac{1}{1.414 \times (1 + 0.500)} = 0.471.$$
+<p>Check with the split of section 4: $\alpha = \sqrt{1 - 2/6} = 0.816$, $\omega = 0$, $v = 0.5$, $\gamma = 1.155$, and the tangential photon has $\cos\theta = \pm 1$, so $g = 0.816/(1.155 \times 0.5) = 1.414$ and $0.816/(1.155 \times 1.5) = 0.471$. The same numbers.</p>
+</details>
+
+<h2 id="6">6. In HLSL</h2>
+
+<p>The tracer of lesson D10 already has what the formula needs: the photon's momentum at the camera gives $\lambda$ once per pixel, and every disk sample knows its radius. Lesson D11's time reversal adds one sign: the tracer follows the light backward, and reversing the photon's direction flips its angular momentum, so the physical $\lambda$ is minus the traced one (the traced spin is the opposite of the physical one too, so pass the physical spin to the redshift function).</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// The photon's angular momentum about the spin axis per unit energy, lambda = L / E. The tracer starts every
+// ray with E = 1, and lambda is conserved, so this is evaluated once, at the camera. The traced photon runs
+// backward in time (lesson D11), which flips the sign of L.
+float PhotonLambda(float3 q, float3 p)
+{
+    return -(q.x * p.y - q.y * p.x);
+}
+
+// Redshift factor g = E_camera / E_gas of light from gas on a circular orbit at radius r in the equatorial
+// plane, for a camera at rest far away. a is the physical spin; a &gt; 0 means the gas turns with the hole.
+float RedshiftFactor(float r, float a, float lambda)
+{
+    float sqrtM = sqrt(kMass);
+    float r12 = sqrt(r);
+    float r32 = r * r12;
+    float omega = sqrtM / (r32 + a * sqrtM);                                          // dphi / dt
+    float ut = (r32 + a * sqrtM) / (pow(r, 0.75f) * sqrt(r32 - 3.0f * kMass * r12 + 2.0f * a * sqrtM));
+    return 1.0f / (ut * (1.0f - omega * lambda));
+}
+
+// At the camera, after the starting momentum p is known (lesson D10):
+float lambda = PhotonLambda(q, p);
+float cameraEnergy = rsqrt(1.0f - cameraF);   // the camera at rest sits in the well too
+
+// For each disk sample at Boyer-Lindquist radius r:
+float g = cameraEnergy * RedshiftFactor(r, physicalSpin * kMass, lambda);</code></pre>
+
+<p>The formula is for gas in the equatorial plane. Samples of a volumetric disk lie above and below it, the gas inside the ISCO falls inward instead of orbiting, and the camera may move. Lesson E4 extends $u^t$ and $\Omega$ to every sample and to the plunging gas, lesson E8 replaces <code>cameraEnergy</code> for moving cameras, and lesson E10 assembles the final shader.</p>
+
+<h2 id="7">7. Takeaways</h2>
+<ul>
+<li><b>$g = E_\text{cam}/E_\text{gas}$,</b> the ratio of two dot products $-\vect p\cdot\vect u$, contains every shift at once: gravity, time dilation, Doppler and frame dragging.</li>
+<li><b>Two constants of the photon,</b> $E = -p_t$ and $L = p_\phi$, mean the shader needs only $\lambda = L/E$, computed once per pixel at the camera.</li>
+<li><b>For circular orbits</b> $g = 1/\big(u^t(1 - \Omega\lambda)\big)$, times $1/\sqrt{1 - 2Mr/\Sigma}$ for a camera at rest closer in.</li>
+<li><b>At the inner edge</b> $g$ runs from about 1.4 to 1.7 on the approaching side down to well below 0.5 on the receding side, and the spread grows with spin.</li>
+</ul>
+
+<p class="small">References: J. M. Bardeen, W. H. Press and S. A. Teukolsky, "Rotating black holes: locally nonrotating frames, energy extraction, and scalar synchrotron radiation", <i>Astrophysical Journal</i> 178, 347 (1972), the circular orbits and the zero-angular-momentum frame. C. T. Cunningham and J. M. Bardeen, "The optical appearance of a star orbiting an extreme Kerr black hole", <i>Astrophysical Journal</i> 183, 237 (1973). C. T. Cunningham, "The effects of redshifts and focusing on the spectrum of an accretion disk around a Kerr black hole", <i>Astrophysical Journal</i> 202, 788 (1975). C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), §22.5 and §33.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="E_01_what_is_missing.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E1 — What a real black hole would look like</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_03_brightness_under_shift.html" rel="next">E3 — Brightness and color under a shift <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="assets/natural.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+var e2 = { grHover: null };
+
+function e2Fmt2(v) {
+  return fgFmt(v, 2);
+}
+
+function e2Fmt3(v) {
+  return fgFmt(v, 3);
+}
+
+function e2Deg(v) {
+  return fgFmt(v, 0) + '°';
+}
+
+function e2Clip(svg, id, box) {
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: id }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  return fgEl('g', { 'clip-path': 'url(#' + id + ')' }, svg);
+}
+
+// Prograde (a >= 0 here means the gas turns with the hole) circular photon orbit: circular orbits exist outside it.
+function e2PhotonOrbit(a) {
+  return 2 * (1 + Math.cos(2 / 3 * Math.acos(Math.max(-1, Math.min(1, -a)))));
+}
+
+// ---------------------------------------------------------------- Figure 1: g against radius
+
+function grValues(r, a) {
+  return {
+    plus: natShift(r, a, 1, natTurningLambda(r, a, 1, 1)),
+    minus: natShift(r, a, 1, natTurningLambda(r, a, 1, -1)),
+    zero: natShift(r, a, 1, 0),
+    rest: r > 2 ? natStaticShift(r, 1) : null
+  };
+}
+
+function grLogTick(v) {
+  return fgFmt(v, 0);
+}
+
+function grDraw() {
+  var svg = document.getElementById('grFig');
+  var s = fgSetup(svg, 2.2, { minH: 300, maxH: 390 });
+  var box = { x: 50, y: 26, w: s.W - 72, h: s.H - 26 - 50 };
+  var a = fgValue('grA');
+  var rMin = 1;
+  var rMax = 40;
+  var lx = fgScale(Math.log(rMin), Math.log(rMax), box.x, box.x + box.w);
+  function sx(r) {
+    return lx(Math.log(r));
+  }
+  var sy = fgScale(0, 2, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [1, 2, 3, 4, 6, 10, 20, 40], yTicks: [0, 0.5, 1, 1.5, 2], xFmt: grLogTick, yFmt: e2Fmt2, xLabel: '*r* (*M*), log scale', yLabel: 'redshift factor *g*' });
+  var plot = e2Clip(svg, 'grClip', box);
+  fgLine(plot, box.x, sy(1), box.x + box.w, sy(1), 'var(--muted)', 1, { dash: '4 4' });
+  var isco = natIsco(a, 1);
+  var rph = e2PhotonOrbit(a);
+  var keys = ['plus', 'minus', 'zero', 'rest'];
+  var colors = { plus: 'var(--blue)', minus: 'var(--red)', zero: 'var(--teal)', rest: 'var(--gold)' };
+  var inner = { plus: [], minus: [], zero: [], rest: [] };
+  var outer = { plus: [], minus: [], zero: [], rest: [] };
+  var n = 500;
+  var i;
+  var k;
+  for (i = 0; i <= n; i++) {
+    var r = rMin * Math.pow(rMax / rMin, i / n);
+    var v = grValues(r, a);
+    for (k = 0; k < keys.length; k++) {
+      var key = keys[k];
+      var gv = v[key];
+      var pt = [NaN, NaN];
+      if (gv !== null && isFinite(gv) && gv > -0.5 && gv < 3 && (key === 'rest' || r > rph * 1.0005)) {
+        pt = [sx(r), sy(gv)];
+      }
+      if (key === 'rest' || r >= isco) {
+        outer[key].push(pt);
+      }
+      if (key !== 'rest' && r <= isco) {
+        inner[key].push(pt);
+      }
+    }
+  }
+  for (k = 0; k < keys.length; k++) {
+    fgPath(plot, inner[keys[k]], { stroke: colors[keys[k]], width: 1.6, opacity: 0.4 });
+    fgPath(plot, outer[keys[k]], { stroke: colors[keys[k]], width: 2.4, dash: keys[k] === 'rest' ? '6 4' : null });
+  }
+  fgLine(plot, sx(isco), box.y, sx(isco), box.y + box.h, 'var(--muted)', 1.2);
+  fgText(svg, sx(isco) + 5, box.y + 14, 'ISCO', { fill: 'var(--muted)', size: 12, halo: true });
+  var vl = grValues(14, a);
+  fgText(svg, sx(14), sy(vl.plus) - 9, 'approaching edge', { anchor: 'middle', fill: 'var(--blue)', size: 12, halo: true });
+  fgText(svg, sx(14), sy(vl.minus) + 18, 'receding edge', { anchor: 'middle', fill: 'var(--red)', size: 12, halo: true });
+  var vi = grValues(isco, a);
+  fgCircle(svg, sx(isco), sy(vi.plus), 4, { fill: 'var(--blue)', stroke: 'var(--surface)', width: 1.5 });
+  fgCircle(svg, sx(isco), sy(vi.minus), 4, { fill: 'var(--red)', stroke: 'var(--surface)', width: 1.5 });
+  fgCircle(svg, sx(isco), sy(vi.zero), 4, { fill: 'var(--teal)', stroke: 'var(--surface)', width: 1.5 });
+
+  var read = document.getElementById('grRead');
+  read.innerHTML =
+    natRow('ISCO', fgFmt(isco, 3) + ' $M$') +
+    natRow('gas speed there (zero-angular-momentum frame)', fgFmt(natZamoSpeed(isco, a, 1), 3) + ' $c$') +
+    natRow('$g$ approaching / receding edge', fgFmt(vi.plus, 3) + ' / ' + fgFmt(vi.minus, 3)) +
+    natRow('$g$ for $\\lambda = 0$, gas at rest', fgFmt(vi.zero, 3) + ', ' + (vi.rest !== null ? fgFmt(vi.rest, 3) : 'impossible (inside the ergosphere)'));
+  learnRenderMath(read);
+
+  e2.grHover.attach(svg, box, grTip);
+  e2.grTip = { lx: lx, a: a, rph: rph };
+}
+
+function grTip(x) {
+  var t = e2.grTip;
+  var r = Math.exp(t.lx.invert(x));
+  var v = grValues(r, t.a);
+  var html = '<b>r = ' + fgFmt(r, 2) + ' M</b>';
+  if (r > t.rph * 1.0005) {
+    html += '<br>approaching ' + fgFmt(v.plus, 3) + '<br>receding ' + fgFmt(v.minus, 3) + '<br>λ = 0: ' + fgFmt(v.zero, 3);
+  } else {
+    html += '<br>no circular orbits';
+  }
+  html += '<br>at rest: ' + (v.rest !== null ? fgFmt(v.rest, 3) : 'impossible');
+  return html;
+}
+
+// ---------------------------------------------------------------- Figure 2: one ring
+
+// Redshift factor at angle phi around the ring (0 = right end, increasing counterclockwise, the gas's direction).
+function rgShift(r, a, inc, phi, lp, lm) {
+  var c = Math.cos(phi);
+  var lam = Math.abs(c) * Math.sin(inc) * (c > 0 ? lm : lp);
+  return natShift(r, a, 1, lam);
+}
+
+function rgDraw() {
+  var svg = document.getElementById('rgFig');
+  var s = fgSetup(svg, 2.3, { minH: 300, maxH: 380 });
+  var W = s.W;
+  var H = s.H;
+  var a = fgValue('rgA');
+  var rph = e2PhotonOrbit(a);
+  var r = Math.max(fgValue('rgR'), rph * 1.02);
+  var inc = fgValue('rgI') * Math.PI / 180;
+  var lp = natTurningLambda(r, a, 1, 1);
+  var lm = natTurningLambda(r, a, 1, -1);
+  var range = 1;
+
+  // left panel: the ring
+  var cx = W * 0.25;
+  var cy = H * 0.44;
+  var R = Math.min(W * 0.21, H * 0.36);
+  var scale = R / r;
+  var rp = 1 + Math.sqrt(Math.max(0, 1 - a * a));
+  var segs = 240;
+  var i;
+  var gs = [];
+  for (i = 0; i < segs; i++) {
+    gs.push(rgShift(r, a, inc, (i + 0.5) / segs * 2 * Math.PI, lp, lm));
+  }
+  function drawHalf(far) {
+    var j;
+    for (j = 0; j < segs; j++) {
+      var p0 = j / segs * 2 * Math.PI;
+      var p1 = (j + 1) / segs * 2 * Math.PI;
+      var mid = 0.5 * (p0 + p1);
+      if ((Math.sin(mid) > 0) !== far) {
+        continue;
+      }
+      fgLine(svg, cx + R * Math.cos(p0), cy - R * Math.sin(p0) * Math.cos(inc), cx + R * Math.cos(p1), cy - R * Math.sin(p1) * Math.cos(inc), natShiftCss(gs[j], range), 9, { cap: 'butt' });
+    }
+  }
+  drawHalf(true);
+  fgCircle(svg, cx, cy, Math.max(2, rp * scale), { fill: 'var(--hole)' });
+  drawHalf(false);
+  // direction of motion on the near side
+  var ny = cy + R * Math.cos(inc) + 16;
+  fgArrow(svg, cx - 26, ny, cx + 26, ny, 'var(--muted)', 1.5, 7);
+  fgText(svg, cx, ny + 17, 'gas moves this way on the near side', { anchor: 'middle', fill: 'var(--muted)', size: 11.5 });
+  fgText(svg, cx - R - 6, cy - R * Math.cos(inc) - 10 < 16 ? 16 : cy - 8, 'toward you', { anchor: 'end', fill: 'var(--muted)', size: 11.5, halo: true });
+  fgText(svg, cx + R + 6, cy - 8, 'away', { anchor: 'start', fill: 'var(--muted)', size: 11.5, halo: true });
+
+  // color bar
+  var bx = cx - R;
+  var bw = 2 * R;
+  var by = H - 30;
+  var nb = 60;
+  for (i = 0; i < nb; i++) {
+    var gv = Math.pow(2, range * (2 * (i + 0.5) / nb - 1));
+    fgEl('rect', { x: bx + i * bw / nb, y: by, width: bw / nb + 0.5, height: 8, fill: natShiftCss(gv, range) }, svg);
+  }
+  var ticks = [0.5, 0.71, 1, 1.41, 2];
+  for (i = 0; i < ticks.length; i++) {
+    var tx = bx + bw * (Math.log(ticks[i]) / Math.LN2 / range + 1) / 2;
+    fgText(svg, tx, by + 22, fgFmt(ticks[i], ticks[i] === 1 || ticks[i] === 2 ? 0 : (ticks[i] === 0.5 ? 1 : 2)), { anchor: 'middle', fill: 'var(--muted)', size: 11 });
+  }
+  fgText(svg, bx - 6, by + 8, '*g*', { anchor: 'end', fill: 'var(--muted)', size: 12 });
+
+  // right panel: g around the ring, from the near side
+  var box = { x: W * 0.55, y: 26, w: W * 0.42, h: H - 26 - 50 };
+  var sx = fgScale(0, 360, box.x, box.x + box.w);
+  var gmax = 2;
+  var sy = fgScale(0, gmax, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 90, 180, 270, 360], yTicks: [0, 0.5, 1, 1.5, 2], xFmt: rgTick, yFmt: e2Fmt2, xLabel: 'position around the ring', yLabel: '*g*' });
+  fgLine(svg, box.x, sy(1), box.x + box.w, sy(1), 'var(--muted)', 1, { dash: '4 4' });
+  var pts = [];
+  var mn = 1e9;
+  var mx = -1e9;
+  for (i = 0; i <= 360; i++) {
+    // position 0 = near side (phi = 270 deg), 90 = right end (receding), 180 = far side, 270 = left end
+    var phi = (270 + i) * Math.PI / 180;
+    var g = rgShift(r, a, inc, phi, lp, lm);
+    mn = Math.min(mn, g);
+    mx = Math.max(mx, g);
+    pts.push([sx(i), sy(Math.min(g, gmax * 1.05))]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--ink)', width: 2.2 });
+
+  var o = natCircular(r, a, 1);
+  var read = document.getElementById('rgRead');
+  var stable = r >= natIsco(a, 1);
+  read.innerHTML =
+    natRow('gas speed (zero-angular-momentum frame)', fgFmt(natZamoSpeed(r, a, 1), 3) + ' $c$' + (stable ? '' : ', inside the ISCO: unstable')) +
+    natRow('face-on value $1/u^t$', fgFmt(1 / o.ut, 3)) +
+    natRow('$g$ from ' + fgFmt(mn, 3) + ' to ' + fgFmt(mx, 3), 'brightness ratio $(g_\\text{max}/g_\\text{min})^4$ = ' + fgFmt(Math.pow(mx / mn, 4), 1));
+  learnRenderMath(read);
+}
+
+function rgTick(v) {
+  if (v === 0 || v === 360) {
+    return 'near';
+  }
+  if (v === 90) {
+    return 'right';
+  }
+  if (v === 180) {
+    return 'far';
+  }
+  return 'left';
+}
+
+function e2Init() {
+  e2.grHover = new NatHover(document.getElementById('grBox'));
+  fgRange('grA', e2Fmt3, grDraw);
+  fgOnResize(document.getElementById('grBox'), grDraw);
+  fgRange('rgR', e2Fmt2, rgDraw);
+  fgRange('rgI', e2Deg, rgDraw);
+  fgRange('rgA', e2Fmt3, rgDraw);
+  fgOnResize(document.getElementById('rgBox'), rgDraw);
+  document.getElementById('grAOut').textContent = e2Fmt3(fgValue('grA'));
+  document.getElementById('rgROut').textContent = e2Fmt2(fgValue('rgR'));
+  document.getElementById('rgIOut').textContent = e2Deg(fgValue('rgI'));
+  document.getElementById('rgAOut').textContent = e2Fmt3(fgValue('rgA'));
+}
+
+learnWhenReady(e2Init);
+</script>
+</body>
+</html>

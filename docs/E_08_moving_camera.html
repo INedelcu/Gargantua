@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E8 — Cameras that move — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="E_07_temperature_color.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E7 — Temperature and blackbody color</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_09_time_dilation.html" rel="next">E9 — Time dilation and Miller's planet <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Cameras that move</h1>
+<p class="sub">Static, zero-angular-momentum and orbiting observers, local orthonormal frames, and how the camera's own motion squeezes and shifts the sky.</p>
+
+<p class="lead">Every camera so far was at rest in the coordinates, with its screen laid out along coordinate directions. Near a spinning hole that is not a camera anyone could carry: inside the ergosphere nothing can stay at rest, and even outside it the coordinate directions are not at right angles in the metric. A real camera is an observer with a velocity and three perpendicular measuring rods. This lesson builds that frame, looks at three natural observers to carry it, and shows what the camera's own motion does to the picture.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A camera is an orthonormal frame $(\vect e_0 = \vect u, \vect e_1, \vect e_2, \vect e_3)$ built from the observer's four-velocity by Gram–Schmidt with the metric; a pixel's photon is $\vect p = \vect e_0 + n^i\vect e_i$, the camera measures its energy as 1, and its energy at infinity, $-p_t$, sets the camera's share of every redshift factor; carrying the camera with a static, zero-angular-momentum or orbiting observer, or boosting it, aberrates the sky toward the direction of motion and Doppler-shifts it.
+</div>
+
+<h2 id="1">1. A camera is an observer</h2>
+
+<p>An observer moves along a timelike worldline with four-velocity $\vect u$, $\vect u\cdot\vect u = -1$. What the observer measures is read off in their own local frame: four vectors $\vect e_a$ at their position, with $\vect e_0 = \vect u$ pointing along their time and $\vect e_1, \vect e_2, \vect e_3$ their space directions, all of unit length and at right angles in the metric:</p>
+$$\vect e_a\cdot\vect e_b = g_{\mu\nu}\,e_a^{\ \mu}\,e_b^{\ \nu} = \eta_{ab} = \operatorname{diag}(-1, 1, 1, 1).$$
+<p>Such a frame is called a tetrad. Within it, everything looks like special relativity: lengths, angles, times and energies come out as they would in a laboratory. For a camera, $\vect e_1$ is the screen's right, $\vect e_2$ its up and $\vect e_3$ the viewing direction. A pixel corresponds to a unit direction $\vect n = (n^1, n^2, n^3)$ in that frame, exactly like part C's pinhole camera, and its photon has four-momentum</p>
+$$\vect p = E\,\big(\vect e_0 + n^1\vect e_1 + n^2\vect e_2 + n^3\vect e_3\big),$$
+<p>which is null because the tetrad is orthonormal and $\vect n$ has unit length. The energy the camera measures is $-\vect p\cdot\vect u = E$; set it to 1. The tracer of lesson D10 wants the covariant spatial components $p_i$ with $p_t = -1$, so the shader lowers the index with the metric and divides by $-p_t$. That number is worth keeping: $-p_t$ is the photon's energy far away (lesson E2), so</p>
+$$\frac{E_\text{camera}}{E_\infty} = \frac{1}{-p_t}$$
+<p>is the camera's own factor in every redshift: lesson E2's $g = E_\text{camera}/E_\text{gas}$ is this factor divided by $E_\text{gas}/E_\infty$. It depends on the pixel when the camera moves: light from ahead arrives with more energy than light from behind.</p>
+
+<p>As for every traced quantity, the time reversal of lesson D11 applies: the traced photon leaves the camera along $+\vect n$ in the spacetime of the opposite spin, and the physical photon arrives along $-\vect n$. Directions in space do not flip, velocities do, so the frame is built in the traced spacetime with the camera's velocity reversed (section 4).</p>
+
+<h2 id="2">2. Gram–Schmidt with a metric</h2>
+
+<p>The tetrad comes from the vectors at hand: the observer's $\vect u$ and the camera's forward, up and right directions in the chart, which are not orthonormal in the metric. Gram–Schmidt fixes them one at a time: remove from each vector its parts along the vectors already accepted, then scale it to unit length, with every dot product taken with $g$:</p>
+$$\vect w = \vect v - \sum_{b\,\text{accepted}} \frac{\vect v\cdot\vect e_b}{\vect e_b\cdot\vect e_b}\,\vect e_b, \qquad \vect e = \frac{\vect w}{\sqrt{\vect w\cdot\vect w}}.$$
+<p>The division by $\vect e_b\cdot\vect e_b$ takes care of the sign: it is $-1$ for $\vect e_0$, so the projection along time has the right sign without special cases. The order matters: forward first, so the viewing direction stays where the camera points, then up, then right, which is left with no choice.</p>
+
+<details class="worked">
+<summary>Worked example: Gram–Schmidt on a skewed plane</summary>
+<p>Take the plane with the metric $g = \begin{pmatrix} 1 & 0.5 \\ 0.5 & 2 \end{pmatrix}$, so $\vect v\cdot\vect w = v^1w^1 + 0.5(v^1w^2 + v^2w^1) + 2v^2w^2$. The coordinate basis $\vect v_1 = (1, 0)$, $\vect v_2 = (0, 1)$ is not orthonormal: $\vect v_1\cdot\vect v_2 = 0.5$ and $\vect v_2\cdot\vect v_2 = 2$.</p>
+<ul>
+<li>$\vect v_1\cdot\vect v_1 = 1$, so $\vect e_1 = (1, 0)$.</li>
+<li>$\vect w = \vect v_2 - (\vect v_2\cdot\vect e_1)\,\vect e_1 = (0, 1) - 0.5\,(1, 0) = (-0.5, 1)$.</li>
+<li>$\vect w\cdot\vect w = 0.25 - 0.5 + 2 = 1.75$, so $\vect e_2 = (-0.5, 1)/\sqrt{1.75} = (-0.378, 0.756)$.</li>
+<li>Check: $\vect e_1\cdot\vect e_2 = -0.378 + 0.5\times0.756 = 0$, and $\vect e_2\cdot\vect e_2 = 1$.</li>
+</ul>
+<p>The second basis vector leans back against the first: in this metric, "perpendicular to $x$" is not the $y$ axis. The Kerr–Schild metric $g = \eta + f\,\vect k\vect k$ skews space the same way, along $\vect k$, more strongly the closer to the hole.</p>
+</details>
+
+<h2 id="3">3. Who holds the camera</h2>
+
+<p>Three observers come naturally around a spinning hole. Each turns around the spin axis at a fixed rate $\dot\phi$, so its four-velocity is $\vect u \propto \partial_t + \dot\phi\,\partial_\phi$, scaled to $\vect u\cdot\vect u = -1$:</p>
+<ul>
+<li><b>Static,</b> $\dot\phi = 0$: hovering at fixed coordinates, on rockets. It needs $g_{tt} &lt; 0$, which fails inside the ergosphere, $r &lt; M + \sqrt{M^2 - a^2\cos^2\theta}$, $2M$ at the equator: there, staying still would mean moving faster than light.</li>
+<li><b>Zero angular momentum (ZAMO),</b> $\dot\phi = \omega = -g_{t\phi}/g_{\phi\phi}$: swept along by the frame dragging of lesson D4, with no angular momentum of its own. It exists all the way down to the horizon and sees the two sides of the sky symmetrically; Bardeen, Press and Teukolsky called it the locally nonrotating frame.</li>
+<li><b>Orbiting,</b> $\dot\phi = \Omega$ of lesson E4: in free fall on a circular orbit, moving with the gas. It exists outside the photon orbit, and the orbit is stable outside the ISCO.</li>
+</ul>
+<p>A fourth, a camera falling inward, is any of these with a boost (section 4). Measured against the ZAMO, which is the natural local reference, a static observer moves backward against the rotation at $v = -2Ma/(r\sqrt\Delta)$ in the equatorial plane, which reaches the speed of light at the ergosphere, and the orbiting one forward at lesson E4's speed, which reaches it at the photon orbit. Figure 1 shows both.</p>
+
+<figure>
+<div class="svgfig" id="osBox"><svg id="osFig" role="img" aria-label="Plot of the speed of the static and orbiting observers relative to the zero-angular-momentum observer against radius in the equatorial plane: the static observer moves backward, reaching minus the speed of light at the ergosphere; the orbiting observer moves forward, reaching the speed of light at the photon orbit, with the stretch inside the innermost stable orbit dashed."></svg></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--red)"></i> static</span>
+  <span><i class="swatch" style="border-color:var(--teal)"></i> zero angular momentum</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> orbiting (dashed: unstable, inside the ISCO)</span>
+</div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="osA" type="range" min="0" max="0.998" step="0.001" value="0.9"> <b id="osAOut"></b></label>
+</div>
+<div class="panel" id="osRead"></div>
+<figcaption>Figure 1. Speed of the static and orbiting observers relative to the zero-angular-momentum observer in the equatorial plane, against radius, for the chosen spin; positive is the direction of the hole's rotation. The vertical lines mark the horizon, the ergosphere, the prograde photon orbit and the ISCO. Hover for values.</figcaption>
+</figure>
+
+<p>At part C's default camera, $22\,M$ out at spin 0.6, the static observer moves at only 0.26% of the speed of light relative to the ZAMO, so the two see almost the same picture; the orbiting observer moves at 0.22 $c$, enough to change it visibly. Close in the differences are large: at $2.5\,M$ and spin 0.9 the static observer moves backward at $0.50\,c$ and the orbiting one forward at $0.61\,c$, a relative speed of $0.85\,c$.</p>
+
+<p>And part C's camera? Lesson D10 started the photon with its coordinate velocity along the pixel direction. That camera sits on the static worldline, so it measures the same energies as the static observer, $E_\text{camera}/E_\infty = 1/\sqrt{1 - f}$ (1.049 at the default camera, the factor of lesson E2), but its screen is laid out along coordinate directions, which the metric skews. The image is stretched: seen from the default camera, with only the sky, the shadow covers 7.4% of the screen instead of the static observer's 6.8%, about 4% wider, a stretch of order $f/2 \approx M/r$ that fades only slowly with distance. And the camera fails at the ergosphere, where $f \to 1$.</p>
+
+<h2 id="4">4. Aberration and the Doppler shift of the sky</h2>
+
+<p>Two cameras at the same place, one moving at speed $\beta$ relative to the other, see the same photons but disagree about their directions and energies; that is pure special relativity, since the tetrads are related by a Lorentz boost. If the second camera moves along $\vect e_3$:</p>
+$$\vect u' = \gamma(\vect u + \beta\,\vect e_3), \qquad \vect e_3' = \gamma(\vect e_3 + \beta\,\vect u), \qquad \gamma = \frac{1}{\sqrt{1 - \beta^2}},$$
+<p>with $\vect e_1$ and $\vect e_2$ unchanged. A star that the first camera sees at angle $\theta$ from the direction of motion, the moving camera sees at $\theta'$, with its light shifted by the Doppler factor $D$:</p>
+$$\cos\theta' = \frac{\cos\theta + \beta}{1 + \beta\cos\theta}, \qquad D = \frac{E'}{E} = \gamma\,(1 + \beta\cos\theta) = \frac{1}{\gamma\,(1 - \beta\cos\theta')}.$$
+<p>Everything crowds toward the direction of motion: the half of the sky ahead of the resting camera fits, for the moving one, in a cone of half-angle $\arccos\beta$, 60° at half the speed of light. Objects ahead shrink, their solid angle multiplied by $(1 - \beta)/(1 + \beta)$ for small ones, a third at $\beta = 0.5$; light from ahead is blueshifted by up to $\sqrt{(1 + \beta)/(1 - \beta)}$ and its total brightness multiplied by $D^4$, as for the gas in lesson E5.</p>
+
+<figure>
+<div class="svgfig" id="abBox"><svg id="abFig" role="img" aria-label="Left: stars evenly spaced around a camera at rest, and the same stars seen by a camera moving to the right, crowded toward the right and colored blue ahead and red behind. Right: the sky's brightness factor D to the fourth against the angle from the direction of motion."></svg></div>
+<div class="ctl">
+  <label>camera speed $\beta$ <input id="abB" type="range" min="0" max="0.95" step="0.01" value="0.5"> <b id="abBOut"></b></label>
+</div>
+<div class="panel" id="abRead"></div>
+<figcaption>Figure 2. Left: 36 stars evenly spaced around a camera at rest (gray, outer ring) and where a camera moving to the right sees them (inner ring), colored by the Doppler factor: blue ahead, red behind, white for no shift. Right: the factor $D^4$ by which the moving camera sees the sky's total brightness change, against the angle from the direction of motion. Hover the right plot for values.</figcaption>
+</figure>
+
+<p>The renderer builds the camera's frame for the chosen observer, then boosts it along the viewing direction. Because the traced camera runs backward in time (lesson D11), a camera that physically moves forward at $\beta$ is traced with the boost reversed, $\vect u' = \gamma(\vect u - \beta\,\vect e_3)$; the rotating observers need nothing special, since the traced spin already turns them the other way.</p>
+
+<h2 id="5">5. Flying the cameras</h2>
+
+<p>Figure 3 renders the hole with each camera. The sky grid draws lines of constant latitude and longitude every 15° on the distant sky (the yellow line is the equator), so the bending and crowding are easy to follow. "Sky brightness × $D^4$" scales the sky by the fourth power of the camera's energy factor, the bolometric brightening of section 4; the sky has no spectrum to shift, so its color stays.</p>
+
+<figure>
+<div id="mcHost"></div>
+<div class="ctl">
+  <span>camera carried by:</span>
+  <button id="mcO0" type="button">coordinates (part C)</button>
+  <button id="mcO1" type="button">static</button>
+  <button id="mcO2" type="button">zero angular momentum</button>
+  <button id="mcO3" type="button">orbiting</button>
+</div>
+<div class="ctl">
+  <label>moving forward at $\beta$ <input id="mcB" type="range" min="-0.8" max="0.8" step="0.01" value="0"> <b id="mcBOut"></b></label>
+  <label>spin $a/M$ <input id="mcA" type="range" min="0" max="0.99" step="0.01" value="0.9"> <b id="mcAOut"></b></label>
+</div>
+<div class="ctl">
+  <span>scene:</span>
+  <button id="mcS0" type="button">disk</button>
+  <button id="mcS1" type="button">sky grid only</button>
+  <span>sky:</span>
+  <button id="mcK0" type="button">as is</button>
+  <button id="mcK1" type="button">brightness × $D^4$</button>
+</div>
+<div class="ctl">
+  <button id="mcC0" type="button">just outside the disk</button>
+  <button id="mcC1" type="button">close to the shadow</button>
+  <button id="mcC2" type="button">from 60° above</button>
+</div>
+<div class="panel" id="mcRead"></div>
+<figcaption>Figure 3. The physically shaded hole seen by a camera carried by each observer, and optionally boosted along its viewing direction (negative: backward), rendered live on your GPU (drag to orbit, scroll to zoom: the static observer cannot exist inside the ergosphere, at $r_s$ in the equatorial plane). The readout gives the camera's speed relative to the zero-angular-momentum observer before the boost, and the share of the screen whose rays end in the hole.</figcaption>
+</figure>
+
+<p>Things to try. Close to the shadow with the sky grid, switch from "zero angular momentum" to "orbiting": the shadow and the grid slide and squeeze toward the side the orbit moves to, and with the sky brightness on that side of the sky lights up. Then move forward at 0.5: the shadow shrinks to about a third of its area (from 54% of the screen to 16% close in, from 6.8% to 2.2% from the default camera) while the rest of the sky crowds in around it; backward at 0.5 it grows about three times. With the disk, the orbiting camera sees the gas on its own side of the hole move slowly, and the redshift factors of lesson E2 all change, since they include the camera's own motion.</p>
+
+<h2 id="6">6. In code</h2>
+
+<p>The frame is built on the CPU once per frame, in double precision, in the traced Kerr–Schild chart, with the coordinates of lesson D9 (chart $x, y, z$ = world $z, x, y$; spin axis $z$). The camera's world directions become spatial four-vectors $(0, \text{dir}_z, \text{dir}_x, \text{dir}_y)$.</p>
+
+<pre class="language-csharp"><code class="language-csharp">// A 4-vector (t, x, y, z) in the traced Kerr-Schild chart.
+struct Vec4d
+{
+    public double t, x, y, z;
+    public Vec4d(double t, double x, double y, double z) { this.t = t; this.x = x; this.y = y; this.z = z; }
+    public static Vec4d operator +(Vec4d u, Vec4d v) { return new Vec4d(u.t + v.t, u.x + v.x, u.y + v.y, u.z + v.z); }
+    public static Vec4d operator *(double s, Vec4d u) { return new Vec4d(s * u.t, s * u.x, s * u.y, s * u.z); }
+}
+
+enum Observer { Static, ZeroAngularMomentum, Orbiting }
+
+// The metric g = eta + f k k at chart point q (traced spin a, mass M), and the Boyer-Lindquist r (lesson D9).
+static void KerrSchild(Vector3 q, double a, double M, out double r, out double f, out Vec4d k)
+{
+    double a2 = a * a;
+    double w = (double)q.x * q.x + (double)q.y * q.y + (double)q.z * q.z - a2;
+    double D = System.Math.Sqrt(w * w + 4.0 * a2 * q.z * q.z);
+    r = System.Math.Sqrt(0.5 * (w + D));
+    double S = r * r + a2;
+    f = 2.0 * M * r * r * r / (r * r * r * r + a2 * q.z * q.z);
+    k = new Vec4d(1.0, (r * q.x + a * q.y) / S, (r * q.y - a * q.x) / S, q.z / r);
+}
+
+static double Dot(double f, Vec4d k, Vec4d u, Vec4d v)
+{
+    double ku = k.t * u.t + k.x * u.x + k.y * u.y + k.z * u.z;
+    double kv = k.t * v.t + k.x * v.x + k.y * v.y + k.z * v.z;
+    return -u.t * v.t + u.x * v.x + u.y * v.y + u.z * v.z + f * ku * kv;
+}
+
+// Gram-Schmidt: removes from v its parts along the first count vectors of basis, then scales it to unit length.
+static Vec4d Orthonormalize(double f, Vec4d k, Vec4d v, Vec4d[] basis, int count)
+{
+    for (int i = 0; i &lt; count; i++)
+    {
+        double c = Dot(f, k, v, basis[i]) / Dot(f, k, basis[i], basis[i]);
+        v = v + (-c) * basis[i];
+    }
+    return (1.0 / System.Math.Sqrt(Dot(f, k, v, v))) * v;
+}
+
+// The camera's frame e[0..3] = (u, right, up, forward) for an observer at chart point q, boosted forward by beta.
+// Returns false where that observer cannot exist (the static one inside the ergosphere, the orbiting one inside
+// the photon orbit).
+static bool CameraFrame(Vector3 q, Vec4d right, Vec4d up, Vec4d forward, double a, double M,
+                        Observer observer, double beta, Vec4d[] e)
+{
+    KerrSchild(q, a, M, out double r, out double f, out Vec4d k);
+    Vec4d dt = new Vec4d(1.0, 0.0, 0.0, 0.0);
+    Vec4d dphi = new Vec4d(0.0, -q.y, q.x, 0.0);   // rotation around the spin axis
+    double gtt = Dot(f, k, dt, dt);
+    double gtphi = Dot(f, k, dt, dphi);
+    double gphiphi = Dot(f, k, dphi, dphi);
+    double rate;
+    switch (observer)
+    {
+        case Observer.Static:
+        {
+            rate = 0.0;
+            break;
+        }
+        case Observer.ZeroAngularMomentum:
+        {
+            rate = -gtphi / gphiphi;   // the frame dragging rate omega
+            break;
+        }
+        default:
+        {
+            double sqrtM = System.Math.Sqrt(M);
+            rate = -sqrtM / (r * System.Math.Sqrt(r) - a * sqrtM);   // the traced gas's orbit, lesson E4
+            break;
+        }
+    }
+    double norm = gtt + 2.0 * rate * gtphi + rate * rate * gphiphi;
+    if (!(norm &lt; 0.0))
+    {
+        return false;
+    }
+    Vec4d u = (1.0 / System.Math.Sqrt(-norm)) * (dt + rate * dphi);
+    Vec4d[] basis = new Vec4d[3];
+    basis[0] = u;
+    Vec4d e3 = Orthonormalize(f, k, forward, basis, 1);
+    if (beta != 0.0)
+    {
+        // The physical camera moves forward, so the traced one moves backward (lesson D11).
+        double gamma = 1.0 / System.Math.Sqrt(1.0 - beta * beta);
+        Vec4d boosted = gamma * (u + (-beta) * e3);
+        e3 = gamma * (e3 + (-beta) * u);
+        u = boosted;
+        basis[0] = u;
+    }
+    basis[1] = e3;
+    Vec4d e2 = Orthonormalize(f, k, up, basis, 2);
+    basis[2] = e2;
+    e[0] = u;
+    e[1] = Orthonormalize(f, k, right, basis, 3);
+    e[2] = e2;
+    e[3] = e3;
+    return true;
+}</code></pre>
+
+<p>The four vectors go to the shader as <code>float4</code>s. Per pixel, the photon is assembled in the frame, its index lowered with the Kerr–Schild metric, $p_\mu = \eta_{\mu\nu}p^\nu + f\,k_\mu\,(k_\nu p^\nu)$ with $k_t = 1$, and scaled to $p_t = -1$:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">float4 g_CameraFrame[4];   // e0 = u, e1 = right, e2 = up, e3 = forward: (t, x, y, z) in the traced chart
+
+// The photon leaving the pixel at screen position ndc (-1 to 1, y up) with energy 1 for the camera. Returns its
+// covariant spatial momentum for the tracer (p_t = -1) and the camera's energy factor E_camera / E_infinity.
+bool CameraRay(float2 ndc, float3 q, float a, out float3 p, out float cameraEnergy)
+{
+    float3 n = normalize(float3(ndc.x * g_Zoom * g_AspectRatio, ndc.y * g_Zoom, 1.0f));
+    float4 pUp = g_CameraFrame[0] + n.x * g_CameraFrame[1] + n.y * g_CameraFrame[2] + n.z * g_CameraFrame[3];
+    float r;
+    float f;
+    float3 k;
+    KerrMetric(q, a, r, f, k);              // lesson D9
+    float kp = pUp.x + dot(k, pUp.yzw);     // k_mu p^mu
+    float minusPt = pUp.x - f * kp;         // -p_t: the photon's energy far away
+    p = (pUp.yzw + f * kp * k) / minusPt;
+    cameraEnergy = 1.0f / minusPt;
+    return minusPt &gt; 0.0f;                  // otherwise no light from far away arrives along this pixel
+}</code></pre>
+
+<p>The last line matters only inside the ergosphere, where a camera can see directions whose photons would have negative energy far away; no light from the distant universe comes from there, and those pixels stay black. The sky's brightness, if wanted, is multiplied by <code>pow(cameraEnergy, 4)</code>.</p>
+
+<h2 id="7">7. Takeaways</h2>
+<ul>
+<li><b>A camera is a tetrad:</b> the observer's four-velocity and three space directions, orthonormal in the metric, built by Gram–Schmidt.</li>
+<li><b>A pixel's photon is $\vect e_0 + n^i\vect e_i$;</b> lowering its index and dividing by $-p_t$ gives the tracer's start, and $1/(-p_t)$ is the camera's factor in every redshift.</li>
+<li><b>Static observers end at the ergosphere, orbiting ones at the photon orbit;</b> the zero-angular-momentum observer exists down to the horizon and is the natural reference.</li>
+<li><b>A moving camera crowds the sky toward its motion,</b> shrinking what is ahead by $(1-\beta)/(1+\beta)$ in solid angle and brightening it by up to $D^4$.</li>
+<li><b>Trace the boost reversed:</b> the traced camera runs backward in time.</li>
+</ul>
+
+<p class="small">References: A. Einstein, "Zur Elektrodynamik bewegter Körper", <i>Annalen der Physik</i> 17, 891 (1905), aberration and the Doppler effect. J. M. Bardeen, W. H. Press and S. A. Teukolsky, "Rotating black holes: locally nonrotating frames, energy extraction, and scalar synchrotron radiation", <i>Astrophysical Journal</i> 178, 347 (1972). C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, W. H. Freeman (1973), chapter 13 on orthonormal frames. O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie <i>Interstellar</i>", <i>Classical and Quantum Gravity</i> 32, 065001 (2015), the camera built from the local frame of a fiducial observer and a boost.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="E_07_temperature_color.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E7 — Temperature and blackbody color</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_09_time_dilation.html" rel="next">E9 — Time dilation and Miller's planet <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="assets/natural.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+var e8 = { osHover: null, osSx: null, abHover: null, abSx: null, mc: null, observer: 2, scene: 0, skyBeam: 0 };
+var MC_CAMS = [NAT_CAMS[0], NAT_CAMS[3], NAT_CAMS[2]];
+
+function e8Fmt2(v) {
+  return fgFmt(v, 2);
+}
+
+function e8Fmt3(v) {
+  return fgFmt(v, 3);
+}
+
+function e8R(v) {
+  return fgFmt(v, 0);
+}
+
+function e8Signed(v) {
+  return (v > 0 ? '+' : '') + fgFmt(v, 2);
+}
+
+// ---------------------------------------------------------------- Figure 1: observer speeds
+
+function osStatic(r, a) {
+  var dl = r * r - 2 * r + a * a;
+  if (r <= 2 || dl <= 0) {
+    return NaN;
+  }
+  return -2 * a / (r * Math.sqrt(dl));
+}
+
+function osPhotonOrbit(a) {
+  return 2 * (1 + Math.cos(2 / 3 * Math.acos(-a)));
+}
+
+function osOrbit(r, a) {
+  var v = natZamoSpeed(r, a, 1);
+  return v === null ? NaN : v;
+}
+
+function osDraw() {
+  var svg = document.getElementById('osFig');
+  var s = fgSetup(svg, 2.3, { minH: 300, maxH: 370 });
+  var box = { x: 50, y: 30, w: s.W - 72, h: s.H - 30 - 50 };
+  var a = fgValue('osA');
+  var lx = fgScale(Math.log(1), Math.log(20), box.x, box.x + box.w);
+  function sx(r) {
+    return lx(Math.log(r));
+  }
+  sx.invert = function sxInvert(px) {
+    return Math.exp(lx.invert(px));
+  };
+  var sy = fgScale(-1.05, 1.05, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [1, 1.5, 2, 3, 4, 6, 10, 20], yTicks: [-1, -0.5, 0, 0.5, 1], xFmt: osTick, yFmt: e8Fmt2, xLabel: '*r* (*M*), equatorial plane, log scale', yLabel: 'speed relative to the ZAMO (*c*)' });
+  var rp = 1 + Math.sqrt(1 - a * a);
+  var rph = osPhotonOrbit(a);
+  var risco = natIsco(a, 1);
+  var marks = [[rp, 'horizon', 'var(--ink)'], [2, 'ergosphere', 'var(--red)'], [rph, 'photon orbit', 'var(--blue)'], [risco, 'ISCO', 'var(--blue)']];
+  var i;
+  for (i = 0; i < marks.length; i++) {
+    fgLine(svg, sx(marks[i][0]), box.y, sx(marks[i][0]), box.y + box.h, marks[i][2], 1, { dash: '3 4', opacity: 0.7 });
+  }
+  osLabels(svg, sx, box, marks);
+  fgLine(svg, sx(rp), sy(0), box.x + box.w, sy(0), 'var(--teal)', 2.4);
+  var st = [];
+  var orbU = [];
+  var orbS = [];
+  for (i = 0; i <= 500; i++) {
+    var r = rp * Math.pow(20 / rp, i / 500);
+    st.push([sx(r), sy(osStatic(r, a))]);
+    var v = osOrbit(r, a);
+    if (r <= risco) {
+      orbU.push([sx(r), sy(v)]);
+    }
+    if (r >= risco) {
+      orbS.push([sx(r), sy(v)]);
+    }
+  }
+  orbU.push([sx(risco), sy(osOrbit(risco, a))]);
+  if (a > 0.0005) {
+    st.unshift([sx(2), sy(-1)]);
+  }
+  fgPath(svg, st, { stroke: 'var(--red)', width: 2.4 });
+  fgPath(svg, orbU, { stroke: 'var(--blue)', width: 2.4, dash: '6 4' });
+  fgPath(svg, orbS, { stroke: 'var(--blue)', width: 2.4 });
+  e8.osSx = sx;
+  e8.osHover.attach(svg, box, osTip);
+  var read = document.getElementById('osRead');
+  read.innerHTML =
+    natRow('horizon, ergosphere (equator)', fgFmt(rp, 3) + ' $M$, $2\\,M$') +
+    natRow('photon orbit, ISCO', fgFmt(rph, 3) + ' $M$, ' + fgFmt(risco, 3) + ' $M$') +
+    natRow('static at $3\\,M$', a > 0 ? e8Signed(osStatic(3, a)) + ' $c$' : '0 (no frame dragging)') +
+    natRow('orbiting at $3\\,M$', isNaN(osOrbit(3, a)) ? 'no orbit (inside the photon orbit)' : e8Signed(osOrbit(3, a)) + ' $c$' + (3 < risco ? ', unstable' : ''));
+  learnRenderMath(read);
+}
+
+// Labels for the vertical markers, spread so neighbors do not collide.
+function osLabels(svg, sx, box, marks) {
+  var placed = [];
+  var i;
+  var order = marks.slice().sort(osByRadius);
+  for (i = 0; i < order.length; i++) {
+    var x = sx(order[i][0]);
+    var row = 0;
+    var j;
+    for (j = 0; j < placed.length; j++) {
+      if (Math.abs(placed[j].x - x) < 70 && placed[j].row === row) {
+        row++;
+      }
+    }
+    placed.push({ x: x, row: row });
+    fgText(svg, x + 3, box.y + 12 + 14 * row, order[i][1], { fill: order[i][2], size: 11, halo: true });
+  }
+}
+
+function osByRadius(p, q) {
+  return p[0] - q[0];
+}
+
+function osTick(v) {
+  return fgFmt(v, v === Math.round(v) ? 0 : 1);
+}
+
+function osTip(x) {
+  var a = fgValue('osA');
+  var r = fgClamp(e8.osSx.invert(x), 1, 20);
+  var rp = 1 + Math.sqrt(1 - a * a);
+  if (r <= rp) {
+    return '<b>r = ' + fgFmt(r, 2) + ' M</b><br>inside the horizon';
+  }
+  var vs = osStatic(r, a);
+  var vo = osOrbit(r, a);
+  return '<b>r = ' + fgFmt(r, 2) + ' M</b><br>static ' + (isNaN(vs) ? 'impossible (ergosphere)' : e8Signed(a > 0 ? vs : 0) + ' c') +
+    '<br>orbiting ' + (isNaN(vo) ? 'no orbit' : e8Signed(vo) + ' c' + (r < natIsco(a, 1) ? ' (unstable)' : ''));
+}
+
+// ---------------------------------------------------------------- Figure 2: aberration
+
+function abDraw() {
+  var svg = document.getElementById('abFig');
+  var s = fgSetup(svg, 2.3, { minH: 300, maxH: 370 });
+  var b = fgValue('abB');
+  var gamma = 1 / Math.sqrt(1 - b * b);
+  var cx = s.H / 2 + 10;
+  var cy = s.H / 2;
+  var R1 = s.H / 2 - 22;
+  var R2 = R1 - 34;
+  fgCircle(svg, cx, cy, R1, { fill: 'none', stroke: 'var(--line)', width: 1 });
+  fgCircle(svg, cx, cy, R2, { fill: 'none', stroke: 'var(--line)', width: 1 });
+  var i;
+  for (i = 0; i < 36; i++) {
+    var th = (i + 0.5) * Math.PI / 18;
+    var ct = Math.cos(th);
+    var thp = Math.acos((ct + b) / (1 + b * ct));
+    var sgn = Math.sin(th) >= 0 ? 1 : -1;
+    var D = gamma * (1 + b * ct);
+    var x1 = cx + R1 * ct;
+    var y1 = cy - R1 * Math.sin(th);
+    var x2 = cx + R2 * Math.cos(thp);
+    var y2 = cy - sgn * R2 * Math.sin(thp);
+    fgLine(svg, x1, y1, x2, y2, 'var(--muted)', 0.8, { opacity: 0.6 });
+    fgCircle(svg, x1, y1, 3.2, { fill: 'var(--muted)' });
+    fgCircle(svg, x2, y2, 5, { fill: natShiftCss(D, 1.5), stroke: 'var(--ink)', width: 0.8 });
+  }
+  fgArrow(svg, cx - 26, cy, cx + 30, cy, 'var(--ink)', 2, 8);
+  fgText(svg, cx + 2, cy + 18, 'motion', { anchor: 'middle', fill: 'var(--ink)', size: 12 });
+  // the half-sky cone
+  var cone = Math.acos(b);
+  fgLine(svg, cx, cy, cx + R2 * Math.cos(cone), cy - R2 * Math.sin(cone), 'var(--orange)', 1.4, { dash: '4 3' });
+  fgLine(svg, cx, cy, cx + R2 * Math.cos(cone), cy + R2 * Math.sin(cone), 'var(--orange)', 1.4, { dash: '4 3' });
+  fgText(svg, cx, cy - R1 - 6, 'at rest (outer) and moving at ' + fgFmt(b, 2) + ' *c* (inner)', { anchor: 'middle', fill: 'var(--muted)', size: 12 });
+  // right: D^4 against the angle seen by the moving camera
+  var box = { x: cx + R1 + 70, y: 26, w: s.W - (cx + R1 + 70) - 18, h: s.H - 26 - 50 };
+  var sx = fgScale(0, 180, box.x, box.x + box.w);
+  var ly = fgScale(Math.log(0.001), Math.log(1000), box.y + box.h, box.y);
+  function sy(v) {
+    return ly(Math.log(v));
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 45, 90, 135, 180], yTicks: [0.001, 0.01, 0.1, 1, 10, 100, 1000], xFmt: e8R, yFmt: abYTick, xLabel: 'angle from the motion, as seen moving (°)', yLabel: 'sky brightness × *D*^{4}' });
+  fgLine(svg, box.x, sy(1), box.x + box.w, sy(1), 'var(--muted)', 1, { dash: '4 4' });
+  var pts = [];
+  for (i = 0; i <= 180; i++) {
+    var dd = 1 / (gamma * (1 - b * Math.cos(i * Math.PI / 180)));
+    pts.push([sx(i), sy(Math.max(1e-3, Math.min(1e3, Math.pow(dd, 4))))]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2.4 });
+  fgLine(svg, sx(cone * 180 / Math.PI), box.y, sx(cone * 180 / Math.PI), box.y + box.h, 'var(--orange)', 1.2, { dash: '4 3' });
+  fgText(svg, sx(cone * 180 / Math.PI) + 4, box.y + 12, 'half the sky', { fill: 'var(--orange)', size: 11, halo: true });
+  e8.abSx = sx;
+  e8.abHover.attach(svg, box, abTip);
+  var read = document.getElementById('abRead');
+  read.innerHTML =
+    natRow('the forward half of the sky fits in', fgFmt(cone * 180 / Math.PI, 1) + '° around the motion') +
+    natRow('small objects ahead: solid angle ×', fgFmt((1 - b) / (1 + b), 3)) +
+    natRow('Doppler factor ahead, behind', fgFmt(Math.sqrt((1 + b) / (1 - b)), 3) + ', ' + fgFmt(Math.sqrt((1 - b) / (1 + b)), 3)) +
+    natRow('brightness ahead, behind', '× ' + fgFmt(Math.pow((1 + b) / (1 - b), 2), 2) + ', × ' + fgFmt(Math.pow((1 - b) / (1 + b), 2), 3));
+  learnRenderMath(read);
+}
+
+function abYTick(v) {
+  return v >= 1 ? String(v) : fgFmt(v, -Math.round(Math.log(v) / Math.LN10));
+}
+
+function abTip(x) {
+  var b = fgValue('abB');
+  var gamma = 1 / Math.sqrt(1 - b * b);
+  var th = fgClamp(e8.abSx.invert(x), 0, 180);
+  var D = 1 / (gamma * (1 - b * Math.cos(th * Math.PI / 180)));
+  var ct = Math.cos(th * Math.PI / 180);
+  var rest = Math.acos((ct - b) / (1 - b * ct)) * 180 / Math.PI;
+  return '<b>' + fgFmt(th, 1) + '° seen moving</b><br>' + fgFmt(rest, 1) + '° seen at rest<br>D = ' + fgFmt(D, 3) + '<br>D<sup>4</sup> = ' + fgFmt(Math.pow(D, 4), 3);
+}
+
+// ---------------------------------------------------------------- Figure 3: the live cameras
+
+function mcParams() {
+  var p = natPhysical(fgValue('mcA'));
+  p.observer = e8.observer;
+  p.boost = fgValue('mcB');
+  p.skyBeam = e8.skyBeam === 1 ? 4 : 0;
+  if (e8.scene === 1) {
+    p.diskMode = 0;
+    p.skyGrid = 1;
+  }
+  return p;
+}
+
+function mcApply() {
+  e8.mc.set(mcParams());
+}
+
+function mcSetObserver(i) {
+  e8.observer = i;
+  mcApply();
+}
+
+function mcSetScene(i) {
+  e8.scene = i;
+  mcApply();
+}
+
+function mcSetSky(i) {
+  e8.skyBeam = i;
+  mcApply();
+}
+
+function mcSetCam(i) {
+  e8.mc.setCamera(MC_CAMS[i]);
+}
+
+function mcShow(st) {
+  var fr = e8.mc.frameInfo;
+  var speed;
+  if (e8.observer === 0) {
+    speed = 'not an orthonormal frame (static worldline)';
+  } else if (!fr) {
+    speed = e8.observer === 1 ? 'cannot exist here (inside the ergosphere): coordinates used' : 'cannot exist here: coordinates used';
+  } else {
+    speed = fgFmt(fr.speed, 3) + ' $c$' + (e8.observer === 1 ? ', backward' : (e8.observer === 3 ? ', forward' : ''));
+  }
+  var read = document.getElementById('mcRead');
+  read.innerHTML =
+    natRow('speed relative to the ZAMO', speed) +
+    natRow('screen in the hole', fgFmt(100 * st.horizon, 1) + '%') +
+    natRow('$g$ of the visible gas', st.gMin !== null ? fgFmt(st.gMin, 3) + ' to ' + fgFmt(st.gMax, 2) : '—') +
+    natRow('camera distance', fr ? fgFmt(fr.r, 2) + ' $r_s$ (Boyer–Lindquist)' : fgFmt(e8.mc.cam.dist, 2) + ' $r_s$');
+  learnRenderMath(read);
+}
+
+function e8Init() {
+  e8.osHover = new NatHover(document.getElementById('osBox'));
+  fgRange('osA', e8Fmt3, osDraw);
+  document.getElementById('osAOut').textContent = e8Fmt3(fgValue('osA'));
+  fgOnResize(document.getElementById('osBox'), osDraw);
+
+  e8.abHover = new NatHover(document.getElementById('abBox'));
+  fgRange('abB', e8Fmt2, abDraw);
+  document.getElementById('abBOut').textContent = e8Fmt2(fgValue('abB'));
+  fgOnResize(document.getElementById('abBox'), abDraw);
+
+  e8.mc = new BHRender(document.getElementById('mcHost'), { noise: true, params: mcParams(), camera: MC_CAMS[0] });
+  e8.mc.onStats(mcShow);
+  fgButtons(['mcO0', 'mcO1', 'mcO2', 'mcO3'], mcSetObserver, 2);
+  fgButtons(['mcS0', 'mcS1'], mcSetScene, 0);
+  fgButtons(['mcK0', 'mcK1'], mcSetSky, 0);
+  fgButtons(['mcC0', 'mcC1', 'mcC2'], mcSetCam, 0);
+  fgRange('mcB', e8Fmt2, mcApply);
+  document.getElementById('mcBOut').textContent = e8Fmt2(fgValue('mcB'));
+  fgRange('mcA', e8Fmt2, mcApply);
+  document.getElementById('mcAOut').textContent = e8Fmt2(fgValue('mcA'));
+}
+
+learnWhenReady(e8Init);
+</script>
+</body>
+</html>

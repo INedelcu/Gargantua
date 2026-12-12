@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E5 — Doppler beaming — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="E_04_disk_motion.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E4 — How the gas moves</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_06_inner_edge.html" rel="next">E6 — Gravitational redshift and the inner edge <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Doppler beaming</h1>
+<p class="sub">Gas moving toward the camera at half the speed of light is several times brighter and bluer than gas moving away. A map of $g$ over the disk, and how it changes with inclination and spin.</p>
+
+<p class="lead">Lessons E2 to E4 gave the redshift factor, the brightness law and the motion of the gas. Put together, they predict the most striking difference between a painted disk and a real one: the side of the disk that comes toward the camera outshines the side that goes away, by a factor that grows to the thousands at high spin and steep viewing angles. This lesson draws the map of $g$ across the traced image, explains its shape, and measures the effect against inclination and spin.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Because a photon's angular momentum is fixed by where it lands on the screen, $\lambda = -\alpha\sin i$, the whole half of the picture on the approaching side is blueshifted and the other half redshifted, for direct and lensed images alike; the contrast is largest at the inner edge and grows with inclination and spin, from a factor of 2 to 5 seen nearly face-on to about 500 edge-on at spin 0.6 and 15 000 at spin 0.9.
+</div>
+
+<h2 id="1">1. The map of $g$</h2>
+
+<p>Figure 1 is the traced disk of part D, shaded with the redshift factor of lesson E2 for gas on circular orbits (lesson E4), seen from 15 $r_s$ away. The map view colors each pixel by the $g$ of the gas it sees (blended over the samples in front, like the color); the image views show what that does to the picture, either with part C's painted colors made brighter or dimmer by $g^4$, or with blackbody colors at the shifted temperature $gT$ (lesson E3).</p>
+
+<figure>
+<div id="bmHost"></div>
+<div class="ctl">
+  <span>view:</span>
+  <button id="bmV0" type="button">map of g</button>
+  <button id="bmV1" type="button">painted colors × g⁴</button>
+  <button id="bmV2" type="button">blackbody at gT</button>
+</div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="bmA" type="range" min="-0.9" max="0.99" step="0.01" value="0.6"> <b id="bmAOut"></b></label>
+  <label>inclination $i$ <input id="bmI" type="range" min="5" max="90" step="1" value="80"> <b id="bmIOut"></b></label>
+</div>
+<div class="panel" id="bmRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:#c81e14"></i> $g = 1/2$</span>
+  <span><i class="swatch" style="border-color:#f7a070"></i> $g = 0.7$</span>
+  <span><i class="swatch" style="border-color:#bbbbbb"></i> $g = 1$</span>
+  <span><i class="swatch" style="border-color:#6ba8ff"></i> $g = 1.4$</span>
+  <span><i class="swatch" style="border-color:#1f40d9"></i> $g = 2$</span>
+</div>
+<figcaption>Figure 1. The Kerr disk with its inner edge at the ISCO, seen from 15 $r_s$ at inclination $i$ (90° is edge-on; drag to orbit, scroll to zoom). In the map view the colors saturate at $g = 2$ and $1/2$, and the readout gives the range of $g$ over the visible gas (the camera at rest at this distance adds about 3.5% to every $g$, lesson E2). Negative spins are a disk turning against the hole. Rendered live on your GPU.</figcaption>
+</figure>
+
+<p>Three features stand out in the map. The blue and red halves are split by a nearly vertical line through the shadow, not by the shape of the disk. The colors are deepest close to the shadow, where the gas is fastest. And the lensed images, the arc over the top of the shadow (the far side of the disk) and the thin ring below it, follow the same split as the direct image.</p>
+
+<h2 id="2">2. Why the split is left and right</h2>
+
+<p>Lesson E2 noted that a photon's angular momentum per unit energy, for a distant camera at inclination $i$, is fixed by where it arrives on the screen: $\lambda = -\alpha\sin i$, with $\alpha$ the horizontal distance from the center of the hole on the sky. Whatever path it took, around the front, over the top or under the bottom, a photon arriving on the approaching side of the screen carries angular momentum in the same direction as the gas's motion, and one arriving on the other side carries it against. With $g = 1/\big(u^t(1 - \Omega\lambda)\big)$, the first is blueshifted by the motion and the second redshifted. The gravity part, $u^t$, depends only on the radius the light came from; it darkens the whole map toward the shadow, which is why the receding half deepens to red near the shadow while the approaching half stays light blue and then fades back toward white at the inner edge.</p>
+
+<p>A vertical line through the center of the screen has $\lambda = 0$: there only gravity and time dilation act, $g = 1/u^t$, the face-on value. That is why the boundary between blue and red is not exactly at the center: at the inner edge even the $\lambda = 0$ light arrives redshifted (0.57 at spin 0.6), and the white contour, where the Doppler gain just cancels it, moves toward the approaching side.</p>
+
+<h2 id="3">3. Inclination and spin</h2>
+
+<p>The Doppler part needs motion along the line of sight, so it scales with $\sin i$: seen face-on the disk has a single redshift at each radius, seen edge-on the full speed of the gas points at the camera at the two ends. Spin moves the inner edge inward, where the gas is faster and the well deeper. Figure 2 shows the result for the extreme photons from the inner edge, using the approximation of lesson E2, Figure 2: $\lambda$ is $\sin i$ times that of the photon leaving the ISCO tangentially.</p>
+
+<figure>
+<div class="svgfig" id="biBox"><svg id="biFig" role="img" aria-label="Log plot of the brightness ratio between the approaching and receding inner edge against inclination, for spins 0, 0.6 and 0.9, all rising steeply from 1 at face-on to their largest values edge-on."></svg></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--ink)"></i> spin 0</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> spin 0.6</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> spin 0.9</span>
+</div>
+<figcaption>Figure 2. Ratio of the total brightness, $(g_+/g_-)^4$, of light from the approaching and the receding ends of the inner edge (the ISCO), against inclination, for a camera far away. The gray band marks the inclination of the M87* black hole's jet to our line of sight, about 17°. Hover for values.</figcaption>
+</figure>
+
+<p>Seen almost face-on, as the Event Horizon Telescope sees M87* (its jet points about 17° from us), the inner edge is still 3 to 12 times brighter on one side than the other, and the ring EHT imaged is indeed brighter on one side; models attribute that to the gas's motion. Seen edge-on, the contrast is about 80 without spin, 490 at spin 0.6 and 15 000 at spin 0.9. No display can show both ends of that range at once; a tone curve compresses it, and the receding side fades to nearly black. Farther out the contrast is milder: at $20\,M$, about the outer edge of part C's disk, it is 6.7 edge-on.</p>
+
+<div class="callout warn">
+<p><b>Counter-rotating disks.</b> With a negative spin the gas turns against the hole. The ISCO moves out (to $8.7\,M$ at spin $-0.9$), the gas there is slower and the well shallower, so the beaming is milder than without spin (a brightness ratio of about 30 edge-on at spin $-0.9$, against 80 without spin). The approaching side is still the side the gas comes toward you on: beaming follows the gas, not the hole.</p>
+</div>
+
+<h2 id="4">4. How the image changes</h2>
+
+<p>With part C's painted colors, beaming makes one side bright and the other dim, and keeps the colors. With blackbody colors at $gT$, the bright side also turns whiter or bluish and the dim side orange and red; the visible brightness changes even faster than $g^4$ for gas cooler than 6500 K (lesson E3). In both, the shape of the disk seems to change: the receding half fades into the background, the dark lanes and billows of the approaching half stand out, and the lensed arc above the shadow becomes a bright crescent on one side. That crescent is the most recognizable mark of a real black hole image.</p>
+
+<details class="worked">
+<summary>Worked example: edge-on at spin 0.6</summary>
+<p>The ISCO is at $r = 3.829\,M$, with $\Omega = 1/(3.829^{3/2} + 0.6) = 0.1235/M$ and $u^t = 1.760$. The tangential photons there have $\lambda_+ = 5.025\,M$ (with the gas) and $\lambda_- = -6.337\,M$ (against it; frame dragging makes it larger).</p>
+$$g_+ = \frac{1}{1.760\,(1 - 0.1235 \times 5.025)} = \frac{1}{1.760 \times 0.379} = 1.50, \qquad g_- = \frac{1}{1.760\,(1 + 0.1235 \times 6.337)} = \frac{1}{1.760 \times 1.783} = 0.319.$$
+<p>The total brightness ratio is $(1.50/0.319)^4 = 4.70^4 = 489$. For gas at 5000 K the visible ratio is larger still: the approaching side looks like a blackbody at 7500 K, the receding side like one at 1600 K, and their luminances differ by a factor of about 260 000.</p>
+</details>
+
+<h2 id="5">5. In HLSL</h2>
+
+<p>For the painted disk of part C, beaming is one multiplication per disk sample, with the exponent as a control (4 is the physical value for the total brightness, 3 for a spectrum that is flat in frequency, 0 turns it off). The shader computes $g$ as in lesson E2, with lesson E4's time dilation for samples off the plane:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// In SampleBillowingDisk (lessons C6 to C8), for each gas sample at world position samplePos:
+float3 q = WorldToKerr(samplePos);
+float sampleR2;
+float sampleD;
+float r = KerrRadius(q, a * a, sampleR2, sampleD);
+float cosTheta = q.z / r;
+float omega = OrbitAngularVelocity(r, physicalSpin * kMass);
+float ut = GasTimeDilation(r, cosTheta, physicalSpin * kMass, omega);
+float g = ut &gt; 0.0f ? cameraEnergy / (ut * (1.0f - omega * lambda)) : 0.0f;
+
+// Painted colors: only the brightness is shifted; kBeamingPower 4 is the physical value.
+float3 emission = ramp.rgb * DiskBrightness(r) * luminance * luminance * kDiskEmission * pow(g, kBeamingPower);</code></pre>
+
+<p>Here <code>lambda</code> and <code>cameraEnergy</code> come from the camera, once per pixel (lesson E2), <code>a</code> is the traced spin, used to find $r$ with lesson D9's <code>KerrRadius</code> (the radius is the same for $\pm a$), and <code>physicalSpin</code> is the slider's value. The blackbody version replaces the last line with a lookup at $gT$ (lesson E7).</p>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li><b>Blue on one side, red on the other:</b> $\lambda = -\alpha\sin i$ ties the shift to the side of the screen, for direct and lensed images alike.</li>
+<li><b>The contrast grows with inclination and spin:</b> a few times face-on, hundreds to tens of thousands edge-on at the inner edge.</li>
+<li><b>Beaming follows the gas,</b> not the hole: a counter-rotating disk is beamed less, but on the side its gas approaches.</li>
+<li><b>For painted colors,</b> multiply by $g^{\text{power}}$ with power 4 for physical total brightness; for blackbody colors, look up $gT$.</li>
+</ul>
+
+<p class="small">References: J.-P. Luminet, "Image of a spherical black hole with thin accretion disk", <i>Astronomy and Astrophysics</i> 75, 228 (1979). C. T. Cunningham and J. M. Bardeen, "The optical appearance of a star orbiting an extreme Kerr black hole", <i>Astrophysical Journal</i> 183, 237 (1973). Event Horizon Telescope Collaboration, "First M87 Event Horizon Telescope results. V. Physical origin of the asymmetric ring", <i>Astrophysical Journal Letters</i> 875, L5 (2019). O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, <i>Classical and Quantum Gravity</i> 32, 065001 (2015).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="E_04_disk_motion.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E4 — How the gas moves</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_06_inner_edge.html" rel="next">E6 — Gravitational redshift and the inner edge <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="assets/natural.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+var e5 = { bm: null, view: 0, biHover: null, biLx: null };
+var BI_SPINS = [0, 0.6, 0.9];
+var BI_COLORS = ['var(--ink)', 'var(--green)', 'var(--blue)'];
+
+function e5Fmt2(v) {
+  return fgFmt(v, 2);
+}
+
+function e5Deg(v) {
+  return fgFmt(v, 0) + '°';
+}
+
+// ---------------------------------------------------------------- Figure 1: the map of g
+
+function bmParams() {
+  var spin = fgValue('bmA');
+  var p;
+  if (e5.view === 2) {
+    p = natPhysical(spin);
+  } else {
+    p = natCinematic(spin, { shiftMode: 2, beamPow: 4, diskIn: bhIscoRs(spin) });
+  }
+  if (e5.view === 0) {
+    p.view = 5;
+  }
+  return p;
+}
+
+function bmApply() {
+  e5.bm.set(bmParams());
+}
+
+function bmCamera() {
+  e5.bm.setCamera({ yaw: 0, pitch: (90 - fgValue('bmI')) * Math.PI / 180, dist: 15, fov: 45 });
+}
+
+function bmSetView(i) {
+  e5.view = i;
+  bmApply();
+}
+
+function bmShow(st) {
+  var spin = fgValue('bmA');
+  var read = document.getElementById('bmRead');
+  read.innerHTML =
+    natRow('$g$ of the visible gas', st.gMin !== null ? fgFmt(st.gMin, 2) + ' to ' + fgFmt(st.gMax, 2) : '—') +
+    natRow('inner edge (ISCO)', fgFmt(bhIscoRs(spin), 2) + ' $r_s$ = ' + fgFmt(2 * bhIscoRs(spin), 2) + ' $M$');
+  learnRenderMath(read);
+}
+
+// ---------------------------------------------------------------- Figure 2: brightness ratio against inclination
+
+function biRatio(a, incDeg) {
+  var r = natIsco(a, 1);
+  var s = Math.sin(incDeg * Math.PI / 180);
+  var gp = natShift(r, a, 1, s * natTurningLambda(r, a, 1, 1));
+  var gm = natShift(r, a, 1, s * natTurningLambda(r, a, 1, -1));
+  return Math.pow(gp / gm, 4);
+}
+
+function biTickY(v) {
+  return v < 1000 ? fgFmt(v, 0) : fgSci(v, 0);
+}
+
+function biDraw() {
+  var svg = document.getElementById('biFig');
+  var s = fgSetup(svg, 2.3, { minH: 290, maxH: 360 });
+  var box = { x: 58, y: 26, w: s.W - 80, h: s.H - 26 - 50 };
+  var sx = fgScale(0, 90, box.x, box.x + box.w);
+  var ly = fgScale(0, Math.log(1e5), box.y + box.h, box.y);
+  function sy(v) {
+    return ly(Math.log(v));
+  }
+  fgEl('rect', { x: sx(15), y: box.y, width: sx(19) - sx(15), height: box.h, fill: 'var(--track)' }, svg);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 15, 30, 45, 60, 75, 90], yTicks: [1, 10, 100, 1e3, 1e4, 1e5], xFmt: e5Deg, yFmt: biTickY, xLabel: 'inclination *i* (0° face-on, 90° edge-on)', yLabel: 'brightness ratio, approaching / receding (log scale)' });
+  fgText(svg, sx(17), box.y + 14, 'M87*', { anchor: 'middle', fill: 'var(--muted)', size: 11.5, halo: true });
+  var k;
+  var i;
+  for (k = 0; k < BI_SPINS.length; k++) {
+    var pts = [];
+    for (i = 0; i <= 180; i++) {
+      var inc = i * 0.5;
+      pts.push([sx(inc), sy(biRatio(BI_SPINS[k], inc))]);
+    }
+    fgPath(svg, pts, { stroke: BI_COLORS[k], width: 2.4 });
+    var end = biRatio(BI_SPINS[k], 90);
+    fgText(svg, sx(90) - 6, sy(end) - 8, fgFmt(end, 0), { anchor: 'end', fill: BI_COLORS[k], size: 12, halo: true });
+  }
+  e5.biSx = sx;
+  e5.biHover.attach(svg, box, biTip);
+}
+
+function biTip(x) {
+  var inc = fgClamp(e5.biSx.invert(x), 0, 90);
+  var html = '<b>i = ' + fgFmt(inc, 0) + '°</b>';
+  var k;
+  for (k = 0; k < BI_SPINS.length; k++) {
+    html += '<br>spin ' + fgFmt(BI_SPINS[k], BI_SPINS[k] === 0 ? 0 : 1) + ': ' + fgFmt(biRatio(BI_SPINS[k], inc), 1);
+  }
+  return html;
+}
+
+function e5Init() {
+  e5.bm = new BHRender(document.getElementById('bmHost'), { noise: true, params: natCinematic(0.6, { shiftMode: 2, beamPow: 4, view: 5, diskIn: bhIscoRs(0.6) }), camera: { yaw: 0, pitch: 10 * Math.PI / 180, dist: 15, fov: 45 } });
+  e5.bm.onStats(bmShow);
+  fgButtons(['bmV0', 'bmV1', 'bmV2'], bmSetView, 0);
+  fgRange('bmA', e5Fmt2, bmApply);
+  fgRange('bmI', e5Deg, bmCamera);
+  document.getElementById('bmAOut').textContent = e5Fmt2(fgValue('bmA'));
+  document.getElementById('bmIOut').textContent = e5Deg(fgValue('bmI'));
+
+  e5.biHover = new NatHover(document.getElementById('biBox'));
+  fgOnResize(document.getElementById('biBox'), biDraw);
+}
+
+learnWhenReady(e5Init);
+</script>
+</body>
+</html>

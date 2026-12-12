@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E3 — Brightness and color under a shift — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+.swatches{display:flex; gap:18px; margin-top:12px; font-size:13.5px; color:var(--muted); flex-wrap:wrap}
+.swatches div{display:flex; align-items:center; gap:8px}
+.swatches i{display:inline-block; width:46px; height:26px; border-radius:6px; border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="E_02_redshift_factor.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E2 — The redshift factor</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_04_disk_motion.html" rel="next">E4 — How the gas moves <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Brightness and color under a shift</h1>
+<p class="sub">Liouville's theorem: $I_\nu/\nu^3$ is constant along a ray, so the observed brightness scales as $g^3$ or $g^4$, and a blackbody stays a blackbody at temperature $gT$.</p>
+
+<p class="lead">Lesson E2 found how much energy each photon gains or loses on its way to the camera. A pixel does not count photons one at a time, though: it records a brightness and a color, built from many photons of many frequencies arriving per second from a patch of sky. This lesson works out how those change when every photon's frequency is multiplied by $g$. The answer is one of the most useful facts in relativistic rendering: the quantity $I_\nu/\nu^3$ does not change along a ray, whatever the gravity and whatever the observers.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A pixel measures specific intensity $I_\nu$ (power per area, per solid angle, per frequency), and Liouville's theorem makes $I_\nu/\nu^3$ the same at the camera as at the gas, so $I_{\nu,\text{cam}}(\nu) = g^3 I_{\nu,\text{gas}}(\nu/g)$, the total brightness scales as $g^4$, and a blackbody at temperature $T$ is seen as a blackbody at $gT$, which a shader handles with one table lookup.
+</div>
+
+<h2 id="1">1. What a pixel measures</h2>
+
+<p>Walk away from a white wall and it does not get dimmer; it only covers less of your view. The quantity that stays the same is the <b>specific intensity</b> (radiance, in rendering language): the power arriving per unit area, per unit solid angle, per unit frequency,</p>
+$$I_\nu = \frac{\dd E}{\dd t\,\dd A\,\dd\Omega\,\dd\nu}.$$
+<p>A camera pixel sees a small, fixed solid angle, so its value is proportional to $I_\nu$ of whatever fills that angle. This is why a ray tracer can return "the radiance found at the end of the ray" without any distance falloff: in empty flat space, $I_\nu$ is constant along a ray. Lensing changes how large a patch of disk looks, and with it the total light received from that patch (a magnified image delivers more), but not the radiance in each pixel. Lensing magnification therefore comes for free from tracing the rays.</p>
+
+<p>In curved spacetime, with an emitter and a camera moving relative to each other, $I_\nu$ is no longer constant. What is constant is $I_\nu/\nu^3$.</p>
+
+<h2 id="2">2. Liouville's theorem</h2>
+
+<p>Think of the photons in a beam as a gas of particles. Describe them by their density in <b>phase space</b>, the six dimensional space of positions and momenta: $\dd N = f\,\dd^3x\,\dd^3p$ photons in a small box of positions and momenta. Liouville's theorem, the same one that makes the symplectic integrators of lesson A14 preserve areas, says that the phase-space volume a group of particles occupies does not change as they move under a Hamiltonian (lesson A12; the photon's motion in curved spacetime is one, as lesson D10 used). The number of photons does not change either, so their density $f$ is constant along the ray. The phase-space volume element $\dd^3x\,\dd^3p$ is moreover the same for every observer at a given event, so $f$ is a number all observers agree on.</p>
+
+<p>Now connect $f$ to $I_\nu$. Photons of frequency $\nu$ in a beam of solid angle $\dd\Omega$ have momenta of size $p = h\nu/c$ in a shell of volume $\dd^3p = p^2\,\dd p\,\dd\Omega$. They move at $c$, so through an area $\dd A$ in a time $\dd t$ pass the photons in the volume $\dd^3x = c\,\dd t\,\dd A$, each carrying the energy $h\nu$:</p>
+$$\dd E = h\nu\,f\,(c\,\dd t\,\dd A)\,\Big(\frac{h}{c}\Big)^3\nu^2\,\dd\nu\,\dd\Omega \quad\Longrightarrow\quad I_\nu = \frac{h^4}{c^2}\,\nu^3 f.$$
+<p>(Here $h$ is Planck's constant.) Since $f$ is constant and the same for everyone, so is $I_\nu/\nu^3$. A photon received at frequency $\nu$ left the gas at $\nu/g$ (lesson E2), so</p>
+$$\boxed{\,I_{\nu,\text{cam}}(\nu) = g^3\,I_{\nu,\text{gas}}(\nu/g)\,}$$
+<p>Each frequency is moved by the factor $g$ and its intensity multiplied by $g^3$.</p>
+
+<h2 id="3">3. $g^3$, $g^4$, and what lies between</h2>
+
+<p>Integrating over all frequencies gives the total (bolometric) intensity. Substituting $\nu = g\nu'$ adds one more factor of $g$:</p>
+$$I_\text{cam} = \int I_{\nu,\text{cam}}\,\dd\nu = \int g^3 I_{\nu,\text{gas}}(\nu')\,g\,\dd\nu' = g^4\,I_\text{gas}.$$
+<p>The four powers have a simple reading: one for the energy of each photon, one for the rate at which they arrive (the emitter's clock seen from the camera runs at rate $g$), and two for the solid angle, which aberration squeezes or stretches by $g^2$ (lesson B2's aberration figure shows the squeeze). A camera that measures only a fixed band of frequencies, like a filter or the eye, sees something between $g^3$ and higher powers, depending on the spectrum: for $I_\nu \propto \nu^{-\alpha}$ in that band, the band brightness scales as $g^{3+\alpha}$.</p>
+
+<h2 id="4">4. A blackbody stays a blackbody</h2>
+
+<p>Hot gas in a disk glows roughly like a blackbody, with Planck's spectrum</p>
+$$B_\nu(T) = \frac{2h\nu^3/c^2}{e^{h\nu/kT} - 1}.$$
+<p>Apply the shift: $g^3 B_{\nu/g}(T) = \dfrac{2h\nu^3/c^2}{e^{h\nu/(k\,gT)} - 1} = B_\nu(gT)$. The $g^3$ is absorbed into the $\nu^3$ and the $g$ into the temperature. A blackbody at $T$ is seen as a <b>blackbody at $gT$</b>, exactly. Its color is the color of a blackbody at $gT$, and its total brightness is $\sigma(gT)^4/\pi$, the $g^4$ law again (Stefan–Boltzmann). For rendering this is a gift: no spectrum has to be shifted; a table of blackbody colors indexed by temperature does color and brightness in one lookup.</p>
+
+<figure>
+<div class="svgfig" id="spBox"><svg id="spFig" role="img" aria-label="Plot of a blackbody spectrum against wavelength: the emitted spectrum dashed and the observed, shifted spectrum solid, over a strip of the visible colors from 380 to 780 nanometers."></svg></div>
+<div class="ctl">
+  <label>gas temperature $T$ <input id="spT" type="range" min="3" max="4.4" step="0.001" value="3.699"> <b id="spTOut"></b></label>
+  <label>redshift factor $g$ <input id="spG" type="range" min="-2" max="2" step="0.01" value="0.585"> <b id="spGOut"></b></label>
+</div>
+<div class="swatches" id="spSw"></div>
+<div class="panel" id="spRead"></div>
+<figcaption>Figure 1. Planck's spectrum per unit wavelength of gas at temperature $T$ (dashed) and the spectrum the camera receives, $B(gT)$ (solid), on the same scale. The colored strip is the visible range. The swatches show each spectrum's color with its brightness divided out (its chromaticity, computed from the CIE color matching functions); the readout compares the brightness the eye sees with the total. Sliders are logarithmic; $g = 1.5$ is the approaching inner edge of lesson E5.</figcaption>
+</figure>
+
+<h2 id="5">5. What the eye sees is not $g^4$</h2>
+
+<p>The $g^4$ law is for the total power at all frequencies. The eye, and an sRGB pixel, only respond to visible light, and a blackbody's visible brightness (its luminance $Y$) depends on temperature very differently from $T^4$. Below about 6500 K the peak of the spectrum is in the infrared and a hotter blackbody pushes its steep short-wavelength edge into the visible: luminance rises faster than $T^4$, about as $T^8$ at 3000 K and $T^{13}$ at 2000 K. Above about 6500 K the peak has moved into the ultraviolet and the visible band sits on the gentle long-wavelength side, where intensity grows only in proportion to $T$: luminance rises as $T^{2.8}$ at 10 000 K and approaches $T^1$ for very hot gas. Figure 2 shows what that does to the brightness ratio.</p>
+
+<figure>
+<div class="svgfig" id="brBox"><svg id="brFig" role="img" aria-label="Log-log plot of the brightness ratio against the redshift factor: the bolometric g to the fourth line, the g cubed line, and three curves for the visible luminance of blackbodies at 3000, 6500 and 20000 kelvin, steepest for the coolest."></svg></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--ink)"></i> total power, $g^4$</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> $g^3$</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> visible, gas at 3000 K</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> visible, gas at 6500 K</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> visible, gas at 20 000 K</span>
+</div>
+<figcaption>Figure 2. How much brighter or dimmer shifted light looks, $Y(gT)/Y(T)$, against $g$, for three gas temperatures, next to the total power $g^4$ (hover for values). For gas cooler than about 6500 K the visible brightness changes faster than $g^4$; for hotter gas, slower.</figcaption>
+</figure>
+
+<p>The consequences for a black hole disk are large. Gas at 4500 K, the temperature used for the disk in Interstellar, seen with $g = 1.5$ looks 6.9 times brighter, not 5.1; seen with $g = 0.5$ it looks 280 times dimmer, not 16. A cool disk is far more lopsided to the eye than to a bolometer, which is part of why the film's team found the physically shifted disk so hard to read. Hot gas at 30 000 K is much more even: 1.8 times brighter and 3.4 times dimmer for the same shifts.</p>
+
+<h2 id="6">6. Color only, or color and brightness</h2>
+
+<p>The paper that describes the film's renderer illustrates the shifts in stages: the disk unshifted, then with only its colors shifted, then with color and brightness together. Figure 3 does the same with the live renderer. "Color only" keeps each sample's unshifted luminance and changes its chromaticity to that of a blackbody at $gT$; it is not physical, but it shows how much of the change is color and how much is brightness.</p>
+
+<figure>
+<div id="csHost"></div>
+<div class="ctl">
+  <button id="csM0" type="button">no shift</button>
+  <button id="csM1" type="button">color only</button>
+  <button id="csM2" type="button">color and brightness</button>
+</div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="csA" type="range" min="0" max="0.99" step="0.01" value="0.6"> <b id="csAOut"></b></label>
+  <label>hottest temperature <input id="csT" type="range" min="3000" max="20000" step="100" value="5000"> <b id="csTOut"></b></label>
+</div>
+<div class="panel" id="csRead"></div>
+<figcaption>Figure 3. The disk shaded as a blackbody at the Novikov–Thorne temperature (lesson E7), its hottest radius at the temperature chosen, inner edge at the ISCO (drag to orbit, scroll to zoom). "Color only" changes each sample's color to a blackbody at $gT$ but keeps its unshifted brightness; "color and brightness" is the physical result. The exposure keeps the hottest gas, unshifted, equally bright at every temperature. Try a hot disk (20 000 K) and a cool one (3000 K). Rendered live on your GPU.</figcaption>
+</figure>
+
+<p>With color only, the approaching side turns bluish-white and the receding side orange, but the disk keeps its overall shape and balance. Adding the brightness change is what makes the disk lopsided. At 20 000 K even the redshifted side is still bluish: a blackbody at $0.4 \times 20\,000 = 8000$ K is still slightly blue. At 3000 K everything is orange to begin with and the receding side all but disappears.</p>
+
+<h2 id="7">7. In HLSL</h2>
+
+<p>For gas that glows as a blackbody, the shifted color is one lookup in a table of blackbody colors over temperature (lesson E7 builds the table; lesson E10 bakes it as a texture). A color that is not a spectrum, such as the painted gradient of part C, cannot be shifted in hue honestly, because there is no spectrum to move; the brightness law $g^4$ is the defensible part, and lesson E10 exposes its exponent as an artistic control.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Linear sRGB color and luminance (w) of a blackbody at temperature T, from a 1D table over log10(T).
+float4 Blackbody(float T)
+{
+    float x = saturate((log10(T) - kLogTMin) / (kLogTMax - kLogTMin));
+    float u = (x * 511.0f + 0.5f) / 512.0f;   // centers of the 512 texels
+    return g_BlackbodyLUT.SampleLevel(sampler_g_BlackbodyLUT, float2(u, 0.5f), 0);
+}
+
+// Gas glowing as a blackbody at temperature T, seen with redshift factor g: g^3 B_{nu/g}(T) = B_nu(g T), so the
+// camera sees a blackbody at g T. Color and brightness come out of the same lookup.
+float3 ShiftedBlackbody(float T, float g)
+{
+    return Blackbody(g * T).rgb;
+}
+
+// The same color but with the unshifted luminance (the "color only" view of Figure 3; not physical).
+float3 ShiftedBlackbodyColorOnly(float T, float g)
+{
+    float4 shifted = Blackbody(g * T);
+    return shifted.rgb * (Blackbody(T).w / max(shifted.w, 1e-30f));
+}
+
+// A painted color with no spectrum behind it: only the total brightness law is exact.
+float3 ShiftedPaintedColor(float3 color, float g)
+{
+    return color * pow(g, 4.0f);
+}</code></pre>
+
+<p>The ray marcher of lesson C6 composites emission and absorption sample by sample. With a source that radiates like a blackbody at the local temperature, the invariant form of the transfer equation says the same thing as above: each sample contributes its blackbody color at its own $gT$, weighted by its opacity and the transmittance in front of it. Strictly, the optical depth of a step should use the path length measured by the gas, which differs from the world-space length by the factor $1/g$ relative to the camera's; the renderer keeps world-space lengths, a simplification that changes how translucent the fast inner gas looks but not its color.</p>
+
+<h2 id="8">8. Takeaways</h2>
+<ul>
+<li><b>A pixel records specific intensity,</b> which is constant along rays in flat space, so lensing magnification comes for free.</li>
+<li><b>$I_\nu/\nu^3$ is invariant</b> (Liouville's theorem), so $I_{\nu,\text{cam}}(\nu) = g^3 I_{\nu,\text{gas}}(\nu/g)$ and the total brightness scales as $g^4$.</li>
+<li><b>A blackbody at $T$ is seen as a blackbody at $gT$,</b> exactly: one table lookup gives the shifted color and brightness.</li>
+<li><b>The eye's brightness is not $g^4$:</b> for gas cooler than about 6500 K it changes much faster, for hotter gas slower.</li>
+</ul>
+
+<p class="small">References: C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), §22.6 (kinetic theory in curved spacetime, the invariance of $I_\nu/\nu^3$). G. B. Rybicki and A. P. Lightman, <i>Radiative Processes in Astrophysics</i>, Wiley (1979), chapters 1 and 4. O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie Interstellar", <i>Classical and Quantum Gravity</i> 32, 065001 (2015). C. Wyman, P.-P. Sloan and P. Shirley, "Simple analytic approximations to the CIE XYZ color matching functions", <i>Journal of Computer Graphics Techniques</i> 2(2), 1 (2013), used for the colors on this page.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="E_02_redshift_factor.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E2 — The redshift factor</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_04_disk_motion.html" rel="next">E4 — How the gas moves <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="assets/natural.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+var e3 = { brHover: null, cs: null, csMode: 2 };
+
+function e3Temp() {
+  return Math.pow(10, fgValue('spT'));
+}
+
+function e3G() {
+  return Math.pow(2, fgValue('spG'));
+}
+
+function e3FmtT(v) {
+  var T = Math.pow(10, v);
+  return fgFmt(Math.round(T / 10) * 10, 0) + ' K';
+}
+
+function e3FmtG(v) {
+  return fgFmt(Math.pow(2, v), 2);
+}
+
+function e3FmtK(v) {
+  return fgFmt(v, 0) + ' K';
+}
+
+function e3Fmt2(v) {
+  return fgFmt(v, 2);
+}
+
+// ---------------------------------------------------------------- Figure 1: spectrum
+
+function spDraw() {
+  var svg = document.getElementById('spFig');
+  var s = fgSetup(svg, 2.3, { minH: 290, maxH: 370 });
+  var box = { x: 56, y: 26, w: s.W - 76, h: s.H - 26 - 64 };
+  var T = e3Temp();
+  var g = e3G();
+  var l0 = 100;
+  var l1 = 2500;
+  var sx = fgScale(l0, l1, box.x, box.x + box.w);
+  var n = 400;
+  var em = [];
+  var ob = [];
+  var peak = 0;
+  var i;
+  for (i = 0; i <= n; i++) {
+    var l = l0 + (l1 - l0) * i / n;
+    var be = bhPlanck(l, T);
+    var bo = bhPlanck(l, g * T);
+    em.push([l, be]);
+    ob.push([l, bo]);
+    peak = Math.max(peak, be, bo);
+  }
+  var sy = fgScale(0, peak * 1.08, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [100, 500, 1000, 1500, 2000, 2500], yTicks: [0], xLabel: 'wavelength (nm)', yLabel: 'spectral radiance (same scale for both)' });
+  // visible strip
+  var lv;
+  for (lv = 380; lv < 780; lv += 4) {
+    var c = bhXYZToRGB(bhCmf(lv + 2));
+    fgEl('rect', { x: sx(lv), y: box.y + box.h + 22, width: sx(lv + 4) - sx(lv) + 0.6, height: 9, fill: natDisplayColor(c, true) }, svg);
+  }
+  fgEl('rect', { x: sx(380), y: box.y, width: sx(780) - sx(380), height: box.h, fill: 'var(--accent-soft)' }, svg);
+  fgText(svg, sx(580), box.y + box.h - 8, 'visible', { anchor: 'middle', fill: 'var(--muted)', size: 11.5, halo: true });
+  var pe = [];
+  var po = [];
+  for (i = 0; i <= n; i++) {
+    pe.push([sx(em[i][0]), sy(em[i][1])]);
+    po.push([sx(ob[i][0]), sy(ob[i][1])]);
+  }
+  fgPath(svg, pe, { stroke: 'var(--muted)', width: 2, dash: '6 4' });
+  fgPath(svg, po, { stroke: 'var(--ink)', width: 2.4 });
+  var lpE = 2.897771955e6 / T;
+  var lpO = 2.897771955e6 / (g * T);
+  if (lpE < l1) {
+    fgText(svg, Math.max(sx(lpE), box.x + 40) + 10, sy(bhPlanck(lpE, T)) + 2, 'emitted, ' + fgFmt(Math.round(T / 10) * 10, 0) + ' K', { anchor: 'start', fill: 'var(--muted)', size: 12, halo: true });
+  }
+  if (lpO < l1) {
+    fgText(svg, Math.max(sx(lpO), box.x + 40) + 10, sy(bhPlanck(lpO, g * T)) + 2, 'received, ' + fgFmt(Math.round(g * T / 10) * 10, 0) + ' K', { anchor: 'start', fill: 'var(--ink)', size: 12, halo: true });
+  }
+  var cE = natBlackbodyCss(T);
+  var cO = natBlackbodyCss(g * T);
+  document.getElementById('spSw').innerHTML =
+    '<div><i style="background:' + cE + '"></i>emitted color</div>' +
+    '<div><i style="background:' + cO + '"></i>received color</div>';
+  var yr = bhBlackbodyY(g * T) / bhBlackbodyY(T);
+  var read = document.getElementById('spRead');
+  read.innerHTML =
+    natRow('received temperature $gT$', fgFmt(Math.round(g * T / 10) * 10, 0) + ' K') +
+    natRow('peak wavelength (Wien), emitted / received', fgFmt(lpE, 0) + ' / ' + fgFmt(lpO, 0) + ' nm') +
+    natRow('total brightness $g^4$', '×' + e3Ratio(Math.pow(g, 4))) +
+    natRow('visible brightness $Y(gT)/Y(T)$', '×' + e3Ratio(yr));
+  learnRenderMath(read);
+}
+
+function e3Ratio(v) {
+  if (v >= 100 || v < 0.01) {
+    return fgSci(v, 2);
+  }
+  return fgFmt(v, v >= 10 ? 1 : 3);
+}
+
+// ---------------------------------------------------------------- Figure 2: brightness ratio against g
+
+var BR_TEMPS = [3000, 6500, 20000];
+var BR_COLORS = ['var(--orange)', 'var(--green)', 'var(--blue)'];
+
+function brDraw() {
+  var svg = document.getElementById('brFig');
+  var s = fgSetup(svg, 2.2, { minH: 300, maxH: 380 });
+  var box = { x: 60, y: 26, w: s.W - 82, h: s.H - 26 - 50 };
+  var lx = fgScale(Math.log(0.25), Math.log(4), box.x, box.x + box.w);
+  var ly = fgScale(Math.log(1e-5), Math.log(1e3), box.y + box.h, box.y);
+  function sx(v) {
+    return lx(Math.log(v));
+  }
+  function sy(v) {
+    return ly(Math.log(v));
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: [0.25, 0.5, 1, 2, 4], yTicks: [1e-5, 1e-4, 1e-3, 1e-2, 0.1, 1, 10, 100, 1e3], xFmt: brTickX, yFmt: brTickY, xLabel: 'redshift factor *g* (log scale)', yLabel: 'brightness ratio (log scale)' });
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: 'brClip' }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  var plot = fgEl('g', { 'clip-path': 'url(#brClip)' }, svg);
+  var n = 200;
+  var p4 = [];
+  var p3 = [];
+  var pv = [[], [], []];
+  var i;
+  var k;
+  for (i = 0; i <= n; i++) {
+    var g = 0.25 * Math.pow(16, i / n);
+    p4.push([sx(g), sy(Math.pow(g, 4))]);
+    p3.push([sx(g), sy(Math.pow(g, 3))]);
+    for (k = 0; k < BR_TEMPS.length; k++) {
+      var y = bhBlackbodyY(g * BR_TEMPS[k]) / bhBlackbodyY(BR_TEMPS[k]);
+      pv[k].push([sx(g), y > 0 ? sy(y) : NaN]);
+    }
+  }
+  fgLine(plot, box.x, sy(1), box.x + box.w, sy(1), 'var(--grid)', 1);
+  fgPath(plot, p3, { stroke: 'var(--muted)', width: 1.8, dash: '6 4' });
+  fgPath(plot, p4, { stroke: 'var(--ink)', width: 2.2 });
+  for (k = 0; k < BR_TEMPS.length; k++) {
+    fgPath(plot, pv[k], { stroke: BR_COLORS[k], width: 2.4 });
+  }
+  fgText(svg, sx(3.3), sy(Math.pow(3.3, 4)) + 16, '*g*^{4}', { fill: 'var(--ink)', size: 12.5, halo: true });
+  fgText(svg, sx(0.6), sy(bhBlackbodyY(0.6 * 3000) / bhBlackbodyY(3000)) + 4, '3000 K', { anchor: 'end', fill: 'var(--orange)', size: 12, halo: true, baseline: 'middle' });
+  fgText(svg, sx(0.3), sy(bhBlackbodyY(0.3 * 6500) / bhBlackbodyY(6500)) - 10, '6500 K', { anchor: 'start', fill: 'var(--green)', size: 12, halo: true });
+  fgText(svg, sx(0.3), sy(bhBlackbodyY(0.3 * 20000) / bhBlackbodyY(20000)) - 10, '20 000 K', { anchor: 'start', fill: 'var(--blue)', size: 12, halo: true });
+  e3.brHover.attach(svg, box, brTip);
+  e3.brLx = lx;
+}
+
+function brTickX(v) {
+  return fgFmt(v, v < 1 ? 2 : 0);
+}
+
+function brTickY(v) {
+  if (v >= 1 && v <= 100) {
+    return fgFmt(v, 0);
+  }
+  if (v === 0.1 || v === 0.01) {
+    return fgFmt(v, v === 0.1 ? 1 : 2);
+  }
+  return fgSci(v, 0);
+}
+
+function brTip(x) {
+  var g = Math.exp(e3.brLx.invert(x));
+  var html = '<b>g = ' + fgFmt(g, 2) + '</b><br>total ' + e3Ratio(Math.pow(g, 4));
+  var k;
+  for (k = 0; k < BR_TEMPS.length; k++) {
+    html += '<br>' + fgFmt(BR_TEMPS[k], 0) + ' K: ' + e3Ratio(bhBlackbodyY(g * BR_TEMPS[k]) / bhBlackbodyY(BR_TEMPS[k]));
+  }
+  return html;
+}
+
+// ---------------------------------------------------------------- Figure 3: color only, or color and brightness
+
+function csParams() {
+  var p = natPhysical(fgValue('csA'), { tPeak: fgValue('csT') });
+  if (e3.csMode === 0) {
+    p.shiftMode = 0;
+  } else {
+    p.shiftBright = e3.csMode === 1 ? 0 : 1;
+  }
+  return p;
+}
+
+function csApply() {
+  e3.cs.set(csParams());
+}
+
+function csSetMode(i) {
+  e3.csMode = i;
+  csApply();
+}
+
+function csShow(st) {
+  var read = document.getElementById('csRead');
+  var range = e3.csMode === 0 ? '1 everywhere (no shift)' : (st.gMin !== null ? fgFmt(st.gMin, 2) + ' to ' + fgFmt(st.gMax, 2) : '—');
+  read.innerHTML = natRow('$g$ of the visible gas', range) + natRow('inner edge (ISCO)', fgFmt(bhIscoRs(fgValue('csA')), 2) + ' $r_s$');
+  learnRenderMath(read);
+}
+
+function e3Init() {
+  fgRange('spT', e3FmtT, spDraw);
+  fgRange('spG', e3FmtG, spDraw);
+  document.getElementById('spTOut').textContent = e3FmtT(fgValue('spT'));
+  document.getElementById('spGOut').textContent = e3FmtG(fgValue('spG'));
+  fgOnResize(document.getElementById('spBox'), spDraw);
+
+  e3.brHover = new NatHover(document.getElementById('brBox'));
+  fgOnResize(document.getElementById('brBox'), brDraw);
+
+  e3.cs = new BHRender(document.getElementById('csHost'), { noise: true, params: natPhysical(0.6) });
+  e3.cs.onStats(csShow);
+  fgButtons(['csM0', 'csM1', 'csM2'], csSetMode, 2);
+  fgRange('csA', e3Fmt2, csApply);
+  fgRange('csT', e3FmtK, csApply);
+  document.getElementById('csAOut').textContent = e3Fmt2(fgValue('csA'));
+  document.getElementById('csTOut').textContent = e3FmtK(fgValue('csT'));
+}
+
+learnWhenReady(e3Init);
+</script>
+</body>
+</html>

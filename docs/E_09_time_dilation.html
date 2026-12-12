@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E9 — Time dilation and Miller's planet — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+table.sizes{border-collapse:collapse; margin:14px 0; font-size:14.5px; width:100%}
+table.sizes th, table.sizes td{border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
+table.sizes th{color:var(--muted); font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="E_08_moving_camera.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E8 — Cameras that move</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_10_natural_kerr_hlsl.html" rel="next">E10 — Putting it together in HLSL <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Time dilation and Miller's planet</h1>
+<p class="sub">How fast clocks tick near a spinning hole, what it takes for one hour to be seven years, and how the planet's own light is shifted.</p>
+
+<p class="lead">The redshift factor of the last lessons is a statement about clocks: light arrives with less energy because the clock that emitted it ticks slowly compared with one far away. In <i>Interstellar</i>, an hour on Miller's planet is seven years on Earth. This lesson asks how fast clocks tick on orbits around a spinning hole, where such a planet would have to be and how fast the hole would have to spin, and what the planet would look like from outside.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A clock on a circular orbit ticks at $d\tau/dt = 1/u^t$, the gravitational slowing $\alpha$ times the slowing of its motion $1/\gamma$; an hour against seven years means $u^t = 61\,362$, which no stable orbit reaches unless the hole spins within $1.33\times10^{-14}$ of the maximum, where the innermost stable orbit hugs the horizon; the planet's light then arrives with $g = 1/u^t$ seen face-on, while light leaving along its orbit can still arrive blueshifted by up to $\sqrt3$.
+</div>
+
+<h2 id="1">1. How fast a clock ticks</h2>
+
+<p>A clock measures its proper time $\tau$ along its worldline (lesson A9), and the coordinate time $t$ is what a clock far away measures. For any observer, $u^t = dt/d\tau$, so</p>
+$$\frac{d\tau}{dt} = \frac{1}{u^t}.$$
+<p>For gas or a planet on a circular orbit, lesson E4 gave $u^t$ in the equatorial plane,</p>
+$$u^t = \frac{r^{3/2} + a\sqrt M}{r^{3/4}\sqrt{r^{3/2} - 3M\sqrt r + 2a\sqrt M}},$$
+<p>which splits into two familiar pieces. Write the orbit's four-velocity in the frame of the zero-angular-momentum observer of lesson E8: it moves at speed $v$ through that frame, so $\vect u = \gamma\,(\vect e_\text{ZAMO} + v\,\vect e_\phi)$, and the ZAMO's own clock runs at the lapse $\alpha = d\tau_\text{ZAMO}/dt$. Since $e_\phi$ has no time component,</p>
+$$u^t = \frac{\gamma}{\alpha}, \qquad \alpha = \sqrt{\frac{\Delta\,\Sigma}{(r^2 + a^2)^2 - a^2\Delta\sin^2\theta}}, \qquad \gamma = \frac{1}{\sqrt{1 - v^2}}.$$
+<p>The lapse is the gravitational part, the depth of the well; $\gamma$ is special relativity's time dilation of a moving clock. It is the same split as lesson E2's factorization of $g$, seen face-on.</p>
+
+<table class="sizes">
+<tr><th>Spin $a/M$</th><th>ISCO</th><th>$\alpha$</th><th>$\gamma$</th><th>$u^t$: hours far away per hour on the orbit</th></tr>
+<tr><td>0</td><td>$6\,M$</td><td>0.816</td><td>1.155</td><td>1.41</td></tr>
+<tr><td>0.9</td><td>$2.32\,M$</td><td>0.475</td><td>1.280</td><td>2.70</td></tr>
+<tr><td>0.99</td><td>$1.45\,M$</td><td>0.205</td><td>1.246</td><td>6.08</td></tr>
+<tr><td>0.998</td><td>$1.24\,M$</td><td>0.112</td><td>1.212</td><td>10.8</td></tr>
+<tr><td>0.9999</td><td>$1.08\,M$</td><td>0.0385</td><td>1.176</td><td>30.5</td></tr>
+</table>
+
+<p>As the spin grows, the ISCO sinks into the well and the lapse there falls, while the orbital speed relative to the ZAMO stays between 0.5 and 0.63: almost all the extra time dilation is gravitational. Figure 1 shows $u^t$ along every circular orbit.</p>
+
+<figure>
+<div class="svgfig" id="tdBox"><svg id="tdFig" role="img" aria-label="Log-log plot of the time dilation factor u^t of circular orbits against radius for five spins: each curve rises steeply toward its photon orbit; the stable part, outside the innermost stable orbit, stays below about 30 for all but the most extreme spin, far below the line at 61 362 that marks one hour against seven years."></svg></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--teal)"></i> spin 0</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> 0.9</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> 0.99</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> 0.999</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> 0.99999</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> unstable (inside the ISCO)</span>
+</div>
+<figcaption>Figure 1. Time dilation $u^t$ of circular equatorial orbits against radius, for five spins: solid outside the ISCO (dots), where orbits are stable, dashed inside it, rising without bound toward the photon orbit. The horizontal line is $u^t = 61\,362$, one hour against seven years. Hover for values.</figcaption>
+</figure>
+
+<h2 id="2">2. One hour, seven years</h2>
+
+<p>Seven years are $7\times365.25\times24 = 61\,362$ hours, so a planet whose hour is seven years far away needs $u^t = 61\,362$. Unstable orbits close to the photon orbit reach any value, but a planet cannot live there; it has to be on a stable orbit, and the largest $u^t$ of a stable orbit is at the ISCO. Without spin that is 1.41. Figure 1 shows that only an extreme spin gets close.</p>
+
+<p>Near the maximum the formulas simplify. Write $\delta = 1 - a/M \ll 1$. The ISCO approaches $r = M$, the radius of the extremal horizon, as</p>
+$$r_\text{ISCO} \approx M\,\big(1 + (4\delta)^{1/3}\big),$$
+<p>and to leading order in $\varepsilon = r/M - 1$ the expression under the square root in $u^t$ is $\tfrac34\varepsilon^2$ (the other terms, $-2\delta$ and $-\tfrac14\varepsilon^3$, are of order $\varepsilon^3$), while the numerator is 2:</p>
+$$u^t_\text{ISCO} \approx \frac{2}{\sqrt{3/4}\;\varepsilon} = \frac{4}{\sqrt3\,(4\delta)^{1/3}}.$$
+<p>The time dilation grows only as $\delta^{-1/3}$: each factor of 10 in $u^t$ costs a factor of 1000 in $\delta$. Setting $u^t = 61\,362$ gives $(4\delta)^{1/3} = 3.76\times10^{-5}$, so</p>
+$$\delta = 1.33\times10^{-14}, \qquad a/M = 0.9999999999999867,$$
+<p>with the ISCO at $r = M(1 + 3.76\times10^{-5})$. The planet moves at exactly half the speed of light relative to the ZAMO there ($\gamma = 1.155$, a limit Bardeen, Press and Teukolsky found for the extremal hole), so the lapse does almost everything: $\alpha = 1.9\times10^{-5}$. This is the order of magnitude Kip Thorne quotes for Gargantua's spin in <i>The Science of Interstellar</i>.</p>
+
+<figure>
+<div class="svgfig" id="sdBox"><svg id="sdFig" role="img" aria-label="Log-log plot of the time dilation at the innermost stable orbit against one minus the spin, from 1 to 10 to the minus 20: it grows slowly as the spin approaches the maximum, crossing the chosen time ratio at the readout's value; the approximation for spins near the maximum is drawn dashed, and the spin limit of a hole spun up by its own disk is marked."></svg></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> $u^t$ at the ISCO</span>
+  <span><i class="swatch dash" style="border-color:var(--orange)"></i> $4/\big(\sqrt3\,(4\delta)^{1/3}\big)$</span>
+</div>
+<div class="ctl">
+  <label>one hour on the planet is <input id="sdY" type="range" min="-3" max="2" step="any" value="0.845098"> <b id="sdYOut"></b> far away</label>
+</div>
+<div class="panel" id="sdRead"></div>
+<figcaption>Figure 2. Time dilation at the ISCO against $\delta = 1 - a/M$, exact (solid) and near the maximum (dashed), with the time ratio chosen on the slider (horizontal line) and the spin it needs. The vertical line at $a/M = 0.998$ is the most a disk can spin a hole up to. Hover for values.</figcaption>
+</figure>
+
+<p>That vertical line is a real obstacle. Kip Thorne showed in 1974 that a hole fed by a thin disk stops spinning up near $a/M = 0.998$: the disk's own radiation, partly swallowed by the hole, carries in angular momentum against the spin. At that limit a planet at the ISCO ages one hour while 10.8 hours pass far away. Miller's planet needs $\delta$ 150 billion times smaller than the limit, a hole spun up some other way and left undisturbed. The film's choice, like its cool, gold disk (lesson E7), is fiction built on correct formulas.</p>
+
+<details class="worked">
+<summary>Worked example: the renderer's planet</summary>
+<p>The planet of part C orbits at $8.88\,r_s = 17.76\,M$. At spin 0.6 its orbit gives</p>
+<ul>
+<li>$u^t = 1.095$: an hour on the planet is 1.095 hours far away, 5.7 minutes of difference.</li>
+<li>Speed relative to the ZAMO 0.246 $c$ ($\gamma = 1.032$), lapse $\alpha = 0.942$: here the motion and the well contribute comparably.</li>
+<li>Seen face-on its light arrives with $g = 0.913$, its total brightness times $g^4 = 0.70$.</li>
+</ul>
+<p>To make an hour a day ($u^t = 24$) the planet would need the ISCO of spin 0.9998, at $1.10\,M$; to make it seven years, the $\delta$ above.</p>
+</details>
+
+<h2 id="3">3. The planet's light</h2>
+
+<p>The planet orbits like the gas, so its light obeys lesson E2's formula, $g = 1/\big(u^t(1 - \Omega\lambda)\big)$ for a camera far away. Seen face-on, $\lambda = 0$ and $g = 1/u^t$: for Miller's planet, $1.6\times10^{-5}$. Sunlight reflected at about 5800 K would arrive as the spectrum of a 0.095 K blackbody, peaking at 3 cm, in microwaves, and dimmed by $g^4 \approx 7\times10^{-20}$.</p>
+
+<p>Edge-on, on the side where the planet comes toward the camera, the factor $1 - \Omega\lambda$ saves it. Near the extremal horizon $\Omega \to 1/(2M)$, and light that leaves along the orbit's direction and still escapes has $\lambda$ close to $2M$, so $1 - \Omega\lambda$ shrinks as fast as $u^t$ grows. The product stays finite: at the near-extremal ISCO the light leaving forward arrives with $g \to \sqrt3 \approx 1.73$, blueshifted (lesson E6's Figure 1 shows the approaching edge creeping up toward it as the spin grows: 1.60 at spin 0.9, 1.72 at 0.999). Only a thin band of directions does this; in all others the planet is as dark as the face-on view says. Seen from outside, Miller's planet would be a bright blue sliver on its approaching edge and nearly invisible everywhere else.</p>
+
+<p>Figure 3 renders a planet on an orbit you choose, lit from the hole's direction as in lesson C8 and tidally locked like Miller's planet: it turns once per orbit, so every point of it moves with the orbit of its center. Its brightness is shifted by $g^4$ like the painted gas of lesson E5 (its colors are painted, so only the brightness is shifted).</p>
+
+<figure>
+<div id="mpHost"></div>
+<div class="ctl">
+  <label>orbit radius <input id="mpR" type="range" min="0" max="1" step="0.005" value="0.4"> <b id="mpROut"></b></label>
+  <label>spin $a/M$ <input id="mpA" type="range" min="0" max="0.999" step="0.001" value="0.999"> <b id="mpAOut"></b></label>
+</div>
+<div class="ctl">
+  <span>planet on the:</span>
+  <button id="mpP0" type="button">approaching side</button>
+  <button id="mpP1" type="button">receding side</button>
+  <button id="mpP2" type="button">far side</button>
+  <span>view:</span>
+  <button id="mpV0" type="button">image</button>
+  <button id="mpV1" type="button">map of g</button>
+</div>
+<div class="ctl">
+  <span>scene:</span>
+  <button id="mpS0" type="button">planet only</button>
+  <button id="mpS1" type="button">planet and disk</button>
+  <span>planet light:</span>
+  <button id="mpG0" type="button">unshifted</button>
+  <button id="mpG1" type="button">× $g^4$</button>
+</div>
+<div class="panel" id="mpRead"></div>
+<figcaption>Figure 3. A planet of radius $0.25\,r_s$ ($0.5\,M$, far larger than a real planet, so it is visible) on a circular orbit in the equatorial plane, from just outside the ISCO out to $9\,r_s$ ($18\,M$), rendered live on your GPU (drag to orbit, scroll to zoom). The readout gives its clock rate, its speed relative to the zero-angular-momentum observer, and the range of $g$ over its visible surface ("planet only" keeps the disk out of that range). At spin 0.999 the renderer cannot get near Miller's spin; the clock rate shows how far it is.</figcaption>
+</figure>
+
+<p>Things to try. At spin 0.999 with the planet near the ISCO, look at the map of $g$: the planet is blue on the approaching side and red on the receding side, and from the far side its two lensed images, one on each side of the shadow, are one blue and one red, each image made of light that left the planet in a different direction. Move it out to $9\,r_s$ and the shifts fade to a few percent, as for part C's planet.</p>
+
+<h2 id="4">4. In code</h2>
+
+<p>The clock rate is lesson E4's <code>GasTimeDilation</code>, and the planet's shift is lesson E2's, evaluated at the shaded point. A tidally locked planet turns around the hole's axis as one body, so every point of it has its center's angular velocity, while the time dilation is evaluated where the point is. In lesson C8's <code>ShadePlanet</code>, with <code>g_PlanetOrbitRadius</code> the Boyer–Lindquist radius of the planet's center:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// The planet orbits like the gas: its light is shifted the same way (lessons E2 and E5). p is the shaded point.
+float3 q = WorldToKerr(p);
+float pointR2;
+float pointD;
+float r = KerrRadius(q, a * a, pointR2, pointD);
+float cosTheta = q.z / r;
+float omega = OrbitAngularVelocity(g_PlanetOrbitRadius, physicalSpin * kMass);   // the whole planet turns at this rate
+float ut = GasTimeDilation(r, cosTheta, physicalSpin * kMass, omega);
+float g = ut &gt; 0.0f ? cameraEnergy / (ut * (1.0f - omega * lambda)) : 0.0f;
+color += albedo * lighting * pow(g, 4.0f) * transmittance;   // painted colors: only the brightness is shifted</code></pre>
+
+<p>For a heads-up display, the hours that pass far away during one hour on an orbit are $u^t$ itself, and the near-maximal formula inverts to the spin a planet at the ISCO needs:</p>
+
+<pre class="language-csharp"><code class="language-csharp">// Spin a/M for which a planet on the innermost stable orbit ages one hour while ut hours pass far away.
+// Accurate to 1% in ut for ut above 100; e.g. ut = 61362 (seven years) gives 1 - 1.33e-14.
+static double SpinForTimeDilation(double ut)
+{
+    double x = 4.0 / (System.Math.Sqrt(3.0) * ut);   // (4 delta)^(1/3)
+    return 1.0 - x * x * x / 4.0;
+}</code></pre>
+
+<p>A double stores $1 - 1.33\times10^{-14}$ only to about two significant digits of $\delta$ (doubles just below 1 are $1.1\times10^{-16}$ apart), and a <code>float</code> rounds it to exactly 1, the extremal hole, whose horizon and ISCO coincide. Any shader that needs spins that close to 1 should pass $\delta$ instead of $a$ and rewrite the formulas in terms of it, as Figure 2 does: $1 - a^2 = \delta(2 - \delta)$ without cancellation.</p>
+
+<h2 id="5">5. Takeaways</h2>
+<ul>
+<li><b>A clock on an orbit ticks at $1/u^t = \alpha/\gamma$:</b> the depth of the well times special relativity's dilation of a moving clock.</li>
+<li><b>One hour against seven years is $u^t = 61\,362$.</b> Stable orbits reach at most the value at the ISCO, which grows only as $\delta^{-1/3}$ near maximal spin.</li>
+<li><b>Miller's planet needs $1 - a/M = 1.33\times10^{-14}$,</b> 150 billion times closer to the maximum than a disk can spin a hole up to.</li>
+<li><b>Its light arrives with $g = 1/u^t$ face-on</b> but can be blueshifted up to $\sqrt3$ along its orbit's direction.</li>
+<li><b>Near-extremal spins need $\delta$, not $a$,</b> in single precision.</li>
+</ul>
+
+<p class="small">References: J. M. Bardeen, W. H. Press and S. A. Teukolsky, "Rotating black holes: locally nonrotating frames, energy extraction, and scalar synchrotron radiation", <i>Astrophysical Journal</i> 178, 347 (1972). K. S. Thorne, "Disk-accretion onto a black hole. II. Evolution of the hole", <i>Astrophysical Journal</i> 191, 507 (1974), the spin limit near 0.998. K. S. Thorne, <i>The Science of Interstellar</i>, W. W. Norton (2014).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="E_08_moving_camera.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E8 — Cameras that move</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_10_natural_kerr_hlsl.html" rel="next">E10 — Putting it together in HLSL <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="assets/natural.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+var E9_DELTAS = [1, 0.1, 0.01, 0.001, 0.00001];
+var E9_COLS = ['var(--teal)', 'var(--blue)', 'var(--purple)', 'var(--red)', 'var(--orange)'];
+var E9_TARGET = 7 * 365.25 * 24;
+var MP_CAM = { yaw: 0.0, pitch: 0.12, dist: 11, fov: 40 };
+var e9 = { tdHover: null, tdSx: null, sdHover: null, sdSx: null, mp: null, side: 0, view: 0, scene: 0, shift: 1 };
+
+// ---- near-maximal-safe Kerr helpers, M = 1, spin a = 1 - delta (delta = 1 for spin 0)
+
+function e9Isco(delta) {
+  var a = 1 - delta;
+  var oneMinusA2 = delta * (2 - delta);
+  var z1 = 1 + Math.cbrt(oneMinusA2) * (Math.cbrt(2 - delta) + Math.cbrt(delta));
+  var z2 = Math.sqrt(3 * a * a + z1 * z1);
+  return 3 + z2 - Math.sqrt((3 - z1) * (3 + z1 + 2 * z2));
+}
+
+// u^t of the circular orbit at r for spin 1 - delta. r^{3/2} - 3 r^{1/2} + 2 = (sqrt(r) - 1)^2 (sqrt(r) + 2), and
+// sqrt(r) - 1 = (r - 1) / (sqrt(r) + 1), so nothing cancels even within 1e-20 of the maximal spin.
+function e9Ut(r, delta) {
+  var a = 1 - delta;
+  var sr = Math.sqrt(r);
+  var s1 = (r - 1) / (sr + 1);
+  var q = s1 * s1 * (sr + 2) - 2 * delta;
+  if (!(q > 0)) {
+    return NaN;
+  }
+  return (r * sr + a) / (Math.pow(r, 0.75) * Math.sqrt(q));
+}
+
+// Lapse of the zero-angular-momentum observer at r in the equatorial plane, spin 1 - delta (Delta = (r - 1)^2 - (1 - a^2)).
+function e9Lapse(r, delta) {
+  var a = 1 - delta;
+  var dl = (r - 1) * (r - 1) - delta * (2 - delta);
+  var A = (r * r + a * a) * (r * r + a * a) - a * a * dl;
+  return r * Math.sqrt(dl) / Math.sqrt(A);
+}
+
+function e9PhotonOrbit(a) {
+  return 2 * (1 + Math.cos(2 / 3 * Math.acos(-a)));
+}
+
+function e9IscoUt(delta) {
+  return e9Ut(e9Isco(delta), delta);
+}
+
+// delta such that u^t at the ISCO equals ut (bisection on log delta)
+function e9DeltaFor(ut) {
+  var lo = Math.log(1e-30);
+  var hi = Math.log(1);
+  var i;
+  if (ut <= e9IscoUt(1)) {
+    return 1;
+  }
+  for (i = 0; i < 200; i++) {
+    var mid = 0.5 * (lo + hi);
+    if (e9IscoUt(Math.exp(mid)) > ut) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return Math.exp(0.5 * (lo + hi));
+}
+
+function e9Fmt2(v) {
+  return fgFmt(v, 2);
+}
+
+function e9Fmt3(v) {
+  return fgFmt(v, 3);
+}
+
+function e9LogTick(v) {
+  var e = Math.round(Math.log(v) / Math.LN10);
+  if (e >= 0 && e <= 3) {
+    return String(Math.round(v));
+  }
+  return '10^{' + e + '}';
+}
+
+function e9Duration(hours) {
+  if (hours < 48) {
+    return fgFmt(hours, hours < 10 ? 2 : 1) + ' hours';
+  }
+  if (hours < 24 * 365.25) {
+    return fgFmt(hours / 24, 1) + ' days';
+  }
+  return fgFmt(hours / 8766, hours < 87660 ? 2 : 1) + ' years';
+}
+
+// ---------------------------------------------------------------- Figure 1: u^t of circular orbits
+
+function tdDraw() {
+  var svg = document.getElementById('tdFig');
+  var s = fgSetup(svg, 2.2, { minH: 300, maxH: 380 });
+  var box = { x: 56, y: 24, w: s.W - 78, h: s.H - 24 - 50 };
+  var lx = fgScale(Math.log(1), Math.log(30), box.x, box.x + box.w);
+  function sx(r) {
+    return lx(Math.log(r));
+  }
+  sx.invert = function sxInvert(px) {
+    return Math.exp(lx.invert(px));
+  };
+  var ly = fgScale(Math.log(1), Math.log(1e5), box.y + box.h, box.y);
+  function sy(v) {
+    return ly(Math.log(fgClamp(v, 1, 1e5)));
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: [1, 2, 3, 6, 10, 20, 30], yTicks: [1, 10, 100, 1000, 10000, 100000], xFmt: e9RTick, yFmt: e9LogTick, xLabel: '*r* (*M*), log scale', yLabel: 'time dilation *u*^{t}' });
+  fgLine(svg, box.x, sy(E9_TARGET), box.x + box.w, sy(E9_TARGET), 'var(--ink)', 1.2, { dash: '5 4' });
+  fgText(svg, box.x + box.w - 4, sy(E9_TARGET) - 6, 'one hour = seven years, 61 362', { anchor: 'end', fill: 'var(--ink)', size: 12, halo: true });
+  var k;
+  var i;
+  for (k = 0; k < E9_DELTAS.length; k++) {
+    var d = E9_DELTAS[k];
+    var rph = e9PhotonOrbit(1 - d);
+    var risco = e9Isco(d);
+    var un = [];
+    var st = [];
+    for (i = 0; i <= 400; i++) {
+      var r = rph * Math.pow(30 / rph, i / 400);
+      var ut = e9Ut(r, d);
+      if (!isNaN(ut) && ut < 2e5) {
+        if (r <= risco) {
+          un.push([sx(r), sy(ut)]);
+        }
+        if (r >= risco) {
+          st.push([sx(r), sy(ut)]);
+        }
+      }
+    }
+    un.push([sx(risco), sy(e9Ut(risco, d))]);
+    st.unshift([sx(risco), sy(e9Ut(risco, d))]);
+    fgPath(svg, un, { stroke: E9_COLS[k], width: 1.6, dash: '5 4', opacity: 0.8 });
+    fgPath(svg, st, { stroke: E9_COLS[k], width: 2.4 });
+    fgCircle(svg, sx(risco), sy(e9Ut(risco, d)), 4, { fill: E9_COLS[k], stroke: 'var(--surface)', width: 1.5 });
+  }
+  e9.tdSx = sx;
+  e9.tdHover.attach(svg, box, tdTip);
+}
+
+function e9RTick(v) {
+  return String(v);
+}
+
+function tdTip(x) {
+  var r = fgClamp(e9.tdSx.invert(x), 1, 30);
+  var html = '<b>r = ' + fgFmt(r, 3) + ' M</b>';
+  var k;
+  for (k = 0; k < E9_DELTAS.length; k++) {
+    var a = 1 - E9_DELTAS[k];
+    var ut = e9Ut(r, E9_DELTAS[k]);
+    var label = k === 0 ? '0' : String(a);
+    if (isNaN(ut) || r <= e9PhotonOrbit(a)) {
+      html += '<br>spin ' + label + ': no orbit';
+    } else {
+      html += '<br>spin ' + label + ': ' + fgFmt(ut, ut < 100 ? 3 : 0) + (r < e9Isco(E9_DELTAS[k]) ? ' (unstable)' : '');
+    }
+  }
+  return html;
+}
+
+// ---------------------------------------------------------------- Figure 2: u^t at the ISCO against 1 - a/M
+
+function sdTargetUt() {
+  return Math.pow(10, fgValue('sdY')) * 8766;
+}
+
+function sdYears(v) {
+  return e9Duration(Math.pow(10, v) * 8766);
+}
+
+function sdDraw() {
+  var svg = document.getElementById('sdFig');
+  var s = fgSetup(svg, 2.3, { minH: 290, maxH: 360 });
+  var box = { x: 56, y: 24, w: s.W - 78, h: s.H - 24 - 50 };
+  var sxl = fgScale(0, -20, box.x, box.x + box.w);
+  function sx(d) {
+    return sxl(Math.log(d) / Math.LN10);
+  }
+  sx.invert = function sxInvert(px) {
+    return Math.pow(10, sxl.invert(px));
+  };
+  var ly = fgScale(Math.log(1), Math.log(1e7), box.y + box.h, box.y);
+  function sy(v) {
+    return ly(Math.log(fgClamp(v, 1, 1e7)));
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: [1, 1e-2, 1e-4, 1e-6, 1e-8, 1e-10, 1e-12, 1e-14, 1e-16, 1e-18, 1e-20], yTicks: [1, 10, 100, 1000, 10000, 100000, 1000000, 10000000], xFmt: e9LogTick, yFmt: e9LogTick, xLabel: '1 − *a*/*M*', yLabel: '*u*^{t} at the ISCO' });
+  fgLine(svg, sx(0.002), box.y, sx(0.002), box.y + box.h, 'var(--red)', 1.2, { dash: '4 3' });
+  fgText(svg, sx(0.002) + 5, box.y + 12, 'disk spin-up limit, 0.998', { fill: 'var(--red)', size: 11, halo: true });
+  var ex = [];
+  var as = [];
+  var i;
+  for (i = 0; i <= 320; i++) {
+    var d = Math.pow(10, -20 * i / 320);
+    ex.push([sx(d), sy(e9IscoUt(d))]);
+    if (d < 0.2) {
+      as.push([sx(d), sy(4 / (Math.sqrt(3) * Math.cbrt(4 * d)))]);
+    }
+  }
+  fgPath(svg, as, { stroke: 'var(--orange)', width: 2, dash: '6 4' });
+  fgPath(svg, ex, { stroke: 'var(--blue)', width: 2.4 });
+  var ut = sdTargetUt();
+  var dn = e9DeltaFor(ut);
+  fgLine(svg, box.x, sy(ut), box.x + box.w, sy(ut), 'var(--ink)', 1.2, { dash: '5 4' });
+  if (dn < 1) {
+    fgLine(svg, sx(dn), sy(ut), sx(dn), box.y + box.h, 'var(--ink)', 1, { dash: '2 3' });
+    fgCircle(svg, sx(dn), sy(ut), 5, { fill: 'var(--ink)', stroke: 'var(--surface)', width: 1.5 });
+  }
+  e9.sdSx = sx;
+  e9.sdHover.attach(svg, box, sdTip);
+  var read = document.getElementById('sdRead');
+  var rows = natRow('time dilation needed, $u^t$', fgFmt(ut, ut < 100 ? 2 : 0));
+  if (dn >= 1) {
+    rows += natRow('spin needed', 'any: even without spin the ISCO gives 1.41');
+  } else {
+    var risco = e9Isco(dn);
+    rows += natRow('spin needed, $1 - a/M$', fgSci(dn, 3)) +
+      natRow('ISCO, $r/M - 1$', risco - 1 < 0.01 ? fgSci(risco - 1, 3) : fgFmt(risco - 1, 4)) +
+      natRow('lapse $\\alpha$, speed relative to the ZAMO', fgSci(e9Lapse(risco, dn), 3) + ', ' + fgFmt(Math.sqrt(1 - Math.pow(1 / (ut * e9Lapse(risco, dn)), 2)), 4) + ' $c$');
+  }
+  read.innerHTML = rows;
+  learnRenderMath(read);
+}
+
+function sdTip(x) {
+  var d = fgClamp(e9.sdSx.invert(x), 1e-20, 1);
+  var ut = e9IscoUt(d);
+  return '<b>1 − a/M = ' + fgSci(d, 2) + '</b><br>ISCO u<sup>t</sup> = ' + fgFmt(ut, ut < 100 ? 3 : 0) + '<br>one hour = ' + e9Duration(ut);
+}
+
+// ---------------------------------------------------------------- Figure 3: the live planet
+
+function mpRadius() {
+  var spin = fgValue('mpA');
+  var rMin = bhIscoRs(spin) + 0.35;
+  return rMin * Math.pow(9 / rMin, fgValue('mpR'));
+}
+
+function mpParams() {
+  var spin = fgValue('mpA');
+  var p = natPhysical(spin);
+  var r = mpRadius();
+  var angles = [-Math.PI / 2, Math.PI / 2, Math.PI];
+  var ph = angles[e9.side];
+  p.planetOn = 1;
+  p.planetR = 0.25;
+  p.planetX = r * Math.sin(ph);
+  p.planetY = 0;
+  p.planetZ = r * Math.cos(ph);
+  if (e9.scene === 0) {
+    p.diskMode = 0;
+  }
+  if (e9.shift === 0) {
+    p.shiftMode = 0;
+  }
+  if (e9.view === 1) {
+    p.view = 5;
+    p.shiftMode = 2;
+  }
+  return p;
+}
+
+function mpApply() {
+  e9.mp.set(mpParams());
+  document.getElementById('mpROut').textContent = mpROutText();
+}
+
+function mpROutText() {
+  var r = mpRadius();
+  return fgFmt(2 * r, 2) + ' M';
+}
+
+function mpSetSide(i) {
+  e9.side = i;
+  mpApply();
+}
+
+function mpSetView(i) {
+  e9.view = i;
+  mpApply();
+}
+
+function mpSetScene(i) {
+  e9.scene = i;
+  mpApply();
+}
+
+function mpSetShift(i) {
+  e9.shift = i;
+  mpApply();
+}
+
+function mpShow(st) {
+  var spin = fgValue('mpA');
+  var r = mpRadius();
+  var aPhys = spin * 0.5;
+  var ut = natCircular(r, aPhys, 0.5).ut;
+  var v = natZamoSpeed(r, aPhys, 0.5);
+  var read = document.getElementById('mpRead');
+  var gText = '—';
+  if (st.gMin !== null && (e9.shift === 1 || e9.view === 1)) {
+    gText = fgFmt(st.gMin, 3) + ' to ' + fgFmt(st.gMax, 3) + (e9.scene === 1 ? ' (planet and disk)' : '');
+  } else if (e9.shift === 0 && e9.view === 0) {
+    gText = 'not applied';
+  }
+  read.innerHTML =
+    natRow('orbit radius', fgFmt(r, 3) + ' $r_s$ = ' + fgFmt(2 * r, 3) + ' $M$ (ISCO ' + fgFmt(bhIscoRs(spin), 3) + ' $r_s$)') +
+    natRow('one hour on the planet', e9Duration(ut) + ' far away') +
+    natRow('speed relative to the ZAMO', v !== null ? fgFmt(v, 3) + ' $c$' : '—') +
+    natRow('$g$ of the visible planet', gText);
+  learnRenderMath(read);
+}
+
+function e9Init() {
+  e9.tdHover = new NatHover(document.getElementById('tdBox'));
+  fgOnResize(document.getElementById('tdBox'), tdDraw);
+
+  e9.sdHover = new NatHover(document.getElementById('sdBox'));
+  fgRange('sdY', sdYears, sdDraw);
+  document.getElementById('sdYOut').textContent = sdYears(fgValue('sdY'));
+  fgOnResize(document.getElementById('sdBox'), sdDraw);
+
+  e9.mp = new BHRender(document.getElementById('mpHost'), { noise: true, params: mpParams(), camera: MP_CAM });
+  e9.mp.onStats(mpShow);
+  fgButtons(['mpP0', 'mpP1', 'mpP2'], mpSetSide, 0);
+  fgButtons(['mpV0', 'mpV1'], mpSetView, 0);
+  fgButtons(['mpS0', 'mpS1'], mpSetScene, 0);
+  fgButtons(['mpG0', 'mpG1'], mpSetShift, 1);
+  fgRange('mpR', mpROutText, mpApply);
+  document.getElementById('mpROut').textContent = mpROutText();
+  fgRange('mpA', e9Fmt3, mpApply);
+  document.getElementById('mpAOut').textContent = e9Fmt3(fgValue('mpA'));
+}
+
+learnWhenReady(e9Init);
+</script>
+</body>
+</html>

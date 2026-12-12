@@ -4,12 +4,17 @@
 // a thin, a volumetric and a billowing accretion disk, a planet, HDR output, tone mapping and bloom.
 // Everything it draws is procedural: the sky, the disk texture, the noise and the planet.
 //
+// Part E adds, for the Kerr integrator (3): the redshift factor g of the gas (shiftMode 1 gravitational only, 2 with
+// the orbital motion), Doppler beaming of the cinematic colors (g^beamPow), blackbody colors from the Novikov-Thorne
+// temperature (colorMix; shiftBright 0 shifts their color but keeps the unshifted brightness), the inner edge at the innermost stable orbit with optional plunging gas, a map of g
+// (view 5), and cameras carried by a static, zero-angular-momentum or orbiting observer, optionally boosted.
+//
 // Usage: var r = new BHRender(hostDiv, { aspect: 16 / 9, params: { ... }, camera: { ... } });
 //        r.set({ diskMode: 2 });  r.onStats(fn);  r.animate(fn);
 
 var BH = { state: 'init', device: null, format: null, waiting: [], pipes: null, diskTex: null, noiseTex: null, noiseMean: 0.5, dummy3d: null, instances: [] };
 
-// Parameter block, in the order of the WGSL struct (64 floats).
+// Parameter block, in the order of the WGSL struct (104 floats).
 var BH_FIELDS = [
   'camX', 'camY', 'camZ', 'fovTan',
   'rightX', 'rightY', 'rightZ', 'aspect',
@@ -27,7 +32,16 @@ var BH_FIELDS = [
   'planetOn', 'skyGrid', 'layerTwist', 'layerDrift',
   'billowDetail', 'billowMean', 'skyStars', 'horizonBall',
   'heatMax', 'captureTest', 'secondSpeed', 'farR',
-  'markExhausted', 'exitRadius', 'spin', 'kerrSign'
+  'markExhausted', 'exitRadius', 'spin', 'kerrSign',
+  'shiftMode', 'shiftAmount', 'beamPow', 'colorMix',
+  'tPeak', 'bbNorm', 'isco', 'plunge',
+  'plungeTemp', 'iscoE', 'iscoL', 'gRange',
+  'skyBeam', 'camMode', 'tempSlope', 'shiftBright',
+  'iscoEdge', 'pad1', 'pad2', 'pad3',
+  'e0t', 'e0x', 'e0y', 'e0z',
+  'e1t', 'e1x', 'e1y', 'e1z',
+  'e2t', 'e2x', 'e2y', 'e2z',
+  'e3t', 'e3x', 'e3y', 'e3z'
 ];
 
 function bhDefaults() {
@@ -45,6 +59,8 @@ function bhDefaults() {
     planetOn: 0, skyGrid: 0, layerTwist: 0, layerDrift: 0,
     billowDetail: 0.35, billowMean: 0.5, skyStars: 1, horizonBall: 0,
     heatMax: 200, captureTest: 1, secondSpeed: 0.85, markExhausted: 0, exitRadius: 0, spin: 0, kerrSign: 1,
+    shiftMode: 0, shiftAmount: 1, beamPow: 0, colorMix: 0, tPeak: 5000, plunge: 0, plungeTemp: 0.4, gRange: 1, skyBeam: 0, tempSlope: 1, shiftBright: 1, iscoEdge: 0,
+    observer: 0, boost: 0,
     exposure: 1, tonemap: 3, bloom: 0, bloomThreshold: 1, showRing: 0
   };
 }
@@ -70,6 +86,12 @@ var BH_TRACE_WGSL = [
   '  billowDetail: f32, billowMean: f32, skyStars: f32, horizonBall: f32,',
   '  heatMax: f32, captureTest: f32, secondSpeed: f32, farR: f32,',
   '  markExhausted: f32, exitRadius: f32, spin: f32, kerrSign: f32,',
+  '  shiftMode: f32, shiftAmount: f32, beamPow: f32, colorMix: f32,',
+  '  tPeak: f32, bbNorm: f32, isco: f32, plunge: f32,',
+  '  plungeTemp: f32, iscoE: f32, iscoL: f32, gRange: f32,',
+  '  skyBeam: f32, camMode: f32, tempSlope: f32, shiftBright: f32,',
+  '  iscoEdge: f32, pad1: f32, pad2: f32, pad3: f32,',
+  '  e0: vec4f, e1: vec4f, e2: vec4f, e3: vec4f,',
   '};',
   '',
   '@group(0) @binding(0) var<uniform> P: Params;',
@@ -78,8 +100,21 @@ var BH_TRACE_WGSL = [
   '@group(0) @binding(3) var diskTex: texture_2d<f32>;',
   '@group(0) @binding(4) var noiseTex: texture_3d<f32>;',
   '@group(0) @binding(5) var samp: sampler;',
+  // 0..511: linear sRGB of a blackbody (w: luminance), log10 T from 2.8 to 7; 512..767: Novikov-Thorne flux / peak (x)
+  '@group(0) @binding(6) var<storage, read> tab: array<vec4f>;',
   '',
   'const PI = 3.14159265;',
+  '',
+  // per-pixel photon constants for the redshift of the gas (part E), set before the march
+  'var<private> gKerr: f32 = 0.0;',
+  'var<private> gA: f32 = 0.0;',
+  'var<private> gL: f32 = 0.0;',
+  'var<private> gQ: f32 = 0.0;',
+  'var<private> gEcam: f32 = 1.0;',
+  'var<private> gRadSign: f32 = -1.0;',
+  'var<private> gLast: f32 = 1.0;',
+  'var<private> gMin: f32 = 1e9;',
+  'var<private> gMax: f32 = -1.0;',
   '',
   'fn hash13(p3in: vec3f) -> f32 {',
   '  var p3 = fract(p3in * 0.1031);',
@@ -241,6 +276,174 @@ var BH_TRACE_WGSL = [
   '  return 0.5 + atan2(p.z, p.x) / (2.0 * PI);',
   '}',
   '',
+  // ---- part E: redshift, blackbody color, Novikov-Thorne temperature
+  'fn blackbody4(T: f32) -> vec4f {',
+  '  if (T <= 631.0) {',
+  '    return vec4f(0.0);',
+  '  }',
+  '  let x = (log2(T) * 0.30103 - 2.8) / 4.2 * 511.0;',
+  '  if (x >= 511.0) {',
+  '    return tab[511] * (T / 1e7);',
+  '  }',
+  '  let i = u32(x);',
+  '  return mix(tab[i], tab[i + 1u], x - f32(i));',
+  '}',
+  '',
+  'fn blackbody(T: f32) -> vec3f {',
+  '  return blackbody4(T).rgb;',
+  '}',
+  '',
+  // temperature as a fraction of the peak, from the flux table (log-spaced from the ISCO to the outer edge)
+  'fn ntTemp(r: f32) -> f32 {',
+  '  let u = log(r / P.isco) / log(P.diskOut / P.isco);',
+  '  if (u <= 0.0) {',
+  '    return 0.0;',
+  '  }',
+  '  let x = min(u, 1.0) * 255.0;',
+  '  let i = min(u32(x), 254u);',
+  '  let F = mix(tab[512u + i].x, tab[513u + i].x, x - f32(i));',
+  '  return sqrt(sqrt(max(F, 0.0)));',
+  '}',
+  '',
+  // gas inside the ISCO falls in with the energy and angular momentum of the ISCO orbit (equatorial geodesic)
+  // r^2 E_gas = (Pg Pp - s sqrt(Rg Rp)) / Delta - (aE - L)(a - L_photon), with s the traced photon's radial direction
+  // (the traced gas moves outward). Both terms of the fraction grow as 1 / Delta near the horizon; for s = +1 they
+  // nearly cancel, so that case multiplies through by (Pg Pp + sqrt(Rg Rp)). Rg and Rp are clamped at 0 the same way
+  // in both forms, so a sample a straight segment puts slightly outside the photon's allowed radii stays consistent.
+  'fn plungeShift(r: f32, a: f32) -> f32 {',
+  '  let M = 0.5;',
+  '  let E = P.iscoE;',
+  '  let L = P.iscoL;',
+  '  let r2 = r * r;',
+  '  let Dl = r2 - 2.0 * M * r + a * a;',
+  '  if (Dl <= 1e-4) {',
+  '    return 0.0;',
+  '  }',
+  '  let Pg = E * (r2 + a * a) - a * L;',
+  '  let Kg = r2 + (L - a * E) * (L - a * E);',
+  '  let Pp = r2 + a * a - a * gL;',
+  '  let Kp = gQ + (gL - a) * (gL - a);',
+  '  let Rg = max(Pg * Pg - Dl * Kg, 0.0);',
+  '  let Rp = max(Pp * Pp - Dl * Kp, 0.0);',
+  '  let root = sqrt(Rg * Rp);',
+  '  var radial = (Pg * Pp + root) / Dl;',
+  '  if (gRadSign > 0.0) {',
+  '    radial = (Pg * Pg * Pp * Pp - Rg * Rp) / (Dl * max(Pg * Pp + root, 1e-12));',
+  '  }',
+  '  let Eg = (radial - (a * E - L) * (a - gL)) / r2;',
+  '  if (Eg <= 0.0) {',
+  '    return 0.0;',
+  '  }',
+  '  return gEcam / Eg;',
+  '}',
+  '',
+  // g = E_camera / E_gas for gas at pos: at rest (shiftMode 1) or on circular orbits (2), in the traced (time-reversed)
+  // spacetime, where the gas orbits backward: Omega = -sqrt(M) / (r^1.5 - a sqrt(M)) with the traced spin a.
+  // rOrbit > 0: the point moves rigidly with the orbit at that radius (a tidally locked planet); else its own radius's orbit
+  'fn gasShift(pos: vec3f, rOrbit: f32) -> f32 {',
+  '  if (P.shiftMode < 0.5 || gKerr < 0.5) {',
+  '    return 1.0;',
+  '  }',
+  '  let M = 0.5;',
+  '  let a = gA;',
+  '  let q = pos.zxy;',
+  '  let r = kerrRD(q, a * a).x;',
+  '  let ct = clamp(q.z / r, -1.0, 1.0);',
+  '  let s2 = 1.0 - ct * ct;',
+  '  let r2 = r * r;',
+  '  let Sg = r2 + a * a * ct * ct;',
+  '  let gtt = -(1.0 - 2.0 * M * r / Sg);',
+  '  if (P.shiftMode < 1.5) {',
+  '    if (gtt >= 0.0) {',
+  '      return 0.0;',
+  '    }',
+  '    return gEcam * sqrt(-gtt);',
+  '  }',
+  '  if (P.plunge > 0.0 && r < P.isco) {',
+  '    return plungeShift(r, a);',
+  '  }',
+  '  let gtp = -2.0 * M * a * r * s2 / Sg;',
+  '  let gpp = (r2 + a * a + 2.0 * M * a * a * r * s2 / Sg) * s2;',
+  '  let sm = sqrt(M);',
+  '  var ro = r;',
+  '  if (rOrbit > 0.0) {',
+  '    ro = rOrbit;',
+  '  }',
+  '  let Om = -sm / (ro * sqrt(ro) - a * sm);',
+  '  let den = -(gtt + 2.0 * gtp * Om + gpp * Om * Om);',
+  '  if (den <= 0.0) {',
+  '    return 0.0;',
+  '  }',
+  '  return gEcam * sqrt(den) / (1.0 - Om * gL);',
+  '}',
+  '',
+  // diverging map of g for view 5: red below 1, white at 1, blue above (display colors)
+  'fn shiftColor(g: f32) -> vec3f {',
+  '  let t = clamp(log2(max(g, 1e-6)) / P.gRange, -1.0, 1.0);',
+  '  let w = vec3f(0.96, 0.95, 0.93);',
+  '  if (t >= 0.0) {',
+  '    return mix(mix(w, vec3f(0.42, 0.66, 1.0), clamp(t * 2.0, 0.0, 1.0)), vec3f(0.12, 0.25, 0.85), clamp(t * 2.0 - 1.0, 0.0, 1.0));',
+  '  }',
+  '  return mix(mix(w, vec3f(1.0, 0.62, 0.38), clamp(-t * 2.0, 0.0, 1.0)), vec3f(0.78, 0.12, 0.08), clamp(-t * 2.0 - 1.0, 0.0, 1.0));',
+  '}',
+  '',
+  // gas density factor inside the ISCO: none for the physical disk (or with iscoEdge) unless plunging gas is switched on
+  'fn innerFactor(sp: vec3f, r: f32) -> f32 {',
+  '  if ((P.colorMix <= 0.0 && P.iscoEdge < 0.5) || blRadius(sp, r) >= P.isco) {',
+  '    return 1.0;',
+  '  }',
+  '  return P.plunge;',
+  '}',
+  '',
+  // Boyer-Lindquist radius of a disk sample for the physical disk (r is the cylindrical world radius, which is
+  // sqrt(r_BL^2 + a^2) in the equatorial plane of a spinning hole)
+  'fn blRadius(sp: vec3f, r: f32) -> f32 {',
+  '  if (gKerr < 0.5) {',
+  '    return r;',
+  '  }',
+  '  return kerrRD(sp.zxy, gA * gA).x;',
+  '}',
+  '',
+  // light from the gas at sp, as the camera sees it: part C colors (times g^beamPow), a blackbody at g T, or the g map
+  'fn gasLight(sp: vec3f, r: f32, v: f32, u: f32, height: f32, grad: vec4f) -> vec3f {',
+  '  let lum = pow(diskLuminance(u, v, height), P.texContrast);',
+  '  let view5 = u32(P.view + 0.5) == 5u;',
+  '  if (P.shiftMode < 0.5 && P.colorMix <= 0.0 && !view5) {',
+  '    return grad.rgb * diskBrightness(r) * lum * P.emission;',
+  '  }',
+  '  let g = pow(max(gasShift(sp, 0.0), 0.0), P.shiftAmount);',
+  '  gLast = g;',
+  '  if (view5) {',
+  '    return shiftColor(g);',
+  '  }',
+  '  var c = vec3f(0.0);',
+  '  if (P.colorMix < 1.0) {',
+  '    c = grad.rgb * diskBrightness(r) * lum * P.emission * pow(g, P.beamPow);',
+  '  }',
+  '  if (P.colorMix > 0.0) {',
+  '    let rb = blRadius(sp, r);',
+  '    var T = pow(ntTemp(rb), P.tempSlope) * P.tPeak;',
+  '    if (rb < P.isco) {',
+  '      T = P.plungeTemp * P.tPeak;',
+  '    }',
+  '    var bb = blackbody(g * T);',
+  // shiftBright < 1 keeps the luminance of the unshifted blackbody: the color changes, the brightness does not
+  '    if (P.shiftBright < 1.0) {',
+  '      let y1 = blackbody4(g * T).w;',
+  '      bb *= mix(blackbody4(T).w / max(y1, 1e-30), 1.0, P.shiftBright);',
+  '    }',
+  '    c = mix(c, bb * P.bbNorm * lum * P.emission, P.colorMix);',
+  '  }',
+  '  return c;',
+  '}',
+  '',
+  'fn noteShift(weight: f32) {',
+  '  if (weight > 0.02) {',
+  '    gMin = min(gMin, gLast);',
+  '    gMax = max(gMax, gLast);',
+  '  }',
+  '}',
+  '',
   'struct March { color: vec3f, T: f32, offset: f32, samples: u32, crossings: u32, firstHit: u32, planetHits: u32, };',
   '',
   'fn thinDisk(a: vec3f, b: vec3f, m: ptr<function, March>) {',
@@ -255,9 +458,9 @@ var BH_TRACE_WGSL = [
   '  }',
   '  let v = (r - P.diskIn) / (P.diskOut - P.diskIn);',
   '  let grad = diskGradient(v);',
-  '  let alpha = clamp(grad.a * outerFade(v), 0.0, 1.0);',
-  '  let lum = pow(diskLuminance(diskU(hit), v, 0.0), P.texContrast);',
-  '  let emission = grad.rgb * diskBrightness(r) * lum * P.emission;',
+  '  let alpha = clamp(grad.a * outerFade(v) * innerFactor(hit, r), 0.0, 1.0);',
+  '  let emission = gasLight(hit, r, v, diskU(hit), 0.0, grad);',
+  '  noteShift(alpha * (*m).T);',
   '  (*m).color += emission * alpha * (*m).T;',
   '  (*m).T *= 1.0 - alpha;',
   '  (*m).samples += 1u;',
@@ -310,11 +513,11 @@ var BH_TRACE_WGSL = [
   '        }',
   '        if (density > 0.0) {',
   '          let grad = diskGradient(v);',
-  '          density *= grad.a * outerFade(v);',
+  '          density *= grad.a * outerFade(v) * innerFactor(sp, r);',
   '          if (density > 0.0) {',
-  '            let lum = pow(diskLuminance(u, v, height), P.texContrast);',
-  '            let emission = grad.rgb * diskBrightness(r) * lum * P.emission;',
+  '            let emission = gasLight(sp, r, v, u, height, grad);',
   '            let st = exp(-density * P.extinction * stepDisk);',
+  '            noteShift((1.0 - st) * (*m).T);',
   '            if ((*m).firstHit == 0u && density > 0.01) {',
   '              let side = select(0u, 1u, sp.y * a.y < 0.0);',
   '              (*m).firstHit = (*m).crossings + 1u + side;',
@@ -364,7 +567,18 @@ var BH_TRACE_WGSL = [
   '  var albedo = mix(vec3f(0.05, 0.16, 0.30), vec3f(0.20, 0.42, 0.55), smoothstep(0.35, 0.75, w));',
   '  albedo = mix(albedo, vec3f(0.85, 0.88, 0.9), smoothstep(0.82, 0.95, abs(n.y)));',
   '  let light = max(0.0, dot(n, -normalize(c)));',
-  '  (*m).color += albedo * vec3f(1.0, 0.55, 0.25) * (light * 2.2 + 0.03) * (*m).T;',
+  '  var lit = albedo * vec3f(1.0, 0.55, 0.25) * (light * 2.2 + 0.03);',
+  '  if (P.shiftMode > 0.5 || u32(P.view + 0.5) == 5u) {',
+  '    let g = pow(max(gasShift(p, kerrRD(c.zxy, gA * gA).x), 0.0), P.shiftAmount);',
+  '    gLast = g;',
+  '    noteShift((*m).T);',
+  '    if (u32(P.view + 0.5) == 5u) {',
+  '      lit = shiftColor(g);',
+  '    } else {',
+  '      lit *= pow(g, mix(P.beamPow, 4.0, P.colorMix));',
+  '    }',
+  '  }',
+  '  (*m).color += lit * (*m).T;',
   '  (*m).T = 0.0;',
   '  (*m).planetHits += 1u;',
   '}',
@@ -443,6 +657,16 @@ var BH_TRACE_WGSL = [
   '  }',
   '  let t = clamp((rEff - 1.5) / (P.diskOut - 1.5), 0.0, 1.0);',
   '  return mix(P.stepMin, P.stepMax, t);',
+  '}',
+  '',
+  // Carter's constant of the photon (E = 1) at the Kerr-Schild state (q, p), lesson D13
+  'fn photonQ(q: vec3f, p: vec3f, a: f32, r: f32) -> f32 {',
+  '  let c = q.z / r;',
+  '  let s2 = max(1e-8, 1.0 - c * c);',
+  '  let s = sqrt(s2);',
+  '  let pth = (c / s) * (q.x * p.x + q.y * p.y) - r * s * p.z;',
+  '  let L = q.x * p.y - q.y * p.x;',
+  '  return pth * pth + c * c * (L * L / s2 - a * a);',
   '}',
   '',
   'fn heat(tin: f32) -> vec3f {',
@@ -565,13 +789,36 @@ var BH_TRACE_WGSL = [
   '    var q = pos.zxy;',
   '    let n = dir.zxy;',
   '    let c0 = kerrDeriv(q, n, a);',
-  '    if (c0.r < rH || c0.f > 0.999) {',
-  '      outcome = 1u;',
+  '    var p = vec3f(0.0);',
+  '    var startOk = c0.r >= rH;',
+  '    if (P.camMode > 0.5) {',
+  // camera carried by an observer: photon 4-momentum u + n_i e_i in the traced Kerr-Schild chart, index lowered
+  '      let cd = normalize(vec3f(ndc.x * P.fovTan * P.aspect, -ndc.y * P.fovTan, 1.0));',
+  '      let pu = P.e0 + cd.x * P.e1 + cd.y * P.e2 + cd.z * P.e3;',
+  '      let kp = pu.x + dot(c0.k, pu.yzw);',
+  '      let cn = pu.x - c0.f * kp;',
+  '      if (cn <= 0.0) {',
+  '        startOk = false;',
+  '      } else {',
+  '        p = (pu.yzw + c0.f * kp * c0.k) / cn;',
+  '        gEcam = 1.0 / cn;',
+  '      }',
+  '    } else if (c0.f > 0.999) {',
+  '      startOk = false;',
   '    } else {',
   '      let kn = dot(c0.k, n);',
   '      let speed = inverseSqrt(1.0 - c0.f * (1.0 - kn * kn));',
   '      let s0 = (1.0 + speed * kn) / (1.0 - c0.f);',
-  '      var p = speed * n + c0.f * s0 * c0.k;',
+  '      p = speed * n + c0.f * s0 * c0.k;',
+  '      gEcam = inverseSqrt(1.0 - c0.f);',
+  '    }',
+  '    if (!startOk) {',
+  '      outcome = 1u;',
+  '    } else {',
+  '      gKerr = 1.0;',
+  '      gA = a;',
+  '      gL = q.x * p.y - q.y * p.x;',
+  '      gQ = photonQ(q, p, a, c0.r);',
   '      for (var i = 0u; i < maxSteps; i++) {',
   '        let d1 = kerrDeriv(q, p, a);',
   '        if (!(d1.r > rH)) { outcome = 1u; break; }',
@@ -584,6 +831,9 @@ var BH_TRACE_WGSL = [
   '        q = q + (dt / 6.0) * (d1.dq + 2.0 * d2.dq + 2.0 * d3.dq + d4.dq);',
   '        p = p + (dt / 6.0) * (d1.dp + 2.0 * d2.dp + 2.0 * d3.dp + d4.dp);',
   '        steps += 1u;',
+  '        if (P.plunge > 0.0) {',
+  '          gRadSign = select(-1.0, 1.0, kerrRD(q, a * a).x > d1.r);',
+  '        }',
   '        segment(prev, q.yzx, &m);',
   '        if (m.T < P.frameCutoff) { outcome = 3u; break; }',
   '      }',
@@ -592,12 +842,16 @@ var BH_TRACE_WGSL = [
   '      }',
   '    }',
   '  }',
+  '  let view = u32(P.view + 0.5);',
   '  if (outcome == 0u || outcome == 2u) {',
-  '    m.color += sky(normalize(vel)) * m.T;',
+  '    if (view == 5u) {',
+  '      m.color += shiftColor(gEcam) * 0.5 * m.T;',
+  '    } else {',
+  '      m.color += sky(normalize(vel)) * pow(gEcam, P.skyBeam) * m.T;',
+  '    }',
   '  }',
   '  var outc = m.color;',
   '  if (outcome == 0u && P.markExhausted > 0.5) { outc = vec3f(1.0, 0.0, 1.0); }',
-  '  let view = u32(P.view + 0.5);',
   '  if (view == 1u) {',
   '    outc = heat(f32(steps) / P.heatMax);',
   '    if (outcome == 0u) { outc = vec3f(1.0, 0.0, 1.0); }',
@@ -625,6 +879,10 @@ var BH_TRACE_WGSL = [
   '  atomicAdd(&stats[3u + outcome], 1u);',
   '  atomicMax(&stats[8], steps);',
   '  atomicAdd(&stats[9], m.planetHits);',
+  '  if (gMax >= 0.0) {',
+  '    atomicMin(&stats[10], u32(clamp(gMin, 0.0, 400.0) * 10000.0));',
+  '    atomicMax(&stats[11], u32(clamp(gMax, 0.0, 400.0) * 10000.0));',
+  '  }',
   '}'
 ].join('\n');
 
@@ -740,6 +998,248 @@ function bhNorm(a) {
 }
 
 // ------------------------------------------------------------------ procedural textures (generated once)
+
+// ------------------------------------------------------------------ part E: tables, orbits and observers
+
+// CIE 1931 color matching functions, multi-lobe Gaussian fit (Wyman, Sloan and Shirley 2013); wavelength in nm.
+function bhCmfLobe(x, mu, s1, s2) {
+  var t = (x - mu) / (x < mu ? s1 : s2);
+  return Math.exp(-0.5 * t * t);
+}
+
+function bhCmf(l) {
+  return [
+    1.056 * bhCmfLobe(l, 599.8, 37.9, 31.0) + 0.362 * bhCmfLobe(l, 442.0, 16.0, 26.7) - 0.065 * bhCmfLobe(l, 501.1, 20.4, 26.2),
+    0.821 * bhCmfLobe(l, 568.8, 46.9, 40.5) + 0.286 * bhCmfLobe(l, 530.9, 16.3, 31.1),
+    1.217 * bhCmfLobe(l, 437.0, 11.8, 36.0) + 0.681 * bhCmfLobe(l, 459.0, 26.0, 13.8)
+  ];
+}
+
+// Planck's law per unit wavelength, without the constant 2 h c^2 (wavelength in nm, T in K).
+function bhPlanck(lnm, T) {
+  var l = lnm * 1e-9;
+  var x = 0.0143877735 / (l * T);
+  if (x > 700) {
+    return 0;
+  }
+  return 1 / (l * l * l * l * l * (Math.exp(x) - 1));
+}
+
+// CIE XYZ of a blackbody at T, integrated from 360 to 830 nm, in units where Y(6500 K) = 1.
+function bhBlackbodyXYZ(T) {
+  var X = 0;
+  var Y = 0;
+  var Z = 0;
+  var l;
+  for (l = 360; l <= 830; l += 5) {
+    var b = bhPlanck(l, T);
+    var c = bhCmf(l);
+    X += b * c[0];
+    Y += b * c[1];
+    Z += b * c[2];
+  }
+  if (!BH.bbRef) {
+    BH.bbRef = 1;
+    BH.bbRef = bhBlackbodyXYZ(6500)[1];
+  }
+  return [X / BH.bbRef, Y / BH.bbRef, Z / BH.bbRef];
+}
+
+// Linear sRGB (D65) from CIE XYZ.
+function bhXYZToRGB(c) {
+  return [
+    3.2406 * c[0] - 1.5372 * c[1] - 0.4986 * c[2],
+    -0.9689 * c[0] + 1.8758 * c[1] + 0.0415 * c[2],
+    0.0557 * c[0] - 0.2040 * c[1] + 1.0570 * c[2]
+  ];
+}
+
+// 512 entries of (linear sRGB clamped at 0, luminance Y), log10 T from 2.8 to 7.
+function bhBlackbodyTable() {
+  if (BH.bbTable) {
+    return BH.bbTable;
+  }
+  var t = new Float32Array(512 * 4);
+  var i;
+  for (i = 0; i < 512; i++) {
+    var T = Math.pow(10, 2.8 + 4.2 * i / 511);
+    var xyz = bhBlackbodyXYZ(T);
+    var rgb = bhXYZToRGB(xyz);
+    t[i * 4] = Math.max(0, rgb[0]);
+    t[i * 4 + 1] = Math.max(0, rgb[1]);
+    t[i * 4 + 2] = Math.max(0, rgb[2]);
+    t[i * 4 + 3] = xyz[1];
+  }
+  BH.bbTable = t;
+  return t;
+}
+
+// Luminance of a blackbody at T on the table's scale (Y(6500 K) = 1).
+function bhBlackbodyY(T) {
+  var t = bhBlackbodyTable();
+  var x = (Math.log(T) / Math.LN10 - 2.8) / 4.2 * 511;
+  if (x <= 0) {
+    return t[3];
+  }
+  if (x >= 511) {
+    return t[511 * 4 + 3] * T / 1e7;
+  }
+  var i = Math.floor(x);
+  var f = x - i;
+  return t[i * 4 + 3] * (1 - f) + t[(i + 1) * 4 + 3] * f;
+}
+
+// Innermost stable circular orbit of gas turning in the +phi direction around a hole of signed spin a (prograde if
+// a >= 0), and that orbit's energy E, angular momentum |L| and angular velocity Omega per unit mass.
+function bhIsco(a, M) {
+  var x = Math.min(1, Math.abs(a) / M);
+  var z1 = 1 + Math.cbrt(1 - x * x) * (Math.cbrt(1 + x) + Math.cbrt(1 - x));
+  var z2 = Math.sqrt(3 * x * x + z1 * z1);
+  var root = Math.sqrt(Math.max(0, (3 - z1) * (3 + z1 + 2 * z2)));
+  return M * (3 + z2 + (a >= 0 ? -root : root));
+}
+
+function bhCircular(r, a, M) {
+  var sm = Math.sqrt(M);
+  var r12 = Math.sqrt(r);
+  var r32 = r * r12;
+  var den = Math.sqrt(r32 - 3 * M * r12 + 2 * a * sm);
+  var r34 = Math.pow(r, 0.75);
+  return {
+    E: (r32 - 2 * M * r12 + a * sm) / (r34 * den),
+    L: sm * (r * r - 2 * a * Math.sqrt(M * r) + a * a) / (r34 * den),
+    Omega: sm / (r32 + a * sm)
+  };
+}
+
+// The ISCO of the renderer's hole (r_s = 1) for a spin slider value, in r_s.
+function bhIscoRs(spin) {
+  return bhIsco(Math.max(-0.999, Math.min(0.999, spin)) * 0.5, 0.5);
+}
+
+// Novikov-Thorne flux (Page and Thorne 1974) relative to its peak, on 256 radii log-spaced from the ISCO to rOut,
+// for gas turning in the +phi direction around spin a (M = 0.5 in the renderer).
+function bhFluxTable(a, M, rOut) {
+  var rIn = bhIsco(a, M);
+  var n = 4096;
+  var lr = Math.log(rOut / rIn);
+  var rr = new Float64Array(n + 1);
+  var F = new Float64Array(n + 1);
+  var i;
+  var integral = 0;
+  var prevW = 0;
+  var prevR = rIn;
+  var dr = 1e-5 * M;
+  for (i = 0; i <= n; i++) {
+    var r = rIn * Math.exp(lr * i / n);
+    rr[i] = r;
+    var o = bhCircular(r, a, M);
+    var op = bhCircular(r + dr, a, M);
+    var om = bhCircular(Math.max(r - dr, rIn * (1 + 1e-9)), a, M);
+    var dL = (op.L - om.L) / (r + dr - Math.max(r - dr, rIn * (1 + 1e-9)));
+    var dO = (op.Omega - om.Omega) / (r + dr - Math.max(r - dr, rIn * (1 + 1e-9)));
+    var em = o.E - o.Omega * o.L;
+    var w = em * dL;
+    if (i > 0) {
+      integral += 0.5 * (w + prevW) * (r - prevR);
+    }
+    prevW = w;
+    prevR = r;
+    F[i] = Math.max(0, -dO / (em * em * r) * integral);
+  }
+  var peak = 0;
+  for (i = 0; i <= n; i++) {
+    peak = Math.max(peak, F[i]);
+  }
+  var out = new Float32Array(256);
+  for (i = 0; i < 256; i++) {
+    var x = i / 255 * n;
+    var j = Math.min(n - 1, Math.floor(x));
+    var f = x - j;
+    out[i] = (F[j] * (1 - f) + F[j + 1] * f) / peak;
+  }
+  return { rIn: rIn, flux: out, peakR: rr[0] };
+}
+
+// Kerr-Schild metric pieces at the chart point q (spin axis q.z): f and the covariant null vector k = (1, kx, ky, kz).
+function bhKS(q, a, M) {
+  var a2 = a * a;
+  var w = q[0] * q[0] + q[1] * q[1] + q[2] * q[2] - a2;
+  var D = Math.sqrt(w * w + 4 * a2 * q[2] * q[2]);
+  var r = Math.sqrt(Math.max(0, 0.5 * (w + D)));
+  var S = r * r + a2;
+  var f = 2 * M * r * r * r / (r * r * r * r + a2 * q[2] * q[2]);
+  return { r: r, f: f, k: [1, (r * q[0] + a * q[1]) / S, (r * q[1] - a * q[0]) / S, q[2] / r] };
+}
+
+// Scalar product of two 4-vectors (t, x, y, z) with g = eta + f k k.
+function bhDot4(m, u, v) {
+  var ku = m.k[0] * u[0] + m.k[1] * u[1] + m.k[2] * u[2] + m.k[3] * u[3];
+  var kv = m.k[0] * v[0] + m.k[1] * v[1] + m.k[2] * v[2] + m.k[3] * v[3];
+  return -u[0] * v[0] + u[1] * v[1] + u[2] * v[2] + u[3] * v[3] + m.f * ku * kv;
+}
+
+function bhAdd4(u, v, s) {
+  return [u[0] + s * v[0], u[1] + s * v[1], u[2] + s * v[2], u[3] + s * v[3]];
+}
+
+function bhScale4(u, s) {
+  return [u[0] * s, u[1] * s, u[2] * s, u[3] * s];
+}
+
+// Orthonormal frame (u, right, up, forward) of the camera in the traced Kerr-Schild chart (spin aTr), for observer
+// 1 static, 2 zero angular momentum, 3 orbiting with the gas, then boosted along forward by beta (the traced camera
+// moves backward, lesson E8). Returns null if the observer cannot exist there. Also the observer's speed relative to
+// the zero-angular-momentum observer.
+function bhObserverFrame(B, observer, beta, aTr, M) {
+  var q = [B.pos[2], B.pos[0], B.pos[1]];
+  var m = bhKS(q, aTr, M);
+  var dt = [1, 0, 0, 0];
+  var dphi = [0, -q[1], q[0], 0];
+  var gtt = bhDot4(m, dt, dt);
+  var gtp = bhDot4(m, dt, dphi);
+  var gpp = bhDot4(m, dphi, dphi);
+  var omega = gpp > 1e-12 ? -gtp / gpp : 0;
+  var rate = omega;
+  if (observer === 1) {
+    rate = 0;
+  } else if (observer === 3) {
+    var sm = Math.sqrt(M);
+    rate = -sm / (m.r * Math.sqrt(m.r) - aTr * sm);
+  }
+  var u = [1, rate * dphi[1], rate * dphi[2], 0];
+  var uu = gtt + 2 * rate * gtp + rate * rate * gpp;
+  if (!(uu < -1e-9)) {
+    return null;
+  }
+  u = bhScale4(u, 1 / Math.sqrt(-uu));
+  var zamoU = [1, omega * dphi[1], omega * dphi[2], 0];
+  zamoU = bhScale4(zamoU, 1 / Math.sqrt(-(gtt + 2 * omega * gtp + omega * omega * gpp)));
+  var speed = Math.sqrt(Math.max(0, 1 - 1 / Math.pow(bhDot4(m, u, zamoU), 2)));
+  function spatial(v) {
+    return [0, v[2], v[0], v[1]];
+  }
+  function project(v, basis) {
+    var w = v;
+    var i;
+    for (i = 0; i < basis.length; i++) {
+      var e = basis[i];
+      var c = bhDot4(m, w, e) / bhDot4(m, e, e);
+      w = bhAdd4(w, e, -c);
+    }
+    return bhScale4(w, 1 / Math.sqrt(bhDot4(m, w, w)));
+  }
+  var e3 = project(spatial(B.fwd), [u]);
+  if (beta) {
+    var g = 1 / Math.sqrt(1 - beta * beta);
+    var u2 = bhScale4(bhAdd4(u, e3, -beta), g);
+    e3 = bhScale4(bhAdd4(e3, u, -beta), g);
+    u = u2;
+  }
+  var e2 = project(spatial(B.up), [u, e3]);
+  var e1 = project(spatial(B.right), [u, e3, e2]);
+  return { u: u, e1: e1, e2: e2, e3: e3, r: m.r, f: m.f, speed: speed };
+}
 
 function bhHash(x, y, z, s) {
   var h = (x * 374761393 + y * 668265263 + z * 2147483647 + s * 1274126177) | 0;
@@ -1257,14 +1757,17 @@ BHRender.prototype.initGpu = function bhInitGpu() {
   ctx.configure({ device: device, format: BH.format, alphaMode: 'opaque' });
   this.gpu = {
     ctx: ctx,
-    ubuf: device.createBuffer({ size: 272, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
+    ubuf: device.createBuffer({ size: 416, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
     cbuf: device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
     bdown: device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
     bh: device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
     bv: device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
     sbuf: device.createBuffer({ size: 48, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST }),
+    tbuf: device.createBuffer({ size: 768 * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }),
     rbuf: device.createBuffer({ size: 48, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST })
   };
+  device.queue.writeBuffer(this.gpu.tbuf, 0, bhBlackbodyTable());
+  this.fluxKey = '';
   device.queue.writeBuffer(this.gpu.bh, 0, new Float32Array([1, 0, 0, 0]));
   device.queue.writeBuffer(this.gpu.bv, 0, new Float32Array([0, 1, 0, 0]));
   this.makeTargets();
@@ -1295,7 +1798,8 @@ BHRender.prototype.makeTargets = function bhMakeTargets() {
       { binding: 2, resource: { buffer: g.sbuf } },
       { binding: 3, resource: BH.diskTex.createView() },
       { binding: 4, resource: noise.createView() },
-      { binding: 5, resource: BH.sampler }
+      { binding: 5, resource: BH.sampler },
+      { binding: 6, resource: { buffer: g.tbuf } }
     ]
   });
   g.downBG = device.createBindGroup({
@@ -1395,7 +1899,8 @@ BHRender.prototype.render = function bhRender() {
   p.aspect = this.W / this.H;
   p.resX = this.W;
   p.resY = this.H;
-  var u = new Float32Array(68);
+  this.updateE(B);
+  var u = new Float32Array(104);
   var i;
   for (i = 0; i < BH_FIELDS.length; i++) {
     u[i] = p[BH_FIELDS[i]] || 0;
@@ -1406,7 +1911,9 @@ BHRender.prototype.render = function bhRender() {
   device.queue.writeBuffer(g.bdown, 0, new Float32Array([0, 0, p.bloomThreshold, 0]));
   var wantStats = this.statsFns.length > 0 && !this.mapping;
   if (wantStats) {
-    device.queue.writeBuffer(g.sbuf, 0, new Uint32Array(12));
+    var zero = new Uint32Array(12);
+    zero[10] = 0xffffffff;
+    device.queue.writeBuffer(g.sbuf, 0, zero);
   }
   var enc = device.createCommandEncoder();
   var pass = enc.beginComputePass();
@@ -1440,6 +1947,51 @@ BHRender.prototype.render = function bhRender() {
   }
 };
 
+// Part E parameters derived from the others: ISCO, its orbit, the flux table, the blackbody scale, the camera frame.
+BHRender.prototype.updateE = function bhUpdateE(B) {
+  var p = this.p;
+  var M = 0.5;
+  var spin = Math.max(-0.999, Math.min(0.999, p.spin));
+  var aPhys = (p.integrator === 3 ? spin : 0) * M;
+  p.isco = bhIsco(aPhys, M);
+  var o = bhCircular(p.isco, aPhys, M);
+  p.iscoE = o.E;
+  p.iscoL = -Math.abs(o.L);
+  p.bbNorm = 1 / bhBlackbodyY(p.tPeak);
+  if (p.colorMix > 0) {
+    var key = aPhys.toFixed(5) + '/' + p.diskOut;
+    if (key !== this.fluxKey) {
+      this.fluxKey = key;
+      var t = bhFluxTable(aPhys, M, p.diskOut);
+      var d = new Float32Array(256 * 4);
+      var i;
+      for (i = 0; i < 256; i++) {
+        d[i * 4] = t.flux[i];
+      }
+      BH.device.queue.writeBuffer(this.gpu.tbuf, 512 * 16, d);
+    }
+  }
+  p.camMode = 0;
+  this.frameInfo = null;
+  if (p.observer > 0 && p.integrator === 3) {
+    var fr = bhObserverFrame(B, p.observer, p.boost || 0, -p.kerrSign * spin * M, M);
+    this.frameInfo = fr;
+    if (fr) {
+      p.camMode = 1;
+      var names = ['e0', 'e1', 'e2', 'e3'];
+      var vecs = [fr.u, fr.e1, fr.e2, fr.e3];
+      var comps = ['t', 'x', 'y', 'z'];
+      var i2;
+      var j;
+      for (i2 = 0; i2 < 4; i2++) {
+        for (j = 0; j < 4; j++) {
+          p[names[i2] + comps[j]] = vecs[i2][j];
+        }
+      }
+    }
+  }
+};
+
 BHRender.prototype.onStats = function bhOnStats(fn) {
   this.statsFns.push(fn);
   this.requestDraw();
@@ -1457,7 +2009,8 @@ BHRender.prototype.readStats = function bhReadStats() {
     var s = {
       pixels: pixels, W: self.W, H: self.H,
       steps: a[0] / pixels, diskSamples: a[1] / pixels, captured: a[2] / pixels,
-      exhausted: a[3] / pixels, horizon: a[4] / pixels, escaped: a[5] / pixels, opaque: a[6] / pixels, early: a[7] / pixels, maxSteps: a[8], planet: a[9] / pixels
+      exhausted: a[3] / pixels, horizon: a[4] / pixels, escaped: a[5] / pixels, opaque: a[6] / pixels, early: a[7] / pixels, maxSteps: a[8], planet: a[9] / pixels,
+      gMin: a[10] === 0xffffffff ? null : a[10] / 10000, gMax: a[10] === 0xffffffff ? null : a[11] / 10000
     };
     var i;
     for (i = 0; i < self.statsFns.length; i++) {

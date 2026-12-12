@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E1 — What a real black hole would look like — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+table.sizes{border-collapse:collapse; margin:14px 0; font-size:14.5px; width:100%}
+table.sizes th, table.sizes td{border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
+table.sizes th{color:var(--muted); font-weight:600}
+#cmpCanvas{display:block; width:100%; border-radius:8px; background:#000; cursor:ew-resize; touch-action:none}
+.bhHidden{position:absolute; left:-12000px; top:0; width:1100px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="D_13_validation.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D13 — Checking it's right</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_02_redshift_factor.html" rel="next">E2 — The redshift factor <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>What a real black hole would look like</h1>
+<p class="sub">Everything the renders so far leave out, why the film Interstellar left some of it out on purpose, and a preview of the finished, physically shaded black hole.</p>
+
+<p class="lead">Parts C and D traced every ray of light exactly, so the shadow, the photon ring and the lensed images of the disk are right. The disk itself was painted like a stage set: every bit of gas glows with the same color whatever its speed and whatever its depth in the gravity well. Real gas near a black hole orbits at a third to two thirds of the speed of light, and the light it sends us climbs out of a deep potential. Both change its color and its brightness, by large factors. This part adds that physics, one effect per lesson, and ends with a shader that shows either look, or anything in between.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A physically shaded disk differs from the painted one in five ways: one side is far brighter and bluer than the other (Doppler beaming), the inner disk is dimmed and reddened by gravity, the gas glows at the color of its own temperature, the disk ends at the innermost stable orbit, which moves with the spin, and the camera's own motion shifts everything it sees; the film Interstellar computed these effects and left the strongest ones out on purpose, to keep the picture readable.
+</div>
+
+<h2 id="1">1. What the renderer gets right, and what it paints</h2>
+
+<p>The table lists what the renderer of parts C and D does, what nature does, and the lesson of this part that closes the gap.</p>
+
+<table class="sizes">
+<tr><th>Effect</th><th>Parts C and D</th><th>A real black hole</th><th>Lesson</th></tr>
+<tr><td>Light bending, shadow, photon ring</td><td>exact</td><td>the same</td><td>(parts B to D)</td></tr>
+<tr><td>Color of the light from one bit of gas</td><td>a tuned gradient</td><td>changed by the factor $g$: energy at the camera over energy at the gas</td><td>E2</td></tr>
+<tr><td>How bright that light is</td><td>the same for every viewer</td><td>scales as $g^3$ to $g^4$</td><td>E3</td></tr>
+<tr><td>Motion of the gas</td><td>ignored (except the texture's rotation)</td><td>circular orbits at up to about $0.6\,c$, a plunge inside the innermost stable orbit</td><td>E4</td></tr>
+<tr><td>Side-to-side asymmetry</td><td>none</td><td>the side coming toward you is many times brighter and bluer</td><td>E5</td></tr>
+<tr><td>Inner edge and gravitational redshift</td><td>a fixed edge at $2\,r_s$</td><td>the innermost stable orbit, from $3\,r_s$ (no spin) to $0.6\,r_s$ (spin 0.998); light from there loses most of its energy</td><td>E6</td></tr>
+<tr><td>Color and brightness profile</td><td>an artistic ramp and falloff</td><td>a blackbody at the local temperature, the Novikov–Thorne profile</td><td>E7</td></tr>
+<tr><td>The camera</td><td>at rest in Kerr–Schild coordinates</td><td>any observer: hovering, swept along by the rotation, orbiting, falling</td><td>E8</td></tr>
+<tr><td>Clocks</td><td>not modeled</td><td>time runs slower deep in the well and on fast orbits</td><td>E9</td></tr>
+</table>
+
+<p>None of this changes a single light path. The rays of part D stay as they are; what changes is what each ray carries: how much energy each photon has when it reaches the camera, compared with when it left the gas. That one ratio, the redshift factor $g$, drives almost everything in this part.</p>
+
+<h2 id="2">2. A preview</h2>
+
+<p>Figure 1 puts the two looks side by side: on the left the disk of part D, on the right the same scene shaded with everything this part builds. Same light paths, same billowing gas, same camera.</p>
+
+<figure>
+<canvas id="cmpCanvas" width="1400" height="788" role="img" aria-label="A black hole rendered twice, split by a draggable divider: the painted disk of part D on the left and the physically shaded disk on the right."></canvas>
+<div class="ctl">
+  <label>spin $a/M$ <input id="cmpA" type="range" min="-0.9" max="0.99" step="0.01" value="0.6"> <b id="cmpAOut"></b></label>
+</div>
+<div class="ctl">
+  <button id="cmpC0" type="button">just outside the disk</button>
+  <button id="cmpC1" type="button">edge-on</button>
+  <button id="cmpC2" type="button">from 60° above</button>
+  <button id="cmpC3" type="button">close to the shadow</button>
+</div>
+<div class="panel" id="cmpRead"></div>
+<figcaption>Figure 1. Drag the image to move the divider. Left: the disk of part D (spin as chosen, colors from a gradient, inner edge at $2\,r_s$). Right: the physically shaded disk of this part: the redshift factor from the gas's orbital motion and from gravity, blackbody colors at the Novikov–Thorne temperature (5000 K at the hottest radius), and the inner edge at the innermost stable orbit. The default spin 0.6 is the one used for the film's images. Rendered live on your GPU.</figcaption>
+</figure>
+
+<p>Three things stand out. The left side of the physical disk, which comes toward the camera, is brighter and whiter than the right side, which is darker and more orange; set the spin to 0.9 and the left side blazes while the right side nearly disappears. The disk ends closer to the shadow as the spin grows, but the light from there is dim and red however hot the gas is. And the colors come from temperature: the hottest gas glows white, cooler gas gold and orange, with nothing to tune but the hottest temperature (5000 K here). Each of these gets its own lesson.</p>
+
+<h2 id="3">3. One effect at a time</h2>
+
+<p>Figure 2 switches the effects on one by one. With the colors of part C, the shift only changes the brightness, by $g^4$; with blackbody colors it also changes the color, because the camera sees a blackbody at the temperature $g\,T$ instead of $T$ (lesson E3). The map view shows $g$ itself: blue where the light gains energy on its way to the camera, red where it loses energy.</p>
+
+<figure>
+<div id="fxHost"></div>
+<div class="ctl">
+  <span>shift:</span>
+  <button id="fxS0" type="button">none (part D)</button>
+  <button id="fxS1" type="button">gravity only</button>
+  <button id="fxS2" type="button">gravity and orbital motion</button>
+</div>
+<div class="ctl">
+  <span>color:</span>
+  <button id="fxK0" type="button">gradient, edge at 2 r<sub>s</sub></button>
+  <button id="fxK1" type="button">blackbody, edge at the ISCO</button>
+  <span>view:</span>
+  <button id="fxV0" type="button">image</button>
+  <button id="fxV1" type="button">map of g</button>
+</div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="fxA" type="range" min="-0.9" max="0.99" step="0.01" value="0.6"> <b id="fxAOut"></b></label>
+</div>
+<div class="panel" id="fxRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:#c81e14"></i> $g = 0.5$: the light arrives with half its energy</span>
+  <span><i class="swatch" style="border-color:#bbbbbb"></i> $g = 1$</span>
+  <span><i class="swatch" style="border-color:#1f40d9"></i> $g = 2$: twice its energy</span>
+</div>
+<figcaption>Figure 2. The scene of part C traced through the Kerr spacetime (drag to orbit, scroll to zoom). "Gravity only" puts the gas at rest, which only gravity shifts (gas cannot stay at rest in reality, it would fall). "Gravity and orbital motion" lets it orbit. In the map view the readout gives the range of $g$ over the visible gas. Rendered live on your GPU.</figcaption>
+</figure>
+
+<p>With gravity alone, the disk dims toward the inside, the same on both sides, and the map shows only red: every photon loses energy climbing out. Adding the orbital motion splits the disk into a blue half and a red half; at spin 0.6 the light from the approaching inner edge arrives with about one and a half times its energy, the light from the receding inner edge with about a third. Brightness scales roughly as $g^4$, so the two sides differ by a factor of hundreds.</p>
+
+<h2 id="4">4. What Interstellar chose</h2>
+
+<p>The team that rendered the black hole Gargantua for the film Interstellar (2014) described their renderer in a scientific paper (James, von Tunzelmann, Franklin and Thorne, 2015). It traced light through the Kerr spacetime much like part D, and it could compute every effect of this part. The film still left two of them out, on purpose:</p>
+<ul>
+<li><b>No Doppler or gravitational shifts in the disk.</b> With them, the paper explains, the disk becomes extremely lopsided: blazing and bluish on the side that comes toward the camera, dim and reddish on the other, and the shadow is hard to make out. An audience would not know what it was looking at.</li>
+<li><b>A moderate spin.</b> The images used $a/M = 0.6$, although the story's extreme time dilation on Miller's planet needs a spin within a hair of the maximum (lesson E9). At high spin the flattened edge of the shadow and the shifted images of the disk (lessons D8 and D12) would also have confused viewers.</li>
+</ul>
+<p>The disk was also kept dim and cool, and the images were blurred with the measured lens flare of a real IMAX camera, so they would match the film's live-action shots. None of this is a mistake: it is the same kind of choice a game or a film makes every day, and part E's last lesson gives the shader controls to make it deliberately.</p>
+
+<h2 id="5">5. The road map</h2>
+<ul>
+<li><b>E2 The redshift factor.</b> The energy of a photon measured by an observer, $E = -\vect p\cdot\vect u$, and the ratio $g$ for the camera and the gas, computed from a constant the tracer already has.</li>
+<li><b>E3 Brightness and color under a shift.</b> Why $I_\nu/\nu^3$ stays the same along a ray, why a blackbody stays a blackbody at $gT$, and why "brighter by $g^4$" is only half the story for the eye.</li>
+<li><b>E4 How the gas moves.</b> Orbits around a spinning hole, the gas's four-velocity in the shader's coordinates, and the plunge inside the innermost stable orbit.</li>
+<li><b>E5 Doppler beaming.</b> The map of $g$ across the disk, and how it changes with inclination and spin.</li>
+<li><b>E6 Gravitational redshift and the inner edge.</b> Where the disk ends, the gas that falls from there, and why the hottest gas looks dim and red.</li>
+<li><b>E7 Temperature and blackbody color.</b> The Novikov–Thorne temperature, turning a spectrum into an sRGB color, and exposure.</li>
+<li><b>E8 Cameras that move.</b> Local frames for hovering, swept-along and orbiting cameras, aberration and the Doppler shift of the sky.</li>
+<li><b>E9 Time dilation and Miller's planet.</b> How slow clocks get near a spinning hole, and what one hour for seven years takes.</li>
+<li><b>E10 Putting it together in HLSL.</b> The shader changes, controls that blend the physical and cinematic looks, and the cost.</li>
+</ul>
+
+<details class="worked">
+<summary>Worked example: how fast is the gas at the inner edge?</summary>
+<p>Take spin $a/M = 0.6$. The innermost stable circular orbit, from the formula of lesson D5, is at $r = 3.83\,M$. An observer who hovers there without rotating with the hole (the zero-angular-momentum observer of lesson D4) measures the gas passing at $v = 0.58\,c$. Without spin the edge is at $6\,M$ and the speed is exactly $c/2$.</p>
+<p>Seen edge-on from far away, the light from the approaching edge arrives with $g = 1.50$ times its energy, the light from the receding edge with $g = 0.32$ (lesson E5 derives these). Brightness goes roughly as $g^4$: $1.50^4 = 5.1$ and $0.32^4 = 0.010$, a ratio of about 490 between the two edges. That is the lopsided disk the film chose not to show.</p>
+</details>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li><b>The light paths of part D are already right.</b> What changes is the energy each ray carries to the camera.</li>
+<li><b>One number, $g$,</b> the photon's energy at the camera over its energy at the gas, drives the color and brightness changes.</li>
+<li><b>Orbital speeds near the inner edge are 0.4 to 0.6 $c$,</b> enough to make one side of the disk hundreds of times brighter than the other.</li>
+<li><b>Interstellar computed the shifts and left them out,</b> and used spin 0.6, to keep the picture readable; that is an artistic choice the shader can offer as a control.</li>
+</ul>
+
+<p class="small">References: O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie Interstellar", <i>Classical and Quantum Gravity</i> 32, 065001 (2015). K. S. Thorne, <i>The Science of Interstellar</i>, Norton (2014). J.-P. Luminet, "Image of a spherical black hole with thin accretion disk", <i>Astronomy and Astrophysics</i> 75, 228 (1979), the first picture of a shaded disk around a black hole. C. T. Cunningham and J. M. Bardeen, "The optical appearance of a star orbiting an extreme Kerr black hole", <i>Astrophysical Journal</i> 183, 237 (1973). Event Horizon Telescope Collaboration, "First M87 Event Horizon Telescope results. I. The shadow of the supermassive black hole", <i>Astrophysical Journal Letters</i> 875, L1 (2019), whose ring is brighter on one side for the reason of lesson E5.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="D_13_validation.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D13 — Checking it's right</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_02_redshift_factor.html" rel="next">E2 — The redshift factor <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<div class="bhHidden" id="bhHost"></div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="assets/natural.js"></script>
+<script>
+var e1 = { hid: null, split: null, cam: 0, fx: null, fxShift: 0, fxColor: 0, fxView: 0, stats: null };
+
+function e1Fmt2(v) {
+  return fgFmt(v, 2);
+}
+
+// ---------------------------------------------------------------- Figure 1: preview
+
+function cmpApply() {
+  if (!e1.hid || !e1.hid.gpu) {
+    return;
+  }
+  var spin = fgValue('cmpA');
+  e1.split.labelA = 'part D';
+  e1.split.labelB = 'physically shaded';
+  e1.split.render(e1.hid, natCinematic(spin), natPhysical(spin), NAT_CAMS[e1.cam]);
+  var M = 1;
+  var a = spin;
+  var r = natIsco(a, M);
+  var gp = natShift(r, a, M, natTurningLambda(r, a, M, 1));
+  var gm = natShift(r, a, M, natTurningLambda(r, a, M, -1));
+  var read = document.getElementById('cmpRead');
+  read.innerHTML =
+    natRow('inner edge, left / right', '2 $r_s$ / ' + fgFmt(r / 2, 2) + ' $r_s$ (the ISCO)') +
+    natRow('gas speed at the ISCO', fgFmt(natZamoSpeed(r, a, M), 2) + ' $c$') +
+    natRow('$g$ at the ISCO seen edge-on', fgFmt(gm, 2) + ' (receding) to ' + fgFmt(gp, 2) + ' (approaching)') +
+    natRow('render size', e1.hid.W + '×' + e1.hid.H);
+  learnRenderMath(read);
+}
+
+function cmpSetCam(i) {
+  e1.cam = i;
+  cmpApply();
+}
+
+// ---------------------------------------------------------------- Figure 2: one effect at a time
+
+function fxParams() {
+  var spin = fgValue('fxA');
+  var p;
+  if (e1.fxColor === 1) {
+    p = natPhysical(spin);
+  } else {
+    p = natCinematic(spin, { beamPow: 4 });
+  }
+  p.shiftMode = e1.fxShift;
+  p.view = e1.fxView === 1 ? 5 : 0;
+  return p;
+}
+
+function fxApply() {
+  e1.fx.set(fxParams());
+}
+
+function fxShow(s) {
+  e1.stats = s;
+  var spin = fgValue('fxA');
+  var read = document.getElementById('fxRead');
+  var edge = e1.fxColor === 1 ? fgFmt(bhIscoRs(spin), 2) + ' $r_s$ (the ISCO)' : '2 $r_s$';
+  var range = '—';
+  if (e1.fxShift > 0 && s.gMin !== null) {
+    range = fgFmt(s.gMin, 2) + ' to ' + fgFmt(s.gMax, 2);
+  } else if (e1.fxShift === 0) {
+    range = '1 everywhere (no shift)';
+  }
+  read.innerHTML = natRow('inner edge of the disk', edge) + natRow('$g$ of the visible gas', range);
+  learnRenderMath(read);
+}
+
+function fxSetShift(i) {
+  e1.fxShift = i;
+  fxApply();
+}
+
+function fxSetColor(i) {
+  e1.fxColor = i;
+  fxApply();
+}
+
+function fxSetView(i) {
+  e1.fxView = i;
+  fxApply();
+}
+
+function e1Init() {
+  e1.hid = new BHRender(document.getElementById('bhHost'), { noise: true, key: false, params: natCinematic(0.6) });
+  e1.split = new NatSplit(document.getElementById('cmpCanvas'), 'part D', 'physically shaded');
+  fgRange('cmpA', e1Fmt2, cmpApply);
+  fgButtons(['cmpC0', 'cmpC1', 'cmpC2', 'cmpC3'], cmpSetCam, 0);
+  natWhenGpu(e1.hid, cmpApply, document.getElementById('cmpRead'));
+
+  e1.fx = new BHRender(document.getElementById('fxHost'), { noise: true, params: natCinematic(0.6, { beamPow: 4 }) });
+  e1.fx.onStats(fxShow);
+  fgButtons(['fxS0', 'fxS1', 'fxS2'], fxSetShift, 0);
+  fgButtons(['fxK0', 'fxK1'], fxSetColor, 0);
+  fgButtons(['fxV0', 'fxV1'], fxSetView, 0);
+  fgRange('fxA', e1Fmt2, fxApply);
+}
+
+learnWhenReady(e1Init);
+</script>
+</body>
+</html>

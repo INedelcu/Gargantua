@@ -53,8 +53,10 @@ $$\nabla r = \frac{1}{D}\left(r x,\ r y,\ \frac{(r^2 + a^2)\,z}{r}\right), \qqua
 $$f_r = \frac{\partial f}{\partial r} = \frac{f}{r}\,\frac{3a^2z^2 - r^4}{N}, \qquad f_z = \frac{\partial f}{\partial z}\Big|_r = -\frac{2a^2z\,f}{N},$$
 <p>and the same for $\vect k\cdot\vect p$, which depends on $\vect q$ both directly and through $r$. Each RK4 stage evaluates this once; it costs a handful of divisions and two square roots, about four times the Schwarzschild acceleration of lesson B9.</p>
 
-<pre class="language-hlsl"><code class="language-hlsl">// Hamilton's equations for the photon at position q with momentum p, energy 1. Also returns the
-// Boyer-Lindquist radius r. kRs = 2M.
+<pre class="language-hlsl"><code class="language-hlsl">#define kMass (0.5 * kRs)   // M; the horizon of a static hole is at kRs = 2M
+
+// Hamilton's equations for the photon at position q with momentum p, energy 1. Also returns the
+// Boyer-Lindquist radius r.
 void KerrDerivatives(float3 q, float3 p, float a, out float r, out float3 dq, out float3 dp)
 {
     float a2 = a * a;
@@ -152,10 +154,15 @@ float3 p = speed * n + cameraF * s * cameraK;</code></pre>
     RK4Step(q, p, a, stepGrav / length(dq), dq, dp);
 
     float3 pos = KerrToWorld(q);
-    SampleAccretionDisk3D(pos, prevPos, color, transmittance, rayMarchingOffset);
-    SampleMillersPlanet(pos, prevPos, color, transmittance);
+    float planetT = IntersectPlanet(prevPos, pos);                  // lesson C8
+    float3 segmentEnd = planetT &gt;= 0.0 ? lerp(prevPos, pos, planetT) : pos;
+    SampleBillowingDisk(prevPos, segmentEnd, color, transmittance, offset);
+    if (planetT &gt;= 0.0)
+    {
+        ShadePlanet(segmentEnd, color, transmittance);
+    }
 
-    if (transmittance &lt; kTransmittanceLowerThreshold)
+    if (transmittance &lt; kTransmittanceCutoff)
     {
         g_Output[launchIndex] = float4(color, 1);
         return;

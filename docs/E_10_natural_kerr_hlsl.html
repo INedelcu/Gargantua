@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E10 — Putting it together in HLSL — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+table.sizes{border-collapse:collapse; margin:14px 0; font-size:14.5px; width:100%}
+table.sizes th, table.sizes td{border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
+table.sizes th{color:var(--muted); font-weight:600}
+.sheet{display:grid; grid-template-columns:auto repeat(4, 1fr); gap:6px 8px; align-items:center; margin:4px 0 2px}
+.sheet canvas{display:block; width:100%; border-radius:5px; background:#000}
+.sheet .lab{font-size:13px; color:var(--muted); text-align:center}
+.sheet .rowlab{font-size:13px; color:var(--muted); text-align:right; line-height:1.3}
+.bhHidden{position:absolute; left:-12000px; top:0; width:1100px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="E_09_time_dilation.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E9 — Time dilation and Miller's planet</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+</nav>
+
+<h1>Putting it together in HLSL</h1>
+<p class="sub">The shader changes for redshift, beaming, temperature color and the inner edge, controls that blend the physical and the cinematic look, the cost, and side-by-side results.</p>
+
+<p class="lead">Lessons E2 to E9 each added one piece: the redshift factor, its effect on color and brightness, the motion of the gas, beaming, the inner edge, the temperature, the camera's own motion and the planet. This lesson gathers them into one change to the shader of part D. It sorts the work by how often it runs (when the spin changes, every frame, every pixel, every gas sample), adds the controls that let a project stop anywhere between part D's painted disk and the physical one, measures the cost and shows the results side by side. It is the last lesson of the tutorial, so it ends with what to read next.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Two small tables baked on the CPU (blackbody colors and the disk's flux) and the orbit at the ISCO, three numbers per pixel (the camera's energy factor, $\lambda$ and $Q$), and per gas sample a Boyer–Lindquist radius, a redshift factor and two table lookups turn part D's painted disk into a physically shaded one; six blend controls let you stop anywhere in between, for about a tenth more frame time.
+</div>
+
+<h2 id="1">1. What changes, and where it runs</h2>
+
+<table class="sizes">
+<tr><th>Piece</th><th>Lessons</th><th>Runs</th><th>Used for</th></tr>
+<tr><td>ISCO radius, energy and angular momentum</td><td>D5, E4, E6</td><td>C#, when the spin changes</td><td>inner edge, plunging gas</td></tr>
+<tr><td>Disk flux table, 256 texels</td><td>E7</td><td>C#, when the spin changes</td><td>temperature</td></tr>
+<tr><td>Blackbody table, 512 texels</td><td>E3, E7</td><td>C#, once</td><td>color and brightness</td></tr>
+<tr><td>Camera frame</td><td>E8</td><td>C#, every frame</td><td>the photon at each pixel</td></tr>
+<tr><td>Camera energy factor, $\lambda$, $Q$</td><td>E2, E6, E8</td><td>HLSL, once per pixel</td><td>redshift factor</td></tr>
+<tr><td>Redshift factor $g$</td><td>E2, E4, E6</td><td>HLSL, per gas sample</td><td>color, brightness</td></tr>
+<tr><td>Temperature and blackbody color</td><td>E7, E3</td><td>HLSL, per gas sample</td><td>emission</td></tr>
+<tr><td>The planet's shift</td><td>E9</td><td>HLSL, per planet hit</td><td>planet</td></tr>
+</table>
+
+<p>None of it changes a light path. The geodesic integration of part D, which takes most of the frame, stays as it is; everything new happens where the ray march of lessons C6 to C8 computes what a gas sample emits, plus a few lines at the camera.</p>
+
+<h2 id="2">2. Once per change: the tables</h2>
+
+<p>The C# side keeps the settings, bakes the two tables into textures with lesson E7's <code>BlackbodyTable</code> and <code>DiskFluxTable</code>, and sets the uniforms before each dispatch. The constants repeat the shader's <code>#define</code>s, in units of <code>kRs</code>, and the spin is the physical one, lesson D11's <code>g_KerrSpin</code>:</p>
+
+<pre class="language-csharp"><code class="language-csharp">// The same values as the shader's #defines (lessons C2, C5 and D10).
+const double kRs = 1.0;
+const double kMass = 0.5 * kRs;
+const double kDiskOuter = 10.0;
+
+[Header("Physical look")]
+[Range(0f, 1f)] public float shiftAmount = 1f;           // exponent on g: 0 no shift, 1 physical
+[Range(0f, 4f)] public float beamingPower = 0f;          // painted colors only: brightness times g^beamingPower
+[Range(0f, 1f)] public float colorMix = 1f;              // 0 part C's painted gradient, 1 blackbody
+public float peakTemperature = 5000f;                    // kelvin at the hottest radius
+[Range(0.4f, 1.5f)] public float temperatureSlope = 1f;  // 1 Page-Thorne; smaller flattens the colors
+[Range(0f, 1f)] public float shiftBrightness = 1f;       // 1 physical; 0 the shift changes the color only
+[Range(0f, 0.5f)] public float plungeDensity = 0f;       // gas inside the ISCO, relative to the disk's
+[Range(0f, 1f)] public float plungeTemperature = 0.4f;   // its temperature, relative to the peak
+
+Texture2D blackbodyLUT;
+Texture2D diskFluxLUT;
+float bakedSpin = float.NaN;
+double yAt6500;
+
+// Innermost stable circular orbit (M = 1) of gas turning in +phi; a &gt; 0 when the hole turns with it.
+static double IscoRadius(double a)
+{
+    double z1 = 1.0 + System.Math.Cbrt(1.0 - a * a) * (System.Math.Cbrt(1.0 + a) + System.Math.Cbrt(1.0 - a));
+    double z2 = System.Math.Sqrt(3.0 * a * a + z1 * z1);
+    return 3.0 + z2 - System.Math.Sign(a) * System.Math.Sqrt((3.0 - z1) * (3.0 + z1 + 2.0 * z2));
+}
+
+static Texture2D MakeTable(int width, TextureFormat format)
+{
+    Texture2D table = new Texture2D(width, 1, format, false, true);   // no mipmaps, linear
+    table.wrapMode = TextureWrapMode.Clamp;
+    table.filterMode = FilterMode.Bilinear;
+    return table;
+}
+
+// The blackbody table once, the flux table whenever the spin changes (lessons E3 and E7).
+void BakeTables(float spin)
+{
+    if (blackbodyLUT == null)
+    {
+        blackbodyLUT = MakeTable(512, TextureFormat.RGBAFloat);
+        blackbodyLUT.SetPixelData(BlackbodyTable(), 0);
+        blackbodyLUT.Apply(false);
+        BlackbodyXYZ(6500.0, out _, out yAt6500, out _);
+    }
+    if (diskFluxLUT == null)
+    {
+        diskFluxLUT = MakeTable(256, TextureFormat.RFloat);
+        bakedSpin = float.NaN;
+    }
+    if (spin != bakedSpin)
+    {
+        double rIn = IscoRadius(spin);
+        diskFluxLUT.SetPixelData(DiskFluxTable(spin, rIn, kDiskOuter / kMass, 256), 0);
+        diskFluxLUT.Apply(false);
+        bakedSpin = spin;
+    }
+}
+
+// Before each dispatch. spin is the physical a/M (g_KerrSpin).
+void SetPhysicalLook(ComputeShader shader, int kernel, float spin)
+{
+    BakeTables(spin);
+    double rIn = IscoRadius(spin);
+    CircularOrbit(rIn, spin, out double iscoE, out double iscoL, out _);   // lesson E7
+    shader.SetFloat("g_IscoRadius", (float)(rIn * kMass));                 // in the shader's units
+    shader.SetFloat("g_IscoEnergy", (float)iscoE);
+    shader.SetFloat("g_IscoAngularMomentum", (float)(iscoL * kMass));      // per unit mass: a length
+    shader.SetTexture(kernel, "g_BlackbodyLUT", blackbodyLUT);
+    shader.SetTexture(kernel, "g_DiskFluxLUT", diskFluxLUT);
+    shader.SetFloat("g_BlackbodyNorm", 1.0f / BlackbodyColor(peakTemperature, yAt6500).w);
+    shader.SetFloat("g_PeakTemperature", peakTemperature);
+    shader.SetFloat("g_TemperatureSlope", temperatureSlope);
+    shader.SetFloat("g_ShiftAmount", shiftAmount);
+    shader.SetFloat("g_BeamingPower", beamingPower);
+    shader.SetFloat("g_ColorMix", colorMix);
+    shader.SetFloat("g_ShiftBrightness", shiftBrightness);
+    shader.SetFloat("g_PlungeDensity", plungeDensity);
+    shader.SetFloat("g_PlungeTemperature", plungeTemperature);
+}</code></pre>
+
+<p><code>SetPixelData</code> copies the arrays as they are: a <code>Vector4</code> is exactly one <code>RGBAFloat</code> texel and a <code>float</code> one <code>RFloat</code> texel. The camera's frame of lesson E8 is set every frame, since the camera moves; the world directions become the traced chart's spatial vectors, and the traced spin is the opposite of the physical one (lesson D11):</p>
+
+<pre class="language-csharp"><code class="language-csharp">// A world direction as a spatial 4-vector of the traced chart: chart (x, y, z) = world (z, x, y) (lesson D9).
+static Vec4d ChartDirection(Vector3 world)
+{
+    return new Vec4d(0.0, world.z, world.x, world.y);
+}
+
+void SetCameraFrame(ComputeShader shader, Transform cam, float spin, Observer observer, float beta)
+{
+    Vector3 p = cam.position;
+    Vector3 q = new Vector3(p.z, p.x, p.y);
+    Vec4d[] e = new Vec4d[4];
+    bool valid = CameraFrame(q, ChartDirection(cam.right), ChartDirection(cam.up), ChartDirection(cam.forward),
+                             -spin * kMass, kMass, observer, beta, e);   // lesson E8, traced spin
+    Vector4[] frame = new Vector4[4];
+    for (int i = 0; i &lt; 4; i++)
+    {
+        frame[i] = new Vector4((float)e[i].t, (float)e[i].x, (float)e[i].y, (float)e[i].z);
+    }
+    shader.SetVectorArray("g_CameraFrame", frame);
+    shader.SetInt("g_CameraFrameValid", valid ? 1 : 0);   // else the shader keeps part D's camera
+}</code></pre>
+
+<h2 id="3">3. Once per pixel: the photon's constants</h2>
+
+<p>Three numbers describe the photon for every redshift along its path: the camera's energy factor (lessons E2 and E8), $\lambda = L/E$ with the physical sign (lesson E2), and, only for gas inside the ISCO, Carter's constant $Q$ (lessons D6 and E6). $Q$ needs $p_\theta$, the momentum along $\theta$. The Kerr–Schild and Boyer–Lindquist charts share $\theta$ and differ in $t$ and $\phi$ only by functions of $r$, so $p_\theta$ is the same in both, and with $x = (r\cos\phi - a\sin\phi)\sin\theta$, $y = (r\sin\phi + a\cos\phi)\sin\theta$, $z = r\cos\theta$:</p>
+$$p_\theta = p_i\,\frac{\partial x^i}{\partial\theta} = \cot\theta\,(x\,p_x + y\,p_y) - r\sin\theta\,p_z, \qquad Q = p_\theta^2 + \cos^2\theta\left(\frac{\lambda^2}{\sin^2\theta} - a^2\right).$$
+
+<pre class="language-hlsl"><code class="language-hlsl">struct PhotonConstants
+{
+    float cameraEnergy;   // E_camera / E_infinity (lessons E2 and E8)
+    float lambda;         // L / E with the physical sign (lesson E2)
+    float Q;              // Carter's constant / E^2 (lesson D6), for gas inside the ISCO (lesson E6)
+};
+
+// Carter's constant of the photon at Kerr-Schild position q with covariant momentum p (p_t = -1).
+// Q depends on a^2 and lambda^2 only, so the traced spin and the traced lambda give the physical value.
+float PhotonCarterQ(float3 q, float3 p, float a)
+{
+    float r2;
+    float D;
+    float r = KerrRadius(q, a * a, r2, D);   // lesson D9
+    float cosTheta = q.z / r;
+    float sin2 = max(1.0f - cosTheta * cosTheta, 1e-8f);
+    float sinTheta = sqrt(sin2);
+    float lambda = q.x * p.y - q.y * p.x;
+    float pTheta = cosTheta / sinTheta * (q.x * p.x + q.y * p.y) - r * sinTheta * p.z;
+    return pTheta * pTheta + cosTheta * cosTheta * (lambda * lambda / sin2 - a * a);
+}
+
+// At the camera, once the starting momentum p is known (lessons D10 and E8):
+PhotonConstants photon;
+photon.cameraEnergy = cameraEnergy;   // from CameraRay (lesson E8), or rsqrt(1 - cameraF) for part D's camera
+photon.lambda = PhotonLambda(q, p);   // lesson E2
+photon.Q = PhotonCarterQ(q, p, a);    // a: the traced spin</code></pre>
+
+<h2 id="4">4. Once per gas sample</h2>
+
+<p>Two functions do the rest: the redshift factor of the sample, with the exponent <code>g_ShiftAmount</code> applied, and the light it emits, a mix of part C's painted color (with optional beaming) and the shifted blackbody. Both branches on uniforms are the same for every pixel, so they cost nothing when a path is switched off.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Redshift factor g = E_camera / E_gas of the gas at Boyer-Lindquist (r, cosTheta), raised to g_ShiftAmount.
+// rPrevious: the radius at the start of the traced step, for the photon's direction inside the ISCO.
+float GasRedshift(float r, float cosTheta, float rPrevious, PhotonConstants photon)
+{
+    float a = clamp(g_KerrSpin, -kMaxSpin, kMaxSpin) * kMass;   // the physical spin
+    float g;
+    if (r &gt;= g_IscoRadius)
+    {
+        float omega = OrbitAngularVelocity(r, a);                // lesson E4
+        float ut = GasTimeDilation(r, cosTheta, a, omega);
+        g = ut &gt; 0.0f ? 1.0f / (ut * (1.0f - omega * photon.lambda)) : 0.0f;   // lesson E2
+    }
+    else
+    {
+        float outward = r &lt; rPrevious ? 1.0f : -1.0f;   // the traced ray runs backward (lesson D11)
+        g = PlungeRedshiftFactor(r, a, g_IscoEnergy, g_IscoAngularMomentum, photon.lambda, photon.Q, outward);
+    }
+    return pow(max(photon.cameraEnergy * g, 0.0f), g_ShiftAmount);
+}
+
+// Light emitted toward the camera by the gas at Boyer-Lindquist radius r. ramp and brightness are part C's gradient
+// color and DiskBrightness at the sample, luminance the disk texture's.
+float3 GasEmission(float r, float g, float3 ramp, float brightness, float luminance)
+{
+    float luminance2 = luminance * luminance;
+    float3 painted = 0.0f;
+    float3 physical = 0.0f;
+    if (g_ColorMix &lt; 1.0f)
+    {
+        painted = ramp * brightness * luminance2 * kDiskEmission * pow(g, g_BeamingPower);   // lesson E5
+    }
+    if (g_ColorMix &gt; 0.0f)
+    {
+        float T = r &gt;= g_IscoRadius ? DiskTemperature(r) : g_PlungeTemperature * g_PeakTemperature;   // lesson E7
+        float4 shifted = Blackbody(g * T);                                                          // lesson E3
+        physical = shifted.rgb;
+        if (g_ShiftBrightness &lt; 1.0f)
+        {
+            // Toward 0, keep the unshifted brightness: the shift then changes the color only (not physical).
+            physical *= lerp(Blackbody(T).w / max(shifted.w, 1e-30f), 1.0f, g_ShiftBrightness);
+        }
+        physical *= g_BlackbodyNorm * luminance2 * kDiskEmission;
+    }
+    return lerp(painted, physical, g_ColorMix);
+}</code></pre>
+
+<p>In the ray march of lessons C6 and C7, <code>SampleBillowingDisk</code> takes two more arguments, <code>photon</code> and <code>rPrevious</code> (the Boyer–Lindquist radius of the segment's start), and the gas sample becomes</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">float3 q = WorldToKerr(p);
+float rBL2;
+float D;
+float rBL = KerrRadius(q, a * a, rBL2, D);   // a: the traced spin; the same radius for +a and -a
+float density = BillowSurfaceDensity(p.y, u, v, halfThickness);
+if (rBL &lt; g_IscoRadius)
+{
+    density *= g_PlungeDensity;   // the thin disk ends at the ISCO (lesson E6)
+}
+if (density &gt; 0.0)
+{
+    float4 ramp = DiskRamp(v);
+    density *= ramp.a;
+    float luminance = g_DiskTex.SampleLevel(sampler_g_DiskTex, float2(u, v), 0);
+    float g = GasRedshift(rBL, q.z / rBL, rPrevious, photon);
+    float3 emission = GasEmission(rBL, g, ramp.rgb, DiskBrightness(r), luminance);
+    // ... compositing as in lesson C6
+}</code></pre>
+
+<p>The march has to reach the ISCO, which lies inside part C's <code>kDiskInner</code> of $2\,r_s$ for spins above 0.56. Lower <code>kDiskInner</code> to 0.6 (in <code>kRs</code>), below the ISCO of every spin up to 0.998 ($0.62\,r_s$), and let the test above remove the gas inside the ISCO; part C's ramp and flare then stretch a little inward, which the figures here accept. The planet gets lesson E9's lines in <code>ShadePlanet</code>.</p>
+
+<h2 id="5">5. Controls between the two looks</h2>
+
+<p>The physical answer is not always the one a project wants: lesson E1 showed how lopsided and red it is at film-like temperatures, and the film itself left the shifts out. Each control below interpolates one step of the physics, so a project can keep the parts it likes:</p>
+
+<table class="sizes">
+<tr><th>Control</th><th>At 0</th><th>Physical</th><th>What it changes</th></tr>
+<tr><td><code>g_ShiftAmount</code></td><td>no shift</td><td>1</td><td>$g^s$: keeps which side is brighter and bluer but compresses how much (lesson E2)</td></tr>
+<tr><td><code>g_BeamingPower</code></td><td>no beaming</td><td>4</td><td>painted colors only: brightness $\times\,g^n$, 4 being the law for total light (lessons E3 and E5)</td></tr>
+<tr><td><code>g_ColorMix</code></td><td>part C's gradient</td><td>1</td><td>blend from painted colors to blackbody colors (lesson E3)</td></tr>
+<tr><td><code>g_PeakTemperature</code></td><td colspan="2">5000 K film-like gold; about $10^5$ K for a supermassive hole</td><td>the color of the hottest ring (lesson E7)</td></tr>
+<tr><td><code>g_TemperatureSlope</code></td><td>uniform color</td><td>1</td><td>$T \propto (F/F_\text{peak})^{\text{slope}/4}$: below 1 the outer disk stays hotter (lesson E7)</td></tr>
+<tr><td><code>g_ShiftBrightness</code></td><td>color only</td><td>1</td><td>whether the shift changes the brightness or only the color (lesson E3)</td></tr>
+<tr><td><code>g_PlungeDensity</code></td><td>edge at the ISCO</td><td>about 0</td><td>a haze of gas falling inside the ISCO (lesson E6)</td></tr>
+</table>
+
+<figure>
+<div id="mxHost"></div>
+<div class="ctl">
+  <span>preset:</span>
+  <button id="mxR0" type="button">part D</button>
+  <button id="mxR1" type="button">film-like</button>
+  <button id="mxR2" type="button">physical, 5000 K</button>
+  <button id="mxR3" type="button">physical, 100 000 K</button>
+</div>
+<div class="ctl">
+  <label>shift amount <input id="mxS" type="range" min="0" max="1" step="0.01" value="1"> <b id="mxSOut"></b></label>
+  <label>beaming of painted colors <input id="mxB" type="range" min="0" max="4" step="0.1" value="0"> <b id="mxBOut"></b></label>
+  <label>color mix <input id="mxM" type="range" min="0" max="1" step="0.01" value="1"> <b id="mxMOut"></b></label>
+</div>
+<div class="ctl">
+  <label>peak temperature <input id="mxT" type="range" min="3.3" max="5" step="any" value="3.69897"> <b id="mxTOut"></b></label>
+  <label>temperature slope <input id="mxL" type="range" min="0.4" max="1.5" step="0.01" value="1"> <b id="mxLOut"></b></label>
+  <label>shift changes brightness <input id="mxY" type="range" min="0" max="1" step="0.01" value="1"> <b id="mxYOut"></b></label>
+</div>
+<div class="ctl">
+  <label>plunging gas <input id="mxP" type="range" min="0" max="0.5" step="0.01" value="0"> <b id="mxPOut"></b></label>
+  <label>exposure <input id="mxE" type="range" min="1" max="10" step="0.1" value="4"> <b id="mxEOut"></b></label>
+  <label>spin $a/M$ <input id="mxA" type="range" min="-0.9" max="0.99" step="0.01" value="0.6"> <b id="mxAOut"></b></label>
+</div>
+<div class="ctl">
+  <span>inner edge:</span>
+  <button id="mxI0" type="button">part C (2 r<sub>s</sub>)</button>
+  <button id="mxI1" type="button">ISCO</button>
+  <span>camera:</span>
+  <button id="mxK0" type="button">just outside the disk</button>
+  <button id="mxK1" type="button">edge-on</button>
+  <button id="mxK2" type="button">from 60° above</button>
+  <button id="mxK3" type="button">close to the shadow</button>
+</div>
+<div class="ctl">
+  <button id="mxGo" type="button">measure the cost on this GPU</button>
+</div>
+<div class="panel" id="mxRead"></div>
+<figcaption>Figure 1. The disk with every control of this lesson, rendered live on your GPU (drag to orbit, scroll to zoom). The presets set all the sliders; "film-like" is one compromise: blackbody colors at 4500 K with a flatter temperature profile, half the shift and mostly in color, and the inner edge at the ISCO. Blackbody colors (color mix above 0) always end at the ISCO, where the thin disk's temperature ends; the edge buttons matter for the painted colors. "Exposure" is <code>kDiskEmission</code>. The measurement times this view with part D's shading and with the current settings.</figcaption>
+</figure>
+
+<p>Things to try. From the physical preset, lower the shift amount: the brighter side stays where it is while the contrast between the sides falls, and at 0 the disk is symmetric again, still with blackbody colors. Set "shift changes brightness" to 0 instead: both sides keep the brightness of the unshifted gas and only their colors differ, near-white against orange. With part D's colors, raise the beaming to 4 for the brightness asymmetry of the physical disk without its colors.</p>
+
+<h2 id="6">6. The cost</h2>
+
+<p>The new work per gas sample is a Boyer–Lindquist radius (two square roots), the orbit's angular velocity and time dilation (a square root and a reciprocal square root), a power, and two table lookups, the flux and the blackbody; per pixel, the three constants. The geodesics, which take most of the frame, are unchanged.</p>
+
+<p>In this tutorial's WebGPU renderer at 1400×788, spin 0.6, with the inner edge at the ISCO for both, the full physical shading added 9 to 17% to the frame time on the test machine: 5.0 to 5.9 ms just outside the disk, 5.1 to 5.5 ms edge-on, 4.0 to 4.4 ms from above and 3.9 to 4.3 ms close to the shadow. The redshift alone is a bit under half of that, the blackbody lookups the rest. Starting the march at $0.6\,r_s$ instead of at the ISCO costs more than the shading in views that look across the inner disk (close to the shadow, 4.3 to 5.0 ms): those samples are marched only to find no gas. A march whose radial range starts at the ISCO, when no plunging gas is wanted, avoids it. The button in Figure 1 measures the view you have set up on your own GPU. The Unity shader should see a similar proportion, since the added work is the same per gas sample and the integration that dominates both is untouched, but measure it there.</p>
+
+<h2 id="7">7. Results side by side</h2>
+
+<figure>
+<div class="sheet" id="csSheet" role="img" aria-label="Sixteen renders of the black hole in a grid: four looks (part D, film-like, physical at 5000 kelvin, physical at 100 000 kelvin) in rows, and four camera positions in columns.">
+  <span></span>
+  <span class="lab">just outside the disk</span>
+  <span class="lab">edge-on</span>
+  <span class="lab">from 60° above</span>
+  <span class="lab">close to the shadow</span>
+  <span class="rowlab">part D</span>
+  <canvas id="cs00" width="480" height="270"></canvas>
+  <canvas id="cs01" width="480" height="270"></canvas>
+  <canvas id="cs02" width="480" height="270"></canvas>
+  <canvas id="cs03" width="480" height="270"></canvas>
+  <span class="rowlab">film-like</span>
+  <canvas id="cs10" width="480" height="270"></canvas>
+  <canvas id="cs11" width="480" height="270"></canvas>
+  <canvas id="cs12" width="480" height="270"></canvas>
+  <canvas id="cs13" width="480" height="270"></canvas>
+  <span class="rowlab">physical,<br>5000 K</span>
+  <canvas id="cs20" width="480" height="270"></canvas>
+  <canvas id="cs21" width="480" height="270"></canvas>
+  <canvas id="cs22" width="480" height="270"></canvas>
+  <canvas id="cs23" width="480" height="270"></canvas>
+  <span class="rowlab">physical,<br>100 000 K</span>
+  <canvas id="cs30" width="480" height="270"></canvas>
+  <canvas id="cs31" width="480" height="270"></canvas>
+  <canvas id="cs32" width="480" height="270"></canvas>
+  <canvas id="cs33" width="480" height="270"></canvas>
+</div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="csA" type="range" min="-0.9" max="0.99" step="0.01" value="0.6"> <b id="csAOut"></b></label>
+</div>
+<div class="panel" id="csRead"></div>
+<figcaption>Figure 2. The presets of Figure 1 (rows) from the four cameras of part E (columns), at the chosen spin, rendered live on your GPU. Within a column the light paths are identical; only the shading differs.</figcaption>
+</figure>
+
+<p id="csText">Down each column the light paths are the same, and only the shading differs. Part D's disk is white-gold and close to symmetric in every view, with a white-hot center seen from above. The film-like row keeps a warm palette, lets the approaching side, on the left, brighten a little, and ends at the ISCO. The physical rows are lopsided: the approaching side brighter and whiter, the receding side dim and orange. From above, part D's white-hot center is gone: the brightest gas forms an off-center arc on the approaching side, and the gas next to the shadow is dimmer, its time dilation winning over its heat (lesson E6). At 100 000 K the colors stay close to the pale blue-white of a very hot blackbody (lesson E7), and the shift changes mostly the brightness.</p>
+
+<h2 id="8">8. Things that go wrong</h2>
+<ul>
+<li><b>The bright side is on the wrong side.</b> A sign from the time reversal: the traced spin is $-a$, the physical $\lambda$ is minus the traced one, and the traced camera's boost is reversed (lessons D11, E2 and E8). With positive spin and the gas turning with the hole, the bright side is where the gas comes toward the camera.</li>
+<li><b>A gap or a sliver of gas at the inner edge at high spin.</b> The ISCO test, the temperature and the redshift need the Boyer–Lindquist radius from <code>KerrRadius</code>, not $|\vect x|$ or the cylindrical radius, which differ from it by up to $a$ (lesson E6).</li>
+<li><b>The hottest ring in the wrong place, or wrong colors at the ends of the range.</b> Sample both tables at texel centers (lessons E3 and E7).</li>
+<li><b>The brightness jumps with the peak temperature.</b> Divide by the luminance of the peak temperature, <code>g_BlackbodyNorm</code> (lesson E7); without it, 20 000 K is 68 times brighter than 5000 K.</li>
+<li><b>Hard edges where bright gas hides behind translucent gas.</b> Beaming makes the brightest gas $g_\text{max}^4$ times brighter (6.5 times at $g = 1.6$); check the transmittance cutoffs of lessons C6 and C8 against the new brightest gas.</li>
+<li><b>A black disk near the maximal spin.</b> A <code>float</code> rounds spins within $3\times10^{-8}$ of 1 to exactly 1; pass $\delta = 1 - a/M$ instead (lesson E9).</li>
+<li><b>Rainbows in painted colors.</b> A painted color has no spectrum to shift; only its brightness can follow $g$ (lesson E3).</li>
+</ul>
+
+<h2 id="9">9. Where to go from here</h2>
+
+<p>This is the end of the tutorial: from the metric and its geodesics through a Schwarzschild renderer and a Kerr tracer to a physically shaded disk. Some directions from here:</p>
+<ul>
+<li><b>Real black hole images.</b> The Event Horizon Telescope's images of M87* and Sagittarius A* show hot, thick, nearly transparent flows seen in radio waves, not thin disks. Rendering those takes simulated gas (general relativistic magnetohydrodynamics) and radiative transfer along the same geodesics this tutorial traces.</li>
+<li><b>The photon ring's subrings.</b> Each extra half orbit around the hole makes a thinner, fainter copy of the image (Johnson and colleagues, 2020). They test the tracer's precision and call for supersampling near the critical curve, where one ray per pixel aliases them.</li>
+<li><b>Time.</b> Light from different parts of the disk left it at different times; following the coordinate time along each ray gives hot spots that orbit and flare with the right delays.</li>
+<li><b>Polarization.</b> Carrying a polarization vector along each ray, with the Walker–Penrose constant as a check, gives the polarized images the Event Horizon Telescope also measures.</li>
+<li><b>Falling in.</b> Kerr–Schild coordinates are regular at the horizon, so a camera carried by a falling observer (lesson E8) can follow it inside.</li>
+</ul>
+
+<h2 id="10">10. Takeaways</h2>
+<ul>
+<li><b>Part E changes shading, not light paths:</b> everything happens where the gas is sampled, plus three numbers per pixel.</li>
+<li><b>One number, $g$, carries the gas's orbit, gravity and the camera's motion;</b> a blackbody at $T$ is seen at $gT$, and its total light scales as $g^4$.</li>
+<li><b>The disk ends at the ISCO and its temperature follows Page and Thorne;</b> two baked tables give the temperature and the color.</li>
+<li><b>The physical look is lopsided, and red at film-like temperatures;</b> exponents and mixes span the range to part D's painted disk.</li>
+<li><b>It costs about a tenth more frame time</b> in the tutorial's renderer, most of it in the two lookups and the orbit.</li>
+</ul>
+
+<p class="small">References: C. T. Cunningham, "The effects of redshifts and focusing on the spectrum of an accretion disk around a Kerr black hole", <i>Astrophysical Journal</i> 202, 788 (1975). J.-P. Luminet, "Image of a spherical black hole with thin accretion disk", <i>Astronomy and Astrophysics</i> 75, 228 (1979). O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie <i>Interstellar</i>", <i>Classical and Quantum Gravity</i> 32, 065001 (2015). The Event Horizon Telescope Collaboration, "First M87 Event Horizon Telescope results. I. The shadow of the supermassive black hole", <i>Astrophysical Journal Letters</i> 875, L1 (2019). M. D. Johnson et al., "Universal interferometric signatures of a black hole's photon ring", <i>Science Advances</i> 6, eaaz1310 (2020).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="E_09_time_dilation.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E9 — Time dilation and Miller's planet</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+</nav>
+
+</div>
+<div class="bhHidden" id="bhHost"></div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="assets/natural.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// Presets: part D, film-like, physical at 5000 K, physical at 100 000 K.
+var E10_PRESETS = [
+  { shift: 0, beam: 0, mix: 0, logT: 3.69897, slope: 1, bright: 1, plunge: 0, emission: 8, edge: 0 },
+  { shift: 0.5, beam: 0, mix: 1, logT: 3.65321, slope: 0.85, bright: 0.4, plunge: 0, emission: 3, edge: 1 },
+  { shift: 1, beam: 0, mix: 1, logT: 3.69897, slope: 1, bright: 1, plunge: 0, emission: 4, edge: 1 },
+  { shift: 1, beam: 0, mix: 1, logT: 5, slope: 1, bright: 1, plunge: 0, emission: 4, edge: 1 }
+];
+var E10_SLIDERS = [
+  ['mxS', 'shift'], ['mxB', 'beam'], ['mxM', 'mix'], ['mxT', 'logT'], ['mxL', 'slope'],
+  ['mxY', 'bright'], ['mxP', 'plunge'], ['mxE', 'emission']
+];
+var e10 = { mx: null, hid: null, edge: 1, selectEdge: null, presetIds: ['mxR0', 'mxR1', 'mxR2', 'mxR3'], busy: false, timing: null, csTimer: null };
+
+function e10Fmt1(v) {
+  return fgFmt(v, 1);
+}
+
+function e10Fmt2(v) {
+  return fgFmt(v, 2);
+}
+
+// A temperature in kelvin from its log10, rounded to three digits, thousands separated by a no-break space.
+function e10FmtK(logT) {
+  var T = Math.pow(10, logT);
+  var step = Math.pow(10, Math.max(0, Math.floor(Math.log10(T)) - 2));
+  var s = String(Math.round(T / step) * step);
+  var out = '';
+  var i;
+  for (i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 === 0) {
+      out += '\u00a0';
+    }
+    out += s.charAt(i);
+  }
+  return out + ' K';
+}
+
+function e10SliderFmt(id) {
+  if (id === 'mxT') {
+    return e10FmtK;
+  }
+  if (id === 'mxB' || id === 'mxE') {
+    return e10Fmt1;
+  }
+  return e10Fmt2;
+}
+
+// Renderer parameters for a set of control values at a spin.
+function e10Params(s, spin) {
+  var p = natMerge(NAT_SCENE, { spin: spin });
+  p.shiftMode = s.shift > 0 ? 2 : 0;
+  p.shiftAmount = s.shift;
+  p.beamPow = s.beam;
+  p.colorMix = s.mix;
+  p.tPeak = Math.pow(10, s.logT);
+  p.tempSlope = s.slope;
+  p.shiftBright = s.bright;
+  p.plunge = s.plunge;
+  p.plungeTemp = 0.4;
+  p.emission = s.emission;
+  p.iscoEdge = s.edge;
+  p.diskIn = s.edge === 1 ? 0.6 : 2;
+  return p;
+}
+
+// ---------------------------------------------------------------- Figure 1: the controls
+
+function mxCurrent() {
+  var s = { edge: e10.edge };
+  var i;
+  for (i = 0; i < E10_SLIDERS.length; i++) {
+    s[E10_SLIDERS[i][1]] = fgValue(E10_SLIDERS[i][0]);
+  }
+  return s;
+}
+
+function mxApply() {
+  e10.mx.set(e10Params(mxCurrent(), fgValue('mxA')));
+}
+
+function mxClearPreset() {
+  var i;
+  for (i = 0; i < e10.presetIds.length; i++) {
+    document.getElementById(e10.presetIds[i]).classList.remove('sel');
+  }
+}
+
+function mxSliderMoved() {
+  mxClearPreset();
+  e10.timing = null;
+  mxApply();
+}
+
+function mxSetPreset(k) {
+  var s = E10_PRESETS[k];
+  var i;
+  for (i = 0; i < E10_SLIDERS.length; i++) {
+    var id = E10_SLIDERS[i][0];
+    var v = s[E10_SLIDERS[i][1]];
+    document.getElementById(id).value = v;
+    document.getElementById(id + 'Out').textContent = e10SliderFmt(id)(v);
+  }
+  e10.timing = null;
+  e10.selectEdge(s.edge);
+}
+
+function mxSetEdge(k) {
+  e10.edge = k;
+  mxApply();
+}
+
+function mxSetCam(k) {
+  e10.timing = null;
+  e10.mx.setCamera(NAT_CAMS[k]);
+}
+
+function mxSpinMoved() {
+  e10.timing = null;
+  mxApply();
+}
+
+function mxShow(st) {
+  var s = mxCurrent();
+  var spin = fgValue('mxA');
+  var edge = s.edge === 1 || s.mix > 0 ? fgFmt(bhIscoRs(spin), 3) + ' $r_s$ (the ISCO)' : '2 $r_s$ (part C)';
+  if (s.mix > 0 && s.edge === 0 && bhIscoRs(spin) < 2) {
+    edge = '2 $r_s$ for the painted colors, the ISCO (' + fgFmt(bhIscoRs(spin), 3) + ' $r_s$) for the blackbody';
+  }
+  var gText = '1 (no shift)';
+  if (s.shift > 0 && st.gMin !== null) {
+    gText = fgFmt(st.gMin, 3) + ' to ' + fgFmt(st.gMax, 2) + (s.shift < 1 ? ' (after the exponent ' + fgFmt(s.shift, 2) + ')' : '');
+  }
+  var law = 'none';
+  if (s.shift > 0 && s.mix < 1 && s.beam > 0) {
+    law = 'painted colors × $g^{' + fgFmt(s.beam, 1) + '}$';
+  }
+  if (s.shift > 0 && s.mix > 0) {
+    law = (law === 'none' ? '' : law + ', ') + (s.bright >= 1 ? 'blackbody at $gT$' : 'blackbody at $gT$, ' + fgFmt(100 * (1 - s.bright), 0) + '% back toward the unshifted brightness');
+  }
+  var read = document.getElementById('mxRead');
+  read.innerHTML =
+    natRow('inner edge', edge) +
+    natRow('$g$ of the visible gas', gText) +
+    natRow('what the shift changes', law) +
+    natRow('frame time', e10.timing ? e10.timing : 'press "measure" (' + e10.mx.W + '×' + e10.mx.H + ')');
+  learnRenderMath(read);
+}
+
+function e10TimeOnce(r, params, cam) {
+  function executor(resolve) {
+    function timed(ms) {
+      resolve(ms);
+    }
+    function warmed() {
+      r.timeIt(15, timed);
+    }
+    r.setParams(params);
+    natSetCam(r, cam);
+    r.render();
+    r.timeIt(3, warmed);
+  }
+  return new Promise(executor);
+}
+
+async function e10Best(r, params, cam) {
+  var best = Infinity;
+  var k;
+  for (k = 0; k < 3; k++) {
+    var ms = await e10TimeOnce(r, params, cam);
+    best = Math.min(best, ms);
+  }
+  return best;
+}
+
+async function mxMeasure() {
+  var r = e10.mx;
+  if (!r.gpu || e10.busy) {
+    return;
+  }
+  e10.busy = true;
+  var btn = document.getElementById('mxGo');
+  btn.disabled = true;
+  btn.textContent = 'measuring…';
+  var spin = fgValue('mxA');
+  var cam = { yaw: r.cam.yaw, pitch: r.cam.pitch, dist: r.cam.dist, fov: r.cam.fov };
+  var partD = await e10Best(r, e10Params(E10_PRESETS[0], spin), cam);
+  var mine = await e10Best(r, e10Params(mxCurrent(), spin), cam);
+  e10.timing = 'part D ' + fgFmt(partD, 2) + ' ms, these settings ' + fgFmt(mine, 2) + ' ms (' + (mine >= partD ? '+' : '−') + fgFmt(Math.abs(100 * (mine / partD - 1)), 0) + '%), at ' + r.W + '×' + r.H;
+  btn.disabled = false;
+  btn.textContent = 'measure the cost on this GPU';
+  e10.busy = false;
+  mxApply();
+}
+
+function mxMeasureClicked() {
+  mxMeasure();
+}
+
+// ---------------------------------------------------------------- Figure 2: the contact sheet
+
+function csRender() {
+  e10.csTimer = null;
+  var r = e10.hid;
+  if (!r || !r.gpu) {
+    return;
+  }
+  var spin = fgValue('csA');
+  var i;
+  var j;
+  for (i = 0; i < 4; i++) {
+    for (j = 0; j < 4; j++) {
+      natGrab(r, e10Params(E10_PRESETS[i], spin), NAT_CAMS[j], document.getElementById('cs' + i + j));
+    }
+  }
+  var read = document.getElementById('csRead');
+  read.innerHTML =
+    natRow('ISCO', fgFmt(bhIscoRs(spin), 3) + ' $r_s$; part C’s inner edge 2 $r_s$') +
+    natRow('render size', r.W + '×' + r.H + ', scaled down');
+  learnRenderMath(read);
+}
+
+function csSchedule() {
+  if (e10.csTimer) {
+    clearTimeout(e10.csTimer);
+  }
+  e10.csTimer = setTimeout(csRender, 150);
+}
+
+function e10Init() {
+  e10.mx = new BHRender(document.getElementById('mxHost'), { noise: true, params: e10Params(E10_PRESETS[2], 0.6), camera: NAT_CAMS[0] });
+  e10.mx.onStats(mxShow);
+  var i;
+  for (i = 0; i < E10_SLIDERS.length; i++) {
+    fgRange(E10_SLIDERS[i][0], e10SliderFmt(E10_SLIDERS[i][0]), mxSliderMoved);
+  }
+  fgRange('mxA', e10Fmt2, mxSpinMoved);
+  fgButtons(e10.presetIds, mxSetPreset, 2);
+  e10.selectEdge = fgButtons(['mxI0', 'mxI1'], mxSetEdge, 1);
+  fgButtons(['mxK0', 'mxK1', 'mxK2', 'mxK3'], mxSetCam, 0);
+  document.getElementById('mxGo').addEventListener('click', mxMeasureClicked);
+
+  e10.hid = new BHRender(document.getElementById('bhHost'), { noise: true, key: false, params: natCinematic(0.6) });
+  fgRange('csA', e10Fmt2, csSchedule);
+  natWhenGpu(e10.hid, csRender, document.getElementById('csRead'));
+}
+
+learnWhenReady(e10Init);
+</script>
+</body>
+</html>
