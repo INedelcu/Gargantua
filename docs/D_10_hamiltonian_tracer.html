@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D10 — The Hamiltonian ray tracer in HLSL — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+table.sizes{border-collapse:collapse; margin:14px 0; font-size:14.5px; width:100%}
+table.sizes th, table.sizes td{border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
+table.sizes th{color:var(--muted); font-weight:600}
+table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="D_09_kerr_schild.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D9 — Coordinates that don't break: Kerr–Schild</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_11_time_reversal.html" rel="next">D11 — Tracing backward in time <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>The Hamiltonian ray tracer in HLSL</h1>
+<p class="sub">Hamilton's equations for $H = \tfrac12(|\vect p|^2 - 1 - f s^2)$, closed-form gradients, the initial momentum from a pixel's direction, RK4 in the affine parameter, exits, and why the step budget grows to 4000.</p>
+
+<p class="lead">For Schwarzschild, lesson B9 reduced a light ray to one acceleration formula, and part C stepped it with RK4. That shortcut used the fact that every Schwarzschild orbit is planar; Kerr orbits are not (lesson D6). The general tool is Hamilton's mechanics (lesson A12): a ray is a point in phase space, position and momentum, and the Hamiltonian $H = \tfrac12 g^{\mu\nu}p_\mu p_\nu$ says how it moves. Lesson D9 made $g^{\mu\nu}$ cheap. This lesson turns it into a compute shader, line by line, and runs it live.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> With position $\vect q$ and momentum $\vect p$ in Cartesian Kerr–Schild coordinates and the photon's energy set to 1, a light ray obeys $\dd\vect q/\dd\lambda = \vect p - f s\,\vect k$ and $\dd\vect p/\dd\lambda = \tfrac12 s^2\nabla f + f s\,\nabla(\vect k\cdot\vect p)$ with $s = 1 + \vect k\cdot\vect p$; the shader starts each ray with the momentum whose velocity points along the pixel's direction, steps it with RK4 using a step set in world units along the path, and stops at the horizon, past an escape radius, when the path turns opaque, or after 4000 steps.
+</div>
+
+<h2 id="1">1. The equations of motion</h2>
+
+<p>The ray's state is six numbers: its position $\vect q = (x, y, z)$ and the spatial part of its momentum $\vect p = (p_x, p_y, p_z)$. The time component is fixed: the metric does not depend on $\tilde t$, so $p_t = -E$ is conserved (lesson D6), and since only the direction of a light ray matters, we set $E = 1$. Lesson D9 gave the Hamiltonian,</p>
+$$H(\vect q, \vect p) = \tfrac12\big(|\vect p|^2 - 1 - f s^2\big), \qquad s = 1 + \vect k\cdot\vect p,$$
+<p>where $f$ and $\vect k$ depend on $\vect q$. Hamilton's equations (lesson A12) are $\dd\vect q/\dd\lambda = \partial H/\partial\vect p$ and $\dd\vect p/\dd\lambda = -\partial H/\partial\vect q$, with $\lambda$ the affine parameter along the ray. Since $\partial s/\partial\vect p = \vect k$,</p>
+$$\frac{\dd\vect q}{\dd\lambda} = \vect p - f s\,\vect k, \qquad \frac{\dd\vect p}{\dd\lambda} = \tfrac12 s^2\,\nabla f + f s\,\nabla(\vect k\cdot\vect p),$$
+<p>where $\nabla(\vect k\cdot\vect p)$ differentiates $\vect k$ with $\vect p$ held fixed. Far from the hole, $f \to 0$ and these become $\dd\vect q/\dd\lambda = \vect p$, $\dd\vect p/\dd\lambda = 0$: a straight line. Light rays have $H = 0$, and $H$ is conserved along the exact solution, so how far the numerical $H$ drifts from 0 measures the integration error for free.</p>
+
+<h2 id="2">2. The gradients in closed form</h2>
+
+<p>Everything depends on $\vect q$ through $r$, which is defined implicitly by $r^4 - (\rho^2 - a^2)\,r^2 - a^2z^2 = 0$ (lesson D9). Differentiating that equation with respect to $x$, $y$ and $z$ and solving for the derivatives of $r$ gives</p>
+$$\nabla r = \frac{1}{D}\left(r x,\ r y,\ \frac{(r^2 + a^2)\,z}{r}\right), \qquad D = 2r^2 - (\rho^2 - a^2) = \sqrt{(\rho^2 - a^2)^2 + 4a^2z^2} = \Sigma.$$
+<p>Then, with $N = r^4 + a^2z^2$, the chain rule gives $\nabla f = f_r\,\nabla r + f_z\,\hat{\vect z}$ with</p>
+$$f_r = \frac{\partial f}{\partial r} = \frac{f}{r}\,\frac{3a^2z^2 - r^4}{N}, \qquad f_z = \frac{\partial f}{\partial z}\Big|_r = -\frac{2a^2z\,f}{N},$$
+<p>and the same for $\vect k\cdot\vect p$, which depends on $\vect q$ both directly and through $r$. Each RK4 stage evaluates this once; it costs a handful of divisions and two square roots, about four times the Schwarzschild acceleration of lesson B9.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Hamilton's equations for the photon at position q with momentum p, energy 1. Also returns the
+// Boyer-Lindquist radius r. kRs = 2M.
+void KerrDerivatives(float3 q, float3 p, float a, out float r, out float3 dq, out float3 dp)
+{
+    float a2 = a * a;
+    float r2;
+    float D;
+    r = KerrRadius(q, a2, r2, D);
+    float invR = 1.0f / r;
+    float S = r2 + a2;
+    float invS = 1.0f / S;
+    float z2 = q.z * q.z;
+    float invN = 1.0f / (r2 * r2 + a2 * z2);
+    float f = kRs * r2 * r * invN;
+
+    float3 k = float3((r * q.x + a * q.y) * invS, (r * q.y - a * q.x) * invS, q.z * invR);
+    float s = 1.0f + dot(k, p);
+
+    dq = p - f * s * k;
+
+    // Gradient of r, from implicit differentiation of r^4 - (|q|^2 - a^2) r^2 - a^2 z^2 = 0.
+    float3 gradR = float3(q.x * r, q.y * r, q.z * S * invR) / D;
+
+    // grad(f) = fr grad(r) + fz (0, 0, 1)
+    float fr = f * invR * (3.0f * a2 * z2 - r2 * r2) * invN;
+    float fz = -2.0f * a2 * q.z * f * invN;
+
+    // grad(k.p) = kpr grad(r) + kpq, with p held fixed.
+    float T = (r * q.x + a * q.y) * p.x + (r * q.y - a * q.x) * p.y;
+    float kpr = (q.x * p.x + q.y * p.y) * invS - 2.0f * r * T * invS * invS - q.z * p.z * invR * invR;
+    float3 kpq = float3((r * p.x - a * p.y) * invS, (a * p.x + r * p.y) * invS, p.z * invR);
+
+    dp = (0.5f * s * s * fr + f * s * kpr) * gradR + f * s * kpq;
+    dp.z += 0.5f * s * s * fz;
+}</code></pre>
+
+<h2 id="3">3. Starting a ray</h2>
+
+<p>The camera gives each pixel a unit direction $\vect n$ in world space, converted to Kerr–Schild order with <code>WorldToKerr</code>. We want the ray to leave the camera with its coordinate velocity along $\vect n$, as in the Schwarzschild tracer: $\dd\vect q/\dd\lambda = c\,\vect n$ for some $c > 0$. So $\vect p = c\,\vect n + f s\,\vect k$. Two conditions fix $c$ and $s$:</p>
+<ul>
+<li>the definition of $s$: $s = 1 + \vect k\cdot\vect p = 1 + c\,(\vect k\cdot\vect n) + f s$, since $|\vect k| = 1$; so $s = (1 + c\,\vect k\cdot\vect n)/(1 - f)$;</li>
+<li>$H = 0$: expanding $|\vect p|^2 - 1 - f s^2 = 0$ and using the first condition, everything collapses to $c^2\big(1 - f(1 - (\vect k\cdot\vect n)^2)\big) = 1$.</li>
+</ul>
+$$c = \frac{1}{\sqrt{1 - f\big(1 - (\vect k\cdot\vect n)^2\big)}}, \qquad s = \frac{1 + c\,\vect k\cdot\vect n}{1 - f}, \qquad \vect p = c\,\vect n + f s\,\vect k.$$
+<p>Both need $f &lt; 1$: the camera must be outside the ergosphere, where an observer can be at rest in these coordinates (lesson D9). Inside it, the shader writes black.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">float3 q = WorldToKerr(g_CameraPos);
+float3 n = WorldToKerr(rayDirection);
+float cameraR;
+float cameraF;
+float3 cameraK;
+KerrMetric(q, a, cameraR, cameraF, cameraK);
+
+// Inside the ergosphere (f >= 1) nothing can stay still, so a camera at rest there has no valid ray.
+if (cameraR &lt; rHorizon || cameraF &gt; 0.999f)
+{
+    g_Output[launchIndex] = float4(0, 0, 0, 1);
+    return;
+}
+
+float kn = dot(cameraK, n);
+float speed = rsqrt(1.0f - cameraF * (1.0f - kn * kn));
+float s = (1.0f + speed * kn) / (1.0f - cameraF);
+float3 p = speed * n + cameraF * s * cameraK;</code></pre>
+
+<h2 id="4">4. The loop</h2>
+
+<p>Each iteration evaluates the derivatives once, checks the exits, picks a step and takes one RK4 step (lesson A15; the three further evaluations happen inside <code>RK4Step</code>, written exactly like part C's, with $(\vect q, \vect p)$ in place of position and velocity). Two details are new:</p>
+<ul>
+<li><b>The step is set in world units.</b> The affine parameter has no fixed relation to distance, so the shader picks a step length along the path with the same rule as the Schwarzschild tracer (lesson C3: small near the photon orbits, large far away, with $b = |\vect q\times\vect p|$ playing the impact parameter) and converts it with $\Delta\lambda = \text{stepSize}/|\dd\vect q/\dd\lambda|$.</li>
+<li><b>Exits.</b> The ray ends at the outer horizon, $r \le r_+ = M + \sqrt{M^2 - a^2}$; the test is written <code>!(r &gt; rHorizon)</code> so that a ray whose numbers turned into NaN also stops. Past the escape radius, the sky is sampled along $\dd\vect q/\dd\lambda$, the ray's direction of travel, turned back into world order. The disk and the planet are sampled on every segment, in world space, with part C's functions unchanged. There is no captured-ray shortcut like lesson C4's: in Kerr, deciding capture at the camera needs Carter's constant against the critical curve of lesson D8, which a shader could do but which this one does not.</li>
+</ul>
+
+<pre class="language-hlsl"><code class="language-hlsl">for (uint i = 0; i &lt; kMaxSteps; i++)
+{
+    KerrDerivatives(q, p, a, r, dq, dp);
+
+    // Photon crossed the event horizon. !(r > rHorizon) also stops a path that went NaN.
+    if (!(r &gt; rHorizon))
+    {
+        g_Output[launchIndex] = float4(color, 1);
+        return;
+    }
+
+    // Far field escape: the path is almost straight, sample the cubemap along it.
+    if (r &gt; kMaxRadius)
+    {
+        color += g_EnvTex.SampleLevel(sampler_g_EnvTex, KerrToWorld(dq), 0).rgb * transmittance;
+        g_Output[launchIndex] = float4(color, 1);
+        return;
+    }
+
+    float3 prevPos = KerrToWorld(q);
+
+    // The step is set in world units along the path; |dq| converts it to the affine parameter.
+    float stepGrav = GetStepSize(r, q, p);
+    RK4Step(q, p, a, stepGrav / length(dq), dq, dp);
+
+    float3 pos = KerrToWorld(q);
+    SampleAccretionDisk3D(pos, prevPos, color, transmittance, rayMarchingOffset);
+    SampleMillersPlanet(pos, prevPos, color, transmittance);
+
+    if (transmittance &lt; kTransmittanceLowerThreshold)
+    {
+        g_Output[launchIndex] = float4(color, 1);
+        return;
+    }
+}</code></pre>
+
+<p>The variable <code>a</code> in these listings is minus the black hole's spin. Lesson D11 explains why.</p>
+
+<h2 id="5">5. Watching the rays</h2>
+
+<p>Figure 1 runs the same equations in JavaScript for a fan of parallel rays in the equatorial plane. The rays passing on the side that turns along with them get closer to the hole before they are captured, the rays on the other side are captured from farther away: the asymmetry that shaped the shadow in lesson D8. The readout checks the integration with the two quantities that must not change, $H$ and $L_z = x p_y - y p_x$.</p>
+
+<figure>
+<div class="svgfig" id="fnBox"><svg id="fnFig" role="img" aria-label="A fan of parallel light rays in the equatorial plane of a spinning black hole, traced with the Hamiltonian equations; rays on one side get closer to the hole before they are captured."></svg></div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="fnA" type="range" min="0" max="0.999" step="0.001" value="0.9"> <b id="fnAOut"></b></label>
+  <span>step size</span>
+  <button id="fnS0" type="button">×1</button>
+  <button id="fnS1" type="button">×2</button>
+  <button id="fnS2" type="button">×4</button>
+</div>
+<div class="panel" id="fnRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:#e8893a"></i> escapes, went around with the spin</span>
+  <span><i class="swatch" style="border-color:#4a8fe0"></i> escapes, went against it</span>
+  <span><i class="swatch" style="border-color:var(--muted)"></i> captured</span>
+  <span><i class="swatch dash" style="border-color:var(--teal)"></i> ergosphere</span>
+  <span><i class="swatch dash" style="border-color:var(--purple)"></i> circular photon orbits</span>
+</div>
+<figcaption>Figure 1. Rays arriving from the left, parallel, in the equatorial plane of a hole with $M = 1$ turning counterclockwise, integrated with RK4 in Kerr–Schild coordinates with the shader's step rule (scaled to $M$). Rays below the hole move with the rotation and are captured only if they come within about $2.8M$ of the axis; rays above it move against it and are captured out to about $6.8M$. Two extra rays start just outside each critical value and wind around the hole before escaping. Doubling the step size multiplies the drift of $H$ by 18 to 21, close to the $2^4 = 16$ of a fourth-order method (lesson A15); the rest comes from the step rule's coarse steps far out.</figcaption>
+</figure>
+
+<h2 id="6">6. Why 4000 steps</h2>
+
+<p>The Schwarzschild tracer of part C stops after 500 steps, which no ray needed. With fast spin, the photon orbits on the side turning with the hole come down to $r = 1.56M$ at $a = 0.9$ and $1.17M$ at $a = 0.99$ (lesson D7), deep in the region where every step is the smallest one, and rays that pass close to them wind around many times before they decide. With 500 steps, thousands of pixels around the shadow run out: they then show the sky in the direction the ray happened to be moving, and the thin photon ring breaks up on the side turning with the hole. A complete renderer at 1920×1080 had up to 15 000 such pixels at spin 0.9 and 42 000 at 0.99 with the shadow filling the screen; with 4000 steps none ran out at 0.99, for 0.1 to 0.5 ms more on a desktop GPU (an RTX 5070). Figure 2 shows it live: switch to <i>outcome</i> and the rays that ran out appear magenta.</p>
+
+<figure>
+<div id="tr3d" role="img" aria-label="A live render of a spinning black hole with its accretion disk, with buttons to change the step budget and to show the steps per pixel or the outcome of each ray."></div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="trA" type="range" min="-0.999" max="0.999" step="0.001" value="0.99"> <b id="trAOut"></b></label>
+</div>
+<div class="ctl">
+  <span>step budget</span>
+  <button id="trB0" type="button">500</button>
+  <button id="trB1" type="button">4000</button>
+  <span>view</span>
+  <button id="trV0" type="button">image</button>
+  <button id="trV1" type="button">steps per pixel</button>
+  <button id="trV2" type="button">outcome</button>
+</div>
+<div class="ctl">
+  <button id="trC0" type="button">close, no disk</button>
+  <button id="trC1" type="button">default view, with the disk</button>
+  <button id="trT" type="button">time it</button>
+</div>
+<div class="panel" id="trRead"></div>
+<figcaption>Figure 2. A live render (WebGPU) of the Kerr tracer of this lesson, with $r_s = 1$ and a procedural sky and disk. In the <i>outcome</i> view, rays that reach the horizon are dark blue, rays that escape are gray, rays stopped because the path turned opaque are orange and rays that ran out of steps are magenta. <i>Steps per pixel</i> shows where the work goes: the thin bright band hugging the shadow is the rays skimming the photon orbits. <i>Time it</i> measures this view against the Schwarzschild tracer of part C (with its early exit) on your GPU.</figcaption>
+</figure>
+
+<details class="worked"><summary>Worked example: the starting momentum of one ray</summary>
+<p>Take $M = 1$, $a = 0.9$, a camera at $\vect q = (10, 0, 0)$ and the ray aimed straight at the center, $\vect n = (-1, 0, 0)$. On the equator $z = 0$, so $r^2 = \rho^2 - a^2 = 99.19$ and $r = 9.9594$. Then</p>
+$$f = \frac{2r^3}{r^4} = \frac{2}{r} = 0.20081, \qquad \vect k = \left(\frac{10r}{r^2 + a^2},\ \frac{-10a}{r^2 + a^2},\ 0\right) = (0.99594,\ -0.09,\ 0), \qquad \vect k\cdot\vect n = -0.99594.$$
+$$c = \frac{1}{\sqrt{1 - 0.20081\,(1 - 0.99190)}} = 1.00081, \qquad s = \frac{1 - 1.00081 \times 0.99594}{1 - 0.20081} = 0.00406,$$
+$$\vect p = 1.00081\,(-1, 0, 0) + 0.20081 \times 0.00406\,(0.99594, -0.09, 0) = (-1.000002,\ -0.000073,\ 0).$$
+<p>Check: $|\vect p|^2 - 1 - f s^2 = 1.000003 - 1 - 0.0000033 \approx 0$. The momentum has a tiny sideways part, so the ray aimed at the center carries the angular momentum $L_z = x p_y - y p_x = -0.0007$: $\vect k$ is twisted around the axis, and "at rest in Kerr–Schild coordinates" is not quite "not rotating". For the renderer the difference only changes the aberration of a camera close to the hole.</p>
+</details>
+
+<h2 id="7">7. Takeaways</h2>
+<ul>
+<li><b>State:</b> six numbers, $\vect q$ and $\vect p$, with the energy fixed to 1; $H = \tfrac12(|\vect p|^2 - 1 - f s^2) = 0$ along every ray, a free accuracy check.</li>
+<li><b>Equations:</b> $\dd\vect q/\dd\lambda = \vect p - f s\,\vect k$ and $\dd\vect p/\dd\lambda = \tfrac12 s^2\nabla f + f s\,\nabla(\vect k\cdot\vect p)$, with $\nabla r = (rx, ry, (r^2 + a^2)z/r)/\Sigma$.</li>
+<li><b>Start:</b> $\vect p = c\,\vect n + f s\,\vect k$ with $c = 1/\sqrt{1 - f(1 - (\vect k\cdot\vect n)^2)}$; the camera must be outside the ergosphere.</li>
+<li><b>Loop:</b> RK4 with $\Delta\lambda = \text{stepSize}/|\dd\vect q/\dd\lambda|$, exits at $r_+$ (NaN-safe), at the escape radius along $\dd\vect q/\dd\lambda$, at opacity, or at the step budget.</li>
+<li><b>Budget:</b> fast spin brings the photon orbits close, where steps are smallest and rays wind; 4000 steps instead of 500 keep every pixel honest.</li>
+</ul>
+
+<p class="small">References: C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), section 25.2 (geodesics as a Hamiltonian system). O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie <i>Interstellar</i>", <i>Classical and Quantum Gravity</i> 32, 065001 (2015). C. F. Gammie, J. C. McKinney and G. Tóth, "HARM: a numerical scheme for general relativistic magnetohydrodynamics", <i>Astrophysical Journal</i> 589, 444 (2003), for Kerr–Schild coordinates in practice. A. Chan, D. Psaltis and F. Özel, "GRay: a massively parallel GPU-based code for ray tracing in relativistic spacetimes", <i>Astrophysical Journal</i> 777, 13 (2013).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="D_09_kerr_schild.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D9 — Coordinates that don't break: Kerr–Schild</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_11_time_reversal.html" rel="next">D11 — Tracing backward in time <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="assets/kerr.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+function d10Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function d10Fmt3(v) {
+  return fgFmt(v, 3);
+}
+
+// ---------------------------------------------------------------- Figure 1: an equatorial ray fan
+
+var fn = { scale: 1 };
+var FN_X0 = -20;
+
+function fnRayList(a) {
+  var e = kerrEquatorialEdges(a, 1);
+  var list = [];
+  var b;
+  for (b = -9; b <= 9.001; b += 0.75) {
+    list.push(b);
+  }
+  // The ray with L = x p_y - y p_x = -b far away; critical L are e.plus and e.minus.
+  list.push(-e.plus - 0.02);
+  list.push(-e.minus + 0.02);
+  return list;
+}
+
+function fnDraw() {
+  var svg = document.getElementById('fnFig');
+  var s = fgSetup(svg, 1.6, { minH: 340, maxH: 470 });
+  var W = s.W;
+  var H = s.H;
+  var a = Math.max(fgValue('fnA'), 1e-4);
+  var box = { x: 10, y: 10, w: W - 20, h: H - 20 };
+  var spanY = 8.5;
+  var ppu = box.h / (2 * spanY);
+  var spanX = box.w / (2 * ppu);
+  var sx = fgScale(-spanX, spanX, box.x, box.x + box.w);
+  var sy = fgScale(-spanY, spanY, box.y + box.h, box.y);
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: 'fnClip' }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#fnClip)' }, svg);
+  var hz = kerrHorizons(a, 1);
+  var ph = kerrPhotonCircular(a, 1);
+  var R = ppu;
+  fgCircle(g, sx(0), sy(0), R * Math.sqrt(4 + a * a), { fill: 'none', stroke: 'var(--teal)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' });
+  fgCircle(g, sx(0), sy(0), R * Math.sqrt(ph.pro * ph.pro + a * a), { fill: 'none', stroke: 'var(--purple)', 'stroke-width': 1.3, 'stroke-dasharray': '2 3' });
+  fgCircle(g, sx(0), sy(0), R * Math.sqrt(ph.retro * ph.retro + a * a), { fill: 'none', stroke: 'var(--purple)', 'stroke-width': 1.3, 'stroke-dasharray': '2 3' });
+  fgCircle(g, sx(0), sy(0), R * Math.sqrt(hz.plus * hz.plus + a * a), { fill: 'var(--hole)' });
+  var list = fnRayList(a);
+  var maxH = 0;
+  var maxL = 0;
+  var maxSteps = 0;
+  var captured = 0;
+  var i;
+  function makeVisit(pts) {
+    function visit(q, p, r) {
+      pts.push([sx(q[0]), sy(q[1])]);
+      return false;
+    }
+    return visit;
+  }
+  for (i = 0; i < list.length; i++) {
+    var b = list[i];
+    var q0 = [FN_X0, b, 0];
+    var p0 = kerrKSStart(q0, [1, 0, 0], a, 1);
+    var pts = [[sx(q0[0]), sy(q0[1])]];
+    var L0 = kerrKSLz(q0, p0);
+    var res = kerrKSTrace(q0, p0, a, 1, { maxSteps: 4000, escapeR: 23, stepScale: fn.scale, visit: makeVisit(pts) });
+    maxSteps = Math.max(maxSteps, res.steps);
+    maxH = Math.max(maxH, Math.abs(kerrKSHamiltonian(res.q, res.p, a, 1)));
+    maxL = Math.max(maxL, Math.abs(kerrKSLz(res.q, res.p) - L0));
+    var col;
+    if (res.outcome === 'horizon') {
+      captured++;
+      col = 'var(--muted)';
+    } else {
+      col = L0 > 0 ? '#e8893a' : '#4a8fe0';
+    }
+    var extra = i >= list.length - 2;
+    fgPath(g, pts, { stroke: col, width: extra ? 2.2 : 1.5, opacity: res.outcome === 'horizon' ? 0.75 : 0.95 });
+  }
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h, fill: 'none', stroke: 'var(--grid)' }, svg);
+  fgText(svg, box.x + 8, box.y + 16, 'equatorial plane, from above; the hole turns counterclockwise', { fill: 'var(--muted)', size: 11.5 });
+  var e = kerrEquatorialEdges(a, 1);
+  var read = document.getElementById('fnRead');
+  read.innerHTML =
+    d10Row('captured between offsets', fgFmt(-e.plus, 3) + ' and ' + fgFmt(-e.minus, 3) + ' $M$ (Schwarzschild: ±5.196)') +
+    d10Row('largest $|H|$ at the end of a ray', fgSci(maxH, 2)) +
+    d10Row('largest change of $L_z$', fgSci(maxL, 2)) +
+    d10Row('most steps taken by one ray', String(maxSteps));
+  learnRenderMath(read);
+}
+
+function fnSetScale(i) {
+  fn.scale = [1, 2, 4][i];
+  fnDraw();
+}
+
+// ---------------------------------------------------------------- Figure 2: live render
+
+var tr = { r: null, budget: 0, view: 2, cam: 0, timing: null, stats: null };
+var TR_CAMS = [
+  { cam: { yaw: 0.0, pitch: 0.05, dist: 5, fov: 60 }, disk: 0 },
+  { cam: { yaw: 0.012, pitch: 0.0368, dist: 10.98, fov: 60 }, disk: 2 }
+];
+
+function trApply() {
+  var c = TR_CAMS[tr.cam];
+  tr.r.set({
+    spin: fgValue('trA'),
+    maxSteps: tr.budget === 0 ? 500 : 4000,
+    view: [0, 1, 3][tr.view],
+    diskMode: c.disk,
+    heatMax: tr.budget === 0 ? 500 : 1500
+  });
+  tr.timing = null;
+  trShow();
+}
+
+function trShow() {
+  var read = document.getElementById('trRead');
+  var html = '';
+  if (tr.stats) {
+    var s = tr.stats;
+    html += d10Row('steps per pixel, mean / most', fgFmt(s.steps, 0) + ' / ' + s.maxSteps);
+    html += d10Row('pixels that ran out of steps', Math.round(s.exhausted * s.pixels) + ' of ' + s.pixels);
+  }
+  if (tr.timing) {
+    html += d10Row('GPU time at ' + tr.timing.W + '×' + tr.timing.H, 'Kerr ' + fgFmt(tr.timing.kerr, 2) + ' ms, Schwarzschild ' + fgFmt(tr.timing.schw, 2) + ' ms');
+  }
+  read.innerHTML = html;
+}
+
+function trOnStats(s) {
+  tr.stats = s;
+  trShow();
+}
+
+function trSetBudget(i) {
+  tr.budget = i;
+  trApply();
+}
+
+function trSetView(i) {
+  tr.view = i;
+  trApply();
+}
+
+function trSetCam(i) {
+  tr.cam = i;
+  tr.r.setCamera(TR_CAMS[i].cam);
+  trApply();
+}
+
+function trTime() {
+  var keep = { integrator: 3, earlyExit: 0 };
+  var result = { kerr: 0, schw: 0, W: 0, H: 0 };
+  function afterSchw(ms, W, H) {
+    result.schw = ms;
+    result.W = W;
+    result.H = H;
+    tr.r.set(keep);
+    tr.timing = result;
+    trShow();
+  }
+  function afterKerr(ms) {
+    result.kerr = ms;
+    tr.r.setParams({ integrator: 2, earlyExit: 1, exitRadius: 0 });
+    tr.r.timeIt(20, afterSchw);
+  }
+  tr.r.timeIt(20, afterKerr);
+}
+
+function trInit() {
+  tr.r = new BHRender(document.getElementById('tr3d'), {
+    noise: true,
+    camera: TR_CAMS[0].cam,
+    params: { integrator: 3, spin: 0.99, kerrSign: 1, maxSteps: 500, markExhausted: 1, view: 3, diskMode: 0, escapeR: 50, skyGrid: 1, skyStars: 0, tonemap: 3, bloom: 0.6 }
+  });
+  tr.r.onStats(trOnStats);
+  fgRange('trA', d10Fmt3, trApply);
+  document.getElementById('trAOut').textContent = d10Fmt3(fgValue('trA'));
+  fgButtons(['trB0', 'trB1'], trSetBudget, 0);
+  fgButtons(['trV0', 'trV1', 'trV2'], trSetView, 2);
+  fgButtons(['trC0', 'trC1'], trSetCam, 0);
+  document.getElementById('trT').addEventListener('click', trTime);
+  trApply();
+}
+
+function d10Init() {
+  fgRange('fnA', d10Fmt3, fnDraw);
+  document.getElementById('fnAOut').textContent = d10Fmt3(fgValue('fnA'));
+  fgButtons(['fnS0', 'fnS1', 'fnS2'], fnSetScale, 0);
+  fgOnResize(document.getElementById('fnBox'), fnDraw);
+  trInit();
+}
+
+learnWhenReady(d10Init);
+</script>
+</body>
+</html>

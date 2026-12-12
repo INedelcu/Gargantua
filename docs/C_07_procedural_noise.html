@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C7 — Billowing gas: procedural 3D noise — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+.c7canvas { display: block; width: 100%; height: auto; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_06_volumetric_disk.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C6 — Ray marching a volumetric disk</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_08_opaque_objects.html" rel="next">C8 — Adding a planet <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Billowing gas: procedural 3D noise</h1>
+<p class="sub">Perlin–Worley noise baked into a tiling 3D texture, wrapped around the disk in polar coordinates, pushing its surface into billows.</p>
+
+<p class="lead">The volumetric disk of lesson C6 is a smooth slab: its glow has streaks, but its shape is a flat-topped wedge. The disk in <i>Interstellar</i> looks like a layer of cloud seen from the side, puffy and lumpy, with billows catching the light. Cloud renderers in games have a recipe for exactly that shape: Perlin–Worley noise, a blend of smooth gradient noise and the round cells of Worley noise. This lesson builds that noise, bakes it once into a 3D texture that tiles in every direction, wraps it around the disk so that it repeats a whole number of times, and uses it to push the disk's top and bottom surfaces up and down.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A 3D texture holds billow noise $n \in [0, 1]$ made from Perlin noise for connected structure and Worley noise for round puffs, both built on periodic lattices so the texture tiles; the shader reads it at $(6u, 3v, y/1.7)$, so that 6 tiles fit around the disk exactly, and replaces the smooth density of lesson C6 with $\rho = \text{saturate}\big((1 - |y|/H + A\,(n - \bar n))\,s\big)$, which moves the surface by up to $A = 1.6$ half thicknesses around its mean $\bar n \approx 0.63$ while the mid plane stays solid; a finer second read adds small puffs, and is skipped whenever the first read already decides the density.
+</div>
+
+<h2 id="1">1. Gradient noise: Perlin</h2>
+
+<p>Procedural noise is a function that looks random but is smooth and repeatable: the same point always gives the same value. Ken Perlin's gradient noise (1985, improved in 2002) puts a random gradient vector at every point of an integer lattice. For a point $\vect p$ in a lattice cell, each of the cell's 8 corners $\vect c$ contributes the plane through zero with its gradient, $\vect g_c\cdot(\vect p - \vect c)$, and the 8 values are blended with a smooth weight $w(t) = 6t^5 - 15t^4 + 10t^3$ along each axis, whose first and second derivatives vanish at the corners so that the cells join seamlessly. The result is a smooth landscape of hills and valleys about one cell wide, zero at every lattice point.</p>
+<p>One layer looks blobby. Adding copies at double the frequency and half the amplitude, a fractal sum or <b>fBm</b> ("fractional Brownian motion"), gives the self-similar detail of natural shapes:</p>
+$$\text{fbm}(\vect p) = \sum_{k=0}^{K-1} \frac{\text{noise}(2^k \vect p)}{2^k}.$$
+
+<h2 id="2">2. Cellular noise: Worley</h2>
+
+<p>Steven Worley's cellular noise (1996) scatters one random feature point in every lattice cell and returns the distance from $\vect p$ to the nearest one, which only needs a search of the 27 cells around $\vect p$. Inverted, $1 - d$, it is a field of round bumps, one per cell, with sharp creases where two cells meet: the shape of cauliflower, or of a cumulus cloud's puffs. Its fBm (here three layers with weights $0.625$, $0.25$, $0.125$) puts smaller puffs on the big ones.</p>
+
+<h2 id="3">3. Perlin–Worley, and eroding it</h2>
+
+<p>Perlin noise is connected but shapeless; Worley noise is puffy but looks like a field of separate balls. Andrew Schneider's clouds for <i>Horizon Zero Dawn</i> (2015) combined them by remapping one into the range of the other:</p>
+$$\text{pw} = \text{remap}(\text{perlin}, 0, 1, \text{worley}, 1) = \text{worley} + \text{perlin}\,(1 - \text{worley}),$$
+<p>Perlin's structure, lifted onto Worley's round bumps. A second remap with the Worley fBm erodes the edges into billows:</p>
+$$n = \text{saturate}\big(\text{remap}(\text{pw}, \text{fbm}_W - 1, 1, 0, 1)\big) = \text{saturate}\!\left(\frac{\text{pw} - \text{fbm}_W + 1}{2 - \text{fbm}_W}\right),$$
+<p>then normalized to $[0, 1]$. Figure 1 shows each stage on a slice through the texture.</p>
+
+<figure>
+<canvas id="nzCanvas" class="c7canvas" width="1000" height="300" role="img" aria-label="Four slices of the 3D noise side by side: Perlin fBm, Worley fBm, Perlin-Worley, and the eroded billow noise."></canvas>
+<div class="ctl">
+  <label>slice through the texture, z <input id="nzZ" type="range" min="0" max="63" step="1" value="20"> <b id="nzZOut"></b></label>
+  <label><input id="nzT" type="checkbox"> show 2 × 2 tiles</label>
+</div>
+<div class="panel" id="nzRead"></div>
+<figcaption>Figure 1. One slice of the 64³ noise texture the live figures use, generated by this page in JavaScript, at each stage: Perlin fBm (4 octaves, from 4 cells across), Worley fBm (from 4 cells), Perlin–Worley, and the eroded billow noise the disk reads. "2 × 2 tiles" draws four copies side by side: there is no seam, because every lattice repeats across the texture.</figcaption>
+</figure>
+
+<h2 id="4">4. A noise that tiles, baked into a 3D texture</h2>
+
+<p>Evaluating Perlin and Worley noise per sample in the shader would cost dozens of hash computations and the 27-cell search, for every gas sample of every pixel. Instead the noise is computed once and stored in a 3D texture, which the GPU then reads with free trilinear filtering. For the texture to repeat without seams, every lattice must repeat across it: with $C$ cells across the texture, the lattice point $(i, j, k)$ uses the gradient or feature point of $(i \bmod C, j \bmod C, k \bmod C)$, and every octave has a whole number of cells. Then the value at one face of the texture continues smoothly into the opposite face.</p>
+<p>In Unity, an editor script fills a <code>Texture3D</code> and saves it as an asset. 128³ voxels of one byte each is 2 MB (2.3 MB with mipmaps), and is enough for billows; this page uses 64³ to generate faster in the browser.</p>
+
+<details class="worked"><summary>The editor script: generating the billow noise in C#</summary>
+<pre class="language-csharp"><code class="language-csharp">using UnityEditor;
+using UnityEngine;
+
+// Tools &gt; Generate Billow Noise: bakes a tiling 128^3 Perlin-Worley texture (takes a few seconds).
+public static class BillowNoiseGenerator
+{
+    const int kSize = 128;
+
+    static readonly Vector3[] kGradients =
+    {
+        new Vector3(1, 1, 0), new Vector3(-1, 1, 0), new Vector3(1, -1, 0), new Vector3(-1, -1, 0),
+        new Vector3(1, 0, 1), new Vector3(-1, 0, 1), new Vector3(1, 0, -1), new Vector3(-1, 0, -1),
+        new Vector3(0, 1, 1), new Vector3(0, -1, 1), new Vector3(0, 1, -1), new Vector3(0, -1, -1)
+    };
+
+    [MenuItem("Tools/Generate Billow Noise")]
+    static void Generate()
+    {
+        int count = kSize * kSize * kSize;
+        float[] perlin = new float[count];
+        float[] worley4 = new float[count];
+        float[] worley8 = new float[count];
+        float[] worley16 = new float[count];
+        for (int z = 0; z &lt; kSize; z++)
+        {
+            for (int y = 0; y &lt; kSize; y++)
+            {
+                for (int x = 0; x &lt; kSize; x++)
+                {
+                    Vector3 p = new Vector3(x + 0.5f, y + 0.5f, z + 0.5f) / kSize;    // one tile = 0..1
+                    int i = (z * kSize + y) * kSize + x;
+                    perlin[i] = PerlinFbm(p, 4, 4);
+                    worley4[i] = WorleyFbm(p, 4);
+                    worley8[i] = WorleyFbm(p, 8);
+                    worley16[i] = WorleyFbm(p, 16);
+                }
+            }
+        }
+        Normalize(perlin);
+        Normalize(worley4);
+        Normalize(worley8);
+        Normalize(worley16);
+
+        float[] billow = new float[count];
+        for (int i = 0; i &lt; count; i++)
+        {
+            float perlinWorley = worley4[i] + perlin[i] * (1.0f - worley4[i]);       // remap(perlin, 0, 1, worley, 1)
+            float fbm = 0.625f * worley4[i] + 0.25f * worley8[i] + 0.125f * worley16[i];
+            billow[i] = Mathf.Clamp01((perlinWorley - (fbm - 1.0f)) / (2.0f - fbm));  // remap(pw, fbm - 1, 1, 0, 1)
+        }
+        Normalize(billow);
+
+        byte[] bytes = new byte[count];
+        double sum = 0.0;
+        for (int i = 0; i &lt; count; i++)
+        {
+            bytes[i] = (byte)Mathf.RoundToInt(billow[i] * 255.0f);
+            sum += bytes[i] / 255.0;
+        }
+        Debug.Log("Billow noise mean (kBillowMean): " + (sum / count).ToString("F3"));
+
+        Texture3D texture = new Texture3D(kSize, kSize, kSize, TextureFormat.R8, true);
+        texture.wrapMode = TextureWrapMode.Repeat;
+        texture.filterMode = FilterMode.Trilinear;
+        texture.SetPixelData(bytes, 0);
+        texture.Apply(true);
+        AssetDatabase.CreateAsset(texture, "Assets/Textures/BillowNoise.asset");
+    }
+
+    static int Wrap(int i, int cells)
+    {
+        return ((i % cells) + cells) % cells;
+    }
+
+    static float Hash(int x, int y, int z, int seed)
+    {
+        uint h = (uint)(x * 374761393 + y * 668265263 + z * 1440662683 + seed * 1274126177);
+        h = (h ^ (h &gt;&gt; 13)) * 1274126177u;
+        h ^= h &gt;&gt; 16;
+        return h / 4294967296.0f;
+    }
+
+    static float Fade(float t)
+    {
+        return t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f);
+    }
+
+    // Gradient noise on a lattice of 'cells' cells per tile; q is in cells.
+    static float Perlin(Vector3 q, int cells, int seed)
+    {
+        Vector3Int corner = Vector3Int.FloorToInt(q);
+        Vector3 f = q - corner;
+        Vector3 w = new Vector3(Fade(f.x), Fade(f.y), Fade(f.z));
+        float result = 0.0f;
+        for (int c = 0; c &lt; 8; c++)
+        {
+            Vector3Int o = new Vector3Int(c &amp; 1, (c &gt;&gt; 1) &amp; 1, (c &gt;&gt; 2) &amp; 1);
+            Vector3Int lattice = corner + o;
+            float h = Hash(Wrap(lattice.x, cells), Wrap(lattice.y, cells), Wrap(lattice.z, cells), seed);
+            Vector3 gradient = kGradients[(int)(h * 12.0f)];
+            float weight = (o.x == 1 ? w.x : 1.0f - w.x) * (o.y == 1 ? w.y : 1.0f - w.y) * (o.z == 1 ? w.z : 1.0f - w.z);
+            result += weight * Vector3.Dot(gradient, f - (Vector3)o);
+        }
+        return result;
+    }
+
+    static float PerlinFbm(Vector3 p, int cells, int octaves)
+    {
+        float sum = 0.0f;
+        float amplitude = 1.0f;
+        float total = 0.0f;
+        for (int k = 0; k &lt; octaves; k++)
+        {
+            sum += amplitude * Perlin(p * cells, cells, 900 + k);
+            total += amplitude;
+            cells *= 2;
+            amplitude *= 0.5f;
+        }
+        return sum / total;
+    }
+
+    // Inverted distance to the nearest feature point, one point per cell; q is in cells.
+    static float Worley(Vector3 q, int cells, int seed)
+    {
+        Vector3Int center = Vector3Int.FloorToInt(q);
+        float best = 1e9f;
+        for (int dz = -1; dz &lt;= 1; dz++)
+        {
+            for (int dy = -1; dy &lt;= 1; dy++)
+            {
+                for (int dx = -1; dx &lt;= 1; dx++)
+                {
+                    Vector3Int cell = center + new Vector3Int(dx, dy, dz);
+                    int wx = Wrap(cell.x, cells);
+                    int wy = Wrap(cell.y, cells);
+                    int wz = Wrap(cell.z, cells);
+                    Vector3 feature = cell + new Vector3(Hash(wx, wy, wz, seed), Hash(wx, wy, wz, seed + 1), Hash(wx, wy, wz, seed + 2));
+                    best = Mathf.Min(best, (feature - q).sqrMagnitude);
+                }
+            }
+        }
+        return 1.0f - Mathf.Min(1.0f, Mathf.Sqrt(best));
+    }
+
+    static float WorleyFbm(Vector3 p, int cells)
+    {
+        return 0.625f * Worley(p * cells, cells, 100 + cells)
+             + 0.25f * Worley(p * (2 * cells), 2 * cells, 200 + cells)
+             + 0.125f * Worley(p * (4 * cells), 4 * cells, 300 + cells);
+    }
+
+    static void Normalize(float[] values)
+    {
+        float lo = float.MaxValue;
+        float hi = float.MinValue;
+        foreach (float v in values)
+        {
+            lo = Mathf.Min(lo, v);
+            hi = Mathf.Max(hi, v);
+        }
+        float scale = hi &gt; lo ? 1.0f / (hi - lo) : 0.0f;
+        for (int i = 0; i &lt; values.Length; i++)
+        {
+            values[i] = (values[i] - lo) * scale;
+        }
+    }
+}</code></pre>
+</details>
+
+<h2 id="5">5. Wrapping the noise around the disk</h2>
+
+<p>The disk's natural coordinates are polar, so the noise is read at</p>
+$$\vect q = \big(N_\text{around}\,u,\ \ N_\text{radial}\,v,\ \ y / L\big), \qquad N_\text{around} = 6, \quad N_\text{radial} = 3, \quad L = 1.7,$$
+<p>in units of texture tiles. $u$ jumps from 1 to 0 behind the black hole; with a whole number of tiles around the disk, $6u$ jumps by exactly 6 tiles and the texture reads the same value on both sides, so there is no seam. The tiles get wider toward the outer edge, as the circumference grows: at $r = 3$ a tile around the disk spans $\pi$, at $r = 9$ it spans $3\pi$, which suits gas that is calmer farther out. Vertically the noise is in world units, one tile per $1.7\,r_s$, ten times the disk's thickness: the billows are columns that change slowly with height, so each one acts like a hill on the surface. $u$ includes the rotation of lesson C5, so the billows orbit with the streaks.</p>
+
+<h2 id="6">6. Pushing the surface into billows</h2>
+
+<p>The smooth disk of lesson C6 has a density $\text{saturate}((1 - |y|/H)\,s)$: the depth below the surface, $1 - |y|/H$ in half thicknesses, turned into density over $1/s$ of a half thickness. The noise moves the surface by adding to that depth:</p>
+$$\rho = \text{saturate}\Big(\big(1 - |y|/H + A\,(n - \bar n)\big)\,s\Big), \qquad A = 1.6, \quad s = 4.$$
+<ul>
+<li>Subtracting the noise's mean $\bar n$ centers the push on the nominal surface: as much gas is added as removed. The mean depends on the generated noise (0.63 for the 128³ texture, 0.625 for this page's), so the editor script logs it.</li>
+<li>The surface moves between $1 - A\bar n$ and $1 + A(1 - \bar n)$ half thicknesses, here about $0$ to $1.6$: where $n$ is near its minimum the surface comes down to the mid plane, where it is near its maximum it rises to $1.6H$. The ray-marched slab must grow to that highest surface, $1.6\,H_\text{out} = 0.29$.</li>
+<li>The mid plane stays solid ($\rho = 1$ at $y = 0$) unless $n &lt; \bar n - \frac{3}{4A} = 0.16$, which happens in 0.1% of the texture, and empty only if $n &lt; \bar n - 1/A \approx 0$, never. So the billows never open holes through the disk. Larger amplitudes do: at $A = 2.5$ the mid plane is empty in 0.5% of the texture, at $A = 4$ in 5%.</li>
+</ul>
+<p>A second read at 5 times the frequency (a whole number, so the detail tiles too) adds smaller puffs: $n = \text{lerp}(n_\text{coarse}, n_\text{detail}, 0.35)$. That doubles the texture reads, but the detail can only move the blend between $\text{lerp}(n_\text{coarse}, 0, 0.35)$ and $\text{lerp}(n_\text{coarse}, 1, 0.35)$: if the depth is below zero even with the largest value, the sample is empty; if it gives full density even with the smallest, it is solid. In both cases the detail read is skipped and the result is exact. Over the slab, that skips it for about half of the samples.</p>
+
+<figure>
+<canvas id="bsCanvas" class="c7canvas" width="1000" height="320" role="img" aria-label="A vertical cross-section through the disk along one noise tile around it, showing the gas density with the billowing surface, the nominal surface and the mid plane."></canvas>
+<div class="ctl">
+  <label>amplitude A <input id="bsA" type="range" min="0" max="4" step="0.05" value="1.6"> <b id="bsAOut"></b></label>
+  <label>sharpness s <input id="bsS" type="range" min="1" max="12" step="0.5" value="4"> <b id="bsSOut"></b></label>
+</div>
+<div class="ctl">
+  <label>detail weight <input id="bsD" type="range" min="0" max="0.8" step="0.05" value="0.35"> <b id="bsDOut"></b></label>
+  <label>radius <input id="bsR" type="range" min="2" max="10" step="0.1" value="6"> <b id="bsROut"></b></label>
+</div>
+<div class="panel" id="bsRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> gas density, 0 to 1</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> nominal surface $\pm H$ and mid plane</span>
+</div>
+<figcaption>Figure 2. A vertical cross-section through the disk at one radius, along one noise tile around it (60° of the disk), height exaggerated as the readout says. The opacity ramp of lesson C5 is left out, so that the shape shows at every radius. Raise the amplitude to 3 or 4 and holes open through the mid plane where the noise is low (try a radius of 3); lower the sharpness and the surface turns to haze.</figcaption>
+</figure>
+
+<pre class="language-hlsl"><code class="language-hlsl">Texture3D&lt;float&gt; g_BillowTex;        // the baked noise, wrap mode Repeat, trilinear
+SamplerState sampler_g_BillowTex;
+
+#define kBillowTilesAround  6        // whole number: the noise wraps where u jumps from 1 to 0
+#define kBillowTilesRadial  3
+#define kBillowTileHeight   1.7      // kRs per tile, vertically
+#define kBillowAmplitude    1.6      // surface push, in half thicknesses
+#define kBillowMean         0.63     // mean of the noise texture: the generator logs it
+#define kBillowDetailScale  5        // whole number, so the detail tiles too
+#define kBillowDetailWeight 0.35
+#define kBillowMaxSurface   (1.0 + kBillowAmplitude * (1.0 - kBillowMean))    // highest surface, in half thicknesses
+#define kDiskSlabHalfThickness (kDiskHalfThickness * kBillowMaxSurface)       // the slab the march visits
+
+// Density 0..1 of the billowing gas at height y, before the opacity ramp of lesson C5.
+float BillowSurfaceDensity(float y, float u, float v, float halfThickness)
+{
+    float3 coord = float3(u * kBillowTilesAround, v * kBillowTilesRadial, y / kBillowTileHeight);
+    float billow = g_BillowTex.SampleLevel(sampler_g_BillowTex, coord, 0);
+    float base = 1.0 - abs(y) / halfThickness - kBillowAmplitude * kBillowMean;
+
+    // The detail moves the blended noise between lerp(billow, 0, w) and lerp(billow, 1, w).
+    float lowest = base + kBillowAmplitude * billow * (1.0 - kBillowDetailWeight);
+    float highest = lowest + kBillowAmplitude * kBillowDetailWeight;
+    if (highest &lt;= 0.0)
+    {
+        return 0.0;                                  // empty even with the largest detail
+    }
+    if (lowest * kDiskSharpness &gt;= 1.0)
+    {
+        return 1.0;                                  // solid even with the smallest detail
+    }
+    float detail = g_BillowTex.SampleLevel(sampler_g_BillowTex, coord * kBillowDetailScale, 0);
+    float depth = base + kBillowAmplitude * lerp(billow, detail, kBillowDetailWeight);
+    return saturate(depth * kDiskSharpness);
+}</code></pre>
+
+<p>In the ray march of lesson C6, the slab test uses <code>kDiskSlabHalfThickness</code> and <code>abs(height) &lt; kBillowMaxSurface</code>, <code>u</code> is computed before the density, and the density line becomes</p>
+<pre class="language-hlsl"><code class="language-hlsl">float density = BillowSurfaceDensity(p.y, u, v, halfThickness);
+if (density &gt; 0.0)
+{
+    float4 ramp = DiskRamp(v);        // read only for samples with gas: most samples above the billows are empty
+    density *= ramp.a;
+    // ... emission and compositing as in lesson C6
+}</code></pre>
+
+<figure>
+<div id="lv7" role="img" aria-label="A live render of the black hole with a billowing volumetric accretion disk, with controls for the billow amplitude, sharpness, detail and tiling."></div>
+<div class="ctl">
+  <span class="small">disk</span>
+  <button id="lvD0" type="button">smooth (C6)</button>
+  <button id="lvD1" type="button">billows</button>
+  <span class="small">tiles around</span>
+  <button id="lvT0" type="button">3</button>
+  <button id="lvT1" type="button">6</button>
+  <button id="lvT2" type="button">12</button>
+  <span class="small">camera</span>
+  <button id="lvC0" type="button">default</button>
+  <button id="lvC1" type="button">close</button>
+  <button id="lvC2" type="button">from above</button>
+</div>
+<div class="ctl">
+  <label>amplitude A <input id="lvA" type="range" min="0" max="4" step="0.05" value="1.6"> <b id="lvAOut"></b></label>
+  <label>sharpness s <input id="lvS" type="range" min="1" max="12" step="0.5" value="4"> <b id="lvSOut"></b></label>
+  <label>detail weight <input id="lvW" type="range" min="0" max="0.8" step="0.05" value="0.35"> <b id="lvWOut"></b></label>
+  <button id="lvP" type="button">play rotation</button>
+</div>
+<div class="panel" id="lvRead"></div>
+<figcaption>Figure 3. Live: the billowing disk (drag to orbit, scroll to move, double-click to reset). The billows show best close to the disk and along its upper edge in front of the shadow. From above, 6 tiles around the disk can read as a repeating pattern; 3 makes it more obvious, 12 makes the billows smaller.</figcaption>
+</figure>
+
+<h2 id="7">7. Takeaways</h2>
+<ul>
+<li>Perlin noise gives connected structure, Worley noise round puffs; Perlin–Worley, eroded by a Worley fBm, gives cloud-like billows.</li>
+<li>Periodic lattices make the noise tile; it is baked once into a 3D texture and read with trilinear filtering.</li>
+<li>Polar coordinates with a whole number of tiles around the disk wrap without a seam; vertical tiles in world units make the billows columns.</li>
+<li>The noise moves the surface: $\rho = \text{saturate}((1 - |y|/H + A(n - \bar n))\,s)$, with the slab grown to the highest surface and an amplitude small enough that the mid plane stays solid.</li>
+<li>A finer second read adds puffs; skip it when the first read already decides the density, which is exact.</li>
+</ul>
+
+<p class="small">References: K. Perlin, "An image synthesizer", <i>SIGGRAPH</i> (1985), and "Improving noise", <i>SIGGRAPH</i> (2002). S. Worley, "A cellular texture basis function", <i>SIGGRAPH</i> (1996). A. Schneider, "The real-time volumetric cloudscapes of Horizon Zero Dawn", SIGGRAPH Advances in Real-Time Rendering (2015), and "Nubis: authoring real-time volumetric cloudscapes with the Decima engine" (2017). D. S. Ebert, F. K. Musgrave, D. Peachey, K. Perlin and S. Worley, <i>Texturing and Modeling: A Procedural Approach</i>, 3rd ed., Morgan Kaufmann (2003).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_06_volumetric_disk.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C6 — Ray marching a volumetric disk</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_08_opaque_objects.html" rel="next">C8 — Adding a planet <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+var C7_N = 64;
+
+function c7Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function c7Css(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+// Trilinear read of a 64^3 array with wrap, at q in texture tiles.
+function c7Sample(arr, qx, qy, qz) {
+  var x = qx * C7_N - 0.5;
+  var y = qy * C7_N - 0.5;
+  var z = qz * C7_N - 0.5;
+  var x0 = Math.floor(x);
+  var y0 = Math.floor(y);
+  var z0 = Math.floor(z);
+  var fx = x - x0;
+  var fy = y - y0;
+  var fz = z - z0;
+  var m = C7_N - 1;
+  var xa = x0 & m;
+  var xb = (x0 + 1) & m;
+  var ya = (y0 & m) * C7_N;
+  var yb = ((y0 + 1) & m) * C7_N;
+  var za = (z0 & m) * C7_N * C7_N;
+  var zb = ((z0 + 1) & m) * C7_N * C7_N;
+  var c00 = arr[za + ya + xa] + fx * (arr[za + ya + xb] - arr[za + ya + xa]);
+  var c10 = arr[za + yb + xa] + fx * (arr[za + yb + xb] - arr[za + yb + xa]);
+  var c01 = arr[zb + ya + xa] + fx * (arr[zb + ya + xb] - arr[zb + ya + xa]);
+  var c11 = arr[zb + yb + xa] + fx * (arr[zb + yb + xb] - arr[zb + yb + xa]);
+  var c0 = c00 + fy * (c10 - c00);
+  var c1 = c01 + fy * (c11 - c01);
+  return c0 + fz * (c1 - c0);
+}
+
+// ---------------------------------------------------------------- Figure 1: noise stages
+
+function nzDraw() {
+  var raw = bhNoiseData().raw;
+  var stages = [raw.perlin, raw.worley, raw.perlinWorley, raw.billow];
+  var names = ['Perlin fBm', 'Worley fBm', 'Perlin–Worley', 'eroded: the billow noise'];
+  var cv = document.getElementById('nzCanvas');
+  var W = cv.clientWidth || 1000;
+  var dpr = window.devicePixelRatio || 1;
+  var gap = 14;
+  var size = Math.floor((W - 3 * gap) / 4);
+  var labelH = 26;
+  cv.width = Math.round(W * dpr);
+  cv.height = Math.round((size + labelH) * dpr);
+  cv.style.height = (size + labelH) + 'px';
+  var ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, size + labelH);
+  var z = fgValue('nzZ');
+  var tiled = document.getElementById('nzT').checked;
+  var s;
+  var slice = document.createElement('canvas');
+  slice.width = C7_N;
+  slice.height = C7_N;
+  var sctx = slice.getContext('2d');
+  var img = sctx.createImageData(C7_N, C7_N);
+  for (s = 0; s < 4; s++) {
+    var arr = stages[s];
+    var x;
+    var y;
+    for (y = 0; y < C7_N; y++) {
+      for (x = 0; x < C7_N; x++) {
+        var v = arr[(z * C7_N + y) * C7_N + x];
+        var g = Math.round(Math.min(1, Math.max(0, v)) * 255);
+        var k = (y * C7_N + x) * 4;
+        img.data[k] = g;
+        img.data[k + 1] = g;
+        img.data[k + 2] = g;
+        img.data[k + 3] = 255;
+      }
+    }
+    sctx.putImageData(img, 0, 0);
+    var left = s * (size + gap);
+    ctx.imageSmoothingEnabled = true;
+    if (tiled) {
+      var hs = size / 2;
+      ctx.drawImage(slice, left, 0, hs, hs);
+      ctx.drawImage(slice, left + hs, 0, hs, hs);
+      ctx.drawImage(slice, left, hs, hs, hs);
+      ctx.drawImage(slice, left + hs, hs, hs, hs);
+    } else {
+      ctx.drawImage(slice, left, 0, size, size);
+    }
+    ctx.fillStyle = c7Css('--ink');
+    ctx.font = '13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(names[s], left + size / 2, size + 18);
+  }
+  var b = raw.billow;
+  var sum = 0;
+  var i;
+  for (i = 0; i < b.length; i++) {
+    sum += b[i];
+  }
+  document.getElementById('nzRead').innerHTML =
+    c7Row('generated in this page', C7_N + '³ voxels in ' + fgFmt(BH.noiseMs || 0, 0) + ' ms') +
+    c7Row('mean of the billow noise, n̄', fgFmt(sum / b.length, 4));
+}
+
+function c7Int(v) {
+  return String(v);
+}
+
+// ---------------------------------------------------------------- Figure 2: billow cross-section
+
+var BS_MEAN_PAGE = 0.625;
+
+function bsDraw() {
+  var raw = bhNoiseData().raw;
+  var b = raw.billow;
+  var mean = BH.noiseMean || BS_MEAN_PAGE;
+  var cv = document.getElementById('bsCanvas');
+  var W = cv.clientWidth || 1000;
+  var H = Math.round(Math.max(240, Math.min(340, W * 0.32)));
+  cv.width = W;
+  cv.height = H;
+  cv.style.height = H + 'px';
+  var ctx = cv.getContext('2d');
+  var A = fgValue('bsA');
+  var sh = fgValue('bsS');
+  var wd = fgValue('bsD');
+  var r = fgValue('bsR');
+  var v = (r - 2) / 8;
+  var half = 0.05 + 0.13 * Math.min(1, Math.max(0, v));
+  var maxSurf = Math.max(1, 1 + A * (1 - mean));
+  var ymax = half * maxSurf * 1.08;
+  var arc = r * Math.PI / 3;
+  var exag = (arc / W) / (2 * ymax / H);
+  var img = ctx.createImageData(W, H);
+  var orange = [232, 140, 40];
+  var x;
+  var y;
+  var solidMid = 0;
+  var holes = 0;
+  var skips = 0;
+  var slabSamples = 0;
+  var topMax = 0;
+  for (x = 0; x < W; x++) {
+    var u = (x + 0.5) / W / 6;
+    var colTop = 0;
+    for (y = 0; y < H; y++) {
+      var wy = ymax * (1 - 2 * (y + 0.5) / H);
+      var q0 = u * 6;
+      var q1 = v * 3;
+      var q2 = wy / 1.7;
+      var coarse = c7Sample(b, q0, q1, q2);
+      var base = 1 - Math.abs(wy) / half - A * mean;
+      var lowest = base + A * coarse * (1 - wd);
+      var highest = lowest + A * wd;
+      var dens;
+      if (Math.abs(wy) <= half * maxSurf) {
+        slabSamples++;
+      }
+      if (highest <= 0) {
+        dens = 0;
+        if (Math.abs(wy) <= half * maxSurf) {
+          skips++;
+        }
+      } else if (lowest * sh >= 1) {
+        dens = 1;
+        if (Math.abs(wy) <= half * maxSurf) {
+          skips++;
+        }
+      } else {
+        var detail = c7Sample(b, q0 * 5 + 0.37, q1 * 5 + 0.61, q2 * 5 + 0.23);
+        dens = Math.min(1, Math.max(0, (base + A * (coarse + wd * (detail - coarse))) * sh));
+      }
+      if (dens > 0 && wy > 0) {
+        colTop = Math.max(colTop, wy);
+      }
+      var k = (y * W + x) * 4;
+      img.data[k] = orange[0];
+      img.data[k + 1] = orange[1];
+      img.data[k + 2] = orange[2];
+      img.data[k + 3] = Math.round(dens * 235);
+    }
+    topMax = Math.max(topMax, colTop);
+    var coarseMid = c7Sample(b, u * 6, v * 3, 0);
+    var detailMid = c7Sample(b, u * 30 + 0.37, v * 15 + 0.61, 0.23);
+    var midDepth = 1 + A * (coarseMid + wd * (detailMid - coarseMid) - mean);
+    if (midDepth * sh >= 1) {
+      solidMid++;
+    }
+    if (midDepth <= 0) {
+      holes++;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  ctx.strokeStyle = c7Css('--muted');
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([6, 4]);
+  var ys = [half, 0, -half];
+  var i;
+  for (i = 0; i < 3; i++) {
+    var py = H / 2 - ys[i] / ymax * H / 2;
+    ctx.beginPath();
+    ctx.moveTo(0, py);
+    ctx.lineTo(W, py);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.fillStyle = c7Css('--muted');
+  ctx.font = '12px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('+H', 6, H / 2 - half / ymax * H / 2 - 5);
+  ctx.fillText('mid plane', 6, H / 2 - 5);
+  ctx.fillText('−H', 6, H / 2 + half / ymax * H / 2 + 14);
+  document.getElementById('bsRead').innerHTML =
+    c7Row('half thickness H here', fgFmt(half, 3) + ' rₛ; height exaggerated ' + fgFmt(exag, 1) + '×') +
+    c7Row('highest surface: bound / in this slice', fgFmt(1 + A * (1 - mean), 2) + ' H / ' + fgFmt(topMax / half, 2) + ' H') +
+    c7Row('mid plane solid / empty', fgFmt(100 * solidMid / W, 1) + '% / ' + fgFmt(100 * holes / W, 1) + '%') +
+    c7Row('slab samples where the detail read is skipped', fgFmt(100 * skips / Math.max(1, slabSamples), 0) + '%');
+}
+
+function c7F2(v) {
+  return fgFmt(v, 2);
+}
+
+function c7F1(v) {
+  return fgFmt(v, 1);
+}
+
+function c7Rs(v) {
+  return fgFmt(v, 1) + ' rₛ';
+}
+
+// ---------------------------------------------------------------- Figure 3: live
+
+var LV_CAMS = [
+  { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
+  { yaw: 0.35, pitch: 0.1, dist: 5.5 },
+  { yaw: 0.4, pitch: 0.9, dist: 16 }
+];
+var LV_TILES = [3, 6, 12];
+var lv = { r: null, disk: 1, tiles: 1, playing: false, t0: 0, rot: 0 };
+
+function lvApply() {
+  lv.r.set({
+    diskMode: lv.disk === 0 ? 2 : 3,
+    billowTilesAround: LV_TILES[lv.tiles],
+    billowAmp: fgValue('lvA'),
+    billowSharp: fgValue('lvS'),
+    billowDetail: fgValue('lvW')
+  });
+}
+
+function lvSetDisk(k) {
+  lv.disk = k;
+  lvApply();
+}
+
+function lvSetTiles(k) {
+  lv.tiles = k;
+  lvApply();
+}
+
+function lvSetCam(k) {
+  lv.r.setCamera(LV_CAMS[k]);
+}
+
+function lvAnim(t) {
+  if (!lv.playing) {
+    return false;
+  }
+  lv.r.setParams({ rotation: lv.rot + (t - lv.t0) * 0.1 });
+  return true;
+}
+
+function lvPlay() {
+  lv.playing = !lv.playing;
+  document.getElementById('lvP').textContent = lv.playing ? 'pause rotation' : 'play rotation';
+  if (lv.playing) {
+    lv.t0 = performance.now() / 1000;
+    lv.rot = lv.r.p.rotation;
+    lv.r.animate(lvAnim);
+  }
+}
+
+function lvOnStats(s) {
+  document.getElementById('lvRead').innerHTML =
+    c7Row('camera distance', fgFmt(lv.r.cam.dist, 2) + ' rₛ') +
+    c7Row('RK4 steps per pixel', fgFmt(s.steps, 1)) +
+    c7Row('slab samples per pixel', fgFmt(s.diskSamples, 1)) +
+    c7Row('pixels that became opaque', fgFmt(100 * s.opaque, 1) + '%');
+}
+
+function lvInit() {
+  lv.r = new BHRender(document.getElementById('lv7'), {
+    noise: true,
+    params: { integrator: 2, earlyExit: 1, diskMode: 3, maxSteps: 500, escapeR: 50, tonemap: 3, bloom: 0.6 }
+  });
+  lv.r.onStats(lvOnStats);
+  fgButtons(['lvD0', 'lvD1'], lvSetDisk, 1);
+  fgButtons(['lvT0', 'lvT1', 'lvT2'], lvSetTiles, 1);
+  fgButtons(['lvC0', 'lvC1', 'lvC2'], lvSetCam, 0);
+  fgRange('lvA', c7F2, lvApply);
+  fgRange('lvS', c7F1, lvApply);
+  fgRange('lvW', c7F2, lvApply);
+  document.getElementById('lvAOut').textContent = c7F2(fgValue('lvA'));
+  document.getElementById('lvSOut').textContent = c7F1(fgValue('lvS'));
+  document.getElementById('lvWOut').textContent = c7F2(fgValue('lvW'));
+  document.getElementById('lvP').addEventListener('click', lvPlay);
+}
+
+function c7Init() {
+  fgRange('nzZ', c7Int, nzDraw);
+  document.getElementById('nzZOut').textContent = c7Int(fgValue('nzZ'));
+  document.getElementById('nzT').addEventListener('change', nzDraw);
+  fgRange('bsA', c7F2, bsDraw);
+  fgRange('bsS', c7F1, bsDraw);
+  fgRange('bsD', c7F2, bsDraw);
+  fgRange('bsR', c7Rs, bsDraw);
+  document.getElementById('bsAOut').textContent = c7F2(fgValue('bsA'));
+  document.getElementById('bsSOut').textContent = c7F1(fgValue('bsS'));
+  document.getElementById('bsDOut').textContent = c7F2(fgValue('bsD'));
+  document.getElementById('bsROut').textContent = c7Rs(fgValue('bsR'));
+  lvInit();
+  fgOnResize(document.getElementById('nzCanvas'), nzDraw);
+  fgOnResize(document.getElementById('bsCanvas'), bsDraw);
+}
+
+learnWhenReady(c7Init);
+</script>
+</body>
+</html>

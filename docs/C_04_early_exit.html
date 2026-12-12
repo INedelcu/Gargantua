@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C4 — Which rays fall in: an early exit — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_03_rk4_in_hlsl.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C3 — RK4 with adaptive steps in HLSL</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_05_thin_disk.html" rel="next">C5 — A thin accretion disk <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Which rays fall in: an early exit</h1>
+<p class="sub">The capture test from B in HLSL, stopping captured rays once nothing is left to hit, what it saves, and its limits inside the photon sphere.</p>
+
+<p class="lead">Lesson C3 found that the shadow is not cheap: a ray that falls into the black hole takes 80 to 110 RK4 steps, creeping toward the horizon at the smallest step, only to be painted black. Yet whether it falls in was decided the moment it left the camera, by its impact parameter: lesson B9 turned that into a test of a few multiplications. This lesson puts the test in the kernel and uses it to stop captured rays as soon as nothing is left for them to hit: at once while the scene is only the sky, and at the accretion disk's inner edge once there is a disk. The image does not change by a single bit; the cost drops by 3% from far away and by half when the shadow fills the screen.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> At the camera, a ray is captured exactly when it moves inward with $4h^2r^3 &lt; 27\,(|\vect v|^2 r^3 - h^2)$ (that is, $b &lt; b_c = \frac{3\sqrt3}2$, $r_s = 1$), or, for a camera inside the photon sphere, when it moves inward or has $b &gt; b_c$; a captured ray can be stopped as soon as it is inside every object it could still hit, so the kernel replaces the horizon test $r^2 &lt; 1$ with $r^2 &lt; r_\text{stop}^2$, where $r_\text{stop}$ is the innermost object's radius for captured rays, which saves up to half the steps when the shadow fills the screen and leaves the image identical.
+</div>
+
+<h2 id="1">1. Wasted work in the shadow</h2>
+
+<p>Every pixel of the shadow comes out black, but the kernel of lesson C3 only learns that at the end of the ray, after following it all the way down. From the default camera at $r = 10.98$, the 7.8% of pixels inside the shadow take 80 to 110 steps each: about as many as the escaping rays, which need their steps to find out where they land on the sky. Closer to the black hole the shadow covers more of the frame (29% from $r = 6$, 69% from $r = 4$, all of it from $r = 3$), and that wasted work grows with it.</p>
+<p>Two facts make it avoidable. First, whether a ray falls in depends only on its constants of motion, which lesson B9 turned into a test at the camera. Second, once a captured ray has passed inside everything it could still hit, nothing can change its color, because nothing can come out of the region it is headed into.</p>
+
+<h2 id="2">2. The capture test</h2>
+
+<p>Lesson B9 showed that a ray with impact parameter $b$ falls in exactly when $b &lt; b_c = \frac{3\sqrt3}2\,r_s$, provided it starts outside the photon sphere moving inward. The impact parameter follows from the ray's position and velocity, with $h = |\vect r \times \vect v|$ and any length of $\vect v$ (lesson B9 also explains why $b$ is not simply $h$):</p>
+$$b^2 = \frac{h^2 r^3}{|\vect v|^2 r^3 - r_s h^2}.$$
+<p>The denominator is $E^2 r^3$, which is always positive, so the comparison $b^2 &lt; \frac{27}4 r_s^2$ can be multiplied out to avoid the division: $4h^2 r^3 &lt; 27\,r_s^2\left(|\vect v|^2 r^3 - r_s h^2\right)$. Two details complete it:</p>
+<ul>
+<li><b>Outward rays</b> outside the photon sphere ($\vect r\cdot\vect v &gt; 0$) never fall in: they are already past their closest approach.</li>
+<li><b>Inside the photon sphere</b> ($r &lt; 1.5\,r_s$) the roles flip: every inward ray falls in, and so does an outward ray with $b &gt; b_c$, which turns back before reaching the photon sphere. Only outward rays with $b &lt; b_c$ escape. Lesson B9 checked the complete test against traced rays: 2998 of 2998 agreed.</li>
+</ul>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Lesson B9: does the ray at pos, moving along vel (any length), fall into the black hole?
+// h2 = |pos x vel|^2. Exact outside the horizon, from any camera.
+bool IsCaptured(float3 pos, float3 vel, float h2)
+{
+    float r2 = dot(pos, pos);
+    float r3 = r2 * sqrt(r2);
+    // b^2 &lt; 27/4 rs^2 with b^2 = h2 r^3 / (|vel|^2 r^3 - rs h2), multiplied out: the denominator is positive
+    bool belowCritical = 4.0 * h2 * r3 &lt; 27.0 * kRs * kRs * (dot(vel, vel) * r3 - kRs * h2);
+    bool inward = dot(pos, vel) &lt; 0.0;
+    if (r2 &gt;= 2.25 * kRs * kRs)
+    {
+        return inward &amp;&amp; belowCritical;     // outside the photon sphere
+    }
+    return inward || !belowCritical;        // inside it
+}</code></pre>
+
+<h2 id="3">3. Stopping once nothing is left to hit</h2>
+
+<p>A captured ray may still cross something on its way down: in lesson C5 the accretion disk reaches in to $r = 2\,r_s$, and a ray headed for the horizon can pass through it and pick up its light. So a captured ray stops at the radius of the innermost object, <code>kExitRadius</code>, not at the camera. The kernel computes the radius at which the ray stops once, before the loop, and the loop's horizon test becomes a test against it: the loop does no extra work per step.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// The smallest radius at which anything visible can be. Lesson C5: the disk's inner edge.
+// Any object added later inside it must move it in.
+#define kExitRadius 2.0
+
+    // ... in CSMain, after h2 and h:
+    bool captured = IsCaptured(pos, vel, h2);
+    float stopRadius = captured ? max(kExitRadius, kRs) : kRs;
+    float stopRadius2 = stopRadius * stopRadius;
+
+    bool fellIn = false;
+    [loop]
+    for (int i = 0; i &lt; kMaxSteps; i++)
+    {
+        float r2 = dot(pos, pos);
+        if (r2 &lt; stopRadius2)
+        {
+            fellIn = true;               // crossed the horizon, or captured and inside everything
+            break;
+        }
+        if (r2 &gt; kEscapeRadius * kEscapeRadius)
+        {
+            break;
+        }
+        RK4Step(pos, vel, h2, GetStepSize(pos, h));
+        // lessons C5 to C8: ray march the disk and test the planet along the step just taken
+    }</code></pre>
+
+<p>The test sits at the top of the loop, so the step that crossed <code>kExitRadius</code> has already been processed: in lesson C5 the disk is sampled along it before the ray stops. While the scene is only the sky, nothing at all is left to hit, and a captured pixel needs no steps:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">    if (IsCaptured(pos, vel, h2))
+    {
+        g_Output[id.xy] = float4(0.0, 0.0, 0.0, 1.0);    // the sky only: a captured ray shows nothing
+        return;
+    }</code></pre>
+
+<figure>
+<div class="svgfig" id="exBox"><svg id="exFig" role="img" aria-label="Rays from a camera past a black hole; captured rays are drawn solid until the exit radius and faded where their steps are skipped."></svg></div>
+<div class="ctl">
+  <span class="small">captured rays stop</span>
+  <button id="exM0" type="button">at the horizon (no early exit)</button>
+  <button id="exM1" type="button">at r = 2 (the disk's inner edge)</button>
+  <button id="exM2" type="button">at the camera (nothing to hit)</button>
+</div>
+<div class="ctl">
+  <label>camera distance <input id="exR" type="range" min="1.1" max="12" step="0.01" value="10.98"> <b id="exROut"></b></label>
+</div>
+<div class="panel" id="exRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> escapes</span>
+  <span><i class="swatch" style="border-color:var(--ink)"></i> captured, traced</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> captured, steps skipped</span>
+  <span><i class="swatch dash" style="border-color:var(--orange)"></i> exit radius</span>
+</div>
+<figcaption>Figure 1. Rays across a $60°$ frame, in a plane through the black hole, traced with lesson C3's RK4 ($r_s = 1$). The capture test runs once per ray at the camera; captured rays stop at the exit radius, and the faded part of each is the work skipped. Below $r = 3$ the figure sends rays in every direction instead; bring the camera inside the photon sphere ($r &lt; 1.5$) to see outward rays with $b > b_c$ turn back and fall in.</figcaption>
+</figure>
+
+<h2 id="4">4. What it saves</h2>
+
+<p>The saving depends on how much of the frame the shadow covers and on how far in the captured rays still have to go. Measured on the frame of figure 2 (camera looking at the black hole, $60°$ vertical field of view, the steps of lesson C3), as average steps per pixel:</p>
+<table>
+<tr><th>camera at</th><th>pixels captured</th><th>no early exit</th><th>stop at $r = 2$</th><th>stop at once</th></tr>
+<tr><td>$r = 10.98$</td><td>7.8%</td><td>85.9</td><td>83.0 (−3%)</td><td>79.3 (−8%)</td></tr>
+<tr><td>$r = 6$</td><td>29%</td><td>100.8</td><td>89.9 (−11%)</td><td>79.3 (−21%)</td></tr>
+<tr><td>$r = 4$</td><td>69%</td><td>88.8</td><td>61.9 (−30%)</td><td>43.6 (−51%)</td></tr>
+<tr><td>$r = 3$</td><td>100%</td><td>59.9</td><td>17.8 (−70%)</td><td>0</td></tr>
+</table>
+<p>A captured ray stopped at $r = 2$ still takes 43 to 54 steps from $r = 10.98$, about half of its 80 to 110: the steps between $r = 2$ and the horizon are the smallest ones. On the GPU the saving is close to these numbers because the shadow is one compact region: whole warps of captured rays finish together. Along the shadow's edge, warps that mix captured rays with rays circling the photon sphere wait for the latter and save nothing.</p>
+<p>In a complete renderer with the volumetric disk of lesson C6, at 1920 × 1080 on a desktop GPU, the early exit at the disk's inner edge rendered a bit-identical image and saved 0.03 ms from the default view (8% of the pixels captured), 0.08 ms close to the disk (21%), 0.18 ms above it (37%) and 0.4 of 2.2 ms with the shadow filling 69% of the screen. Once the disk is there, its ray marching dominates the cost of most pixels, so the saving is smaller than in the steps-only count above.</p>
+
+<figure>
+<div id="lv4" role="img" aria-label="A live render of the black hole with the early exit switched on or off, with views of the image, the steps per pixel and the outcome of each ray."></div>
+<div class="ctl">
+  <span class="small">captured rays stop</span>
+  <button id="lvE0" type="button">at the horizon</button>
+  <button id="lvE1" type="button">at r = 2</button>
+  <button id="lvE2" type="button">at once</button>
+  <span class="small">camera at</span>
+  <button id="lvC0" type="button">r = 10.98</button>
+  <button id="lvC1" type="button">r = 6</button>
+  <button id="lvC2" type="button">r = 4</button>
+</div>
+<div class="ctl">
+  <span class="small">show</span>
+  <button id="lvV0" type="button">image</button>
+  <button id="lvV1" type="button">steps per pixel</button>
+  <button id="lvV3" type="button">outcome</button>
+  <button id="lvT" type="button">time the three on this GPU</button>
+</div>
+<div class="panel" id="lvRead"></div>
+<figcaption>Figure 2. Live: lesson C3's kernel with the early exit (drag to orbit, scroll to move, double-click to reset). "Steps per pixel" runs from 0 (dark) to 250 steps (white); "outcome" shows rays that crossed the horizon (dark blue), rays stopped by the early exit (teal) and rays that escaped (gray). The image itself is identical in the three modes. The readout keeps the average steps per pixel of each mode for the current view; switch between them to fill it in.</figcaption>
+</figure>
+
+<details class="worked"><summary>Worked example: the test for one ray, in float32</summary>
+<p>A ray from the camera at $\vect r = (0, 0.4, 10.97)$ (distance 10.977) leaves at $13.6°$ from the direction to the black hole, so $h = 10.977\sin 13.6° = 2.5812$ and $h^2 = 6.6627$, with $|\vect v| = 1$. Then $r^3 = 1322.8$ and</p>
+$$4h^2r^3 = 35\,253, \qquad 27\left(|\vect v|^2r^3 - h^2\right) = 27\,(1322.8 - 6.66) = 35\,535.$$
+<p>The left side is smaller, and the ray moves inward, so it is captured: $b^2 = 6.6627 \cdot 1322.8/1316.1 = 6.696$, $b = 2.588$, just under $b_c = 2.598$. The two sides differ by 0.8%, far more than float32's relative rounding of about $10^{-7}$. Only rays whose $b$ is within about $10^{-6}$ of $b_c$, a band a ten-thousandth of a pixel wide, could be misjudged by rounding, and there the traced ray itself is no more reliable (lesson C3).</p>
+</details>
+
+<h2 id="5">5. Limits</h2>
+<ul>
+<li><b>Objects inside the exit radius.</b> The exit is only correct if nothing visible lies inside <code>kExitRadius</code>. A disk that reaches further in, a planet on a close orbit (lesson C8) or anything else added later must move it to its smallest radius. Forgetting this does not crash anything; it silently cuts those objects out of the captured rays.</li>
+<li><b>The camera inside the photon sphere.</b> The simpler test "inward and $b &lt; b_c$" is wrong there in one direction only: it misses outward rays with $b &gt; b_c$ that turn back and fall in. Those rays are then traced to the horizon and come out black anyway, so the simple test costs time, never correctness. The complete test above saves those steps too.</li>
+<li><b>The camera inside the horizon</b> sees nothing in this model: the kernel should return black before the test, which assumes $r &gt; r_s$.</li>
+<li><b>The integrator and the test can disagree</b> right at the shadow's edge, where a traced ray's fate depends on the last digits (lesson C3). The early exit then follows the exact test rather than the approximate trace, which, if anything, is better.</li>
+<li><b>A rotating black hole</b> has no test this simple: whether a ray falls in depends on two constants of motion, and the shadow's edge is the curve of unstable spherical photon orbits rather than one value of $b$. The Kerr renderer of chapter D traces every ray down to the horizon.</li>
+</ul>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li>Capture is decided at the camera: inward and $4h^2r^3 &lt; 27(|\vect v|^2r^3 - h^2)$, or inside the photon sphere, inward or above the critical value.</li>
+<li>A captured ray stops once it is inside every object: one stop radius per ray, computed before the loop, so the loop is no slower.</li>
+<li>Savings: 3% from far away with a disk at $r = 2$, up to 30% to 70% of the steps when the shadow fills the frame; the image is bit-identical.</li>
+<li>Any object added inside the exit radius must move it in.</li>
+</ul>
+
+<p class="small">References: J. L. Synge, "The escape of photons from gravitationally intense stars", <i>Mon. Not. R. Astron. Soc.</i> 131, 463 (1966). S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford (1983), chapter 3. A. Riazuelo, "Seeing relativity I", <i>Int. J. Mod. Phys. D</i> 28, 1950042 (2019). For warps and divergence: NVIDIA, <i>CUDA C++ Programming Guide</i>, "SIMT architecture".</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_03_rk4_in_hlsl.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C3 — RK4 with adaptive steps in HLSL</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_05_thin_disk.html" rel="next">C5 — A thin accretion disk <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+var C4_DEG = 180 / Math.PI;
+
+function c4Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function c4Acc(x, y, h2) {
+  var r2 = x * x + y * y;
+  var k = -1.5 * h2 / (r2 * r2 * Math.sqrt(r2));
+  return [x * k, y * k];
+}
+
+function c4Step(x, y, h) {
+  var r = Math.sqrt(x * x + y * y);
+  if (r > 15) {
+    return 3;
+  }
+  var t = Math.min(1, Math.max(0, (Math.max(r, h) - 1.5) / 8.5));
+  return 0.02 + 0.48 * t;
+}
+
+// The complete capture test of section 2, for a ray at (x, y) with velocity (vx, vy).
+function c4Captured(x, y, vx, vy) {
+  var h2 = Math.pow(x * vy - y * vx, 2);
+  var r2 = x * x + y * y;
+  var r3 = r2 * Math.sqrt(r2);
+  var below = 4 * h2 * r3 < 27 * ((vx * vx + vy * vy) * r3 - h2);
+  var inward = x * vx + y * vy < 0;
+  if (r2 >= 2.25) {
+    return inward && below;
+  }
+  return inward || !below;
+}
+
+// RK4 with lesson C3's steps from (-rc, 0) at angle psi; returns the path, the outcome and the step count.
+function c4Trace(rc, psi) {
+  var x = -rc;
+  var y = 0;
+  var vx = Math.cos(psi);
+  var vy = Math.sin(psi);
+  var h2 = Math.pow(x * vy - y * vx, 2);
+  var h = Math.sqrt(h2);
+  var pts = [[x, y]];
+  var out = 'max';
+  var n;
+  for (n = 0; n < 4000; n++) {
+    var r2 = x * x + y * y;
+    if (r2 < 1) {
+      out = 'in';
+      break;
+    }
+    if (r2 > 2500) {
+      out = 'esc';
+      break;
+    }
+    var dt = c4Step(x, y, h);
+    var k1 = c4Acc(x, y, h2);
+    var x2 = x + 0.5 * dt * vx;
+    var y2 = y + 0.5 * dt * vy;
+    var vx2 = vx + 0.5 * dt * k1[0];
+    var vy2 = vy + 0.5 * dt * k1[1];
+    var k2 = c4Acc(x2, y2, h2);
+    var x3 = x + 0.5 * dt * vx2;
+    var y3 = y + 0.5 * dt * vy2;
+    var vx3 = vx + 0.5 * dt * k2[0];
+    var vy3 = vy + 0.5 * dt * k2[1];
+    var k3 = c4Acc(x3, y3, h2);
+    var x4 = x + dt * vx3;
+    var y4 = y + dt * vy3;
+    var vx4 = vx + dt * k3[0];
+    var vy4 = vy + dt * k3[1];
+    var k4 = c4Acc(x4, y4, h2);
+    x += dt / 6 * (vx + 2 * vx2 + 2 * vx3 + vx4);
+    y += dt / 6 * (vy + 2 * vy2 + 2 * vy3 + vy4);
+    vx += dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+    vy += dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+    pts.push([x, y]);
+  }
+  return { out: out, n: n, pts: pts };
+}
+
+function c4Clip(svg, id, box) {
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: id }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  return fgEl('g', { 'clip-path': 'url(#' + id + ')' }, svg);
+}
+
+// ---------------------------------------------------------------- Figure 1
+
+var ex = { k: 1 };
+
+function exDraw() {
+  var svg = document.getElementById('exFig');
+  var s = fgSetup(svg, 2.2, { minH: 320, maxH: 440 });
+  var W = s.W;
+  var H = s.H;
+  var box = { x: 8, y: 8, w: W - 16, h: H - 16 };
+  var half = 12.3;
+  var scale = box.w / (2 * half);
+  var cx = box.x + box.w / 2 + 0.6 * scale;
+  var cy = box.y + box.h / 2;
+  function px(p) {
+    return [cx + p[0] * scale, cy - p[1] * scale];
+  }
+  var g = c4Clip(svg, 'exClip', box);
+  var rc = fgValue('exR');
+  var exitR = ex.k === 0 ? 1 : (ex.k === 1 ? 2 : Infinity);
+  fgCircle(g, cx, cy, 1.5 * scale, { fill: 'none', stroke: 'var(--muted)', width: 1, dash: '4 4' });
+  if (ex.k === 1) {
+    fgCircle(g, cx, cy, 2 * scale, { fill: 'none', stroke: 'var(--orange)', width: 1.6, dash: '6 4' });
+  }
+  var n = 24;
+  var i;
+  var j;
+  var traced = 0;
+  var full = 0;
+  var nCap = 0;
+  var disagree = 0;
+  var spread = rc < 3 ? 180 : 30;
+  for (i = -n; i <= n; i++) {
+    var psi = (i / n) * spread / C4_DEG;
+    var res = c4Trace(rc, psi);
+    var cap = c4Captured(-rc, 0, Math.cos(psi), Math.sin(psi));
+    if (cap !== (res.out === 'in')) {
+      disagree++;
+    }
+    full += res.n;
+    var cut = res.pts.length;
+    if (cap) {
+      nCap++;
+      for (j = 0; j < res.pts.length; j++) {
+        var p = res.pts[j];
+        if (p[0] * p[0] + p[1] * p[1] < exitR * exitR) {
+          cut = j + 1;
+          break;
+        }
+      }
+      if (exitR === Infinity) {
+        cut = 1;
+      }
+    }
+    traced += cut - 1;
+    var a = [];
+    var b = [];
+    for (j = 0; j < res.pts.length; j++) {
+      if (j < cut) {
+        a.push(px(res.pts[j]));
+      }
+      if (j >= cut - 1) {
+        b.push(px(res.pts[j]));
+      }
+    }
+    if (a.length > 1) {
+      fgPath(g, a, { stroke: cap ? 'var(--ink)' : 'var(--blue)', width: 1.2, opacity: cap ? 0.75 : 0.7 });
+    }
+    if (b.length > 1) {
+      fgPath(g, b, { stroke: 'var(--muted)', width: 1, dash: '3 3', opacity: 0.6 });
+    }
+  }
+  fgCircle(g, cx, cy, scale, { fill: 'var(--hole)', stroke: 'var(--muted)', width: 1 });
+  var cam = px([-rc, 0]);
+  fgCircle(svg, cam[0], cam[1], 5, { fill: 'var(--ink)', stroke: 'var(--surface)', width: 2 });
+  fgText(svg, cam[0] + 4, cam[1] + 20, 'camera', { fill: 'var(--ink)', size: 12, weight: 600, halo: true });
+  fgText(svg, cx, cy - 1.5 * scale - 6, 'photon sphere', { anchor: 'middle', fill: 'var(--muted)', size: 11, halo: true });
+  var saved = full - traced;
+  document.getElementById('exRead').innerHTML =
+    c4Row('rays captured, of the 49 drawn', String(nCap) + (spread === 180 ? ' (rays in every direction)' : ' (a 60° frame)')) +
+    c4Row('steps traced / without early exit', traced + ' / ' + full) +
+    c4Row('steps saved', saved + ' (' + fgFmt(full > 0 ? 100 * saved / full : 0, 1) + '%)') +
+    c4Row('test and traced ray disagree', String(disagree));
+}
+
+function exSet(k) {
+  ex.k = k;
+  exDraw();
+}
+
+function c4Rs(v) {
+  return fgFmt(v, 2) + ' rₛ';
+}
+
+// ---------------------------------------------------------------- Figure 2: live
+
+var LV_DISTS = [10.98, 6, 4];
+var LV_MODES = ['at the horizon', 'at r = 2', 'at once'];
+var lv = { r: null, mode: 1, view: 0, seen: [null, null, null], timing: null, camKey: '' };
+
+function lvCamKey() {
+  var c = lv.r.cam;
+  return fgFmt(c.dist, 3) + ',' + fgFmt(c.yaw, 3) + ',' + fgFmt(c.pitch, 3);
+}
+
+function lvApply() {
+  lv.r.set({
+    integrator: 2,
+    earlyExit: lv.mode === 0 ? 0 : 1,
+    exitRadius: lv.mode === 1 ? 2 : 0,
+    view: lv.view,
+    heatMax: 250
+  });
+}
+
+function lvSetMode(k) {
+  lv.mode = k;
+  lvApply();
+}
+
+function lvSetView(k) {
+  lv.view = [0, 1, 3][k];
+  lvApply();
+}
+
+function lvSetCam(k) {
+  lv.r.setCamera({ dist: LV_DISTS[k], yaw: lv.r.cam0.yaw, pitch: lv.r.cam0.pitch });
+  lvOnCamera();
+}
+
+function lvOnCamera() {
+  lv.seen = [null, null, null];
+  lv.timing = null;
+}
+
+function lvOnStats(s) {
+  var key = lvCamKey();
+  if (key !== lv.camKey) {
+    lv.camKey = key;
+    lv.seen = [null, null, null];
+    lv.timing = null;
+  }
+  lv.seen[lv.mode] = s.steps;
+  var html =
+    c4Row('camera distance', fgFmt(lv.r.cam.dist, 2) + ' rₛ') +
+    c4Row('pixels captured (test at the camera)', fgFmt(100 * s.captured, 1) + '%') +
+    c4Row('steps per pixel, this mode', fgFmt(s.steps, 1));
+  var k;
+  for (k = 0; k < 3; k++) {
+    var v = lv.seen[k];
+    var txt = v === null ? '—' : fgFmt(v, 1);
+    if (v !== null && k > 0 && lv.seen[0] !== null) {
+      txt += ' (' + fgFmt(100 * (v - lv.seen[0]) / lv.seen[0], 0) + '%)';
+    }
+    html += c4Row('steps per pixel, stop ' + LV_MODES[k], txt);
+  }
+  if (lv.timing) {
+    html += c4Row('time per frame (horizon / r = 2 / at once)', fgFmt(lv.timing[0], 2) + ' / ' + fgFmt(lv.timing[1], 2) + ' / ' + fgFmt(lv.timing[2], 2) + ' ms');
+  }
+  document.getElementById('lvRead').innerHTML = html;
+}
+
+function lvTime() {
+  var keep = lv.mode;
+  var results = [0, 0, 0];
+  var modes = [{ earlyExit: 0, exitRadius: 0 }, { earlyExit: 1, exitRadius: 2 }, { earlyExit: 1, exitRadius: 0 }];
+  var idx = 0;
+  function next(ms) {
+    results[idx] = ms;
+    idx++;
+    if (idx < 3) {
+      lv.r.setParams(modes[idx]);
+      lv.r.timeIt(20, next);
+    } else {
+      lv.timing = results;
+      lv.mode = keep;
+      lvApply();
+    }
+  }
+  lv.r.setParams(modes[0]);
+  lv.r.timeIt(20, next);
+}
+
+function lvInit() {
+  lv.r = new BHRender(document.getElementById('lv4'), {
+    params: { integrator: 2, earlyExit: 1, exitRadius: 2, maxSteps: 500, escapeR: 50, skyGrid: 1, tonemap: 3, heatMax: 250 }
+  });
+  lv.r.onCamera = lvOnCamera;
+  lv.r.onStats(lvOnStats);
+  fgButtons(['lvE0', 'lvE1', 'lvE2'], lvSetMode, 1);
+  fgButtons(['lvC0', 'lvC1', 'lvC2'], lvSetCam, 0);
+  fgButtons(['lvV0', 'lvV1', 'lvV3'], lvSetView, 0);
+  document.getElementById('lvT').addEventListener('click', lvTime);
+  lvApply();
+}
+
+function c4Init() {
+  fgOnResize(document.getElementById('exBox'), exDraw);
+  fgButtons(['exM0', 'exM1', 'exM2'], exSet, 1);
+  fgRange('exR', c4Rs, exDraw);
+  document.getElementById('exROut').textContent = c4Rs(fgValue('exR'));
+  lvInit();
+}
+
+learnWhenReady(c4Init);
+</script>
+</body>
+</html>

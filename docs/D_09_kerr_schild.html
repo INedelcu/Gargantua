@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D9 — Coordinates that don't break: Kerr–Schild — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+table.sizes{border-collapse:collapse; margin:14px 0; font-size:14.5px; width:100%}
+table.sizes th, table.sizes td{border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
+table.sizes th{color:var(--muted); font-weight:600}
+table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
+#fkCanvas{display:block; width:100%; border-radius:8px; cursor:crosshair}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="D_08_kerr_shadow.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D8 — The shadow of a spinning black hole</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_10_hamiltonian_tracer.html" rel="next">D10 — The Hamiltonian ray tracer in HLSL <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Coordinates that don't break: Kerr–Schild</h1>
+<p class="sub">Why Boyer–Lindquist coordinates fail at the horizon, the untwisting change of coordinates, the metric as flat space plus $f\,k\otimes k$, its one-line inverse, and why it suits a GPU.</p>
+
+<p class="lead">Lessons D2 to D8 used the Boyer–Lindquist coordinates $(t, r, \theta, \phi)$, in which the Kerr metric is short and the constants of motion are easy to read. A ray tracer needs something else: coordinates in which a ray can be stepped through without dividing by zero, in which the camera, the disk and the planet keep their ordinary positions, and in which each step is cheap. Roy Kerr's own 1963 form of his metric, written with Alfred Schild's trick of 1965, has all three properties. This lesson builds it, checks it, and shows the few lines of HLSL that evaluate it.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Shifting Boyer–Lindquist time and angle by $\tilde t = t + \int 2Mr/\Delta\,\dd r$ and $\tilde\phi = \phi + \int a/\Delta\,\dd r$ removes the horizon's divergence, and in the Cartesian coordinates $x + iy = (r + ia)\sin\theta\,e^{i\tilde\phi}$, $z = r\cos\theta$, the metric becomes flat space plus one term, $g_{\mu\nu} = \eta_{\mu\nu} + f\,k_\mu k_\nu$ with $f = 2Mr^3/(r^4 + a^2z^2)$ and a null covector $k$, whose inverse is simply $g^{\mu\nu} = \eta^{\mu\nu} - f\,k^\mu k^\nu$.
+</div>
+
+<h2 id="1">1. What goes wrong at the horizon</h2>
+
+<p>In Boyer–Lindquist coordinates, $\Delta = r^2 - 2Mr + a^2$ sits in the denominators: $g_{rr} = \Sigma/\Delta$, and in the equations of lesson D6 for a light ray,</p>
+$$\frac{\dd\phi}{\dd\lambda} = \frac{L}{\sin^2\theta} - aE + \frac{a}{\Delta}\big[E(r^2+a^2) - aL\big], \qquad \frac{\dd t}{\dd\lambda} = \ldots + \frac{r^2+a^2}{\Delta}\big[E(r^2+a^2) - aL\big].$$
+<p>At the horizon $\Delta = 0$, and a ray falling in needs an infinite $t$ and an infinite $\phi$ to get there: in these coordinates it winds around the hole forever, closer and closer to the horizon, and never crosses. Nothing physical happens there (lesson D3: an infalling observer crosses the horizon in a finite proper time and notices nothing special); the coordinates are to blame, as Schwarzschild's were in lesson B6. For a ray tracer it is a practical disaster too: the step size must shrink to keep up with the winding, and a ray that should end at the horizon spends thousands of steps approaching it.</p>
+
+<h2 id="2">2. Untwisting time and angle</h2>
+
+<p>Lesson B6 fixed Schwarzschild by labeling events with the ingoing light ray through them (Eddington–Finkelstein). Kerr's ingoing light rays also twist around the axis, so both time and angle need a correction. Along the ingoing <b>principal null rays</b>, the simplest light rays of Kerr (no motion in $\theta$),</p>
+$$\frac{\dd t}{\dd r} = -\frac{r^2 + a^2}{\Delta}, \qquad \frac{\dd\phi}{\dd r} = -\frac{a}{\Delta}.$$
+<p>Both blow up at the horizon. New coordinates that absorb them are</p>
+$$\tilde t = t + \int\frac{2Mr}{\Delta}\,\dd r, \qquad \tilde\phi = \phi + \int\frac{a}{\Delta}\,\dd r.$$
+<p>Along a principal null ray, $\dd\tilde t/\dd r = -(r^2 + a^2 - 2Mr)/\Delta = -1$ and $\dd\tilde\phi/\dd r = 0$: the ray moves inward at the speed of light and does not twist at all, right through the horizon. Every other infalling ray behaves smoothly too. Figure 1 follows a light ray falling into the hole in both sets of coordinates.</p>
+
+<figure>
+<div class="svgfig" id="wnBox"><svg id="wnFig" role="img" aria-label="A light ray falling into a spinning black hole drawn in Boyer-Lindquist coordinates, where it winds forever around the horizon, and in Kerr-Schild coordinates, where it crosses it smoothly."></svg></div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="wnA" type="range" min="0" max="0.999" step="0.001" value="0.9"> <b id="wnAOut"></b></label>
+  <label>angular momentum $L/E$ <input id="wnL" type="range" min="-6" max="2.4" step="0.01" value="1.5"> <b id="wnLOut"></b></label>
+</div>
+<div class="panel" id="wnRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--red)"></i> Boyer–Lindquist angle $\phi$</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> Kerr–Schild angle $\tilde\phi$</span>
+  <span><i class="swatch" style="border-color:var(--hole)"></i> outer horizon</span>
+  <span><i class="swatch dash" style="border-color:var(--purple)"></i> inner horizon</span>
+</div>
+<figcaption>Figure 1. A light ray in the equatorial plane of a hole with $M = 1$, falling in from $r = 10$ with the chosen angular momentum. Left: its path drawn as $x + iy = (r + ia)\,e^{i\phi}$, once with the Boyer–Lindquist angle (red) and once with the Kerr–Schild angle (blue); far away they agree. The red path winds onto the horizon and never reaches it; the blue one crosses it and continues inside (dashed, drawn part of the way to the inner horizon). Right: the angle against $\log_{10}(r - r_+)$, the number of decimal places by which the ray has approached the horizon. The Boyer–Lindquist angle grows by the same amount for every decimal place, forever; the Kerr–Schild angle settles to a finite value.</figcaption>
+</figure>
+
+<h2 id="3">3. Cartesian Kerr–Schild coordinates</h2>
+
+<p>The ray tracer wants Cartesian coordinates, so that far from the hole a straight line is a straight line and the scene keeps its positions. Kerr's choice is</p>
+$$x + iy = (r + ia)\sin\theta\,e^{i\tilde\phi}, \qquad z = r\cos\theta, \qquad t = \tilde t.$$
+<p>These are lesson D2's oblate spheroidal coordinates, rotated by an angle that depends on $r$. A surface of constant $r$ is an ellipsoid of revolution, flattened along the spin axis:</p>
+$$\frac{x^2 + y^2}{r^2 + a^2} + \frac{z^2}{r^2} = 1.$$
+<p>The ray tracer goes the other way, from $(x, y, z)$ to $r$. Multiplying out gives a quadratic in $r^2$, whose positive root, with $\rho^2 = x^2 + y^2 + z^2$, is</p>
+$$r^2 = \tfrac12\Big(\rho^2 - a^2 + \sqrt{(\rho^2 - a^2)^2 + 4a^2z^2}\Big).$$
+<p>The square root is a quantity met before: it equals $\Sigma = r^2 + a^2\cos^2\theta$. At the spin axis, at the horizon and everywhere else outside $r = 0$ this is smooth. It fails only on the ring $x^2 + y^2 = a^2$, $z = 0$, where $r = 0$: the ring singularity of lesson D3.</p>
+
+<h2 id="4">4. Flat space plus one term</h2>
+
+<p>Written in these coordinates, the Kerr metric takes the form Kerr and Schild made famous:</p>
+$$g_{\mu\nu} = \eta_{\mu\nu} + f\,k_\mu k_\nu, \qquad f = \frac{2Mr^3}{r^4 + a^2z^2}, \qquad k_\mu = \left(1,\ \frac{rx + ay}{r^2 + a^2},\ \frac{ry - ax}{r^2 + a^2},\ \frac{z}{r}\right).$$
+<p>Here $\eta = \mathrm{diag}(-1, 1, 1, 1)$ is the flat metric of special relativity (lesson B1), and everything about the black hole is in one scalar $f$ and one covector $k$. Three properties make this form remarkable:</p>
+<ul>
+<li><b>$k$ is null in flat space.</b> Its spatial part has unit length: $\frac{(rx + ay)^2 + (ry - ax)^2}{(r^2+a^2)^2} + \frac{z^2}{r^2} = \frac{x^2 + y^2}{r^2 + a^2} + \frac{z^2}{r^2} = 1$, the ellipsoid equation of section 3. So $\eta^{\mu\nu}k_\mu k_\nu = -1 + 1 = 0$. Far away $k$ points radially; close in it is tilted around the axis, and the principal null rays of section 2 run along it, in straight lines.</li>
+<li><b>$f$ measures the gravity.</b> Since $z = r\cos\theta$, $f = 2Mr/\Sigma$. It falls off as $2M/r$, like the Newtonian potential, so space is flat far away. It equals 1 where $\Sigma = 2Mr$, that is $r^2 - 2Mr + a^2\cos^2\theta = 0$: the boundary of the ergosphere (lesson D3). A camera at rest in these coordinates, with $\dd x^i = 0$, has $g_{tt} = -1 + f$, which is negative (a possible observer) only where $f &lt; 1$. Inside the ergosphere it cannot stay at rest, and the renderer paints such a camera's image black.</li>
+<li><b>The determinant is that of flat space.</b> Adding $f\,k\otimes k$ with a null $k$ does not change it: $\det g = -1$ everywhere.</li>
+</ul>
+
+<figure>
+<canvas id="fkCanvas" width="900" height="520" role="img" aria-label="A map of the function f in a plane through the spin axis of a spinning black hole, with arrows showing the direction of the ingoing light rays, the ergosphere boundary where f equals 1 and the horizon."></canvas>
+<div class="ctl">
+  <label>spin $a/M$ <input id="fkA" type="range" min="0" max="0.999" step="0.001" value="0.9"> <b id="fkAOut"></b></label>
+</div>
+<div class="panel" id="fkRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:#3a6fd0"></i> $f$, darker is larger</span>
+  <span><i class="swatch dash" style="border-color:var(--teal)"></i> $f = 1$, the ergosphere</span>
+  <span><i class="swatch" style="border-color:var(--hole)"></i> horizon</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> ring singularity</span>
+  <span><i class="swatch" style="border-color:var(--muted)"></i> ingoing light rays, along $-k$</span>
+</div>
+<figcaption>Figure 2. The plane $y = 0$ of Cartesian Kerr–Schild coordinates around a hole with $M = 1$, spin axis $z$ up. The shading is $f$, the dashed line is $f = 1$, and the arrows show the spatial direction of the ingoing light rays, $-k$, projected on the plane; a short arrow means the ray is moving partly out of the plane, around the axis. The red dots are where the ring singularity crosses the plane. Move the pointer over the map to read $r$, $f$ and $k$ at that point, and to check that $k$ is null.</figcaption>
+</figure>
+
+<h2 id="5">5. The inverse in one line</h2>
+
+<p>Hamilton's equations for light (lessons A12 and D10) need the <i>inverse</i> metric $g^{\mu\nu}$, and inverting a $4\times4$ matrix at every step of every ray would be slow. For the Kerr–Schild form there is nothing to invert. Raise $k$ with the flat metric, $k^\mu = \eta^{\mu\nu}k_\nu = (-1, k_x, k_y, k_z)$, and try</p>
+$$g^{\mu\nu} = \eta^{\mu\nu} - f\,k^\mu k^\nu.$$
+<p>Multiply it by $g_{\nu\lambda}$:</p>
+$$\big(\eta^{\mu\nu} - f k^\mu k^\nu\big)\big(\eta_{\nu\lambda} + f k_\nu k_\lambda\big) = \delta^\mu{}_\lambda + f\,k^\mu k_\lambda - f\,k^\mu k_\lambda - f^2\,k^\mu\,(k^\nu k_\nu)\,k_\lambda = \delta^\mu{}_\lambda,$$
+<p>because $k^\nu k_\nu = 0$. The same null property that keeps the determinant flat makes the inverse a sign flip. For a photon with momentum $p_\mu = (-1, \vect p)$ (energy 1), the Hamiltonian becomes</p>
+$$H = \tfrac12 g^{\mu\nu}p_\mu p_\nu = \tfrac12\big(|\vect p|^2 - 1 - f s^2\big), \qquad s = k^\mu p_\mu = 1 + \vect k\cdot\vect p,$$
+<p>a dot product and a few multiplications: lesson D10 builds the ray tracer on it.</p>
+
+<h2 id="6">6. In HLSL</h2>
+
+<p>The shader keeps the world's convention that $y$ is up, so the spin axis is the world $y$ axis. Kerr–Schild $z$ must be world $y$, and a swizzle does the conversion both ways. The radius and the metric functions follow sections 3 and 4, with <code>kRs</code> $= 2M$:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// The spin axis is world y; Kerr-Schild coordinates have it along z.
+float3 WorldToKerr(float3 pos)
+{
+    return pos.zxy;
+}
+
+float3 KerrToWorld(float3 q)
+{
+    return q.yzx;
+}
+
+// Boyer-Lindquist r at the Kerr-Schild position q, plus r^2 and D = sqrt((|q|^2 - a^2)^2 + 4 a^2 z^2).
+float KerrRadius(float3 q, float a2, out float r2, out float D)
+{
+    float w = dot(q, q) - a2;
+    D = sqrt(w * w + 4.0f * a2 * q.z * q.z);
+    r2 = 0.5f * (w + D);
+    return sqrt(r2);
+}
+
+// f and k of the metric g = eta + f k k at q.
+void KerrMetric(float3 q, float a, out float r, out float f, out float3 k)
+{
+    float a2 = a * a;
+    float r2;
+    float D;
+    r = KerrRadius(q, a2, r2, D);
+    float invS = 1.0f / (r2 + a2);
+    f = kRs * r2 * r / (r2 * r2 + a2 * q.z * q.z);
+    k = float3((r * q.x + a * q.y) * invS, (r * q.y - a * q.x) * invS, q.z / r);
+}</code></pre>
+
+<p>The swizzle <code>pos.zxy</code> makes Kerr–Schild $x$ the world $z$, Kerr–Schild $y$ the world $x$ and Kerr–Schild $z$ the world $y$. A positive spin turns from Kerr–Schild $x$ toward $y$, so in the world it turns from $+z$ toward $+x$. Lesson D11 shows that the renderer must trace its rays with the opposite spin, and why.</p>
+
+<details class="worked"><summary>Worked example: the metric at one point</summary>
+<p>Take $M = 1$, $a = 0.9$ and the point $(x, y, z) = (2, 1, 1.5)$. Then $\rho^2 = 7.25$, $\rho^2 - a^2 = 6.44$, and</p>
+$$\sqrt{6.44^2 + 4 \times 0.81 \times 2.25} = \sqrt{41.47 + 7.29} = 6.983, \qquad r^2 = \tfrac12(6.44 + 6.983) = 6.712, \qquad r = 2.591.$$
+<p>Check: $(x^2 + y^2)/(r^2 + a^2) + z^2/r^2 = 5/7.522 + 2.25/6.712 = 0.665 + 0.335 = 1$. The angle from the axis is $\cos\theta = 1.5/2.591$, $\theta = 54.6°$, and $\Sigma = r^2 + a^2\cos^2\theta = 6.983$, the square root above. Then</p>
+$$f = \frac{2 \times 2.591^3}{6.712^2 + 0.81 \times 2.25} = \frac{34.78}{46.87} = 0.742 = \frac{2r}{\Sigma}, \qquad \vect k = \left(\frac{5.181 + 0.9}{7.522},\ \frac{2.591 - 1.8}{7.522},\ \frac{1.5}{2.591}\right) = (0.809,\ 0.105,\ 0.579),$$
+<p>and $|\vect k|^2 = 0.654 + 0.011 + 0.335 = 1$: null, as promised. Since $f &lt; 1$, the point is outside the ergosphere, and a camera could hover there.</p>
+</details>
+
+<h2 id="7">7. Takeaways</h2>
+<ul>
+<li><b>Boyer–Lindquist coordinates fail at the horizon</b>: infalling rays need infinite $t$ and $\phi$, and a ray tracer would never let them cross.</li>
+<li><b>Two shifts</b>, $\tilde t = t + \int 2Mr/\Delta\,\dd r$ and $\tilde\phi = \phi + \int a/\Delta\,\dd r$, make the ingoing rays smooth through the horizon.</li>
+<li><b>Cartesian Kerr–Schild coordinates</b> $x + iy = (r + ia)\sin\theta\,e^{i\tilde\phi}$, $z = r\cos\theta$, are flat far away; $r$ follows from a quadratic in $r^2$.</li>
+<li><b>The metric is $\eta + f\,k\otimes k$</b> with $f = 2Mr/\Sigma$ and $k$ null; $f = 1$ is the ergosphere, where a camera can no longer stay at rest.</li>
+<li><b>The inverse is $\eta - f\,k\otimes k$</b>, so the Hamiltonian is $\tfrac12(|\vect p|^2 - 1 - f s^2)$: cheap enough to evaluate four times per RK4 step on a GPU.</li>
+</ul>
+
+<p class="small">References: R. P. Kerr, "Gravitational field of a spinning mass as an example of algebraically special metrics", <i>Physical Review Letters</i> 11, 237 (1963). R. P. Kerr and A. Schild, "Some algebraically degenerate solutions of Einstein's gravitational field equations", <i>Proceedings of Symposia in Applied Mathematics</i> 17, 199 (1965). M. Visser, "The Kerr spacetime: a brief introduction", arXiv:0706.0622 (2007). S. A. Teukolsky, "The Kerr metric", <i>Classical and Quantum Gravity</i> 32, 124006 (2015). C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), box 33.2.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="D_08_kerr_shadow.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D8 — The shadow of a spinning black hole</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_10_hamiltonian_tracer.html" rel="next">D10 — The Hamiltonian ray tracer in HLSL <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/kerr.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+var D9_TAU = 2 * Math.PI;
+
+function d9Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function d9Fmt2(v) {
+  return fgFmt(v, 2);
+}
+
+function d9Fmt3(v) {
+  return fgFmt(v, 3);
+}
+
+// ---------------------------------------------------------------- Figure 1: winding at the horizon
+
+// Equatorial photon with E = 1, Q = 0: dphi/dr in Boyer-Lindquist coordinates (moving inward).
+function wnDphiBL(r, a, L) {
+  var D = r * r - 2 * r + a * a;
+  var P = r * r + a * a - a * L;
+  var K = (L - a) * (L - a);
+  var R = P * P - D * K;
+  return ((a - L) - a * P / D) / Math.sqrt(Math.max(R, 1e-30));
+}
+
+// The same for the Kerr-Schild angle, written without the cancelling 1/Delta terms.
+function wnDphiKS(r, a, L) {
+  var D = r * r - 2 * r + a * a;
+  var P = r * r + a * a - a * L;
+  var K = (L - a) * (L - a);
+  var sR = Math.sqrt(Math.max(P * P - D * K, 1e-30));
+  return (a - L) / sR - a * K / (sR * (sR + P));
+}
+
+function wnCaptured(a, L) {
+  var e = kerrEquatorialEdges(a, 1);
+  return L < e.plus && L > e.minus;
+}
+
+function wnMap(r, phi, a) {
+  return [r * Math.cos(phi) - a * Math.sin(phi), r * Math.sin(phi) + a * Math.cos(phi)];
+}
+
+function wnDraw() {
+  var svg = document.getElementById('wnFig');
+  var s = fgSetup(svg, 2.2, { minH: 320, maxH: 400 });
+  var W = s.W;
+  var H = s.H;
+  var a = Math.max(fgValue('wnA'), 1e-4);
+  var L = fgValue('wnL');
+  var hz = kerrHorizons(a, 1);
+  var rp = hz.plus;
+  var rm = hz.minus;
+  var r0 = 10;
+  var read = document.getElementById('wnRead');
+  var leftW = H;
+  var lb = { x: 10, y: 10, w: leftW - 20, h: H - 20 };
+  var span = 4.2;
+  var lsx = fgScale(-span, span, lb.x, lb.x + lb.w);
+  var lsy = fgScale(-span, span, lb.y + lb.h, lb.y);
+  var rb = { x: leftW + 60, y: 18, w: W - leftW - 80, h: H - 18 - 44 };
+  if (!wnCaptured(a, L)) {
+    read.innerHTML = d9Row('this ray', 'is not captured: it turns back before the horizon. Choose a smaller $|L|$.');
+    learnRenderMath(read);
+    return;
+  }
+  // Boyer-Lindquist angle, integrated in s = ln(r - r+), down to r - r+ = 1e-9.
+  var s0 = Math.log(r0 - rp);
+  var s1 = Math.log(1e-9);
+  var n = 3000;
+  var ds = (s1 - s0) / n;
+  var phi = 0;
+  var bl = [];
+  var blCurve = [];
+  var i;
+  function fBL(sv) {
+    var rr = rp + Math.exp(sv);
+    return wnDphiBL(rr, a, L) * Math.exp(sv);
+  }
+  for (i = 0; i <= n; i++) {
+    var sv = s0 + ds * i;
+    var rr = rp + Math.exp(sv);
+    bl.push([Math.log(rr - rp) / Math.LN10, phi / D9_TAU]);
+    var m = wnMap(rr, phi, a);
+    blCurve.push([lsx(m[0]), lsy(m[1])]);
+    if (i < n) {
+      var k1 = fBL(sv);
+      var k2 = fBL(sv + 0.5 * ds);
+      var k4 = fBL(sv + ds);
+      phi += ds * (k1 + 4 * k2 + k4) / 6;
+    }
+  }
+  var phiBLEnd = phi;
+  // Kerr-Schild angle, integrated in r, through the horizon down to near the inner horizon.
+  var ks = [];
+  var ksOut = [];
+  var ksIn = [];
+  var phk = 0;
+  var rEnd = rp - 0.45 * (rp - rm);
+  var nk = 4000;
+  var dr = (rEnd - r0) / nk;
+  var phkAtH = null;
+  for (i = 0; i <= nk; i++) {
+    var rk = r0 + dr * i;
+    var mk = wnMap(rk, phk, a);
+    if (rk >= rp) {
+      ksOut.push([lsx(mk[0]), lsy(mk[1])]);
+      if (rk - rp > 1e-9) {
+        ks.push([Math.log(rk - rp) / Math.LN10, phk / D9_TAU]);
+      }
+    } else {
+      if (phkAtH === null) {
+        phkAtH = phk;
+        ksIn.push(ksOut[ksOut.length - 1]);
+      }
+      ksIn.push([lsx(mk[0]), lsy(mk[1])]);
+    }
+    if (i < nk) {
+      var q1 = wnDphiKS(rk, a, L);
+      var q2 = wnDphiKS(rk + 0.5 * dr, a, L);
+      var q4 = wnDphiKS(rk + dr, a, L);
+      phk += dr * (q1 + 4 * q2 + q4) / 6;
+    }
+  }
+  // left panel
+  fgCircle(svg, lsx(0), lsy(0), lsx(Math.sqrt(rp * rp + a * a)) - lsx(0), { fill: 'var(--hole)', opacity: 0.6 });
+  fgCircle(svg, lsx(0), lsy(0), lsx(Math.sqrt(rm * rm + a * a)) - lsx(0), { fill: 'none', stroke: 'var(--purple)', 'stroke-width': 1.4, 'stroke-dasharray': '4 3' });
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: 'wnClip' }, defs);
+  fgEl('rect', { x: lb.x, y: lb.y, width: lb.w, height: lb.h }, clip);
+  var gl = fgEl('g', { 'clip-path': 'url(#wnClip)' }, svg);
+  fgPath(gl, blCurve, { stroke: 'var(--red)', width: 2.2 });
+  fgPath(gl, ksOut, { stroke: 'var(--blue)', width: 2.2 });
+  if (ksIn.length > 1) {
+    fgPath(gl, ksIn, { stroke: 'var(--blue)', width: 2.2, dash: '5 4' });
+  }
+  fgEl('rect', { x: lb.x, y: lb.y, width: lb.w, height: lb.h, fill: 'none', stroke: 'var(--grid)' }, svg);
+  fgText(svg, lb.x + 4, lb.y + 14, 'equatorial plane, from above', { fill: 'var(--muted)', size: 11.5 });
+  // right panel
+  var ymax = Math.max(0.5, Math.ceil(Math.max(Math.abs(phiBLEnd), Math.abs(phk)) / D9_TAU * 2 + 0.5) / 2);
+  var sx = fgScale(1, -9, rb.x, rb.x + rb.w);
+  var ymin = Math.min(0, Math.floor(Math.min(phiBLEnd, phkAtH === null ? phk : phkAtH) / D9_TAU * 2) / 2);
+  var sy = fgScale(ymin, ymax, rb.y + rb.h, rb.y);
+  var yt = [];
+  var yv;
+  var ystep = ymax - ymin > 3 ? 1 : 0.5;
+  for (yv = Math.ceil(ymin / ystep) * ystep; yv <= ymax + 1e-9; yv += ystep) {
+    yt.push(yv);
+  }
+  fgAxes(svg, rb, sx, sy, { xTicks: [1, 0, -2, -4, -6, -8], yTicks: yt, xLabel: 'log₁₀(*r* − *r*₊): falling in →', yLabel: 'angle (turns)' });
+  var pb = [];
+  var pk = [];
+  for (i = 0; i < bl.length; i++) {
+    if (bl[i][0] <= 1) {
+      pb.push([sx(bl[i][0]), sy(bl[i][1])]);
+    }
+  }
+  for (i = 0; i < ks.length; i++) {
+    if (ks[i][0] <= 1) {
+      pk.push([sx(ks[i][0]), sy(ks[i][1])]);
+    }
+  }
+  fgPath(svg, pb, { stroke: 'var(--red)', width: 2.2 });
+  if (phkAtH !== null) {
+    pk.push([sx(-9), sy(phkAtH / D9_TAU)]);
+  }
+  fgPath(svg, pk, { stroke: 'var(--blue)', width: 2.2 });
+  var perDecade = a * Math.LN10 / (rp - rm) / D9_TAU;
+  read.innerHTML =
+    d9Row('Boyer–Lindquist angle at $r - r_+ = 10^{-9}$', fgFmt(phiBLEnd / D9_TAU, 2) + ' turns, and growing') +
+    d9Row('it gains, per decimal place', fgFmt(perDecade, 3) + ' turns $= a\\ln 10/(2\\pi(r_+ - r_-))$') +
+    d9Row('Kerr–Schild angle at the horizon', fgFmt((phkAtH === null ? phk : phkAtH) / D9_TAU, 3) + ' turns');
+  learnRenderMath(read);
+}
+
+// ---------------------------------------------------------------- Figure 2: f and k in the plane y = 0
+
+var FK_SPAN_X = 4.6;
+
+function fkGeom() {
+  var cv = document.getElementById('fkCanvas');
+  var W = cv.width;
+  var H = cv.height;
+  var scale = W / (2 * FK_SPAN_X);
+  return { cv: cv, W: W, H: H, scale: scale, cx: W / 2, cy: H / 2 };
+}
+
+function fkAt(x, z, a) {
+  var q = [x, 0, z];
+  var w = x * x + z * z - a * a;
+  var D = Math.sqrt(w * w + 4 * a * a * z * z);
+  var r2 = 0.5 * (w + D);
+  var r = Math.sqrt(Math.max(r2, 1e-12));
+  var S = r2 + a * a;
+  var f = 2 * r2 * r / (r2 * r2 + a * a * z * z + 1e-30);
+  var k = [(r * q[0] + a * q[1]) / S, (r * q[1] - a * q[0]) / S, z / r];
+  return { r: r, f: f, k: k, Sigma: D };
+}
+
+function fkDraw() {
+  var g = fkGeom();
+  var ctx = g.cv.getContext('2d');
+  var a = Math.max(fgValue('fkA'), 1e-4);
+  var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  var bg = dark ? [24, 26, 32] : [250, 250, 252];
+  var deep = dark ? [90, 140, 240] : [40, 90, 200];
+  var img = ctx.createImageData(g.W, g.H);
+  var hz = kerrHorizons(a, 1);
+  var px;
+  var py;
+  for (py = 0; py < g.H; py++) {
+    for (px = 0; px < g.W; px++) {
+      var x = (px + 0.5 - g.cx) / g.scale;
+      var z = (g.cy - py - 0.5) / g.scale;
+      var v = fkAt(x, z, a);
+      var col;
+      if (v.r <= hz.plus) {
+        col = dark ? [0, 0, 0] : [16, 18, 24];
+      } else {
+        var t = Math.min(1, v.f / 2);
+        col = [bg[0] + (deep[0] - bg[0]) * t, bg[1] + (deep[1] - bg[1]) * t, bg[2] + (deep[2] - bg[2]) * t];
+      }
+      var k4 = (py * g.W + px) * 4;
+      img.data[k4] = col[0];
+      img.data[k4 + 1] = col[1];
+      img.data[k4 + 2] = col[2];
+      img.data[k4 + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  // ergosphere f = 1, over a halo so it reads on the shading
+  fkErgoPath(ctx, g, a);
+  ctx.strokeStyle = dark ? 'rgba(24,26,32,0.9)' : 'rgba(255,255,255,0.9)';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.strokeStyle = dark ? '#5fc4bf' : '#1f8f8a';
+  ctx.setLineDash([7, 5]);
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  var i;
+  // arrows along -k projected on the plane
+  ctx.strokeStyle = dark ? 'rgba(220,224,232,0.75)' : 'rgba(60,64,72,0.75)';
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.lineWidth = 1.3;
+  var gx;
+  var gz;
+  for (gx = -4.2; gx <= 4.21; gx += 0.6) {
+    for (gz = -2.4; gz <= 2.41; gz += 0.6) {
+      var v2 = fkAt(gx, gz, a);
+      if (v2.r <= hz.plus + 0.05) {
+        continue;
+      }
+      var ux = -v2.k[0];
+      var uz = -v2.k[2];
+      var len = 0.42 * g.scale;
+      var X0 = g.cx + gx * g.scale;
+      var Y0 = g.cy - gz * g.scale;
+      var X1 = X0 + ux * len;
+      var Y1 = Y0 - uz * len;
+      ctx.beginPath();
+      ctx.moveTo(X0, Y0);
+      ctx.lineTo(X1, Y1);
+      ctx.stroke();
+      var ang = Math.atan2(Y1 - Y0, X1 - X0);
+      ctx.beginPath();
+      ctx.moveTo(X1, Y1);
+      ctx.lineTo(X1 - 6 * Math.cos(ang - 0.45), Y1 - 6 * Math.sin(ang - 0.45));
+      ctx.lineTo(X1 - 6 * Math.cos(ang + 0.45), Y1 - 6 * Math.sin(ang + 0.45));
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  // ring singularity
+  ctx.fillStyle = dark ? '#ff6b6b' : '#d03a3a';
+  ctx.beginPath();
+  ctx.arc(g.cx + a * g.scale, g.cy, 4.5, 0, D9_TAU);
+  ctx.arc(g.cx - a * g.scale, g.cy, 4.5, 0, D9_TAU);
+  ctx.fill();
+  ctx.strokeStyle = dark ? '#8a8f99' : '#9aa0aa';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(g.cx, 6);
+  ctx.lineTo(g.cx, g.H - 6);
+  ctx.stroke();
+  ctx.fillStyle = dark ? '#c9ccd3' : '#555b66';
+  ctx.font = '14px system-ui, sans-serif';
+  ctx.fillText('spin axis z', g.cx + 8, 20);
+  ctx.fillText('x', g.W - 18, g.cy - 8);
+  fkShowPoint(2.0, 1.5);
+}
+
+function fkErgoPath(ctx, g, a) {
+  var i;
+  ctx.beginPath();
+  for (i = 0; i <= 240; i++) {
+    var th = D9_TAU * i / 240;
+    var re = kerrErgosphere(th, a, 1);
+    var X = g.cx + Math.sqrt(re * re + a * a) * Math.sin(th) * g.scale;
+    var Y = g.cy - re * Math.cos(th) * g.scale;
+    if (i === 0) {
+      ctx.moveTo(X, Y);
+    } else {
+      ctx.lineTo(X, Y);
+    }
+  }
+}
+
+function fkShowPoint(x, z) {
+  var a = Math.max(fgValue('fkA'), 1e-4);
+  var v = fkAt(x, z, a);
+  var hz = kerrHorizons(a, 1);
+  var kk = v.k[0] * v.k[0] + v.k[1] * v.k[1] + v.k[2] * v.k[2];
+  var read = document.getElementById('fkRead');
+  read.innerHTML =
+    d9Row('point $(x, y, z)$', '(' + fgFmt(x, 2) + ', 0, ' + fgFmt(z, 2) + ')') +
+    d9Row('$r$', fgFmt(v.r, 3) + (v.r <= hz.plus ? ' (inside the horizon)' : '')) +
+    d9Row('$f = 2Mr/\\Sigma$', fgFmt(v.f, 3) + (v.f < 1 ? ' (a camera can stay at rest)' : ' (ergosphere: no observer at rest)')) +
+    d9Row('$\\vect k$', '(' + fgFmt(v.k[0], 3) + ', ' + fgFmt(v.k[1], 3) + ', ' + fgFmt(v.k[2], 3) + ')') +
+    d9Row('$\\eta^{\\mu\\nu}k_\\mu k_\\nu = -1 + |\\vect k|^2$', fgSci(kk - 1, 1));
+  learnRenderMath(read);
+}
+
+function fkMove(e) {
+  var g = fkGeom();
+  var rect = g.cv.getBoundingClientRect();
+  var px = (e.clientX - rect.left) * g.W / rect.width;
+  var py = (e.clientY - rect.top) * g.H / rect.height;
+  fkShowPoint((px - g.cx) / g.scale, (g.cy - py) / g.scale);
+}
+
+function d9Init() {
+  fgRange('wnA', d9Fmt3, wnDraw);
+  fgRange('wnL', d9Fmt2, wnDraw);
+  document.getElementById('wnAOut').textContent = d9Fmt3(fgValue('wnA'));
+  document.getElementById('wnLOut').textContent = d9Fmt2(fgValue('wnL'));
+  fgOnResize(document.getElementById('wnBox'), wnDraw);
+  fgRange('fkA', d9Fmt3, fkDraw);
+  document.getElementById('fkAOut').textContent = d9Fmt3(fgValue('fkA'));
+  document.getElementById('fkCanvas').addEventListener('pointermove', fkMove);
+  fkDraw();
+  if (typeof learnOnThemeChange === 'function') {
+    learnOnThemeChange(fkDraw);
+  }
+}
+
+learnWhenReady(d9Init);
+</script>
+</body>
+</html>

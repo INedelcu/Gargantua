@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C10 — Performance and pitfalls — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+.c10canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: #000; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_09_color_and_hdr.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C9 — Color, HDR, tone mapping and bloom</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="D_01_why_black_holes_spin.html" rel="next">D1 — Why black holes spin <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Performance and pitfalls</h1>
+<p class="sub">Where the milliseconds go, optimizations that leave the image identical, the cutoff that cut a lensed ring in half, and the artifacts that remain.</p>
+
+<p class="lead">The renderer of this chapter is complete: bent rays, an early exit, a billowing volumetric disk, a planet, HDR color and bloom. This last lesson looks at it the way you would before shipping it: what each frame costs and where that cost comes from, which changes make it faster without changing a single pixel, how to prove that they don't, and which artifacts are still there. One story stands out: a threshold that looked safe, chosen to save time, silently cut off part of the image, and the fix was to spend a little more.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Profile first: about half of a frame is the RK4 integration and half the disk's ray march, whose gas samples, not its steps, are what to avoid; early exits that only skip work whose result is already known (captured rays, opaque rays, a detail read the coarse read already decides) leave the image bit for bit identical, which must be checked by comparing raw renders; the transmittance at which the loop stops must be below one over the brightest light still to come, so $10^{-4}$, not $0.005$, which cut a lensed ring off with a hard edge; and the photon ring's thin images, the march's sample shells, the unfiltered texture and the repeating noise are the artifacts left to fix.
+</div>
+
+<h2 id="1">1. Measure first</h2>
+
+<p>A GPU frame is easy to guess wrong: the code that looks heavy is often cheap, and the cost hides in something that runs a hundred times per pixel. Measure the dispatch time before and after every change, at a fixed resolution and camera, averaged over many frames. In Unity, the Profiler's GPU Usage module shows the compute dispatch; RenderDoc and NVIDIA Nsight Graphics give steadier per-dispatch timings. Count work too: atomically counting steps and samples per pixel, as the live figures here do, shows <i>why</i> a view is expensive.</p>
+<p>A complete renderer of this chapter, at 1920×1080 on a desktop GPU (an RTX 5070), measured:</p>
+<table>
+<tr><th>view</th><th>full scene</th><th>without the disk</th></tr>
+<tr><td>default camera, just outside the disk, slightly above it</td><td>3.6 ms</td><td>1.9 ms</td></tr>
+<tr><td>close to the disk</td><td>2.3 ms</td><td>2.3 ms</td></tr>
+<tr><td>over the disk</td><td>1.6 ms</td><td></td></tr>
+<tr><td>looking straight down</td><td>0.9 ms</td><td></td></tr>
+</table>
+<p>From the default camera the integration alone costs 1.9 ms and the disk adds 1.7 ms. Close to the disk, the disk costs nothing extra: rays become opaque in the dense gas within a few samples, which saves as much integration as the march costs. The default camera is the worst case, because it looks through the translucent outer disk at a grazing angle: disk pixels there average about 114 gas samples, since the outer gas never makes a ray opaque enough to stop. And most march iterations are inside the slab but only a fifth to a third of them find gas: the billows leave much of the slab empty. Work done per <i>empty</i> sample is what to cut.</p>
+
+<figure>
+<div id="lv10" role="img" aria-label="A live render with views of the RK4 steps and gas samples per pixel, camera presets and switches for the early exits, and a timing button."></div>
+<div class="ctl">
+  <span class="small">show</span>
+  <button id="pfV0" type="button">image</button>
+  <button id="pfV1" type="button">RK4 steps</button>
+  <button id="pfV2" type="button">gas samples</button>
+  <span class="small">camera</span>
+  <button id="pfC0" type="button">default</button>
+  <button id="pfC1" type="button">close</button>
+  <button id="pfC2" type="button">over the disk</button>
+  <button id="pfC3" type="button">straight down</button>
+  <button id="pfC4" type="button">shadow fills the view</button>
+</div>
+<div class="ctl">
+  <label><input id="pfE" type="checkbox" checked> captured-ray exit (C4)</label>
+  <label><input id="pfO" type="checkbox" checked> stop once opaque (C6)</label>
+  <label><input id="pfD" type="checkbox" checked> disk</label>
+  <button id="pfT" type="button">time it</button>
+</div>
+<div class="panel" id="pfRead"></div>
+<figcaption>Figure 1. Live profiler. "RK4 steps" and "gas samples" color each pixel by its count (dark 0, white 200). Switch the early exits off and time again: the image does not change, but the steps, the samples and the time grow, most close to the disk and over it (here 1.86 against 2.02 ms and 1.63 against 1.80 ms). With the shadow filling the view the captured-ray exit halves the steps. Timings are this browser's WebGPU at the canvas size in the readout, about half of 1080p, including the final pass; compare them with each other, not with the numbers above.</figcaption>
+</figure>
+
+<h2 id="2">2. Faster, and exactly the same image</h2>
+
+<p>The best optimizations skip work whose result is already known, so the image cannot change. Four of them in this chapter:</p>
+<ul>
+<li><b>The captured-ray exit</b> (lesson C4): a ray below the critical impact parameter heading inward cannot come back out, so once inside the disk's inner edge it is stopped. It saves 0.03 ms from the default camera, where 8% of the pixels are captured, 0.08 ms close to the disk (21%), 0.18 ms over the disk (37%) and 0.4 of 2.2 ms with the shadow filling most of the view (69%).</li>
+<li><b>Stopping the march once opaque</b> (lesson C6): once less than $10^{-4}$ of the light gets through, nothing behind can show (section 4 explains the threshold).</li>
+<li><b>Reading the color ramp only for samples with gas</b>: the density comes first; a sample above the billows has density 0 and needs no color.</li>
+<li><b>Skipping the detail noise read</b> when the coarse read decides the density (lesson C7): about half of the slab samples.</li>
+</ul>
+<p>The last three together took the four views of the table from 4.0, 2.9, 2.7 and 1.6 ms to the numbers above, which also include the more expensive fix of section 4. None of them changed a pixel. Each claim of "identical" was checked the only reliable way: render the same view before and after into float textures, read both back, and compare the raw values. Screenshots hide differences, since tone mapping compresses them and bloom smears them; comparing raw floats also catches changes in pixels that are too bright to see.</p>
+
+<pre class="language-csharp"><code class="language-csharp">// Editor helper: the largest per-channel difference between two HDR renders (0 means identical).
+static float MaxDifference(RenderTexture a, RenderTexture b)
+{
+    Color[] pa = ReadBack(a).GetPixels();
+    Color[] pb = ReadBack(b).GetPixels();
+    float worst = 0.0f;
+    for (int i = 0; i &lt; pa.Length; i++)
+    {
+        worst = Mathf.Max(worst, Mathf.Abs(pa[i].r - pb[i].r));
+        worst = Mathf.Max(worst, Mathf.Abs(pa[i].g - pb[i].g));
+        worst = Mathf.Max(worst, Mathf.Abs(pa[i].b - pb[i].b));
+    }
+    return worst;
+}
+
+static Texture2D ReadBack(RenderTexture source)
+{
+    RenderTexture previous = RenderTexture.active;
+    RenderTexture.active = source;
+    Texture2D copy = new Texture2D(source.width, source.height, TextureFormat.RGBAFloat, false, true);
+    copy.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
+    copy.Apply();
+    RenderTexture.active = previous;
+    return copy;
+}</code></pre>
+
+<p>Dispatch the kernel twice into two textures, once with the change switched off (a <code>#define</code> or a uniform), and compare. Many changes that "should" be identical are not: reordering floating-point operations changes the last bits, and a branch that skips work can skip a little too much. Expensive features go the other way. A light march toward the center for self-shadowing, six steps per gas sample, cost about 5 of 9 ms in the same renderer: anything that runs per gas sample multiplies by the 100 or so samples of the worst pixels.</p>
+
+<h2 id="3">3. Not identical, but cheaper</h2>
+
+<p>Other choices trade a tiny, measured error for speed: the step rule of lesson C3, $\max(r, h)$ instead of $r$, halves the steps near the shadow with errors below a twentieth of a pixel outside a one-pixel band; the escape radius of 50 instead of farther; steps that follow the disk's thickness instead of the smallest step everywhere. Each of these was chosen by measuring its error against a reference, not by eye.</p>
+
+<h2 id="4">4. The cutoff that cut a lensed ring in half</h2>
+
+<p>The ray loop stops once the transmittance is so small that nothing behind can matter. A threshold of $0.005$ looks generous: half a percent. It is not, because what lies behind can be very bright. The light still to come is at most the transmittance times the brightest light the ray can still meet, and the inner gas glows at about 28 in HDR: $0.005 \times 28 = 0.14$, far above what is visible.</p>
+<p>That is exactly what happened. The lower lensed image of the disk, the thin ring under the shadow, passes behind the dark near side of the disk. Rays there first cross the translucent outer gas in front. They became just opaque enough, below $0.005$, at the end of one RK4 segment, the loop stopped, and the bright ring behind was dropped: a hard edge, up to 62/255 from the default camera and 60/255 edge-on. A threshold of $10^{-3}$ still left 25/255. At $10^{-4}$ the light dropped stays below about $0.003$: at most 4/255 in a handful of pixels, against a render with no cutoffs at all. The lower threshold costs 0.03 to 0.13 ms, 2 to 7%, because rays through translucent gas now trace a little longer. The same reasoning sets the march's own cutoff: at $0.005$ it lost up to 57/255 in a few pixels.</p>
+<p>The rule: a cutoff on transmittance must be below the smallest visible difference divided by the brightest light that can follow. In the dark tones where the ring was cut, one 8-bit step after the filmic curve and sRGB is about $0.003$ of HDR light (at an HDR value of $0.1$); with a peak of 28, that is $0.003/28 \approx 10^{-4}$.</p>
+
+<figure>
+<div id="lv10b" role="img" aria-label="A live render with selectable transmittance cutoffs, and below it the difference from a render with no cutoffs, amplified."></div>
+<canvas id="dfCanvas" class="c10canvas" width="1400" height="788" role="img" aria-label="The difference between the render above and a render without cutoffs, amplified four times."></canvas>
+<div class="ctl">
+  <span class="small">ray loop cutoff</span>
+  <button id="dfF0" type="button">0.005</button>
+  <button id="dfF1" type="button">0.001</button>
+  <button id="dfF2" type="button">10⁻⁴</button>
+  <span class="small">march cutoff</span>
+  <button id="dfM0" type="button">0.005</button>
+  <button id="dfM1" type="button">10⁻⁴</button>
+  <span class="small">camera</span>
+  <button id="dfC0" type="button">default</button>
+  <button id="dfC1" type="button">edge-on</button>
+</div>
+<div class="panel" id="dfRead"></div>
+<figcaption>Figure 2. Top: the render with the chosen cutoffs (bloom off, so that it doesn't spread the differences). Bottom: the middle of the frame, magnified, showing its difference from a render with no cutoffs at all, per 8-bit channel after tone mapping, amplified 4 times. The counts cover the whole frame. At 0.005 the lower lensed ring loses a hard-edged arc where it passes behind the near side of the disk.</figcaption>
+</figure>
+
+<h2 id="5">5. The artifacts that remain</h2>
+
+<p><b>The photon ring aliases.</b> The rays that skim the photon sphere form thin images of the disk just outside the shadow, about 0.4 pixel tall from the default camera at 1080p, and the next one about a twentieth of a pixel. With one ray per pixel, a pixel's center either lands on the image or misses it, so the ring breaks into beads and flecks, and bloom spreads each bright pixel into a dot. Figure 3 shows why. Supersampling only the pixels whose impact parameter is near the critical one, $|\vect r_\text{cam} \times \uvec d| \approx \frac{3\sqrt3}{2}r_s$, with 3×3 rays smooths it for about 20% more time at 1080p, since those rays orbit and cross the disk most. The extra rays must be shaded exactly like the normal ones: the band is a full circle on screen, and any difference draws a visible ring across the disk.</p>
+
+<figure>
+<canvas id="alCanvas" class="c10canvas" width="1000" height="300" role="img" aria-label="A thin arc of the photon ring crossing a grid of pixels, shaded three ways: exact coverage, one sample per pixel, and 3 by 3 samples per pixel."></canvas>
+<div class="ctl">
+  <label>image thickness <input id="alW" type="range" min="0.05" max="2" step="0.05" value="0.4"> <b id="alWOut"></b></label>
+  <label>sub-pixel shift <input id="alS" type="range" min="0" max="1" step="0.01" value="0"> <b id="alSOut"></b></label>
+</div>
+<div class="panel" id="alRead"></div>
+<figcaption>Figure 3. A thin image of the disk, part of a ring of radius 246 pixels (the shadow's edge at 1080p), crossing 64 × 6 pixels. Top: each pixel's exact coverage, what a perfect renderer would show. Middle: one ray per pixel center. Bottom: 3 × 3 rays per pixel. Move the shift and watch the middle row's beads jump: that is the flicker as the camera moves.</figcaption>
+</figure>
+
+<p><b>The march leaves faint rings.</b> Where the march step is near its cap, in the thicker outer disk, the samples of every ray sit at the same spacing, so they lie on spheres around the camera, and where those spheres cut through the disk's thin surface layer the sample count jumps. The per-pixel jitter of lesson C6 turns the rings into grain, but near the inner edge, where one step of jitter range wraps over several local steps, the grain gets blotchy. Halving the step only makes the rings finer. A fix that was prototyped: integrate the density over each step instead of sampling it. The density is $\text{saturate}(\text{depth}\cdot s)$, and if the depth changes linearly between two samples, its mean over the step has a closed form; that cut the banding about 5 times for a few percent more noise reads.</p>
+<p><b>The disk texture aliases far away.</b> It is read at mip level 0, so where one pixel covers many texels, far from the camera or in the squeezed lensed images, it shimmers. Picking a mip level needs the pixel's footprint on the disk, which the bending of light stretches and squeezes: ray differentials, two neighboring rays traced along, or an estimate from the distance traveled.</p>
+<p><b>The noise repeats.</b> Six tiles around the disk can read as a pattern from above. More tiles make smaller billows; a second, unrelated noise at a different tiling, or varying the tiling with the radius, breaks it up.</p>
+
+<details class="worked"><summary>Worked example: the cutoff, from the numbers</summary>
+<p>The inner gas emits about $3.5 \times 8 = 28$ in the red channel at full texture luminance. A ray stopped at transmittance $T$ loses at most $28\,T$ of light. How much HDR light one 8-bit step is depends on the tone: after the filmic curve and sRGB, it is $0.0018$ at an HDR value of $0.05$, $0.0028$ at $0.1$, $0.0045$ at $0.2$ and $0.019$ at $1$. Dark tones show the smallest losses, and the ring was cut where it passes behind the dark near side of the disk. So:</p>
+<table>
+<tr><th>cutoff $T$</th><th>light that can be lost, $28\,T$</th><th>measured worst pixel, a complete renderer</th></tr>
+<tr><td>0.005</td><td>0.14</td><td>62/255</td></tr>
+<tr><td>0.001</td><td>0.028</td><td>25/255</td></tr>
+<tr><td>$10^{-4}$</td><td>0.0028</td><td>4/255</td></tr>
+</table>
+<p>Figure 2's renderer, a smaller copy, gives nearly the same: 65, 26 and 4/255. The measured errors are smaller than the bound, because not every ray stopped early would have met the brightest gas, but they follow it, and only $10^{-4}$ brings them under what can be seen.</p>
+</details>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li>Profile at a fixed view and count steps and samples; the disk's gas samples, especially empty ones, dominate the worst views.</li>
+<li>Skip only work whose result is known: captured rays, opaque rays, colors of empty samples, detail reads the coarse read decides. Prove "identical" with raw float diffs, never screenshots.</li>
+<li>A transmittance cutoff must be below the smallest visible change divided by the brightest light that can follow: $10^{-4}$ here.</li>
+<li>Remaining artifacts and their fixes: photon ring aliasing (supersample the critical band), march shells (pre-integrate the density), texture aliasing (mip from ray footprints), noise repetition (more or mixed tilings).</li>
+<li>Chapter D replaces the Schwarzschild equations with Kerr's: no simple captured-ray test, rays traced to the horizon, about twice the cost.</li>
+</ul>
+
+<p class="small">References: M. Pharr, W. Jakob and G. Humphreys, <i>Physically Based Rendering</i>, 4th ed. (2023), chapters 8 and 10 (sampling, aliasing and ray differentials). H. Igehy, "Tracing ray differentials", <i>SIGGRAPH</i> (1999). K. Engel, M. Kraus and T. Ertl, "High-quality pre-integrated volume rendering using hardware-accelerated pixel shading", <i>Graphics Hardware</i> (2001). S. Hillaire, "Physically based and unified volumetric rendering in Frostbite", SIGGRAPH Advances in Real-Time Rendering (2015). O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie Interstellar", <i>Class. Quantum Grav.</i> 32, 065001 (2015), section on filtering the photon ring.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_09_color_and_hdr.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C9 — Color, HDR, tone mapping and bloom</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="D_01_why_black_holes_spin.html" rel="next">D1 — Why black holes spin <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+function c10Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+var C10_SCENE = { integrator: 2, earlyExit: 1, diskMode: 3, maxSteps: 500, escapeR: 50, tonemap: 3, bloom: 0.6, opaqueT: 1e-4, frameCutoff: 1e-4 };
+
+// ---------------------------------------------------------------- Figure 1: profiler
+
+var PF_CAMS = [
+  { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
+  { yaw: 0.35, pitch: 0.1, dist: 5.5 },
+  { yaw: 0.3, pitch: 0.45, dist: 7 },
+  { yaw: 0.2, pitch: 1.5, dist: 14 },
+  { yaw: 0.012, pitch: 0.12, dist: 3.4 }
+];
+var pf = { r: null, view: 0, ms: null, key: '' };
+
+function pfApply() {
+  pf.ms = null;
+  pf.r.set({
+    view: pf.view,
+    heatMax: 200,
+    earlyExit: document.getElementById('pfE').checked ? 1 : 0,
+    opaqueT: document.getElementById('pfO').checked ? 1e-4 : -1,
+    diskMode: document.getElementById('pfD').checked ? 3 : 0
+  });
+}
+
+function pfSetView(k) {
+  pf.view = k;
+  pfApply();
+}
+
+function pfSetCam(k) {
+  pf.ms = null;
+  pf.r.setCamera(PF_CAMS[k]);
+}
+
+function pfTimed(ms, W, H) {
+  pf.ms = { ms: ms, W: W, H: H };
+  pf.r.render();
+}
+
+function pfTime() {
+  pf.r.timeIt(30, pfTimed);
+}
+
+function pfOnStats(s) {
+  var t = pf.ms ? fgFmt(pf.ms.ms, 2) + ' ms per frame at ' + pf.ms.W + ' × ' + pf.ms.H : 'press "time it"';
+  document.getElementById('pfRead').innerHTML =
+    c10Row('RK4 steps per pixel', 'average ' + fgFmt(s.steps, 1) + ', most ' + s.maxSteps) +
+    c10Row('gas samples per pixel', fgFmt(s.diskSamples, 1)) +
+    c10Row('captured / stopped opaque', fgFmt(100 * s.captured, 1) + '% / ' + fgFmt(100 * s.opaque, 1) + '%') +
+    c10Row('time in this browser', t);
+}
+
+function pfInit() {
+  pf.r = new BHRender(document.getElementById('lv10'), { noise: true, params: C10_SCENE });
+  pf.r.onStats(pfOnStats);
+  fgButtons(['pfV0', 'pfV1', 'pfV2'], pfSetView, 0);
+  fgButtons(['pfC0', 'pfC1', 'pfC2', 'pfC3', 'pfC4'], pfSetCam, 0);
+  document.getElementById('pfE').addEventListener('change', pfApply);
+  document.getElementById('pfO').addEventListener('change', pfApply);
+  document.getElementById('pfD').addEventListener('change', pfApply);
+  document.getElementById('pfT').addEventListener('click', pfTime);
+}
+
+// ---------------------------------------------------------------- Figure 2: cutoff difference
+
+var DF_FRAME = [0.005, 0.001, 1e-4];
+var DF_MARCH = [0.005, 1e-4];
+var DF_CAMS = [
+  { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
+  { yaw: 0.012, pitch: 0.0, dist: 10.98 }
+];
+var df = { r: null, f: 0, m: 1, cam: 0, busy: false };
+
+function dfGrab() {
+  df.r.render();
+  var cv = df.r.host.querySelector('canvas');
+  var c2 = document.createElement('canvas');
+  c2.width = cv.width;
+  c2.height = cv.height;
+  var ctx = c2.getContext('2d');
+  ctx.drawImage(cv, 0, 0);
+  return { W: cv.width, H: cv.height, data: ctx.getImageData(0, 0, cv.width, cv.height).data };
+}
+
+function dfCompare() {
+  if (!df.r.gpu || BH.state !== 'gpu') {
+    return;
+  }
+  df.r.setParams({ frameCutoff: -1, opaqueT: -1 });
+  var ref = dfGrab();
+  df.r.setParams({ frameCutoff: DF_FRAME[df.f], opaqueT: DF_MARCH[df.m] });
+  var test = dfGrab();
+  var out = document.getElementById('dfCanvas');
+  var x0 = Math.round(test.W * 0.2);
+  var y0 = Math.round(test.H * 0.12);
+  var cw = Math.round(test.W * 0.6);
+  var ch = Math.round(test.H * 0.76);
+  out.width = cw;
+  out.height = ch;
+  var octx = out.getContext('2d');
+  var img = octx.createImageData(test.W, test.H);
+  var worst = 0;
+  var over8 = 0;
+  var over2 = 0;
+  var i;
+  for (i = 0; i < test.data.length; i += 4) {
+    var d = Math.max(Math.abs(test.data[i] - ref.data[i]), Math.abs(test.data[i + 1] - ref.data[i + 1]), Math.abs(test.data[i + 2] - ref.data[i + 2]));
+    if (d > worst) {
+      worst = d;
+    }
+    if (d > 8) {
+      over8++;
+    }
+    if (d > 2) {
+      over2++;
+    }
+    var a = Math.min(1, d * 4 / 255);
+    img.data[i] = Math.round(255 * Math.min(1, a * 1.6));
+    img.data[i + 1] = Math.round(255 * Math.max(0, Math.min(1, a * 1.6 - 0.45)));
+    img.data[i + 2] = Math.round(255 * Math.max(0, a * 1.6 - 1.1));
+    img.data[i + 3] = 255;
+  }
+  octx.putImageData(img, -x0, -y0, x0, y0, cw, ch);
+  document.getElementById('dfRead').innerHTML =
+    c10Row('cutoffs: ray loop / march', fgSci(DF_FRAME[df.f], 0) + ' / ' + fgSci(DF_MARCH[df.m], 0)) +
+    c10Row('worst pixel, against no cutoffs', worst + '/255') +
+    c10Row('pixels off by more than 2/255 / 8/255', over2 + ' / ' + over8);
+}
+
+function dfSetF(k) {
+  df.f = k;
+  dfCompare();
+}
+
+function dfSetM(k) {
+  df.m = k;
+  dfCompare();
+}
+
+function dfSetCam(k) {
+  df.r.setCamera(DF_CAMS[k]);
+  dfCompare();
+}
+
+function dfFirst() {
+  if (df.r.gpu && BH.noiseTex) {
+    dfCompare();
+    return;
+  }
+  setTimeout(dfFirst, 300);
+}
+
+function dfInit() {
+  var params = {};
+  var k;
+  for (k in C10_SCENE) {
+    params[k] = C10_SCENE[k];
+  }
+  params.bloom = 0;
+  params.frameCutoff = DF_FRAME[0];
+  params.opaqueT = DF_MARCH[1];
+  df.r = new BHRender(document.getElementById('lv10b'), { noise: true, params: params });
+  fgButtons(['dfF0', 'dfF1', 'dfF2'], dfSetF, 0);
+  fgButtons(['dfM0', 'dfM1'], dfSetM, 1);
+  fgButtons(['dfC0', 'dfC1'], dfSetCam, 0);
+  df.r.onCamera = dfOnCamera;
+  setTimeout(dfFirst, 600);
+}
+
+function dfOnCamera() {
+  if (df.timer) {
+    clearTimeout(df.timer);
+  }
+  df.timer = setTimeout(dfCompare, 250);
+}
+
+// ---------------------------------------------------------------- Figure 3: photon ring aliasing
+
+var AL_COLS = 64;
+var AL_ROWS = 6;
+var AL_R = 246;
+
+// Distance band test: is the point (x, y) (pixels, y down) on the ring image?
+function alOn(x, y, shift, w) {
+  var cx = AL_COLS / 2;
+  var cy = AL_R + 1.0 + shift;
+  var d = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+  return Math.abs(d - AL_R) < w / 2 ? 1 : 0;
+}
+
+function alCoverage(i, j, shift, w, n) {
+  var s = 0;
+  var a;
+  var b;
+  for (b = 0; b < n; b++) {
+    for (a = 0; a < n; a++) {
+      s += alOn(i + (a + 0.5) / n, j + (b + 0.5) / n, shift, w);
+    }
+  }
+  return s / (n * n);
+}
+
+function alDraw() {
+  var cv = document.getElementById('alCanvas');
+  var W = cv.clientWidth || 1000;
+  var labelW = 92;
+  var cell = (W - labelW) / AL_COLS;
+  var gap = 14;
+  var H = Math.round(3 * AL_ROWS * cell + 2 * gap);
+  var dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * dpr);
+  cv.height = Math.round(H * dpr);
+  cv.style.height = H + 'px';
+  var ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  var w = fgValue('alW');
+  var shift = fgValue('alS');
+  var rows = [32, 1, 3];
+  var names = ['exact', '1 ray', '3 × 3 rays'];
+  var err1 = 0;
+  var err3 = 0;
+  var lit1 = 0;
+  var total = 0;
+  var r;
+  var i;
+  var j;
+  for (r = 0; r < 3; r++) {
+    var top = r * (AL_ROWS * cell + gap);
+    ctx.fillStyle = '#9aa0aa';
+    ctx.font = '13px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(names[r], 10, top + AL_ROWS * cell / 2 + 4);
+    ctx.fillStyle = '#16181d';
+    ctx.fillRect(labelW, top, AL_COLS * cell, AL_ROWS * cell);
+    for (j = 0; j < AL_ROWS; j++) {
+      for (i = 0; i < AL_COLS; i++) {
+        var c = alCoverage(i, j, shift, w, rows[r]);
+        if (r === 0) {
+          var c1 = alCoverage(i, j, shift, w, 1);
+          var c3 = alCoverage(i, j, shift, w, 3);
+          err1 = Math.max(err1, Math.abs(c1 - c));
+          err3 = Math.max(err3, Math.abs(c3 - c));
+          lit1 += c1 > 0 ? 1 : 0;
+          total += c;
+        }
+        var v = Math.pow(c, 1 / 2.2);
+        ctx.fillStyle = 'rgb(' + Math.round(255 * v) + ',' + Math.round(210 * v) + ',' + Math.round(140 * v) + ')';
+        ctx.fillRect(labelW + i * cell + 0.5, top + j * cell + 0.5, cell - 1, cell - 1);
+      }
+    }
+  }
+  document.getElementById('alRead').innerHTML =
+    c10Row('light in the strip (exact)', fgFmt(total, 2) + ' pixels\' worth') +
+    c10Row('pixels lit with one ray per pixel', lit1 + ', each at full brightness') +
+    c10Row('worst pixel error: 1 ray / 3 × 3 rays', fgFmt(err1, 2) + ' / ' + fgFmt(err3, 2));
+}
+
+function c10Px(v) {
+  return fgFmt(v, 2) + ' px';
+}
+
+function c10F2(v) {
+  return fgFmt(v, 2);
+}
+
+function c10Init() {
+  pfInit();
+  dfInit();
+  fgRange('alW', c10Px, alDraw);
+  fgRange('alS', c10F2, alDraw);
+  document.getElementById('alWOut').textContent = c10Px(fgValue('alW'));
+  document.getElementById('alSOut').textContent = c10F2(fgValue('alS'));
+  fgOnResize(document.getElementById('alCanvas'), alDraw);
+}
+
+learnWhenReady(c10Init);
+</script>
+</body>
+</html>

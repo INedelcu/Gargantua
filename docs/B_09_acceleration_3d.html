@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B9 — From the orbit equation to a 3D acceleration — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="B_08_light_around_black_hole.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> B8 — How light moves around a black hole</a>
+  <a class="toc" href="index.html#ch-B">Table of contents</a>
+  <a class="next" href="C_01_unity_setup.html" rel="next">C1 — Setup: a compute shader as the camera <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>From the orbit equation to a 3D acceleration</h1>
+<p class="sub">The derivation behind the shader: from light's radial equation to $\vect a = -\frac32 r_s h^2\,\vect r/r^5$, why that formula is exact, what position and velocity mean along a light ray, how the camera should aim its rays, and a test, made once per pixel, for rays that will fall in.</p>
+
+<p class="lead">The shader of chapter C moves a point along every camera ray in small steps, and all it needs from general relativity is one formula: the acceleration of a light ray at a given position. This lesson derives that formula from the radial equation of lesson B8. The result looks like Newton's law of gravity with a strange power of $r$, yet it is not an approximation: it reproduces the null geodesics of the Schwarzschild metric exactly. Along the way it settles what the shader's <code>pos</code> and <code>vel</code> really are, why using a pixel's direction directly as the ray's velocity slightly magnifies the black hole, and how to tell, before the first step, which rays end on the horizon.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Differentiating light's radial equation gives $\ddot r = h^2/r^3 - \frac32 r_s h^2/r^4$, whose first term is only the bookkeeping of polar coordinates, so in Cartesian form a light ray obeys $\vect a = -\frac32 r_s h^2\,\vect r/r^5$ with $h = |\vect r \times \vect v|$ fixed per ray; this is exact for Schwarzschild coordinates drawn as if space were flat, with the affine parameter as "time", and the ray falls in exactly when it moves inward with $b^2 = h^2 r^3/(|\vect v|^2 r^3 - r_s h^2)$ below $\frac{27}{4}r_s^2$ (for a camera outside the photon sphere).
+</div>
+
+<h2 id="1">1. What a ray tracer needs</h2>
+
+<p>Lessons A13 to A15 integrate a state $y$ that obeys $y' = f(y)$. For a light ray the natural state is a position and a velocity in three dimensions, so $f$ needs the acceleration as a function of them. The geodesic equation of lesson A6 provides it in principle, but in four coordinates, time included, with the Christoffel symbols of the Schwarzschild metric at every step. It is much simpler to start from what lesson B8 already has: the ray stays in a plane through the center, and in that plane its radial motion obeys</p>
+$$\dot r^2 = E^2 - \frac{h^2}{r^2}\left(1 - \frac{r_s}{r}\right), \qquad h = r^2\dot\phi,$$
+<p>where the dot is a derivative by the affine parameter $\lambda$. Three steps turn this into the shader's formula: differentiate to get the radial acceleration (section 2), convert it from polar to Cartesian components (section 3), and check that nothing was lost on the way (section 4).</p>
+
+<h2 id="2">2. The radial acceleration</h2>
+
+<p>Differentiate the radial equation by $\lambda$. The left side gives $2\dot r\ddot r$; the right side, by the chain rule, $\left(2h^2/r^3 - 3r_s h^2/r^4\right)\dot r$. Dividing by $2\dot r$:</p>
+<div class="eqbox">
+$$\ddot r = \frac{h^2}{r^3} - \frac32\,\frac{r_s h^2}{r^4}.$$
+</div>
+<p>The energy $E$ has dropped out: every ray with the same $h$ feels the same radial acceleration at the same radius. Dividing by $\dot r$ is not allowed at a turning point, where $\dot r = 0$, but both sides are continuous there, so the result holds there too; the worked example below derives it without any division.</p>
+<p>The first term exists in flat space as well. Lesson A2 showed that a straight line, written in polar coordinates, has $\ddot r = r\dot\phi^2 = h^2/r^3$: the distance from the center first shrinks and then grows, although nothing pushes the point. Only the second term is gravity. A ray aimed straight at the center has $h = 0$ and so $\ddot r = 0$: in the affine parameter, radial light falls in at the constant rate $\dot r = -E$.</p>
+
+<details class="worked"><summary>Worked example: the same result from the geodesic equation</summary>
+<p>The $r$ component of the geodesic equation of lesson A6, in the plane $\theta = \pi/2$, is $\ddot r = -\Gamma^r_{tt}\dot t^2 - \Gamma^r_{rr}\dot r^2 - \Gamma^r_{\phi\phi}\dot\phi^2$, with the Christoffel symbols of the Schwarzschild metric (lesson A5's recipe applied to the metric of lesson B5):</p>
+$$\Gamma^r_{tt} = \frac{r_s}{2r^2}\left(1 - \frac{r_s}{r}\right), \qquad \Gamma^r_{rr} = -\frac{r_s}{2r^2}\left(1 - \frac{r_s}{r}\right)^{-1}, \qquad \Gamma^r_{\phi\phi} = -r\left(1 - \frac{r_s}{r}\right).$$
+<p>With $\dot t = E/(1 - r_s/r)$ and $\dot\phi = h/r^2$:</p>
+$$\ddot r = \frac{r_s}{2r^2\left(1 - r_s/r\right)}\left(\dot r^2 - E^2\right) + \left(1 - \frac{r_s}{r}\right)\frac{h^2}{r^3}.$$
+<p>For light, $\dot r^2 - E^2 = -(1 - r_s/r)\,h^2/r^2$, so the first term is $-\frac{r_s h^2}{2r^4}$, and</p>
+$$\ddot r = -\frac{r_s h^2}{2r^4} + \frac{h^2}{r^3} - \frac{r_s h^2}{r^4} = \frac{h^2}{r^3} - \frac32\,\frac{r_s h^2}{r^4}.$$
+</details>
+
+<h2 id="3">3. From polar to Cartesian</h2>
+
+<p>Lesson A2 wrote the acceleration of a point in polar components:</p>
+$$\vect a = \left(\ddot r - r\dot\phi^2\right)\uvec r + \left(r\ddot\phi + 2\dot r\dot\phi\right)\uvec\phi.$$
+<p>The sideways part is $\frac1r\frac{\dd}{\dd\lambda}\left(r^2\dot\phi\right) = \frac1r\frac{\dd h}{\dd\lambda} = 0$, because $h$ is conserved. In the radial part, $r\dot\phi^2 = h^2/r^3$ cancels the first term of $\ddot r$ exactly, leaving only gravity: $a_r = -\frac32 r_s h^2/r^4$. Multiplying by $\uvec r = \vect r/r$:</p>
+<div class="eqbox">
+$$\vect a = -\frac32\,r_s\,h^2\,\frac{\vect r}{r^5}, \qquad h = \left|\vect r \times \vect v\right|.$$
+</div>
+<p>The formula names no axis, so it holds for a ray in any plane through the center: in 3D, every ray moves in the plane that contains the center, its starting point and its starting direction, and the shader never needs to know which plane that is. It computes $h^2 = |\vect r \times \vect v|^2$ once per pixel, at the camera, and then only evaluates one vector formula per step.</p>
+
+<figure>
+<div class="svgfig" id="acBox"><svg id="acFig" role="img" aria-label="Left: a light ray passing a black hole, with a moving point and its velocity and acceleration arrows. Right: the radial acceleration along the ray split into its flat-space part and its gravity part."></svg></div>
+<div class="ctl">
+  <label>impact parameter <input id="acB" type="range" min="0" max="8" step="0.01" value="3.2"> <b id="acBOut"></b></label>
+  <button id="acPlay" type="button">pause</button>
+</div>
+<div class="panel" id="acRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> velocity $\vect v$</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> acceleration $\vect a$, gravity</span>
+  <span><i class="swatch dash" style="border-color:var(--green)"></i> $h^2/r^3$, flat-space part of $\ddot r$</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> $\ddot r$</span>
+</div>
+<figcaption>Figure 1. A ray integrated with $\vect a = -\frac32 r_s h^2\,\vect r/r^5$ (RK4, $r_s = 1$). Left: the acceleration always points at the center and is drawn relative to its largest value along this ray; the velocity grows near the black hole. Right: $\ddot r$ (purple) is the sum of the flat-space term $h^2/r^3$ (green), which a straight line has too, and the gravity term (red), the only part that is a real acceleration. Near $b = 2.6$ the two balance on the photon sphere, where $\ddot r = 0$. The readouts recompute $h$ and $E^2$ from the current position and velocity: they stay constant to many digits.</figcaption>
+</figure>
+
+<figure>
+<div id="pl3d" role="img" aria-label="A camera near a black hole sending a grid of rays; each ray bends in its own plane through the center, and one selected ray is shown with its plane and its angular momentum vector."></div>
+<div class="ctl">
+  <label>selected pixel, across <input id="plU" type="range" min="-24" max="24" step="0.5" value="11"> <b id="plUOut"></b></label>
+  <label>up <input id="plW" type="range" min="-15" max="15" step="0.5" value="6"> <b id="plWOut"></b></label>
+</div>
+<div class="panel" id="plRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> rays that escape</span>
+  <span><i class="swatch" style="border-color:var(--muted)"></i> rays the test of section 6 marks as captured</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> selected ray and its plane</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> $\vect r \times \vect v$ at the camera</span>
+</div>
+<figcaption>Figure 2. A camera $10.5\,r_s$ from the black hole sends a grid of 35 rays, each integrated in 3D with the formula above (units of $r_s$; drag to rotate). Every ray bends within its own plane through the center, perpendicular to its vector $\vect r \times \vect v$, whose length is $h$; the readout shows how far the selected ray strays from its plane, which is rounding error only.</figcaption>
+</figure>
+
+<p><b>Compared with Newton.</b> In the same units ($c = 1$, so $GM = r_s/2$) Newton's acceleration toward a mass is $-\frac{r_s}{2}\,\vect r/r^3$. The shader's formula differs in three ways: it falls off as $1/r^4$ instead of $1/r^2$, it is proportional to $h^2$, so it depends on how sideways the ray moves, and a radial ray feels none at all. It still gives the right bending. For a ray passing far away along the line $(x, b)$, with $|\vect v| \approx 1$ and $h \approx b$, the sideways acceleration is $\frac32 r_s b^3/r^5$, three times Newton's at the closest point but concentrated on a shorter stretch, and its total over the line is twice Newton's.</p>
+
+<figure>
+<div class="svgfig" id="nwBox"><svg id="nwFig" role="img" aria-label="The sideways acceleration felt along a straight line past a black hole: the relativistic curve is three times higher but narrower than Newton's, and its area is twice as large."></svg></div>
+<div class="ctl">
+  <label>impact parameter $b$ <input id="nwB" type="range" min="1.5" max="10" step="0.05" value="3"> <b id="nwBOut"></b></label>
+</div>
+<div class="panel" id="nwRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> $\frac32 r_s b^3/r^5$, the shader's formula</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> $\frac12 r_s b/r^3$, Newton</span>
+</div>
+<figcaption>Figure 3. The sideways acceleration along a straight line at distance $b$ from the center ($r_s = 1$). The area under each curve is the total change of direction: $2r_s/b$ for the shader's formula and $r_s/b$ for Newton's, whatever $b$ is. The readout compares $2r_s/b$ with the exact deflection: it is the first term of lesson B8's series, 18% low at $b = 10\,r_s$ and 3% low at $50\,r_s$.</figcaption>
+</figure>
+
+<details class="worked"><summary>Worked example: both integrals</summary>
+<p>Substitute $x = b\tan\theta$, so $r = b/\cos\theta$ and $\dd x = b\,\dd\theta/\cos^2\theta$. For the shader's formula:</p>
+$$\int_{-\infty}^{\infty}\frac{3r_s b^3}{2r^5}\,\dd x = \frac{3r_s}{2b}\int_{-\pi/2}^{\pi/2}\cos^3\theta\,\dd\theta = \frac{3r_s}{2b}\cdot\frac43 = \frac{2r_s}{b}.$$
+<p>For Newton's:</p>
+$$\int_{-\infty}^{\infty}\frac{r_s b}{2r^3}\,\dd x = \frac{r_s}{2b}\int_{-\pi/2}^{\pi/2}\cos\theta\,\dd\theta = \frac{r_s}{b}.$$
+<p>The first is the light bending of lesson B8, $2r_s/b = 4GM/c^2b$, obtained here from nothing but the shader's acceleration.</p>
+</details>
+
+<h2 id="4">4. Why the formula is exact</h2>
+
+<p>Nothing in the derivation assumed a weak field or a small $r_s/r$. To see that the Cartesian equation loses nothing, run the argument backward:</p>
+<ul>
+<li>The acceleration points along $\vect r$, so $\frac{\dd}{\dd\lambda}(\vect r \times \vect v) = \vect v \times \vect v + \vect r \times \vect a = 0$: the ray keeps the plane and the $h$ it starts with, those of the geodesic.</li>
+<li>In that plane, the polar components of $\ddot{\vect r} = \vect a$ say that $r^2\dot\phi$ is constant and that $\ddot r = h^2/r^3 - \frac32 r_s h^2/r^4$: the geodesic's own equations.</li>
+<li>The same equations from the same starting point and direction have the same solution, so the computed $r(\lambda)$ and $\phi(\lambda)$ are the geodesic's.</li>
+</ul>
+<p>The energy is conserved too. Differentiating $|\vect v|^2 - r_s h^2/r^3$ gives $2\vect v\cdot\vect a + 3r_s h^2\dot r/r^4 = -3r_s h^2(\vect r\cdot\vect v)/r^5 + 3r_s h^2\dot r/r^4 = 0$, since $\vect r\cdot\vect v = r\dot r$. So</p>
+<div class="eqbox">
+$$E^2 = |\vect v|^2 - \frac{r_s h^2}{r^3}\quad\text{stays constant along the ray.}$$
+</div>
+<p>Only the time coordinate $t(\lambda)$ has been dropped. Where a ray goes does not depend on it, so a renderer of a still scene does not need it; when it is needed, for moving gas in part E, it follows from $\dot t = E/(1 - r_s/r)$, integrated alongside. What remains inexact are two numerical choices: the step size (lesson C3), and the radius at which the ray is declared straight.</p>
+
+<details class="worked"><summary>Worked example: keep $h$ fixed, or recompute it at every stage?</summary>
+<p>RK4 evaluates the acceleration at three trial points inside each step (lesson A15). These are not on the true ray, so the shader can either use the $h^2$ computed at the camera everywhere, or recompute $|\vect r \times \vect v|^2$ from each trial point. Both give the same exact solution; they differ only in their numerical error. Rays from $30\,r_s$ away, final direction compared with a run 50 times finer:</p>
+<table>
+<tr><th>$b$</th><th>step $\Delta\lambda$</th><th>$h$ fixed</th><th>$h$ recomputed</th></tr>
+<tr><td>2.65</td><td>0.1</td><td>$8\times10^{-6}$ rad</td><td>$2.7\times10^{-5}$ rad</td></tr>
+<tr><td>2.65</td><td>0.2</td><td>$8\times10^{-5}$ rad</td><td>$4.2\times10^{-4}$ rad</td></tr>
+<tr><td>3</td><td>0.2</td><td>$5.5\times10^{-6}$ rad</td><td>$1.5\times10^{-5}$ rad</td></tr>
+<tr><td>5</td><td>0.2</td><td>$1.3\times10^{-7}$ rad</td><td>$1.5\times10^{-7}$ rad</td></tr>
+</table>
+<p>Near the photon sphere the fixed $h$ is 3 to 5 times more accurate, and it saves a cross product per stage. With a step size that shrinks near the photon sphere (lesson C3) both errors stay far below a pixel, so either choice works.</p>
+</details>
+
+<details class="worked"><summary>Worked example: how far must a ray go before it is straight?</summary>
+<p>A shader stops integrating at some escape radius $R$ and looks up the sky along the ray's final velocity. The bending still to come after $R$ is lost. For a ray leaving with impact parameter $b \ll R$, the area under the curve of Figure 3 beyond $x = R$ is about $\frac38 r_s b^3/R^4$. Measured, for rays leaving outward:</p>
+<table>
+<tr><th>$b$</th><th>$R = 20\,r_s$</th><th>$R = 50\,r_s$</th></tr>
+<tr><td>2.7 (photon ring)</td><td>$0.003°$</td><td>$0.0001°$</td></tr>
+<tr><td>5</td><td>$0.017°$</td><td>$0.0004°$</td></tr>
+<tr><td>10</td><td>$0.15°$</td><td>$0.003°$</td></tr>
+<tr><td>15</td><td>$0.55°$</td><td>$0.012°$</td></tr>
+<tr><td>19.5</td><td>$1.7°$</td><td>$0.025°$</td></tr>
+</table>
+<p>At 1080 pixels over $60°$ a pixel is $0.056°$. Rays near the shadow are straight long before $R$, but rays that pass close to the escape radius still have to turn by up to $r_s/b$, and the sky behind them is shifted by many pixels. An escape radius several times larger than the camera's distance avoids it, for a few cheap far-field steps (lesson C3).</p>
+</details>
+
+<h2 id="5">5. What position and velocity mean</h2>
+
+<p><b>Position.</b> <code>pos</code> holds the Schwarzschild coordinates $r, \theta, \phi$ drawn as if they were ordinary spherical coordinates in flat space. Far from the black hole this is ordinary space. Close to it, the picture hides lesson B5's stretching: the distance between two spheres is longer than the difference of their radii, and the picture shows only the latter. The shader never measures a distance along the way, so this costs nothing; it only means that the picture's straight lines and lengths near the hole are not the ones an observer there would measure.</p>
+<p><b>Velocity.</b> <code>vel</code> is $\dd\vect r/\dd\lambda$, a velocity in this picture with the affine parameter as its clock. Its length is not the speed of light: anyone at the spot measures light at exactly 1 (lesson B6), but in the picture</p>
+$$|\vect v|^2 = \dot r^2 + \frac{h^2}{r^2} = E^2 + \frac{r_s h^2}{r^3},$$
+<p>which is constant only for radial rays. The critical ray on the photon sphere moves $\sqrt3$ times faster than it did far away, and a step of $\Delta\lambda$ covers $|\vect v|\,\Delta\lambda$ of the picture.</p>
+<p><b>Only the direction counts.</b> Multiply the starting velocity by $k$: $h$ grows by $k$ and the acceleration by $k^2$, which is the same ray run $k$ times faster in $\lambda$. So the length of the camera's ray direction is free; unit length is the usual choice.</p>
+<p><b>The camera.</b> Using the pixel's direction directly as <code>vel</code> means the camera measures angles in the flat picture. A real camera at rest at radius $r$, a static observer, measures with its own rulers, in which radial lengths are longer by $1/\sqrt{1 - r_s/r}$. From the metric, the light's momentum in the camera's frame has a radial part $\dot r/\sqrt{1 - r_s/r}$ and a sideways part $r\dot\phi$, so a ray the camera sees at an angle $\alpha$ from the direction to the black hole has a direction in the picture at an angle $\psi$ with</p>
+$$\tan\psi = \frac{\tan\alpha}{\sqrt{1 - r_s/r}}.$$
+<p>To model a static camera, shrink the radial part of each pixel's direction by $\sqrt{1 - r_s/r}$ before tracing (code in section 7). Without that, the camera sees the region around the black hole magnified by up to $1/\sqrt{1 - r_s/r}$: $5\%$ at $11\,r_s$, $13\%$ at $3\,r_s$, while inside the photon sphere it sees the shadow smaller than it is. Lesson B8's formula for the shadow holds for the static camera. Cameras that fall or orbit see the sky shifted again by their own motion (part E).</p>
+
+<figure>
+<div class="svgfig" id="cmBox"><svg id="cmFig" role="img" aria-label="Left: the angular radius of the shadow against the camera's distance, for a static camera and for a camera that uses pixel directions directly. Right: the two shadows drawn in a 60 degree frame."></svg></div>
+<div class="ctl">
+  <label>camera at $r$ <input id="cmR" type="range" min="0.0212" max="2" step="0.001" value="1.0414"> <b id="cmROut"></b></label>
+</div>
+<div class="panel" id="cmRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> static camera (Synge, lesson B8)</span>
+  <span><i class="swatch dash" style="border-color:var(--blue)"></i> pixel directions used as they are</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> far-away estimate $b_c/r$</span>
+</div>
+<figcaption>Figure 4. Left: the shadow's angular radius against the camera's distance (units of $r_s$). Right: the shadow in a 16:9 frame with a $60°$ vertical field of view, filled for the static camera and dashed for the camera that uses pixel directions directly. The difference is largest a few $r_s$ from the black hole and fades as $r_s/2r$ far away.</figcaption>
+</figure>
+
+<h2 id="6">6. Which rays fall in: a test per pixel</h2>
+
+<p>Lesson B8 showed that a ray from a camera outside the photon sphere falls in exactly when it moves inward and its impact parameter is below $b_c = \frac{3\sqrt3}{2}r_s$. The shader knows <code>pos</code> and <code>vel</code> at the camera, so it needs $b$ from them. The conserved energy of section 4 gives it:</p>
+<div class="eqbox">
+$$b^2 = \frac{h^2}{E^2} = \frac{h^2 r^3}{|\vect v|^2 r^3 - r_s h^2}.$$
+</div>
+<p>With a unit direction, $b^2 = h^2/(1 - r_s h^2/r^3)$, slightly more than $h^2$: the camera is not infinitely far away, and $h$ alone is the impact parameter of the ray's straight tangent at the camera, not of the ray far away.</p>
+
+<details class="worked"><summary>Worked example: what goes wrong with $h$ instead of $b$</summary>
+<p>At $r = 11\,r_s$ and near the edge of the shadow, $b/h - 1 = 0.25\%$. A test with $h$ would mark as captured every ray with $h \lt b_c \lt b$: a ring $0.035°$ wide just outside the shadow. At 1080 pixels over $60°$ that is 0.64 pixels wide and about 900 pixels around the shadow. Worse, these are exactly the rays with $b/b_c - 1 \lt 0.0025$, which wind around the photon sphere by more than $319°$ (lesson B8): the rays that carry the thin photon ring would be stopped and drawn black.</p>
+</details>
+
+<p><b>Inside the photon sphere</b> ($r_s \lt r \lt 1.5\,r_s$) the potential of lesson B8 rises outward from the camera. Every inward ray falls in, since nothing turns it back, and an outward ray falls back if $b \gt b_c$, because it meets the potential barrier from inside; only outward rays with $b \lt b_c$ escape. Together:</p>
+<div class="eqbox">
+$$\text{captured} \iff \begin{cases} \text{inward and } b \lt b_c, & r \ge 1.5\,r_s,\\ \text{inward or } b \gt b_c, & r \lt 1.5\,r_s. \end{cases}$$
+</div>
+<p>"Inward" is $\vect r\cdot\vect v \lt 0$. Squaring and multiplying out, $b \lt b_c$ becomes $4h^2r^3 \lt 27r_s^2\left(|\vect v|^2r^3 - r_s h^2\right)$, with no square root and no division. The simpler test, "inward and $b \lt b_c$" everywhere, misses some rays from a camera inside the photon sphere but never marks an escaping ray as captured, which is the error that would show. Tried on 3000 random cameras and directions and traced with RK4, the complete test agreed with the traced fate on every ray (two rays within $0.1\%$ of $b_c$ were skipped); the simpler one missed 21, all from inside the photon sphere.</p>
+
+<figure>
+<div class="svgfig" id="cpBox"><svg id="cpFig" role="img" aria-label="Left: a map of camera distance against ray angle, with the region of rays that fall in shaded and dots showing traced fates. Right: the ray selected on the map, traced around the black hole."></svg></div>
+<div class="panel" id="cpRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--muted)"></i> captured, from the test</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> captured, missed by the simpler test</span>
+  <span><i class="swatch" style="border-color:var(--ink)"></i> traced: filled dots fall in, rings escape</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> selected ray</span>
+</div>
+<figcaption>Figure 5. Left: every ray from a camera at rest at radius $r$ (horizontal, logarithmic), by its angle $\psi$ from the direction to the black hole in the shader's picture (vertical); drag to pick one. The shaded region is the test above; the dots are rays traced with RK4. Outside the photon sphere the region ends at the shadow's edge; inside it, it reaches past $90°$, and the red wedge is what "inward and $b \lt b_c$" alone would miss. Right: the selected ray.</figcaption>
+</figure>
+
+<h2 id="7">7. The shader code</h2>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Acceleration of a light ray around a Schwarzschild black hole: exact, in the shader's picture.
+// h2 = |pos x vel|^2 is conserved along the ray: compute it once per pixel, at the camera.
+float3 GetAcceleration(float3 pos, float h2, float rs)
+{
+    float r2 = dot(pos, pos);
+    return pos * (-1.5 * rs * h2 / (r2 * r2 * sqrt(r2)));
+}
+
+// Starting velocity for a camera at rest at pos (a static observer). dir is the pixel's direction in
+// the camera's own frame; in the picture its radial part is shorter by sqrt(1 - rs / r).
+float3 StaticCameraVelocity(float3 pos, float3 dir, float rs)
+{
+    float3 n      = normalize(pos);
+    float  radial = dot(dir, n);
+    return dir + (sqrt(1.0 - rs / length(pos)) - 1.0) * radial * n;
+}
+
+// Impact parameter squared, b^2 = h^2 / E^2, from the position and velocity anywhere on the ray.
+float ImpactParameterSquared(float3 pos, float3 vel, float rs)
+{
+    float3 L  = cross(pos, vel);
+    float  h2 = dot(L, L);
+    float  r2 = dot(pos, pos);
+    float  r3 = r2 * sqrt(r2);
+    return h2 * r3 / (dot(vel, vel) * r3 - rs * h2);
+}
+
+// Will the ray starting at (pos, vel) fall into the black hole? Exact for any camera outside the horizon.
+bool IsCaptured(float3 pos, float3 vel, float rs)
+{
+    float3 L  = cross(pos, vel);
+    float  h2 = dot(L, L);
+    float  r2 = dot(pos, pos);
+    float  r3 = r2 * sqrt(r2);
+
+    // b^2 &lt; 27/4 rs^2, multiplied out: the denominator dot(vel, vel) r^3 - rs h^2 = E^2 r^3 is positive.
+    bool belowCritical = 4.0 * h2 * r3 &lt; 27.0 * rs * rs * (dot(vel, vel) * r3 - rs * h2);
+    bool inward        = dot(pos, vel) &lt; 0.0;
+
+    if (r2 >= 2.25 * rs * rs)
+    {
+        return inward &amp;&amp; belowCritical;     // outside the photon sphere
+    }
+    return inward || !belowCritical;        // inside it: every inward ray, and outward rays with b > b_c
+}</code></pre>
+
+<p>Lesson C2 puts <code>GetAcceleration</code> into a Størmer–Verlet loop and lesson C3 into RK4; lesson C4 stops captured rays early.</p>
+
+<h2 id="8">8. Takeaways</h2>
+<ul>
+<li><b>Radial acceleration:</b> $\ddot r = h^2/r^3 - \frac32 r_s h^2/r^4$; the first term is the flat-space bookkeeping of polar coordinates.</li>
+<li><b>Shader formula:</b> $\vect a = -\frac32 r_s h^2\,\vect r/r^5$ with $h = |\vect r \times \vect v|$ computed once per pixel. It gives $2r_s/b$ of bending, twice Newton's.</li>
+<li><b>Exact:</b> the curve is the null geodesic in Schwarzschild coordinates drawn as flat space; $h$ and $E^2 = |\vect v|^2 - r_s h^2/r^3$ stay constant; only $t$ is dropped. Errors come from the step size and the escape radius.</li>
+<li><b>Meaning:</b> <code>vel</code> is a velocity in the picture with $\lambda$ as clock; only its direction matters. A static camera shrinks the radial part of each pixel's direction by $\sqrt{1 - r_s/r}$.</li>
+<li><b>Capture:</b> outside the photon sphere, inward and $b^2 = h^2r^3/(|\vect v|^2r^3 - r_sh^2) \lt \frac{27}{4}r_s^2$; inside, inward or $b \gt b_c$.</li>
+</ul>
+
+<p class="small">References: K. Schwarzschild, "Über das Gravitationsfeld eines Massenpunktes nach der Einsteinschen Theorie", <i>Sitzungsberichte der Königlich Preußischen Akademie der Wissenschaften</i>, 189 (1916). C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), chapter 25. J. B. Hartle, <i>Gravity</i>, Addison-Wesley (2003), chapter 9. S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford University Press (1983), chapter 3. J. L. Synge, "The escape of photons from gravitationally intense stars", <i>Monthly Notices of the Royal Astronomical Society</i> 131, 463 (1966). T. Müller and F. Grave, "Catalogue of spacetimes", arXiv:0904.4184 (2009), for the frames of static observers. O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie <i>Interstellar</i>", <i>Classical and Quantum Gravity</i> 32, 065001 (2015). A. Riazuelo, "Seeing relativity I: ray tracing in a Schwarzschild metric to explore the maximal analytic extension of the metric and making a proper rendering of the stars", <i>International Journal of Modern Physics D</i> 28, 1950042 (2019).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="B_08_light_around_black_hole.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> B8 — How light moves around a black hole</a>
+  <a class="toc" href="index.html#ch-B">Table of contents</a>
+  <a class="next" href="C_01_unity_setup.html" rel="next">C1 — Setup: a compute shader as the camera <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// Lengths in units of rs.
+
+var BC = 1.5 * Math.sqrt(3);
+
+// The shader's acceleration, rs = 1.
+function axAccel(p, h2) {
+  var r2 = v3dot(p, p);
+  return v3scale(p, -1.5 * h2 / (r2 * r2 * Math.sqrt(r2)));
+}
+
+// One RK4 step of the state { p, v } with h^2 fixed.
+function axStep(s, d, h2) {
+  var k1v = axAccel(s.p, h2);
+  var p2 = v3add(s.p, v3scale(s.v, 0.5 * d));
+  var w2 = v3add(s.v, v3scale(k1v, 0.5 * d));
+  var k2v = axAccel(p2, h2);
+  var p3 = v3add(s.p, v3scale(w2, 0.5 * d));
+  var w3 = v3add(s.v, v3scale(k2v, 0.5 * d));
+  var k3v = axAccel(p3, h2);
+  var p4 = v3add(s.p, v3scale(w3, d));
+  var w4 = v3add(s.v, v3scale(k3v, d));
+  var k4v = axAccel(p4, h2);
+  return {
+    p: v3add(s.p, v3scale(v3add(v3add(s.v, v3scale(v3add(w2, w3), 2)), w4), d / 6)),
+    v: v3add(s.v, v3scale(v3add(v3add(k1v, v3scale(v3add(k2v, k3v), 2)), k4v), d / 6))
+  };
+}
+
+// The complete capture test of section 6.
+function axCaptured(p, v) {
+  var L = v3cross(p, v);
+  var h2 = v3dot(L, L);
+  var r2 = v3dot(p, p);
+  var r3 = r2 * Math.sqrt(r2);
+  var below = 4 * h2 * r3 < 27 * (v3dot(v, v) * r3 - h2);
+  var inward = v3dot(p, v) < 0;
+  if (r2 >= 2.25) {
+    return inward && below;
+  }
+  return inward || !below;
+}
+
+// Orbit equation u'' + u = 1.5 u^2 in the swept angle (as in lesson B8).
+function lgDeriv(s) {
+  return [s[1], -s[0] + 1.5 * s[0] * s[0]];
+}
+
+function lgStep(s, d) {
+  var k1 = lgDeriv(s);
+  var k2 = lgDeriv([s[0] + 0.5 * d * k1[0], s[1] + 0.5 * d * k1[1]]);
+  var k3 = lgDeriv([s[0] + 0.5 * d * k2[0], s[1] + 0.5 * d * k2[1]]);
+  var k4 = lgDeriv([s[0] + d * k3[0], s[1] + d * k3[1]]);
+  return [s[0] + d / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), s[1] + d / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])];
+}
+
+function lgTrace(u0, du0, dpsi, psiMax, uEnd) {
+  var s = [u0, du0];
+  var psi = 0;
+  var pts = [[0, u0]];
+  var res = { pts: pts, fate: 'orbit' };
+  while (psi < psiMax) {
+    var n = lgStep(s, dpsi);
+    if (n[0] > 1) {
+      pts.push([psi + dpsi * (1 - s[0]) / (n[0] - s[0]), 1]);
+      res.fate = 'capture';
+      return res;
+    }
+    if (n[0] <= 0 && n[1] < 0) {
+      pts.push([psi + dpsi * s[0] / (s[0] - n[0]), 0]);
+      res.fate = 'escape';
+      return res;
+    }
+    psi += dpsi;
+    s = n;
+    pts.push([psi, s[0]]);
+    if (s[1] < 0 && s[0] < uEnd) {
+      res.fate = 'escape';
+      return res;
+    }
+  }
+  return res;
+}
+
+function lgDeflection(b) {
+  var s = [0, 1 / b];
+  var psi = 0;
+  var d = 0.002;
+  while (psi < 400) {
+    var n = lgStep(s, d);
+    if (n[0] > 1) {
+      return NaN;
+    }
+    if (n[0] <= 0 && n[1] < 0) {
+      return psi + d * s[0] / (s[0] - n[0]) - Math.PI;
+    }
+    psi += d;
+    s = n;
+  }
+  return NaN;
+}
+
+function axDeg(rad) {
+  var d = rad * 180 / Math.PI;
+  return fgFmt(d, d < 1 ? 3 : (d < 10 ? 2 : 1)) + '°';
+}
+
+function axClip(svg, id, box) {
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: id }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  return fgEl('g', { 'clip-path': 'url(#' + id + ')' }, svg);
+}
+
+function axRow(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+// ---------------------------------------------------------------- Figure 1: the acceleration along a ray
+
+var AC_STEP = 0.005;
+var AC_START = 30;
+var ac = { path: null, lam: -13, lam0: -13, lamEnd: 13, playing: true, onScreen: false, raf: 0, last: 0, geo: null, dyn: null };
+
+function acBuild(b) {
+  var s = { p: [-AC_START, b, 0], v: [1, 0, 0] };
+  var h2 = b * b;
+  var pts = [];
+  var n;
+  for (n = 0; n < 60000; n++) {
+    var r = v3len(s.p);
+    pts.push({ lam: n * AC_STEP - AC_START, p: s.p, v: s.v, r: r });
+    if (r < 1 || (r > 32 && v3dot(s.p, s.v) > 0)) {
+      break;
+    }
+    s = axStep(s, AC_STEP, h2);
+  }
+  var path = { pts: pts, h2: h2, captured: pts[pts.length - 1].r < 1 };
+  var closest = 0;
+  var i;
+  for (i = 0; i < pts.length; i++) {
+    if (pts[i].r < pts[closest].r) {
+      closest = i;
+    }
+  }
+  path.lamEnd = pts[pts.length - 1].lam;
+  for (i = closest; i < pts.length; i++) {
+    if (pts[i].r > 13.5) {
+      path.lamEnd = pts[i].lam;
+      break;
+    }
+  }
+  path.aPeak = 1.5 * h2 / Math.pow(pts[closest].r, 4);
+  return path;
+}
+
+function acIndex(lam) {
+  var pts = ac.path.pts;
+  return fgClamp(Math.round((lam - pts[0].lam) / AC_STEP), 0, pts.length - 1);
+}
+
+function acDraw() {
+  var b = fgValue('acB');
+  if (!ac.path || ac.path.b !== b) {
+    ac.path = acBuild(b);
+    ac.path.b = b;
+    ac.lamEnd = ac.path.lamEnd;
+  }
+  var path = ac.path;
+  var svg = document.getElementById('acFig');
+  var sz = fgSetup(svg, 2.15, { minH: 330, maxH: 440 });
+  var W = sz.W;
+  var H = sz.H;
+  var side = H - 20;
+  var boxL = { x: 10, y: 10, w: side, h: side };
+  var k = side / 25;
+  var cx = boxL.x + side / 2;
+  var cy = boxL.y + side / 2;
+  function wx(x) {
+    return cx + k * x;
+  }
+  function wy(y) {
+    return cy - k * y;
+  }
+  fgEl('rect', { x: boxL.x, y: boxL.y, width: boxL.w, height: boxL.h, fill: 'none', stroke: 'var(--line)' }, svg);
+  var gL = axClip(svg, 'acClipL', boxL);
+  fgCircle(gL, wx(0), wy(0), 1.5 * k, { fill: 'none', stroke: 'var(--purple)', width: 1.2, dash: '5 4' });
+  fgCircle(gL, wx(0), wy(0), k, { fill: '#16161b', stroke: 'var(--muted)', width: 1 });
+  var line = [];
+  var i;
+  for (i = 0; i < path.pts.length; i += 4) {
+    line.push([wx(path.pts[i].p[0]), wy(path.pts[i].p[1])]);
+  }
+  var last = path.pts[path.pts.length - 1];
+  line.push([wx(last.p[0]), wy(last.p[1])]);
+  fgPath(gL, line, { stroke: 'var(--orange)', width: 2, opacity: 0.85 });
+  // right: radial acceleration along the ray
+  var boxR = { x: side + 70, y: 30, w: W - side - 70 - 14, h: H - 30 - 46 };
+  var l0 = -13;
+  var l1 = Math.max(13, Math.min(40, path.lamEnd));
+  var ymax = 0;
+  for (i = 0; i < path.pts.length; i++) {
+    var q = path.pts[i];
+    if (q.lam < l0 || q.lam > l1) {
+      continue;
+    }
+    ymax = Math.max(ymax, path.h2 / (q.r * q.r * q.r), 1.5 * path.h2 / Math.pow(q.r, 4));
+  }
+  if (ymax === 0) {
+    ymax = 1;
+  }
+  var nice = Math.pow(10, Math.floor(Math.log10(ymax)));
+  var top = Math.ceil(ymax * 1.1 / nice) * nice;
+  var sx = fgScale(l0, l1, boxR.x, boxR.x + boxR.w);
+  var sy = fgScale(-top, top, boxR.y + boxR.h, boxR.y);
+  fgAxes(svg, boxR, sx, sy, { xTicks: acTicks(l0, l1), yTicks: [-top, -top / 2, 0, top / 2, top], yFmt: acYFmt, xLabel: 'λ', yLabel: 'radial acceleration' });
+  var gR = axClip(svg, 'acClipR', boxR);
+  fgLine(gR, boxR.x, sy(0), boxR.x + boxR.w, sy(0), 'var(--axis)', 1);
+  var cent = [];
+  var grav = [];
+  var sum = [];
+  for (i = 0; i < path.pts.length; i += 3) {
+    var p = path.pts[i];
+    if (p.lam < l0 - 1 || p.lam > l1 + 1) {
+      continue;
+    }
+    var c = path.h2 / (p.r * p.r * p.r);
+    var g = -1.5 * path.h2 / Math.pow(p.r, 4);
+    cent.push([sx(p.lam), sy(c)]);
+    grav.push([sx(p.lam), sy(g)]);
+    sum.push([sx(p.lam), sy(c + g)]);
+  }
+  fgPath(gR, cent, { stroke: 'var(--green)', width: 1.8, dash: '6 4' });
+  fgPath(gR, grav, { stroke: 'var(--red)', width: 1.8 });
+  fgPath(gR, sum, { stroke: 'var(--purple)', width: 2.4 });
+  ac.geo = { wx: wx, wy: wy, k: k, sx: sx, sy: sy, boxR: boxR };
+  ac.dyn = fgEl('g', {}, svg);
+  ac.lam = Math.max(ac.lam0, Math.min(ac.lam, ac.lamEnd));
+  acMove();
+}
+
+function acTicks(l0, l1) {
+  var t = [];
+  var stepT = l1 - l0 > 40 ? 10 : 5;
+  var v;
+  for (v = Math.ceil(l0 / stepT) * stepT; v <= l1; v += stepT) {
+    t.push(v);
+  }
+  return t;
+}
+
+function acYFmt(v) {
+  return Math.abs(v) < 1e-12 ? '0' : fgFmt(v, 3);
+}
+
+function acMove() {
+  var g = ac.dyn;
+  var geo = ac.geo;
+  var path = ac.path;
+  while (g.firstChild) {
+    g.removeChild(g.firstChild);
+  }
+  var q = path.pts[acIndex(Math.min(ac.lam, ac.lamEnd))];
+  var x = geo.wx(q.p[0]);
+  var y = geo.wy(q.p[1]);
+  var vl = v3len(q.v);
+  fgArrow(g, x, y, x + geo.k * 2.2 * q.v[0], y - geo.k * 2.2 * q.v[1], 'var(--blue)', 2.2);
+  var aMag = 1.5 * path.h2 / Math.pow(q.r, 4);
+  if (path.aPeak > 0 && aMag > 1e-9 * path.aPeak) {
+    var len = 3.6 * aMag / path.aPeak;
+    fgArrow(g, x, y, x - geo.k * len * q.p[0] / q.r, y + geo.k * len * q.p[1] / q.r, 'var(--red)', 2.2);
+  }
+  fgCircle(g, x, y, 5, { fill: 'var(--ink)', stroke: 'var(--surface)', width: 1.5 });
+  var mx = geo.sx(q.lam);
+  if (mx >= geo.boxR.x && mx <= geo.boxR.x + geo.boxR.w) {
+    fgLine(g, mx, geo.boxR.y, mx, geo.boxR.y + geo.boxR.h, 'var(--muted)', 1, { dash: '3 4' });
+  }
+  var L = v3cross(q.p, q.v);
+  var h2 = v3dot(L, L);
+  var E2 = vl * vl - h2 / (q.r * q.r * q.r);
+  var cent = h2 / (q.r * q.r * q.r);
+  document.getElementById('acRead').innerHTML =
+    axRow('λ, r', fgFmt(q.lam, 2) + ', ' + fgFmt(q.r, 3) + ' rₛ') +
+    axRow('|vel|', fgFmt(vl, 4)) +
+    axRow('h = |pos × vel|', h2 > 0 ? Math.sqrt(h2).toFixed(7) : '0') +
+    axRow('E² = |vel|² − rₛh²/r³', E2.toFixed(7)) +
+    axRow('flat-space part h²/r³', fgFmt(cent, 4)) +
+    axRow('gravity part = |a|', fgFmt(aMag, 4)) +
+    axRow('r̈, the sum', fgFmt(cent - aMag, 4)) +
+    axRow('impact parameter b = h/E', fgFmt(Math.sqrt(h2 / E2), 4) + ' rₛ');
+}
+
+function acTick(t) {
+  if (!ac.playing || !ac.onScreen) {
+    ac.raf = 0;
+    return;
+  }
+  if (ac.last) {
+    ac.lam += Math.min(0.05, (t - ac.last) / 1000) * 4;
+  }
+  ac.last = t;
+  if (ac.lam > ac.lamEnd + 2) {
+    ac.lam = ac.lam0;
+  }
+  acMove();
+  ac.raf = requestAnimationFrame(acTick);
+}
+
+function acKick() {
+  if (!ac.raf && ac.playing && ac.onScreen) {
+    ac.last = 0;
+    ac.raf = requestAnimationFrame(acTick);
+  }
+}
+
+function acVisible(entries) {
+  var i;
+  for (i = 0; i < entries.length; i++) {
+    ac.onScreen = entries[i].isIntersecting;
+  }
+  acKick();
+}
+
+function acTogglePlay() {
+  ac.playing = !ac.playing;
+  document.getElementById('acPlay').textContent = ac.playing ? 'pause' : 'play';
+  acKick();
+}
+
+function acBFmt(v) {
+  return v.toFixed(2) + ' rₛ';
+}
+
+function acSlider() {
+  ac.lam = ac.lam0;
+  acDraw();
+}
+
+// ---------------------------------------------------------------- Figure 2: every ray in its own plane
+
+var PL_CAM = [8.5, -5.5, 2.6];
+var PL_U = [-24, -16, -8, 0, 8, 16, 24];
+var PL_W = [-15, -7.5, 0, 7.5, 15];
+var pl = { scene: null, o: {} };
+
+function plDir(uDeg, wDeg) {
+  var f = v3norm(v3scale(PL_CAM, -1));
+  var R = v3norm(v3cross(f, [0, 0, 1]));
+  var U = v3cross(R, f);
+  var d = v3add(f, v3add(v3scale(R, Math.tan(uDeg * Math.PI / 180)), v3scale(U, Math.tan(wDeg * Math.PI / 180))));
+  return v3norm(d);
+}
+
+function plTrace(dir) {
+  var s = { p: PL_CAM.slice(), v: dir };
+  var L = v3cross(s.p, s.v);
+  var h2 = v3dot(L, L);
+  var nrm = v3norm(L);
+  var pts = [s.p];
+  var off = 0;
+  var fate = 'escape';
+  var n;
+  for (n = 0; n < 8000; n++) {
+    var r = v3len(s.p);
+    if (r < 1) {
+      fate = 'capture';
+      break;
+    }
+    if (r > 12 && v3dot(s.p, s.v) > 0) {
+      break;
+    }
+    s = axStep(s, Math.min(0.4, 0.02 + 0.05 * (r - 1)) / v3len(s.v), h2);
+    pts.push(s.p);
+    off = Math.max(off, Math.abs(v3dot(s.p, nrm)));
+  }
+  return { pts: pts, fate: fate, h2: h2, nrm: nrm, off: off, vEnd: s.v, steps: n };
+}
+
+function plSegments(pts) {
+  var out = [];
+  var i;
+  for (i = 1; i < pts.length; i++) {
+    out.push(pts[i - 1], pts[i]);
+  }
+  return out;
+}
+
+function plUpdate() {
+  var dir = plDir(fgValue('plU'), fgValue('plW'));
+  var t = plTrace(dir);
+  pl.o.sel.set(plSegments(t.pts));
+  var e1 = v3norm(PL_CAM);
+  var e2 = v3cross(t.nrm, e1);
+  pl.o.plane.set(g3Parametric(function plDisk(rho, th) {
+    return v3add(v3scale(e1, rho * Math.cos(th)), v3scale(e2, rho * Math.sin(th)));
+  }, 0, 4.5, 4, 0, 2 * Math.PI, 64));
+  pl.o.rim.set(g3Circle([0, 0, 0], t.nrm, 4.5, 96));
+  var h = Math.sqrt(t.h2);
+  pl.o.hArrow.set([0, 0, 0], v3scale(t.nrm, Math.max(h, 0.3)));
+  pl.o.hLabel.set(v3scale(t.nrm, Math.max(h, 0.3)), 'pos × vel');
+  var L = v3cross(PL_CAM, dir);
+  var r = v3len(PL_CAM);
+  var b = Math.sqrt(v3dot(L, L) * r * r * r / (r * r * r - v3dot(L, L)));
+  var test = axCaptured(PL_CAM, dir);
+  var defl = t.fate === 'escape' ? Math.acos(fgClamp(v3dot(v3norm(t.vEnd), dir), -1, 1)) : NaN;
+  document.getElementById('plRead').innerHTML =
+    axRow('h = |pos × vel|', fgFmt(h, 4) + ' rₛ') +
+    axRow('impact parameter b', fgFmt(b, 4) + ' rₛ (b_c = 2.598)') +
+    axRow('test at the camera', test ? 'falls in' : 'escapes') +
+    axRow('traced', t.fate === 'capture' ? 'falls in after ' + t.steps + ' steps' : 'escapes, turned by ' + axDeg(defl)) +
+    axRow('largest distance from its plane', fgSci(t.off + 1e-300, 1) + ' rₛ') +
+    axRow('the test and the tracing', test === (t.fate === 'capture') ? 'agree' : 'disagree');
+  pl.scene.requestDraw();
+}
+
+function plInit() {
+  var s = new Scene3D(document.getElementById('pl3d'), {
+    aspect: 1.8, up: 'z', dist: 21, yaw: -2.05, pitch: 0.42, target: [3.6, -2.3, 0.6],
+    key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  pl.scene = s;
+  s.mesh(g3Sphere([0, 0, 0], 1, 28, 56), { color: '#16161b' });
+  s.mesh(g3Sphere([0, 0, 0], 1.5, 24, 48), { color: 'purple', alpha: 0.1 });
+  var esc = [];
+  var cap = [];
+  var i;
+  var j;
+  for (i = 0; i < PL_U.length; i++) {
+    for (j = 0; j < PL_W.length; j++) {
+      var dir = plDir(PL_U[i], PL_W[j]);
+      var t = plTrace(dir);
+      var seg = plSegments(t.pts);
+      if (axCaptured(PL_CAM, dir)) {
+        cap = cap.concat(seg);
+      } else {
+        esc = esc.concat(seg);
+      }
+    }
+  }
+  s.lines(esc, { color: 'blue', width: 1.3, alpha: 0.55, segments: true });
+  s.lines(cap, { color: 'muted', width: 1.3, alpha: 0.7, segments: true });
+  // camera and its frustum
+  var f = v3norm(v3scale(PL_CAM, -1));
+  var corners = [plDir(-27, -17), plDir(27, -17), plDir(27, 17), plDir(-27, 17)];
+  var fr = [];
+  for (i = 0; i < 4; i++) {
+    var a = v3add(PL_CAM, v3scale(corners[i], 2.2));
+    var c = v3add(PL_CAM, v3scale(corners[(i + 1) % 4], 2.2));
+    fr.push(PL_CAM, a, a, c);
+  }
+  s.lines(fr, { color: 'ink', width: 1.2, alpha: 0.6, segments: true });
+  s.mesh(g3Sphere(PL_CAM, 0.16, 10, 16), { color: 'ink' });
+  s.label(v3add(PL_CAM, v3scale(f, -0.4)), 'camera', { color: 'ink', dx: 6, dy: 14, bold: true });
+  pl.o.plane = s.mesh(g3Sphere([0, 0, -50], 0.001, 3, 3), { color: 'orange', alpha: 0.11, unlit: true });
+  pl.o.rim = s.lines([[0, 0, -50], [0, 0, -50]], { color: 'orange', width: 1, alpha: 0.5 });
+  pl.o.sel = s.lines([[0, 0, -50], [0, 0, -50]], { color: 'orange', width: 2.6, segments: true });
+  pl.o.hArrow = s.arrow([0, 0, 0], [0, 0, 1], { color: 'green', width: 2.6, head: 0.45 });
+  pl.o.hLabel = s.label([0, 0, 1], '', { color: 'green', dx: 8, dy: -8, bold: true });
+  fgRange('plU', plFmt, plUpdate);
+  fgRange('plW', plFmt, plUpdate);
+  document.getElementById('plUOut').textContent = plFmt(fgValue('plU'));
+  document.getElementById('plWOut').textContent = plFmt(fgValue('plW'));
+  plUpdate();
+}
+
+function plFmt(v) {
+  return v.toFixed(1) + '°';
+}
+
+// ---------------------------------------------------------------- Figure 3: Newton against the shader's formula
+
+function nwDraw() {
+  var b = fgValue('nwB');
+  var svg = document.getElementById('nwFig');
+  var sz = fgSetup(svg, 2.5, { minH: 280, maxH: 360 });
+  var W = sz.W;
+  var H = sz.H;
+  var box = { x: 58, y: 30, w: W - 76, h: H - 30 - 46 };
+  var peak = 1.5 / (b * b);
+  var sx = fgScale(-20, 20, box.x, box.x + box.w);
+  var sy = fgScale(0, peak * 1.12, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [-20, -15, -10, -5, 0, 5, 10, 15, 20], yTicks: [0, peak / 3, peak * 2 / 3, peak], yFmt: nwYFmt, xLabel: 'position along the line, x (rₛ)', yLabel: 'sideways acceleration' });
+  var gr = [[sx(-20), sy(0)]];
+  var nw = [[sx(-20), sy(0)]];
+  var x;
+  for (x = -20; x <= 20.0001; x += 0.05) {
+    var r = Math.hypot(x, b);
+    gr.push([sx(x), sy(1.5 * b * b * b / Math.pow(r, 5))]);
+    nw.push([sx(x), sy(0.5 * b / (r * r * r))]);
+  }
+  gr.push([sx(20), sy(0)]);
+  nw.push([sx(20), sy(0)]);
+  fgPath(svg, nw, { stroke: 'var(--green)', width: 2, fill: 'var(--green)', opacity: 0.9, close: true });
+  fgPath(svg, gr, { stroke: 'var(--orange)', width: 2.4, fill: 'var(--orange)', opacity: 0.9, close: true });
+  var polys = svg.querySelectorAll('path');
+  polys[polys.length - 1].setAttribute('fill-opacity', '0.14');
+  polys[polys.length - 2].setAttribute('fill-opacity', '0.14');
+  var exact = lgDeflection(b);
+  document.getElementById('nwRead').innerHTML =
+    axRow('peak: shader / Newton', fgFmt(peak, 4) + ' / ' + fgFmt(peak / 3, 4) + ' (3×)') +
+    axRow('width at half height', fgFmt(1.133 * b, 2) + ' / ' + fgFmt(1.533 * b, 2) + ' rₛ') +
+    axRow('area: shader, 2rₛ/b', axDeg(2 / b)) +
+    axRow('area: Newton, rₛ/b', axDeg(1 / b)) +
+    axRow('exact deflection (lesson B8)', isNaN(exact) ? 'none: the ray falls in' : axDeg(exact)) +
+    axRow('exact / (2rₛ/b)', isNaN(exact) ? '—' : fgFmt(exact * b / 2, 3));
+}
+
+function nwYFmt(v) {
+  return v === 0 ? '0' : fgFmt(v, 3);
+}
+
+function nwFmt(v) {
+  return v.toFixed(2) + ' rₛ';
+}
+
+// ---------------------------------------------------------------- Figure 4: two cameras
+
+function cmStatic(r) {
+  var s = BC / r * Math.sqrt(1 - 1 / r);
+  var a = Math.asin(Math.min(1, s));
+  return r >= 1.5 ? a : Math.PI - a;
+}
+
+// Shadow edge for a camera that uses unit pixel directions as the velocity.
+function cmCoord(r) {
+  var hc = Math.sqrt(BC * BC * r * r * r / (r * r * r + BC * BC));
+  var a = Math.asin(Math.min(1, hc / r));
+  return r >= 1.5 ? a : Math.PI - a;
+}
+
+function cmDraw() {
+  var r = Math.pow(10, fgValue('cmR'));
+  var svg = document.getElementById('cmFig');
+  var sz = fgSetup(svg, 2.3, { minH: 300, maxH: 400 });
+  var W = sz.W;
+  var H = sz.H;
+  var frameW = Math.min(0.38 * W, (H - 40) * 16 / 9);
+  var frameH = frameW * 9 / 16;
+  var box = { x: 50, y: 30, w: W - frameW - 50 - 40, h: H - 30 - 46 };
+  var l0 = Math.log10(1.05);
+  var l1 = 2;
+  function cmLog(v) {
+    return box.x + (Math.log10(v) - l0) / (l1 - l0) * box.w;
+  }
+  var sy = fgScale(0, 180, box.y + box.h, box.y);
+  fgAxes(svg, box, cmLog, sy, { xTicks: [1.5, 2, 3, 5, 10, 20, 50, 100], xFmt: cmXFmt, yTicks: [0, 30, 60, 90, 120, 150, 180], yFmt: cmYFmt, xLabel: 'camera at r (rₛ)', yLabel: 'shadow radius' });
+  var st = [];
+  var co = [];
+  var far = [];
+  var i;
+  for (i = 0; i <= 240; i++) {
+    var v = Math.pow(10, l0 + (l1 - l0) * i / 240);
+    st.push([cmLog(v), sy(cmStatic(v) * 180 / Math.PI)]);
+    co.push([cmLog(v), sy(cmCoord(v) * 180 / Math.PI)]);
+    far.push([cmLog(v), sy(Math.min(180, Math.atan(BC / v) * 180 / Math.PI))]);
+  }
+  fgPath(svg, far, { stroke: 'var(--muted)', width: 1.4, dash: '3 4' });
+  fgPath(svg, co, { stroke: 'var(--blue)', width: 2, dash: '6 4' });
+  fgPath(svg, st, { stroke: 'var(--orange)', width: 2.6 });
+  var a = cmStatic(r);
+  var p = cmCoord(r);
+  fgLine(svg, cmLog(r), box.y, cmLog(r), box.y + box.h, 'var(--muted)', 1, { dash: '3 4' });
+  fgCircle(svg, cmLog(r), sy(a * 180 / Math.PI), 5, { fill: 'var(--orange)', stroke: 'var(--surface)', width: 2 });
+  fgCircle(svg, cmLog(r), sy(p * 180 / Math.PI), 5, { fill: 'var(--blue)', stroke: 'var(--surface)', width: 2 });
+  // the frame
+  var fx = W - frameW - 14;
+  var fy = 30 + (H - 30 - 46 - frameH) / 2;
+  var fbox = { x: fx, y: fy, w: frameW, h: frameH };
+  fgEl('rect', { x: fx, y: fy, width: frameW, height: frameH, fill: 'var(--card)', stroke: 'var(--line)' }, svg);
+  var g = axClip(svg, 'cmClip', fbox);
+  var gx;
+  for (gx = 1; gx < 16; gx++) {
+    fgLine(g, fx + frameW * gx / 16, fy, fx + frameW * gx / 16, fy + frameH, 'var(--grid)', 1);
+  }
+  for (gx = 1; gx < 9; gx++) {
+    fgLine(g, fx, fy + frameH * gx / 9, fx + frameW, fy + frameH * gx / 9, 'var(--grid)', 1);
+  }
+  var half = frameH / 2;
+  var t30 = Math.tan(Math.PI / 6);
+  var ccx = fx + frameW / 2;
+  var ccy = fy + frameH / 2;
+  if (a >= Math.PI / 2) {
+    fgEl('rect', { x: fx, y: fy, width: frameW, height: frameH, fill: '#16161b' }, g);
+  } else {
+    fgCircle(g, ccx, ccy, Math.tan(a) / t30 * half, { fill: '#16161b', stroke: 'var(--orange)', width: 1.5 });
+  }
+  if (p < Math.PI / 2) {
+    fgCircle(g, ccx, ccy, Math.tan(p) / t30 * half, { fill: 'none', stroke: 'var(--blue)', width: 2, dash: '6 4' });
+  }
+  fgText(svg, fx, fy - 8, '60° field of view, looking at the black hole', { fill: 'var(--muted)', size: 11.5 });
+  var pxA = a < Math.PI / 2 ? Math.tan(a) / t30 * 540 : Infinity;
+  var pxP = p < Math.PI / 2 ? Math.tan(p) / t30 * 540 : Infinity;
+  document.getElementById('cmRead').innerHTML =
+    axRow('static camera', axDeg(a) + (isFinite(pxA) ? ', ' + fgFmt0(pxA) + ' px at 1080p' : ', fills the view')) +
+    axRow('pixel directions as they are', axDeg(p) + (isFinite(pxP) ? ', ' + fgFmt0(pxP) + ' px at 1080p' : ', fills the view')) +
+    axRow('ratio of the angles', fgFmt(p / a, 4)) +
+    axRow('1/√(1 − rₛ/r)', fgFmt(1 / Math.sqrt(1 - 1 / r), 4));
+}
+
+function cmXFmt(v) {
+  return String(v);
+}
+
+function cmYFmt(v) {
+  return v + '°';
+}
+
+function cmFmt(v) {
+  var r = Math.pow(10, v);
+  return (r < 10 ? r.toFixed(2) : r.toFixed(1)) + ' rₛ';
+}
+
+// ---------------------------------------------------------------- Figure 5: the capture map
+
+var CP_R0 = 1.02;
+var CP_R1 = 12;
+var cp = { r: 2.2, psi: 75 * Math.PI / 180, dots: null, geo: null };
+
+// A ray from a camera at radius r, at angle psi from the inward direction, unit velocity.
+function cpRay(r, psi) {
+  var h = r * Math.sin(psi);
+  var res;
+  if (h < 1e-9) {
+    res = { fate: Math.cos(psi) > 0 ? 'capture' : 'escape', pts: [[0, 1 / r], [0, Math.cos(psi) > 0 ? 1 : 1 / 40]], h: 0, b: 0 };
+  } else {
+    res = lgTrace(1 / r, Math.cos(psi) / h, 0.005, 10 * Math.PI, 1 / 40);
+    res.h = h;
+    res.b = h / Math.sqrt(1 - h * h / (r * r * r));
+  }
+  return res;
+}
+
+function cpBuildDots() {
+  var out = [];
+  var i;
+  var j;
+  for (i = 0; i < 34; i++) {
+    var r = Math.pow(10, Math.log10(1.035) + (Math.log10(11.6) - Math.log10(1.035)) * i / 33);
+    for (j = 0; j < 24; j++) {
+      var psi = (3.75 + 7.5 * j) * Math.PI / 180;
+      out.push([r, psi, cpRay(r, psi).fate]);
+    }
+  }
+  return out;
+}
+
+function cpSimpleEdge(r) {
+  var hc = Math.sqrt(BC * BC * r * r * r / (r * r * r + BC * BC));
+  return Math.asin(Math.min(1, hc / r));
+}
+
+function cpDraw() {
+  if (!cp.dots) {
+    cp.dots = cpBuildDots();
+  }
+  var svg = document.getElementById('cpFig');
+  var sz = fgSetup(svg, 2.1, { minH: 340, maxH: 450 });
+  var W = sz.W;
+  var H = sz.H;
+  var side = H - 20;
+  var box = { x: 54, y: 30, w: W - side - 54 - 34, h: H - 30 - 46 };
+  var l0 = Math.log10(CP_R0);
+  var l1 = Math.log10(CP_R1);
+  function cpX(r) {
+    return box.x + (Math.log10(r) - l0) / (l1 - l0) * box.w;
+  }
+  function cpXInv(x) {
+    return Math.pow(10, l0 + (x - box.x) / box.w * (l1 - l0));
+  }
+  var sy = fgScale(0, 180, box.y + box.h, box.y);
+  fgAxes(svg, box, cpX, sy, { xTicks: [1.1, 1.5, 2, 3, 5, 10], xFmt: cmXFmt, yTicks: [0, 45, 90, 135, 180], yFmt: cmYFmt, xLabel: 'camera at r (rₛ)', yLabel: 'ray angle ψ' });
+  var g = axClip(svg, 'cpClip', box);
+  var region = [[cpX(CP_R0), sy(0)]];
+  var wedge = [];
+  var i;
+  for (i = 0; i <= 240; i++) {
+    var r = Math.pow(10, l0 + (l1 - l0) * i / 240);
+    region.push([cpX(r), sy(cmCoord(r) * 180 / Math.PI)]);
+  }
+  region.push([cpX(CP_R1), sy(0)]);
+  fgPath(g, region, { fill: 'var(--muted)', stroke: 'none', opacity: 0.22, close: true });
+  for (i = 0; i <= 80; i++) {
+    var rw = Math.pow(10, l0 + (Math.log10(1.5) - l0) * i / 80);
+    wedge.push([cpX(rw), sy(cmCoord(rw) * 180 / Math.PI)]);
+  }
+  for (i = 80; i >= 0; i--) {
+    var rv = Math.pow(10, l0 + (Math.log10(1.5) - l0) * i / 80);
+    wedge.push([cpX(rv), sy(cpSimpleEdge(rv) * 180 / Math.PI)]);
+  }
+  fgPath(g, wedge, { fill: 'var(--red)', stroke: 'none', opacity: 0.25, close: true });
+  fgLine(g, cpX(1.5), box.y, cpX(1.5), box.y + box.h, 'var(--purple)', 1.2, { dash: '5 4' });
+  fgText(svg, cpX(1.5) + 5, box.y + 14, 'photon sphere', { fill: 'var(--purple)', size: 11, halo: true });
+  fgText(svg, cpX(5), sy(20), 'falls in', { fill: 'var(--ink)', size: 12, weight: 600, anchor: 'middle', halo: true });
+  fgText(svg, cpX(5), sy(110), 'escapes', { fill: 'var(--ink)', size: 12, weight: 600, anchor: 'middle', halo: true });
+  for (i = 0; i < cp.dots.length; i++) {
+    var d = cp.dots[i];
+    var px = cpX(d[0]);
+    var py = sy(d[1] * 180 / Math.PI);
+    if (d[2] === 'capture') {
+      fgCircle(g, px, py, 2.3, { fill: 'var(--ink)', opacity: 0.75 });
+    } else {
+      fgCircle(g, px, py, 2.3, { fill: 'none', stroke: 'var(--ink)', width: 1, opacity: 0.6 });
+    }
+  }
+  cp.geo = { box: box, cpX: cpX, cpXInv: cpXInv, sy: sy };
+  // the selected ray
+  var bx = W - side - 10;
+  var rbox = { x: bx, y: 10, w: side, h: side };
+  cp.geo.rbox = rbox;
+  fgEl('rect', { x: rbox.x, y: rbox.y, width: rbox.w, height: rbox.h, fill: 'none', stroke: 'var(--line)' }, svg);
+  cp.dyn = fgEl('g', {}, svg);
+  cpMove();
+}
+
+function cpMove() {
+  var g = cp.dyn;
+  var geo = cp.geo;
+  while (g.firstChild) {
+    g.removeChild(g.firstChild);
+  }
+  var r = cp.r;
+  var psi = cp.psi;
+  fgCircle(g, geo.cpX(r), geo.sy(psi * 180 / Math.PI), 6.5, { fill: 'var(--orange)', stroke: 'var(--surface)', width: 2 });
+  var rbox = geo.rbox;
+  var ext = Math.max(3.2, r + 1.4);
+  var k = rbox.w / (2 * ext);
+  var cx = rbox.x + rbox.w / 2;
+  var cy = rbox.y + rbox.h / 2;
+  function wx(x) {
+    return cx + k * x;
+  }
+  function wy(y) {
+    return cy - k * y;
+  }
+  var gc = axClip(g, 'cpClipR', rbox);
+  fgCircle(gc, wx(0), wy(0), 1.5 * k, { fill: 'none', stroke: 'var(--purple)', width: 1.1, dash: '5 4' });
+  fgCircle(gc, wx(0), wy(0), k, { fill: '#16161b', stroke: 'var(--muted)', width: 1 });
+  fgLine(gc, wx(-r), wy(0), wx(-1), wy(0), 'var(--muted)', 1, { dash: '2 4' });
+  var ray = cpRay(r, psi);
+  var pts = [];
+  var i;
+  for (i = 0; i < ray.pts.length; i++) {
+    var q = ray.pts[i];
+    if (q[1] <= 0) {
+      continue;
+    }
+    var rr = 1 / q[1];
+    pts.push([wx(-rr * Math.cos(q[0])), wy(rr * Math.sin(q[0]))]);
+  }
+  if (ray.h === 0) {
+    pts = [[wx(-r), wy(0)], [wx(Math.cos(psi) > 0 ? -1 : -40), wy(0)]];
+  }
+  fgPath(gc, pts, { stroke: ray.fate === 'capture' ? 'var(--muted)' : 'var(--orange)', width: 2.4 });
+  var arc = Math.min(0.9, 0.3 * r) * k;
+  if (psi > 0.02) {
+    var ap = [];
+    var t;
+    for (t = 0; t <= 24; t++) {
+      var an = psi * t / 24;
+      ap.push([wx(-r) + arc * Math.cos(an), wy(0) - arc * Math.sin(an)]);
+    }
+    fgPath(gc, ap, { stroke: 'var(--ink)', width: 1 });
+    fgText(gc, wx(-r) + (arc + 10) * Math.cos(psi / 2), wy(0) - (arc + 10) * Math.sin(psi / 2) + 4, 'ψ', { fill: 'var(--ink)', size: 12, italic: true, halo: true });
+  }
+  fgCircle(gc, wx(-r), wy(0), 5, { fill: 'var(--ink)', stroke: 'var(--surface)', width: 1.5 });
+  var p = [r, 0, 0];
+  var v = [-Math.cos(psi), Math.sin(psi), 0];
+  var full = axCaptured(p, v);
+  var simple = Math.cos(psi) > 0 && ray.b < BC;
+  var traced = ray.fate === 'capture' ? 'falls in' : (ray.fate === 'escape' ? 'escapes' : 'still circling after 5 turns');
+  document.getElementById('cpRead').innerHTML =
+    axRow('camera at r, ray angle ψ', fgFmt(r, 3) + ' rₛ, ' + fgFmt(psi * 180 / Math.PI, 1) + '°') +
+    axRow('moving', Math.cos(psi) > 1e-12 ? 'inward' : (Math.cos(psi) < -1e-12 ? 'outward' : 'sideways')) +
+    axRow('h', fgFmt(ray.h, 4) + ' rₛ') +
+    axRow('b = h/E', fgFmt(ray.b, 4) + ' rₛ (b_c = 2.598)') +
+    axRow('complete test', full ? 'falls in' : 'escapes') +
+    axRow('simpler test (inward and b &lt; b_c)', simple ? 'falls in' : 'escapes') +
+    axRow('traced with RK4', traced) +
+    axRow('complete test and tracing', full === (ray.fate === 'capture') ? 'agree' : 'disagree');
+}
+
+function cpDrag(x, y, phase) {
+  var geo = cp.geo;
+  if (!geo) {
+    return;
+  }
+  var b = geo.box;
+  if (phase === 'down' && (x < b.x - 8 || x > b.x + b.w + 8 || y < b.y - 8 || y > b.y + b.h + 8)) {
+    return;
+  }
+  cp.r = fgClamp(geo.cpXInv(fgClamp(x, b.x, b.x + b.w)), CP_R0 + 0.005, CP_R1);
+  cp.psi = fgClamp(geo.sy.invert(fgClamp(y, b.y, b.y + b.h)), 0, 180) * Math.PI / 180;
+  cpMove();
+}
+
+function cpHit(x, y) {
+  var b = cp.geo ? cp.geo.box : null;
+  return b && x >= b.x - 8 && x <= b.x + b.w + 8 && y >= b.y - 8 && y <= b.y + b.h + 8;
+}
+
+function b9Init() {
+  fgOnResize(document.getElementById('acBox'), acDraw);
+  fgRange('acB', acBFmt, acSlider);
+  document.getElementById('acBOut').textContent = acBFmt(fgValue('acB'));
+  document.getElementById('acPlay').addEventListener('click', acTogglePlay);
+  new IntersectionObserver(acVisible).observe(document.getElementById('acBox'));
+  plInit();
+  fgOnResize(document.getElementById('nwBox'), nwDraw);
+  fgRange('nwB', nwFmt, nwDraw);
+  document.getElementById('nwBOut').textContent = nwFmt(fgValue('nwB'));
+  fgOnResize(document.getElementById('cmBox'), cmDraw);
+  fgRange('cmR', cmFmt, cmDraw);
+  document.getElementById('cmROut').textContent = cmFmt(fgValue('cmR'));
+  fgOnResize(document.getElementById('cpBox'), cpDraw);
+  fgDrag(document.getElementById('cpFig'), cpDrag, cpHit);
+}
+
+learnWhenReady(b9Init);
+</script>
+</body>
+</html>

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C9 — Color, HDR, tone mapping and bloom — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_08_opaque_objects.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C8 — Adding a planet</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_10_performance.html" rel="next">C10 — Performance and pitfalls <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Color, HDR, tone mapping and bloom</h1>
+<p class="sub">A color ramp, a brightness falloff and texture contrast; why the render is HDR; a tone curve with a soft shoulder; and bloom.</p>
+
+<p class="lead">Everything so far computed how much light reaches each pixel. This lesson is about how that light looks. The disk's gas is far brighter than a screen can show, about 28 times "white" at its hottest, so the shader writes an HDR image of floats and a final pass squeezes it into the screen's range. The squeeze decides the look: clipped, the inner disk becomes a flat white blob and the colors of the bright gas are lost; through a curve with a soft shoulder, the hottest gas still reads white-hot but the gas around it keeps gold and orange tones, as in the black hole of <i>Interstellar</i>. Bloom then lets the brightest light bleed into its surroundings, the way it does in a camera lens or an eye, which is what makes a bright thing on a screen read as dazzling rather than just white.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The gas's color is a ramp across the disk, $(3.5,\ 3e^{-2v},\ 2.8e^{-5v})$, times the thin-disk brightness raised to a power, times the texture luminance squared, times an emission scale of 8, giving HDR values from about 25 at the inner edge down to 0.01 at the outer one; the HDR image is exposed, tone-mapped per channel by a curve with a soft shoulder that reaches white only near 5 instead of clipping at 1, so that hot gas whitens while warmer tones survive, encoded to sRGB, and given a bloom made from the light above a threshold of 1, blurred and added back before the tone curve.
+</div>
+
+<h2 id="1">1. Where the colors come from</h2>
+
+<p>The disk has no physics of color yet: hot gas emits a blackbody spectrum whose color depends on temperature, and its motion shifts that color (chapter E). Here the color is designed, from three ingredients set in lessons C5 and C6:</p>
+<ul>
+<li><b>A ramp across the disk</b>, $v = 0$ at the inner edge to $1$ at the outer edge: red $3.5$, green $3e^{-2v}$, blue $2.8e^{-5v}$. All three channels are large at the inner edge, and green and blue fade outward faster than red, so the color warms from near-white to deep orange.</li>
+<li><b>A brightness</b>: the thin-disk profile of lesson C5 raised to the power $k = 3$, the same for all channels, so it dims the outer disk without changing its hue. Fading only one channel, say red, would turn the dim gas olive.</li>
+<li><b>The texture's luminance</b> $L$, between about 0.46 and 1, raised to a contrast exponent of 2: $0.46^2 = 0.21$, so dim streaks glow at about a fifth of the brightest ones. The texture changes only how bright the gas glows, never its color.</li>
+</ul>
+$$\vect e = \text{ramp}(v)\cdot B(r)\cdot L^2\cdot 8.$$
+<p>The scale of 8 puts the inner gas at about 23 in red, 18 in green and 14 in blue: every channel far above 1. The hue there is set by the tone curve, not by the ramp: all three channels land on the curve's flat top, and the gas reads white. A little farther out, the channels sit on different parts of the curve, red high on the shoulder, blue lower, and the gas reads gold; farther still, only red is still bright, and the gas is orange to brown. This is how a white-hot center with warm surroundings comes out of one ramp.</p>
+
+<h2 id="2">2. HDR: keep the light, decide later</h2>
+
+<p>The compute shader writes to a 32-bit float texture (lesson C1), so the values are physical amounts of light without an upper limit. That keeps two decisions apart: the renderer computes light, the final pass decides how it is displayed. In Unity, the camera's "Allow HDR" keeps the image in floats until the end, and the black hole pass, marked <code>[ImageEffectOpaque]</code>, runs before the post-processing stack, which therefore receives the HDR image.</p>
+<p>The final pass does three things, in this order: multiply by an <b>exposure</b> (like a camera's shutter time), apply a <b>tone curve</b> that maps $[0, \infty)$ to $[0, 1]$, and <b>encode</b> the result for the screen. The tone curve and everything before it work on linear light; the screen expects sRGB, a roughly $x^{1/2.2}$ encoding that spends more of its 256 levels on dark tones. Applying a curve to already-encoded values, or forgetting the encoding, are the classic ways to get colors that look wrong.</p>
+
+<h2 id="3">3. Tone curves</h2>
+
+<p>The simplest curve is to clip at 1: everything brighter becomes white, and the colors of all the bright gas are lost. Better curves keep a nearly straight part for dark and middle tones and bend over in a <b>shoulder</b> that approaches 1 slowly:</p>
+<ul>
+<li><b>Reinhard</b>, $x/(1 + x)$: smooth, never reaches 1, so highlights look gray rather than white; 0.9 is reached only at $x = 9$.</li>
+<li><b>ACES</b> (the fitted curve by Narkowicz, 2015, of the film industry's color system): an S curve with a toe that deepens the darks; 0.9 at about $x = 3$.</li>
+<li><b>Filmic</b> (John Hable's curve for <i>Uncharted 2</i>, 2010): a toe, a straight part and a long shoulder, scaled so that $x = 5.6$ maps to white; 0.9 at $x = 3.8$.</li>
+</ul>
+<p>Applied to each channel separately, every one of these curves desaturates bright colors: the brightest channel saturates first and the others catch up, so a bright orange drifts toward yellow and white. For the disk that is wanted, it is what makes the hot gas white-hot. Figure 1 shows the curves and what they do to the disk's colors.</p>
+
+<figure>
+<div class="svgfig" id="tmBox"><svg id="tmFig" role="img" aria-label="Four tone curves, clip, Reinhard, ACES and filmic, plotted against HDR input on a log scale, with the disk's colors across its radius mapped by each curve shown as color strips below."></svg></div>
+<div class="ctl">
+  <label>exposure <input id="tmE" type="range" min="-3" max="3" step="0.1" value="0"> <b id="tmEOut"></b></label>
+  <label>texture luminance L <input id="tmL" type="range" min="0.46" max="1" step="0.01" value="0.8"> <b id="tmLOut"></b></label>
+</div>
+<div class="panel" id="tmRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--muted)"></i> clip</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> Reinhard</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> ACES (fit)</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> filmic (Hable)</span>
+</div>
+<figcaption>Figure 1. Top: displayed value (linear, before sRGB encoding) against HDR input, on a log scale. The dashed lines mark the red channel of the disk's gas at three radii. Bottom: the disk's color from its inner edge (left) to its outer edge (right), for one texture luminance, through each curve. Clipping turns everything inside $r \approx 4$ white, then a flat yellow; the filmic curve keeps a gold band between the white center and the orange outer disk.</figcaption>
+</figure>
+
+<p>In Unity's Built-in pipeline the tone curve comes from the Post Processing package (<code>com.unity.postprocessing</code>): a <code>PostProcessLayer</code> on the camera and a global <code>PostProcessVolume</code> whose profile has Color Grading in HDR mode, with the ACES, Neutral or Custom tone mapper. The Custom one is Hable's piecewise curve with editable toe and shoulder. A complete black hole renderer used a long, soft shoulder there (shoulder strength 0.45, length 4, angle 0.1), which matches a plain curve within 0.01 below 0.75 but compresses highlights up to about 3 instead of clipping every channel above about 1.4. One trap: in that package the shoulder angle's overshoot grows with the shoulder length, so a large angle with a long shoulder darkens the whole image.</p>
+
+<h2 id="4">4. Bloom</h2>
+
+<p>Real lenses and eyes scatter a little of the light of every bright point into a wide, faint halo. On a screen, which cannot show brightness above white, that halo is what tells the eye that something is brighter than white. Bloom fakes it in four steps, all before the tone curve, on linear HDR values:</p>
+<ol>
+<li>keep only the light above a <b>threshold</b> (here 1), so that ordinary tones don't glow: $\max(c - t, 0)$;</li>
+<li>downsample (here to a quarter of the resolution), which makes the blur cheap and wide;</li>
+<li>blur with a wide Gaussian, done as one horizontal and one vertical pass, since a 2D Gaussian separates into two 1D ones;</li>
+<li>add the result back, scaled by an <b>intensity</b>.</li>
+</ol>
+<p>The Post Processing package's Bloom does the same with a chain of progressively smaller images, which gives a halo with a long tail; intensity 0.69 with threshold 1 is a good start for the disk. Bloom has a side effect worth knowing: it spreads any bright pixel, including aliasing. The photon ring's thin images flicker from pixel to pixel (lesson C10), and bloom turns each bright pixel into a visible dot.</p>
+
+<figure>
+<div id="lv9" role="img" aria-label="A live render of the black hole with the billowing disk, with controls for the tone curve, exposure, bloom, emission, brightness falloff and texture contrast."></div>
+<div class="ctl">
+  <span class="small">tone curve</span>
+  <button id="lvT0" type="button">clip</button>
+  <button id="lvT1" type="button">Reinhard</button>
+  <button id="lvT2" type="button">ACES</button>
+  <button id="lvT3" type="button">filmic</button>
+  <span class="small">camera</span>
+  <button id="lvC0" type="button">default</button>
+  <button id="lvC1" type="button">close</button>
+  <button id="lvC2" type="button">from above</button>
+</div>
+<div class="ctl">
+  <label>exposure <input id="lvE" type="range" min="-3" max="3" step="0.1" value="0"> <b id="lvEOut"></b></label>
+  <label>bloom intensity <input id="lvB" type="range" min="0" max="2" step="0.05" value="0.6"> <b id="lvBOut"></b></label>
+  <label>bloom threshold <input id="lvH" type="range" min="0" max="4" step="0.1" value="1"> <b id="lvHOut"></b></label>
+</div>
+<div class="ctl">
+  <label>emission scale <input id="lvM" type="range" min="1" max="24" step="0.5" value="8"> <b id="lvMOut"></b></label>
+  <label>brightness power k <input id="lvK" type="range" min="1" max="5" step="0.1" value="3"> <b id="lvKOut"></b></label>
+  <label>texture contrast <input id="lvX" type="range" min="0.5" max="4" step="0.1" value="2"> <b id="lvXOut"></b></label>
+</div>
+<figcaption>Figure 2. Live: the complete scene of this chapter, the billowing disk of lesson C7 with the tone curve and bloom of this lesson (drag to orbit, scroll to move, double-click to reset). Compare clip with filmic, then turn the bloom off. Exposure is in stops: +1 doubles the light.</figcaption>
+</figure>
+
+<details class="worked"><summary>Worked example: three samples of gas, from HDR to screen</summary>
+<p>For a texel of luminance $L$, the emitted color is $\text{ramp}(v)\cdot B(r)\cdot L^2\cdot 8$, then tone-mapped by the filmic curve and encoded to 8-bit sRGB:</p>
+<table>
+<tr><th>sample</th><th>HDR color (R, G, B)</th><th>clip</th><th>filmic</th></tr>
+<tr><td>$r = 2.4$, $L = 0.9$</td><td>22.7, 17.6, 14.1</td><td>255, 255, 255</td><td>255, 255, 255: white-hot</td></tr>
+<tr><td>$r = 4$, $L = 0.8$</td><td>4.8, 2.5, 1.1</td><td>255, 255, 255</td><td>251, 229, 192: pale gold</td></tr>
+<tr><td>$r = 6$, $L = 0.7$</td><td>0.29, 0.091, 0.019</td><td>146, 85, 38</td><td>122, 74, 32: orange-brown</td></tr>
+<tr><td>$r = 8$, $L = 0.7$</td><td>0.036, 0.007, 0.001</td><td>53, 20, 2</td><td>46, 16, 2: dark brown</td></tr>
+</table>
+<p>At $r = 4$ all three channels are above 1, so clipping makes the gas white; the filmic curve maps 4.8, 2.5 and 1.1 to different heights on its shoulder and keeps the gold. At $r = 6$ everything is below 1 and the two agree closely (the filmic curve is a little darker in its straight part). The bloom threshold of 1 means that only gas inside about $r = 5$ glows.</p>
+</details>
+
+<h2 id="5">5. Takeaways</h2>
+<ul>
+<li>Color = ramp across the disk × brightness for all channels × texture luminance squared × emission scale; the texture sets brightness, never color.</li>
+<li>Render HDR floats; the final pass exposes, tone-maps per channel and encodes to sRGB, in that order, on linear light.</li>
+<li>A curve with a soft shoulder whitens the hottest gas while the gas around it keeps its warm tones; clipping turns everything above 1 white.</li>
+<li>Bloom: light above a threshold, downsampled, blurred, added back before the tone curve; it also spreads aliasing.</li>
+</ul>
+
+<p class="small">References: E. Reinhard, M. Stark, P. Shirley and J. Ferwerda, "Photographic tone reproduction for digital images", <i>SIGGRAPH</i> (2002). J. Hable, "Uncharted 2: HDR lighting", GDC (2010), and "Filmic tonemapping with piecewise power curves" (2017). K. Narkowicz, "ACES filmic tone mapping curve" (2015). Academy of Motion Picture Arts and Sciences, the ACES system. M. Kawase, "Frame buffer postprocessing effects in DOUBLE-S.T.E.A.L", GDC (2003), and J. Jimenez, "Next generation post processing in Call of Duty: Advanced Warfare", SIGGRAPH (2014), for bloom. Unity Technologies, Post Processing Stack v2 documentation.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_08_opaque_objects.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C8 — Adding a planet</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_10_performance.html" rel="next">C10 — Performance and pitfalls <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+function c9Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+// ---------------------------------------------------------------- tone curves (as in the live renderer)
+
+function tmHab(x) {
+  var a = 0.15;
+  var b = 0.5;
+  var c = 0.1;
+  var d = 0.2;
+  var e = 0.02;
+  var f = 0.3;
+  return ((x * (a * x + c * b) + d * e) / (x * (a * x + b) + d * f)) - e / f;
+}
+
+function tmClip(x) {
+  return Math.min(1, Math.max(0, x));
+}
+
+function tmReinhard(x) {
+  return x / (1 + x);
+}
+
+function tmAces(x) {
+  var y = x * 0.6;
+  return tmClip((y * (2.51 * y + 0.03)) / (y * (2.43 * y + 0.59) + 0.14));
+}
+
+function tmFilmic(x) {
+  return tmClip(tmHab(2 * x) / tmHab(11.2));
+}
+
+function tmSrgb(c) {
+  var x = tmClip(c);
+  return x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
+}
+
+var TM_CURVES = [
+  { name: 'clip', fn: tmClip, col: 'var(--muted)' },
+  { name: 'Reinhard', fn: tmReinhard, col: 'var(--blue)' },
+  { name: 'ACES', fn: tmAces, col: 'var(--green)' },
+  { name: 'filmic', fn: tmFilmic, col: 'var(--orange)' }
+];
+
+function tmBrightness(r) {
+  var x = Math.min(2 / r, 36 / 49);
+  return Math.pow(x * x * x * (1 - Math.sqrt(x)) / 0.0566528, 3);
+}
+
+function tmDisk(r, lum) {
+  var v = (r - 2) / 8;
+  var s = tmBrightness(r) * lum * lum * 8;
+  return [3.5 * s, 3 * Math.exp(-2 * v) * s, 2.8 * Math.exp(-5 * v) * s];
+}
+
+function tmTo8(c, fn) {
+  return [Math.round(255 * tmSrgb(fn(c[0]))), Math.round(255 * tmSrgb(fn(c[1]))), Math.round(255 * tmSrgb(fn(c[2])))];
+}
+
+function tmDraw() {
+  var svg = document.getElementById('tmFig');
+  var sz = fgSetup(svg, 1.7, { minH: 420, maxH: 560 });
+  var W = sz.W;
+  var H = sz.H;
+  var stripH = 22;
+  var stripGap = 8;
+  var stripsH = 4 * (stripH + stripGap) + 26;
+  var box = { x: 54, y: 28, w: W - 140, h: H - 28 - 44 - stripsH };
+  var lx = fgScale(-2, 2, box.x, box.x + box.w);
+  var sy = fgScale(0, 1.02, box.y + box.h, box.y);
+  function sx(x) {
+    return lx(Math.log10(Math.max(1e-6, x)));
+  }
+  fgAxes(svg, box, lx, sy, { xTicks: [-2, -1, 0, 1, 2], yTicks: [0, 0.25, 0.5, 0.75, 1], xFmt: tmTick, xLabel: 'HDR input (log scale)', yLabel: 'displayed' });
+  var exposure = Math.pow(2, fgValue('tmE'));
+  var lum = fgValue('tmL');
+  var marks = [[2.4, 'r = 2.4'], [4, 'r = 4'], [6, 'r = 6']];
+  var i;
+  var k;
+  for (i = 0; i < marks.length; i++) {
+    var red = tmDisk(marks[i][0], lum)[0] * exposure;
+    if (red > 0.01 && red < 100) {
+      fgLine(svg, sx(red), box.y, sx(red), box.y + box.h, 'var(--muted)', 1, { dash: '3 4' });
+      fgText(svg, sx(red) + 3, box.y + 12 + 14 * i, marks[i][1], { fill: 'var(--muted)', size: 11, halo: true });
+    }
+  }
+  for (k = 0; k < TM_CURVES.length; k++) {
+    var pts = [];
+    var t;
+    for (t = -2; t <= 2.0001; t += 0.02) {
+      pts.push([lx(t), sy(TM_CURVES[k].fn(Math.pow(10, t)))]);
+    }
+    fgPath(svg, pts, { stroke: TM_CURVES[k].col, width: 2.4 });
+  }
+  var top = box.y + box.h + 44;
+  var sx0 = box.x;
+  var sw = box.w;
+  var n = 160;
+  for (k = 0; k < TM_CURVES.length; k++) {
+    var y0 = top + k * (stripH + stripGap);
+    for (i = 0; i < n; i++) {
+      var r = 2 + 8 * (i + 0.5) / n;
+      var c = tmDisk(r, lum);
+      c = [c[0] * exposure, c[1] * exposure, c[2] * exposure];
+      var b8 = tmTo8(c, TM_CURVES[k].fn);
+      fgEl('rect', { x: sx0 + sw * i / n, y: y0, width: sw / n + 0.6, height: stripH, fill: 'rgb(' + b8[0] + ',' + b8[1] + ',' + b8[2] + ')' }, svg);
+    }
+    fgText(svg, sx0 + sw + 8, y0 + stripH / 2 + 4, TM_CURVES[k].name, { fill: 'var(--ink)', size: 12 });
+  }
+  var ybot = top + 4 * (stripH + stripGap);
+  var rr = [2, 4, 6, 8, 10];
+  for (i = 0; i < rr.length; i++) {
+    var xx = sx0 + sw * (rr[i] - 2) / 8;
+    fgLine(svg, xx, ybot - stripGap, xx, ybot - 2, 'var(--muted)', 1);
+    fgText(svg, xx, ybot + 11, 'r = ' + rr[i], { anchor: 'middle', fill: 'var(--muted)', size: 11 });
+  }
+  var c4 = tmDisk(4, lum);
+  c4 = [c4[0] * exposure, c4[1] * exposure, c4[2] * exposure];
+  var f4 = tmTo8(c4, tmFilmic);
+  var k4 = tmTo8(c4, tmClip);
+  document.getElementById('tmRead').innerHTML =
+    c9Row('gas at r = 4, HDR', fgFmt(c4[0], 2) + ', ' + fgFmt(c4[1], 2) + ', ' + fgFmt(c4[2], 2)) +
+    c9Row('on screen: clip / filmic', k4.join(', ') + ' / ' + f4.join(', '));
+}
+
+function tmTick(v) {
+  return String(Math.pow(10, v)).replace(/^0\./, '0.');
+}
+
+function c9Stops(v) {
+  return (v > 0 ? '+' : '') + fgFmt(v, 1) + ' stops';
+}
+
+function c9F2(v) {
+  return fgFmt(v, 2);
+}
+
+function c9F1(v) {
+  return fgFmt(v, 1);
+}
+
+// ---------------------------------------------------------------- Figure 2: live
+
+var LV_CAMS = [
+  { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
+  { yaw: 0.35, pitch: 0.1, dist: 5.5 },
+  { yaw: 0.4, pitch: 0.9, dist: 16 }
+];
+var lv = { r: null, tone: 3 };
+
+function lvApply() {
+  lv.r.set({
+    tonemap: lv.tone,
+    exposure: Math.pow(2, fgValue('lvE')),
+    bloom: fgValue('lvB'),
+    bloomThreshold: fgValue('lvH'),
+    emission: fgValue('lvM'),
+    falloff: fgValue('lvK'),
+    texContrast: fgValue('lvX')
+  });
+}
+
+function lvSetTone(k) {
+  lv.tone = k;
+  lvApply();
+}
+
+function lvSetCam(k) {
+  lv.r.setCamera(LV_CAMS[k]);
+}
+
+function lvInit() {
+  lv.r = new BHRender(document.getElementById('lv9'), {
+    noise: true,
+    params: { integrator: 2, earlyExit: 1, diskMode: 3, maxSteps: 500, escapeR: 50, tonemap: 3, bloom: 0.6, bloomThreshold: 1 }
+  });
+  fgButtons(['lvT0', 'lvT1', 'lvT2', 'lvT3'], lvSetTone, 3);
+  fgButtons(['lvC0', 'lvC1', 'lvC2'], lvSetCam, 0);
+  fgRange('lvE', c9Stops, lvApply);
+  fgRange('lvB', c9F2, lvApply);
+  fgRange('lvH', c9F1, lvApply);
+  fgRange('lvM', c9F1, lvApply);
+  fgRange('lvK', c9F1, lvApply);
+  fgRange('lvX', c9F1, lvApply);
+  document.getElementById('lvEOut').textContent = c9Stops(fgValue('lvE'));
+  document.getElementById('lvBOut').textContent = c9F2(fgValue('lvB'));
+  document.getElementById('lvHOut').textContent = c9F1(fgValue('lvH'));
+  document.getElementById('lvMOut').textContent = c9F1(fgValue('lvM'));
+  document.getElementById('lvKOut').textContent = c9F1(fgValue('lvK'));
+  document.getElementById('lvXOut').textContent = c9F1(fgValue('lvX'));
+}
+
+function c9Init() {
+  fgOnResize(document.getElementById('tmBox'), tmDraw);
+  fgRange('tmE', c9Stops, tmDraw);
+  fgRange('tmL', c9F2, tmDraw);
+  document.getElementById('tmEOut').textContent = c9Stops(fgValue('tmE'));
+  document.getElementById('tmLOut').textContent = c9F2(fgValue('tmL'));
+  lvInit();
+}
+
+learnWhenReady(c9Init);
+</script>
+</body>
+</html>

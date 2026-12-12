@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D11 — Tracing backward in time — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+.trOverlay{position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:2}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="D_10_hamiltonian_tracer.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D10 — The Hamiltonian ray tracer in HLSL</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_12_kerr_results.html" rel="next">D12 — Schwarzschild vs Kerr <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Tracing backward in time</h1>
+<p class="sub">Rays go from the camera into the past; a static black hole does not care, a spinning one does. Why the tracer must use the opposite spin, a forward–backward experiment, and what the wrong sign looks like.</p>
+
+<p class="lead">Every ray tracer, this one included, runs light backward: it starts at the camera and follows each ray out into the scene, although the light the camera sees traveled the other way, from the scene to the camera. For a Schwarzschild black hole that is harmless, and part C never had to think about it. For a spinning black hole it is not. Get it wrong and the renderer still produces a convincing image, of a black hole spinning the other way. This lesson explains why, proves it with an experiment, and shows the one sign in the shader that fixes it.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Reversing time turns the Kerr metric of spin $a$ into the one of spin $-a$ (only the cross term $g_{t\phi}$ is odd in $t$), so the path of light reaching the camera, followed backward, is the path of a photon moving forward around a hole with the opposite spin; the tracer therefore integrates its rays with $a = -\text{spin}\cdot M$, and with the wrong sign every spin renders as its opposite, flattened shadow edge on the wrong side.
+</div>
+
+<h2 id="1">1. Why Schwarzschild did not care</h2>
+
+<p>Film a ball thrown past a planet and play the film backward: the ball follows the same path the other way, and the reversed film obeys the same law of gravity. Physicists say the law is <b>invariant under time reversal</b>. Light around a Schwarzschild black hole is the same: the metric of lesson B5 contains $\dd t$ only as $\dd t^2$, so replacing $t$ by $-t$ changes nothing. A light ray that came from the disk to the camera, played backward, is a light ray that leaves the camera and arrives at the disk along the same path. That is what the part C tracer computes, and it is right.</p>
+
+<h2 id="2">2. A spinning hole played backward</h2>
+
+<p>Now film a spinning black hole and play the film backward: the hole spins the other way. The Kerr metric of lesson D2 shows it in one term. In Boyer–Lindquist coordinates,</p>
+$$\dd s^2 = -\Big(1 - \frac{2Mr}{\Sigma}\Big)\dd t^2 - \frac{4Mar\sin^2\theta}{\Sigma}\,\dd t\,\dd\phi + \frac{\Sigma}{\Delta}\dd r^2 + \Sigma\,\dd\theta^2 + \frac{A\sin^2\theta}{\Sigma}\dd\phi^2,$$
+<p>and $\Sigma$, $\Delta$ and $A$ contain $a$ only as $a^2$. Replacing $t$ by $-t$ flips the sign of the $\dd t\,\dd\phi$ term only, which is the same as replacing $a$ by $-a$. (Replacing $\phi$ by $-\phi$ does the same, so the metric is unchanged when both are reversed, like a spinning top filmed backward in a mirror.)</p>
+
+<p>So the light that reached the camera, followed backward from the camera, does not move like light around the real hole. It moves like light around a hole with the <i>opposite</i> spin, moving forward in time. A ray that came to the camera going around with the hole's rotation, helped along by frame dragging (lesson D4), is followed backward going around the other way, and to be helped along it needs a hole turning the other way. Hence the rule: <b>trace with $-a$</b>.</p>
+
+<h2 id="3">3. What happens to the coordinates</h2>
+
+<p>The Kerr–Schild coordinates of lesson D9 are not quite symmetric under the reversal. They were built from the ingoing light rays, with $\tilde t = t + \int 2Mr/\Delta\,\dd r$ and $\tilde\phi = \phi + \int a/\Delta\,\dd r$; reversing $t$ and $a$ turns them into the <b>outgoing</b> Kerr–Schild coordinates, built from the outgoing rays instead, which are smooth on the <i>past</i> horizon rather than the future one. That is exactly where a ray followed backward from the camera goes when it "falls in": in the real spacetime, such light would have come out of the past horizon. For an eternal black hole that is the white hole; for a real one, formed by a collapsing star, it is the star's surface, redshifted to nothing. Either way the pixel is black.</p>
+
+<p>Far from the hole the ingoing and outgoing grids agree. Close in, they are twisted against each other by $2\int a/\Delta\,\dd r$ around the axis, about $2a/r$ radians far out. The renderer simply places its camera, disk and planet on the grid it traces in, which is a fine choice of coordinates. An experiment that compares paths at a finite distance has to undo the twist, and Figure 1 does.</p>
+
+<h2 id="4">4. The experiment</h2>
+
+<p>Send a photon past a spinning hole, forward in time, with the real spin $a$. Where it ends up, reverse its direction and integrate again, once with the opposite spin and once with the same spin. If the reasoning above is right, the first retrace comes back to the starting point along the same path, and the second one does not.</p>
+
+<figure>
+<div class="svgfig" id="rvBox"><svg id="rvFig" role="img" aria-label="A light ray passing a spinning black hole and two attempts to retrace it backward: with the opposite spin the retrace follows the original path back, with the same spin it goes elsewhere."></svg></div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="rvA" type="range" min="0" max="0.999" step="0.001" value="0.9"> <b id="rvAOut"></b></label>
+  <label>offset of the incoming ray <input id="rvB" type="range" min="-9" max="12" step="0.01" value="-3.5"> <b id="rvBOut"></b></label>
+</div>
+<div class="panel" id="rvRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--ink)"></i> the photon, forward in time, spin $a$</span>
+  <span><i class="swatch dash" style="border-color:var(--green)"></i> retraced with spin $-a$</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> retraced with spin $+a$</span>
+</div>
+<figcaption>Figure 1. A photon arrives from $x = -30M$ moving right, in the equatorial plane of a hole with $M = 1$ turning counterclockwise, and is traced forward (black) until it is 1 $M$ farther out than it started. From there it is sent back along its reversed direction. Traced with the opposite spin (green dashed, in the outgoing coordinates of section 3 and drawn back on the original grid), it retraces the black path to within a few hundredths of a degree. Traced with the same spin (red), it misses, often falling into the hole. At $a = 0$ both retraces coincide with the original. Offsets near $-2.8$ and $+6.8$ wind the photon around the hole, which magnifies any difference.</figcaption>
+</figure>
+
+<h2 id="5">5. The fix, and what the wrong sign looks like</h2>
+
+<p>In the shader the whole correction is one minus sign where the spin enters:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// The rays are traced from the camera forward in the affine parameter, but the light the camera sees
+// travels the other way. Reversing time turns the Kerr metric of spin a into the one of spin -a, so the
+// traced metric has the opposite spin: what comes out is the image of the black hole spinning with
+// g_KerrSpin. Read back in that black hole's spacetime, these Kerr-Schild coordinates are its outgoing
+// ones, regular on the past horizon that the reversed rays approach.
+float a = -clamp(g_KerrSpin, -kMaxSpin, kMaxSpin) * kMass;</code></pre>
+
+<p>Without it the renderer still works, and nothing looks broken: it draws a perfectly valid Kerr black hole, the one with the opposite spin. That makes the mistake easy to miss. The tell is the shadow's flattened edge, which must be on the side of the hole that comes toward the camera (lesson D8), the same side on which the disk's gas approaches when disk and hole turn together. Figure 2 renders both. In the far view the outline is lesson D8's analytic curve for the chosen spin: the correct sign matches it, the wrong one gives its mirror image. A complete renderer made exactly this mistake for its first versions: every test of its dynamics passed, at both spin signs, because the dynamics were right; only the comparison with the direction of rotation showed it.</p>
+
+<figure>
+<div id="tr11" role="img" aria-label="A live render of a spinning black hole traced with the correct or the wrong sign of the spin, with the exact outline of the shadow drawn over it."></div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="tsA" type="range" min="-0.999" max="0.999" step="0.001" value="0.9"> <b id="tsAOut"></b></label>
+</div>
+<div class="ctl">
+  <button id="tsS0" type="button">correct: trace with $-a$</button>
+  <button id="tsS1" type="button">wrong: trace with $+a$</button>
+</div>
+<div class="ctl">
+  <button id="tsC0" type="button">far, with the exact outline</button>
+  <button id="tsC1" type="button">default view, with the disk</button>
+</div>
+<div class="panel" id="tsRead"></div>
+<figcaption>Figure 2. A live render (WebGPU) of a hole with $r_s = 1$ whose spin turns from world $+z$ toward $+x$ for positive values, the same way as the procedural disk, so its left side comes toward the camera. <i>Far</i> puts the camera 400 $r_s$ away and shows where the rays end (horizon dark blue), with lesson D8's critical curve dashed; <i>default view</i> shows the image from just outside the disk. With the wrong sign the flattened edge moves to the side that moves away.</figcaption>
+</figure>
+
+<details class="worked"><summary>Worked example: the cross term at one point</summary>
+<p>Lesson D2's worked example had $M = 1$, $a = 0.9$, $r = 3$ on the equator: $\Sigma = 9$ and $g_{t\phi} = -2Mar\sin^2\theta/\Sigma = -2 \times 0.9 \times 3/9 = -0.600$ (half the coefficient of $\dd t\,\dd\phi$, since the term appears twice in $g_{\mu\nu}\dd x^\mu\dd x^\nu$). Frame dragging there turns at $\omega = -g_{t\phi}/g_{\phi\phi} = 0.600/10.35 = 0.058$ radians per unit of $M$. Replace $t$ by $-t$: $\dd t\,\dd\phi$ changes sign, so the reversed metric has $g_{t\phi} = +0.600$ and $\omega = -0.058$, exactly the values for $a = -0.9$, while $g_{tt} = -0.333$, $g_{rr} = 2.362$ and $g_{\phi\phi} = 10.35$ do not change. In the reversed film the space around the hole is dragged the other way at the same rate.</p>
+</details>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li><b>Ray tracers run light backward.</b> That is free for a static spacetime like Schwarzschild's, which is unchanged by $t \to -t$.</li>
+<li><b>Kerr reversed is Kerr with $-a$</b>: only $g_{t\phi}$ is odd in $t$, and it is odd in $a$ too.</li>
+<li><b>So trace with $-a$.</b> The traced Kerr–Schild coordinates are then the real spacetime's outgoing ones; far away they match the ingoing ones.</li>
+<li><b>The experiment</b> confirms it: retraced with $-a$ a photon returns along its path; with $+a$ it misses or falls in.</li>
+<li><b>The wrong sign</b> renders a valid hole with the opposite spin. Check that the flattened shadow edge is on the side coming toward the camera.</li>
+</ul>
+
+<p class="small">References: B. Carter, "Global structure of the Kerr family of gravitational fields", <i>Physical Review</i> 174, 1559 (1968), for the symmetry $(t, \phi) \to (-t, -\phi)$. O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie <i>Interstellar</i>", <i>Classical and Quantum Gravity</i> 32, 065001 (2015), which traces light backward from the camera in Boyer–Lindquist coordinates. S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford University Press (1983), section 58. C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), section 33.2.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="D_10_hamiltonian_tracer.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D10 — The Hamiltonian ray tracer in HLSL</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_12_kerr_results.html" rel="next">D12 — Schwarzschild vs Kerr <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="assets/kerr.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+var D11_DEG = 180 / Math.PI;
+
+function d11Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function d11Fmt2(v) {
+  return fgFmt(v, 2);
+}
+
+function d11Fmt3(v) {
+  return fgFmt(v, 3);
+}
+
+function d11Norm(v) {
+  var l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+  return [v[0] / l, v[1] / l, v[2] / l];
+}
+
+// ---------------------------------------------------------------- the twist between the two grids
+
+function d11Phi(r, a) {
+  var hz = kerrHorizons(a, 1);
+  return (a / (hz.plus - hz.minus)) * Math.log((r - hz.plus) / (r - hz.minus));
+}
+
+// Ingoing Kerr-Schild point of spin a -> the reversed spacetime's ingoing chart (spin -a); with -a it is the inverse.
+function d11MapRev(q, a) {
+  if (Math.abs(a) < 1e-9) {
+    return q.slice();
+  }
+  var r = kerrKSRadius(q, a).r;
+  var c = q[2] / r;
+  var s = Math.sqrt(Math.max(0, 1 - c * c));
+  var den = r * r + a * a;
+  var ur = (q[0] * r + q[1] * a) / den;
+  var ui = (q[1] * r - q[0] * a) / den;
+  var pt = Math.atan2(ui, ur) - 2 * d11Phi(r, a);
+  return [(r * Math.cos(pt) + a * Math.sin(pt)) * s, (r * Math.sin(pt) - a * Math.cos(pt)) * s, q[2]];
+}
+
+function d11MapDir(q, d, a) {
+  var e = 1e-5;
+  var p1 = d11MapRev([q[0] + e * d[0], q[1] + e * d[1], q[2] + e * d[2]], a);
+  var p0 = d11MapRev([q[0] - e * d[0], q[1] - e * d[1], q[2] - e * d[2]], a);
+  return d11Norm([p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]);
+}
+
+function d11LineDist(p, q, d) {
+  var w = [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  var t = w[0] * d[0] + w[1] * d[1] + w[2] * d[2];
+  return Math.sqrt(Math.pow(w[0] - t * d[0], 2) + Math.pow(w[1] - t * d[1], 2) + Math.pow(w[2] - t * d[2], 2));
+}
+
+function d11Angle(u, v) {
+  var c = u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  return Math.acos(Math.max(-1, Math.min(1, c))) * D11_DEG;
+}
+
+// ---------------------------------------------------------------- Figure 1: forward and backward
+
+var RV_X0 = -30;
+
+function rvCollector(list, mapA) {
+  function visit(q) {
+    list.push(mapA === null ? q : d11MapRev(q, mapA));
+    return false;
+  }
+  return visit;
+}
+
+function rvDraw() {
+  var svg = document.getElementById('rvFig');
+  var s = fgSetup(svg, 1.8, { minH: 320, maxH: 440 });
+  var W = s.W;
+  var H = s.H;
+  var a = fgValue('rvA');
+  var b = fgValue('rvB');
+  var box = { x: 10, y: 10, w: W - 20, h: H - 20 };
+  var spanY = 11;
+  var ppu = box.h / (2 * spanY);
+  var spanX = box.w / (2 * ppu);
+  var sx = fgScale(-spanX, spanX, box.x, box.x + box.w);
+  var sy = fgScale(-spanY, spanY, box.y + box.h, box.y);
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: 'rvClip' }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#rvClip)' }, svg);
+  var hz = kerrHorizons(Math.max(a, 1e-6), 1);
+  fgCircle(g, sx(0), sy(0), ppu * Math.sqrt(hz.plus * hz.plus + a * a), { fill: 'var(--hole)' });
+  var q0 = [RV_X0, b, 0];
+  var n0 = [1, 0, 0];
+  var r0 = kerrKSRadius(q0, a).r;
+  var fwd = [q0];
+  var p0 = kerrKSStart(q0, n0, a, 1);
+  var f = kerrKSTrace(q0, p0, a, 1, { maxSteps: 40000, escapeR: r0 + 1, stepScale: 0.25, visit: rvCollector(fwd, null) });
+  var read = document.getElementById('rvRead');
+  var i;
+  function toPts(list) {
+    var out = [];
+    for (i = 0; i < list.length; i++) {
+      out.push([sx(list[i][0]), sy(list[i][1])]);
+    }
+    return out;
+  }
+  fgPath(g, toPts(fwd), { stroke: 'var(--ink)', width: 2.4 });
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h, fill: 'none', stroke: 'var(--grid)' }, svg);
+  fgText(svg, box.x + 8, box.y + 16, 'equatorial plane, from above; the hole turns counterclockwise', { fill: 'var(--muted)', size: 11.5 });
+  if (f.outcome !== 'escape') {
+    read.innerHTML = d11Row('the photon', 'falls into the hole: choose an offset outside the shadow');
+    learnRenderMath(read);
+    return;
+  }
+  var d1 = d11Norm(f.dir);
+  var rEnd = kerrKSRadius(f.q, a).r;
+  // retrace with -a, in the reversed spacetime's chart, drawn back on the original grid
+  var qs = d11MapRev(f.q, a);
+  var ns = d11MapDir(f.q, d1, a);
+  ns = [-ns[0], -ns[1], -ns[2]];
+  var back1 = [qs];
+  var pb1 = kerrKSStart(qs, ns, -a, 1);
+  var t1 = kerrKSTrace(qs, pb1, -a, 1, { maxSteps: 40000, escapeR: rEnd + 5, stepScale: 0.25, visit: rvCollector(back1, -a) });
+  back1[0] = f.q;
+  var q0m = d11MapRev(q0, a);
+  var n0m = d11MapDir(q0, n0, a);
+  var dd1 = d11Norm(t1.dir);
+  var ang1 = d11Angle(dd1, [-n0m[0], -n0m[1], -n0m[2]]);
+  var miss1 = d11LineDist(q0m, t1.q, dd1);
+  // retrace with +a, same chart
+  var back2 = [f.q];
+  var pb2 = kerrKSStart(f.q, [-d1[0], -d1[1], -d1[2]], a, 1);
+  var t2 = kerrKSTrace(f.q, pb2, a, 1, { maxSteps: 40000, escapeR: rEnd + 5, stepScale: 0.25, visit: rvCollector(back2, null) });
+  fgPath(g, toPts(back2), { stroke: 'var(--red)', width: 2 });
+  fgPath(g, toPts(back1), { stroke: 'var(--green)', width: 2.4, dash: '7 5' });
+  var dd2 = d11Norm(t2.dir);
+  var row2;
+  if (t2.outcome === 'horizon') {
+    row2 = 'falls into the hole';
+  } else {
+    row2 = 'misses by ' + fgFmt(d11Angle(dd2, [-1, 0, 0]), 2) + '° in direction, ' + fgFmt(d11LineDist(q0, t2.q, dd2), 2) + ' $M$ in position';
+  }
+  read.innerHTML =
+    d11Row('the photon is deflected by', fgFmt(d11Angle(d1, n0), 2) + '°') +
+    d11Row('retraced with $-a$', 'returns within ' + fgFmt(ang1, 3) + '° and ' + fgFmt(miss1, 4) + ' $M$') +
+    d11Row('retraced with $+a$', a < 1e-4 ? 'the same as with $-a$' : row2);
+  learnRenderMath(read);
+}
+
+// ---------------------------------------------------------------- Figure 2: live render with the sign switch
+
+var ts = { r: null, overlay: null, sign: 1, cam: 0 };
+var TS_DIST = 400;
+var TS_FOVTAN = 0.0185;
+var TS_CAMS = [
+  { yaw: 0, pitch: 2 / D11_DEG, dist: TS_DIST, fov: 2 * Math.atan(TS_FOVTAN) * D11_DEG },
+  { yaw: 0.012, pitch: 0.0368, dist: 10.98, fov: 60 }
+];
+
+function tsCurve(a, thetaO, n) {
+  var top = [];
+  var bottom = [];
+  var aa = Math.abs(a) < 1e-4 ? 1e-4 : a;
+  var ph = kerrPhotonCircular(aa, 1);
+  var r0 = Math.min(ph.pro, ph.retro);
+  var r1 = Math.max(ph.pro, ph.retro);
+  var so = Math.sin(thetaO);
+  var co = Math.cos(thetaO);
+  var i;
+  for (i = 0; i <= n; i++) {
+    var t = i / n;
+    var r = r0 + (r1 - r0) * (0.5 - 0.5 * Math.cos(Math.PI * t));
+    var k = kerrSpherical(r, aa, 1);
+    var b2 = k.eta + aa * aa * co * co - k.xi * k.xi * co * co / (so * so);
+    if (b2 >= 0) {
+      top.push([-k.xi / so, Math.sqrt(b2)]);
+      bottom.push([-k.xi / so, -Math.sqrt(b2)]);
+    }
+  }
+  bottom.reverse();
+  return top.concat(bottom);
+}
+
+function tsDrawOverlay() {
+  var ov = ts.overlay;
+  var host = document.getElementById('tr11');
+  var w = host.clientWidth;
+  var h = host.clientHeight;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (ov.width !== Math.round(w * dpr) || ov.height !== Math.round(h * dpr)) {
+    ov.width = Math.round(w * dpr);
+    ov.height = Math.round(h * dpr);
+  }
+  var ctx = ov.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, ov.width, ov.height);
+  ctx.scale(dpr, dpr);
+  var a = fgValue('tsA');
+  ctx.font = '13px system-ui, sans-serif';
+  if (Math.abs(a) > 0.001) {
+    var leftText = a > 0 ? '← this side comes toward you' : '← this side moves away';
+    var tw = ctx.measureText(leftText).width;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(8, h - 32, tw + 14, 24);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fillText(leftText, 15, h - 15);
+  }
+  if (ts.cam !== 0) {
+    return;
+  }
+  var cam = ts.r.cam;
+  var thetaO = Math.PI / 2 - Math.abs(cam.pitch);
+  var c = tsCurve(a, Math.max(thetaO, 0.02), 400);
+  var fovTan = Math.tan(cam.fov / D11_DEG / 2);
+  var aspect = w / h;
+  ctx.strokeStyle = '#ffd34d';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  var i;
+  for (i = 0; i <= c.length; i++) {
+    var p = c[i % c.length];
+    var X = (p[0] * 0.5 / cam.dist / (fovTan * aspect) + 1) * 0.5 * w;
+    var Y = (1 - p[1] * 0.5 / cam.dist / fovTan) * 0.5 * h;
+    if (i === 0) {
+      ctx.moveTo(X, Y);
+    } else {
+      ctx.lineTo(X, Y);
+    }
+  }
+  ctx.stroke();
+}
+
+function tsApply() {
+  var far = ts.cam === 0;
+  ts.r.set({
+    spin: fgValue('tsA'),
+    kerrSign: ts.sign,
+    view: far ? 3 : 0,
+    diskMode: far ? 0 : 2,
+    escapeR: far ? 2 * TS_DIST : 50,
+    skyGrid: far ? 1 : 0,
+    skyStars: far ? 0 : 1
+  });
+  tsDrawOverlay();
+  var read = document.getElementById('tsRead');
+  read.innerHTML = d11Row('traced spin', ts.sign === 1 ? '$-a$: the image shows the hole spinning with $a$' : '$+a$: the image shows a hole spinning with $-a$');
+  learnRenderMath(read);
+}
+
+function tsSetSign(i) {
+  ts.sign = i === 0 ? 1 : -1;
+  tsApply();
+}
+
+function tsSetCam(i) {
+  ts.cam = i;
+  ts.r.setCamera(TS_CAMS[i]);
+  tsApply();
+}
+
+function tsInit() {
+  var host = document.getElementById('tr11');
+  ts.r = new BHRender(host, {
+    noise: true,
+    key: false,
+    camera: { yaw: 0, pitch: 2 / D11_DEG, dist: TS_DIST, fov: 2 * Math.atan(TS_FOVTAN) * D11_DEG, minDist: 5, maxDist: TS_DIST },
+    params: { integrator: 3, spin: 0.9, kerrSign: 1, maxSteps: 4000, escapeR: 2 * TS_DIST, farR: 15, stepFar: 6, diskMode: 0, view: 3, skyGrid: 1, skyStars: 0, tonemap: 3, bloom: 0.6 }
+  });
+  ts.overlay = document.createElement('canvas');
+  ts.overlay.className = 'trOverlay';
+  host.appendChild(ts.overlay);
+  ts.r.onCamera = tsDrawOverlay;
+  if (typeof ResizeObserver !== 'undefined') {
+    var ro = new ResizeObserver(tsDrawOverlay);
+    ro.observe(host);
+  }
+  fgRange('tsA', d11Fmt3, tsApply);
+  document.getElementById('tsAOut').textContent = d11Fmt3(fgValue('tsA'));
+  fgButtons(['tsS0', 'tsS1'], tsSetSign, 0);
+  fgButtons(['tsC0', 'tsC1'], tsSetCam, 0);
+  tsApply();
+}
+
+function d11Init() {
+  fgRange('rvA', d11Fmt3, rvDraw);
+  fgRange('rvB', d11Fmt2, rvDraw);
+  document.getElementById('rvAOut').textContent = d11Fmt3(fgValue('rvA'));
+  document.getElementById('rvBOut').textContent = d11Fmt2(fgValue('rvB'));
+  fgOnResize(document.getElementById('rvBox'), rvDraw);
+  tsInit();
+}
+
+learnWhenReady(d11Init);
+</script>
+</body>
+</html>

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D1 — Why black holes spin — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+table.sizes{border-collapse:collapse; margin:14px 0; font-size:14.5px; width:100%}
+table.sizes th, table.sizes td{border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
+table.sizes th{color:var(--muted); font-weight:600}
+table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_10_performance.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C10 — Performance and pitfalls</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_02_kerr_metric.html" rel="next">D2 — The Kerr metric <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Why black holes spin</h1>
+<p class="sub">Angular momentum survives collapse. The spin $a = J/M$ and its limit $|a| \le M$, the no-hair theorem, measured spins, and the Thorne limit of 0.998.</p>
+
+<p class="lead">Part C rendered a black hole that does not turn. That was a simplification: every star turns, and when a star collapses its angular momentum has nowhere to go, so the black hole it leaves behind turns too, and fast. A turning black hole is not just a turning ball. It drags space around with it, its shadow loses its round shape, and light on one side of it travels a different path from light on the other. Part D builds that black hole, the Kerr solution, from its metric to a ray tracer in HLSL. This first lesson needs no new mathematics: it explains where the spin comes from, how big it can be, and what astronomers have measured.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A collapsing star keeps its angular momentum $J$, so the black hole spins; its spin is measured by $a = J/(Mc)$, a length, or by the pure number $\chi = a/M = cJ/(GM^2)$ in units where $M$ means $GM/c^2$, which cannot exceed 1 if there is to be a horizon; by the no-hair theorem mass and spin (and a charge that is negligible in practice) are all a black hole has, and gas falling in from a disk spins it up to about $\chi = 0.998$.
+</div>
+
+<h2 id="1">1. Spin is hard to get rid of</h2>
+
+<p>A figure skater spinning with arms out pulls them in and spins faster. Nothing pushes her: her angular momentum $J = I\omega$, the moment of inertia $I$ times the rate of rotation $\omega$, cannot change without a twisting force from outside, and pulling the arms in makes $I$ smaller, so $\omega$ grows. For a ball of mass $M$ and radius $R$, $I = k M R^2$ with a number $k$ that depends on how the mass is spread ($k = 0.4$ for uniform density, about $0.07$ for the Sun, which is dense in the middle). Squeeze the ball to half its size and it turns four times faster.</p>
+
+<p>A star that collapses squeezes itself enormously. The Sun's angular momentum is $J_\odot \approx 1.9 \times 10^{41}\ \text{kg m}^2/\text{s}$; squeezed into a neutron star 12 km across with $k \approx 0.35$, it would turn about 300 times a second. Real neutron stars do: pulsars spin up to 716 times a second. Collapse into a black hole squeezes even further, and the angular momentum is still there. A black hole made from a star is born spinning.</p>
+
+<h2 id="2">2. How to measure a black hole's spin</h2>
+
+<p>A black hole has a mass $M$ and an angular momentum $J$. General relativity combines them into a length, the <b>spin parameter</b></p>
+$$a = \frac{J}{Mc},$$
+<p>and compares it with the other length that a mass defines, $GM/c^2$, half the Schwarzschild radius (1.48 km for the Sun's mass). From here on this series uses <b>geometric units</b>, $G = c = 1$, as part B did: masses are measured in lengths, $M$ stands for $GM/c^2$, and the spin compared with the mass is a pure number,</p>
+$$\chi = \frac{a}{M} = \frac{cJ}{GM^2}.$$
+<p>The renderer calls it the spin and keeps it between $-0.999$ and $0.999$; the sign says which way the hole turns. Physicists often write $a_*$ for the same number.</p>
+
+<p>The surprise is that $\chi$ does not depend on the size of the object. Squeezing a star keeps $J$ and $M$, so it keeps $\chi$: a star's spin parameter is fixed long before it collapses. For the Sun $\chi \approx 0.22$. For the Earth it is about 740, because the Earth turns fast for its small mass. Figure 1 shows what that difference means.</p>
+
+<figure>
+<div class="svgfig" id="spBox"><svg id="spFig" role="img" aria-label="Log-log plot of the equator speed of a collapsing uniform ball against its radius, compared with the speed at which it would fly apart."></svg></div>
+<div class="ctl">
+  <button id="spS" type="button">the Sun</button>
+  <button id="spE" type="button">the Earth</button>
+  <label>spin parameter $\chi$ <input id="spC" type="range" min="-2" max="3.5" step="0.01" value="-0.661"> <b id="spCOut"></b></label>
+</div>
+<div class="panel" id="spRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> equator speed while it shrinks</span>
+  <span><i class="swatch dash" style="border-color:var(--orange)"></i> speed at which it flies apart</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> the speed of light</span>
+</div>
+<figcaption>Figure 1. A ball of uniform density shrinks while keeping its mass and angular momentum (Newtonian estimate). Its equator speed is $v/c = 2.5\,\chi\, (GM/c^2)/R$, so it grows as $1/R$ (blue), while the speed at which gravity can no longer hold the equator, $v/c = \sqrt{(GM/c^2)/R}$, grows only as $1/\sqrt R$ (orange). They cross at $R = 6.25\,\chi^2\, GM/c^2$. With the Sun's $\chi = 0.22$ the crossing is smaller than a black hole, so nothing stops the collapse. With the Earth's $\chi = 740$ it is at about 15 km: long before the Earth could become a black hole (9 mm across), it would have to throw off most of its angular momentum. The gray band is the size of a black hole of that mass.</figcaption>
+</figure>
+
+<p>The figure uses Newton's gravity, which is wrong close to the black hole size, but its message survives in general relativity: an object with $\chi$ well above 1 cannot collapse directly. Collapsing stellar cores shed angular momentum through the gas they throw out, through magnetic fields and through gravitational waves, and what is left ends up in the black hole.</p>
+
+<h2 id="3">3. The limit: no more than $|a| = M$</h2>
+
+<p>Lesson D3 finds the horizons of a spinning black hole at</p>
+$$r_\pm = M \pm \sqrt{M^2 - a^2}.$$
+<p>For $a = 0$ the outer one is the Schwarzschild horizon, $r_+ = 2M$. As the spin grows, the outer horizon shrinks and an inner one grows, and at $|a| = M$ they meet at $r = M$. Beyond that the square root has no real value: there is no horizon at all, and the singularity at the center would be visible from outside, a <b>naked singularity</b>.</p>
+
+<p>Roger Penrose conjectured in 1969 that nature never makes one (the <b>cosmic censorship</b> conjecture). It is unproven, but every attempt to push a black hole past $|a| = M$ fails: Robert Wald showed in 1974 that a particle with enough angular momentum to do it is flung away instead of falling in. So $|\chi| \le 1$, a black hole with $|\chi| = 1$ is called <b>extremal</b>, and real ones stop a little short, as section 5 shows.</p>
+
+<h2 id="4">4. Black holes have no hair</h2>
+
+<p>A star has mountains of detail: its chemical makeup, its magnetic field, its spots. When it collapses, almost all of that disappears. Work by Werner Israel (1967), Brandon Carter (1971), Stephen Hawking (1972) and David Robinson (1975) established the <b>no-hair theorem</b>: once it settles down, a black hole in empty space is described completely by three numbers, its mass $M$, its angular momentum $J$ and its electric charge $Q$. "Hair" is John Wheeler's word for everything else, and black holes do not have any. The bumps and fields of the collapsing star are radiated away as gravitational and electromagnetic waves, or swallowed.</p>
+
+<p>The charge does not matter in practice. A charged black hole in space pulls in charges of the opposite sign from the surrounding gas until it is neutral; real black holes carry a negligible charge. That leaves two numbers, $M$ and $a$. The metric that Roy Kerr found in 1963, the subject of lesson D2, is therefore not one model among many: it is <i>the</i> spacetime outside every real black hole, the one this series renders. The one-parameter family of part C is its special case $a = 0$.</p>
+
+<h2 id="5">5. Where the spin comes from, and where it stops</h2>
+
+<p>A black hole gets its spin three ways.</p>
+<ul>
+<li><b>At birth</b>, from the collapsing star, as in section 1. How much survives is uncertain and depends on the star.</li>
+<li><b>By mergers.</b> When two black holes spiral together, the orbital angular momentum of the pair ends up in the result. Two equal black holes without spin make one with $\chi \approx 0.69$; the first merger detected by LIGO, in 2015, left a black hole with $\chi \approx 0.67$.</li>
+<li><b>By swallowing gas.</b> Gas in an accretion disk orbits in the direction the disk turns; when it reaches the innermost stable orbit (lesson D5) it falls in and brings its angular momentum along. A disk that turns with the hole spins it up.</li>
+</ul>
+
+<p>James Bardeen worked out the third in 1970. Gas falling from the innermost stable orbit adds its energy $E$ and angular momentum $L$ per unit of rest mass to the hole, $\dd M = E\,\dd m$ and $\dd J = L\,\dd m$. Lesson D5 gives both for every spin. Starting from $\chi = 0$, Figure 2 integrates them.</p>
+
+<figure>
+<div class="svgfig" id="suBox"><svg id="suFig" role="img" aria-label="The spin of a black hole as it swallows gas from a disk, rising from 0 to 1 as its mass grows by a factor of 2.45."></svg></div>
+<div class="ctl">
+  <label>mass compared with the start $M/M_0$ <input id="suM" type="range" min="1" max="2.449" step="0.001" value="1.6"> <b id="suMOut"></b></label>
+</div>
+<div class="panel" id="suRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> spin $\chi$ (Bardeen 1970)</span>
+  <span><i class="swatch dash" style="border-color:var(--gold)"></i> Thorne's limit, 0.998</span>
+</div>
+<figcaption>Figure 2. A black hole without spin swallows gas from a thin disk that turns one way. Each bit of gas brings the energy and angular momentum of the innermost stable orbit, which moves inward as the spin grows, so the spin rises faster and faster: $\chi = 0.84$ after the mass has grown by half, 0.988 when it has doubled, and exactly 1 when it reaches $\sqrt 6 = 2.45$ times the start (the closed form is $\chi = \sqrt{2/3}\,(M_0/M)\,\big(4 - \sqrt{18 M_0^2/M^2 - 2}\big)$). The readout gives the innermost stable orbit and the share of the gas's rest mass that is radiated before it falls in, which grows from 5.7% to 42%.</figcaption>
+</figure>
+
+<p>Bardeen's calculation lets the spin reach 1. Kip Thorne added the missing piece in 1974: the disk shines, and the hole swallows some of that light. Light emitted against the hole's rotation is captured more easily than light emitted with it, so the captured light carries negative angular momentum and slows the hole down. The two effects balance at</p>
+$$\chi \approx 0.998,$$
+<p>the <b>Thorne limit</b>, reached in Figure 2 when the mass has grown by a factor of 2.2. Magnetic fields in the disk can lower the limit further, to about 0.9 to 0.95 in some simulations. Either way, a black hole that has fed for a long time from a disk turning one way should spin fast.</p>
+
+<h2 id="6">6. What has been measured</h2>
+
+<p>A black hole's spin is hard to measure, because it only changes things close to the horizon. Three methods work today. <b>Continuum fitting</b> measures how hot the inner edge of a disk is, which tells how far in it reaches, which tells the spin through the innermost stable orbit of lesson D5. <b>Reflection spectroscopy</b> looks at the shape of an iron emission line from the inner disk, broadened by Doppler shifts and redshift (part E). <b>Gravitational waves</b> carry the spins of merging black holes and of the result. The numbers below are published estimates; different methods do not always agree, and the uncertainties are large.</p>
+
+<table class="sizes">
+<tr><th>black hole</th><th>mass</th><th>spin $\chi$</th><th>method</th></tr>
+<tr><td>GRS 1915+105 (X-ray binary)</td><td class="num">about 12 $M_\odot$</td><td class="num">above 0.98</td><td>continuum fitting (McClintock et al. 2006)</td></tr>
+<tr><td>Cygnus X-1 (X-ray binary)</td><td class="num">about 21 $M_\odot$</td><td class="num">above 0.95</td><td>continuum fitting (Gou et al. 2011; above 0.998 in Zhao et al. 2021)</td></tr>
+<tr><td>LMC X-3 (X-ray binary)</td><td class="num">about 7 $M_\odot$</td><td class="num">about 0.25</td><td>continuum fitting (Steiner et al. 2014)</td></tr>
+<tr><td>A0620−00 (X-ray binary)</td><td class="num">about 7 $M_\odot$</td><td class="num">about 0.1</td><td>continuum fitting (Gou et al. 2010)</td></tr>
+<tr><td>MCG−6-30-15 (galaxy center)</td><td class="num">about $2 \times 10^6\,M_\odot$</td><td class="num">above 0.98</td><td>iron line (Brenneman and Reynolds 2006)</td></tr>
+<tr><td>GW150914 remnant</td><td class="num">about 62 $M_\odot$</td><td class="num">about 0.67</td><td>gravitational waves (LIGO and Virgo 2016)</td></tr>
+<tr><td>M87* (galaxy center)</td><td class="num">about $6.5 \times 10^9\,M_\odot$</td><td class="num">not yet pinned down</td><td>Event Horizon Telescope images (2019) are consistent with a spinning hole</td></tr>
+</table>
+
+<p>Spins range from slow to very close to the limit. The film <i>Interstellar</i> needed an extreme one: in his book about the film's science, Kip Thorne put Gargantua's spin within about one part in a hundred trillion of the maximum, so that an hour on Miller's planet could last seven years on Earth. Lesson E9 checks that number.</p>
+
+<h2 id="7">7. What changes for the renderer</h2>
+
+<p>A spinning black hole breaks the symmetry that part C relied on. Light no longer moves in a plane: a ray leaving the camera bends sideways out of its starting plane, so the trick of lesson B9, a planar orbit equation turned into a 3D acceleration, has no Kerr equivalent. The shadow loses its round shape, the photon orbits on one side come much closer to the horizon than on the other, and a camera close to the hole is swept around with space. Lessons D2 to D8 work out those effects; D9 to D11 build the ray tracer; D12 and D13 show and check the result.</p>
+
+<h2 id="8">8. Takeaways</h2>
+<ul>
+<li><b>Spin survives collapse:</b> angular momentum is conserved, so a collapsing star spins up and leaves a spinning black hole.</li>
+<li><b>The spin parameter</b> $a = J/(Mc)$ is a length; the pure number $\chi = a/M = cJ/(GM^2)$ is the same before and after collapse. The Sun has 0.22, the Earth about 740.</li>
+<li><b>$|\chi| \le 1$:</b> beyond it there is no horizon; cosmic censorship says nature never gets there.</li>
+<li><b>No hair:</b> a black hole is described by $M$, $J$ and a negligible charge; the Kerr metric is the spacetime of every real black hole.</li>
+<li><b>Spin-up:</b> gas from a disk raises the spin to 1 after the mass grows by $\sqrt 6$ (Bardeen); swallowed disk light caps it near 0.998 (Thorne). Mergers of equal holes give about 0.69.</li>
+<li><b>Measured spins</b> range from about 0.1 to above 0.98.</li>
+</ul>
+
+<p class="small">References: R. P. Kerr, "Gravitational field of a spinning mass as an example of algebraically special metrics", <i>Physical Review Letters</i> 11, 237 (1963). J. M. Bardeen, "Kerr metric black holes", <i>Nature</i> 226, 64 (1970). K. S. Thorne, "Disk-accretion onto a black hole. II. Evolution of the hole", <i>Astrophysical Journal</i> 191, 507 (1974). R. Penrose, "Gravitational collapse: the role of general relativity", <i>Rivista del Nuovo Cimento</i> 1, 252 (1969). R. Wald, "Gedanken experiments to destroy a black hole", <i>Annals of Physics</i> 82, 548 (1974). W. Israel, <i>Physical Review</i> 164, 1776 (1967); B. Carter, <i>Physical Review Letters</i> 26, 331 (1971); S. W. Hawking, <i>Communications in Mathematical Physics</i> 25, 152 (1972); D. C. Robinson, <i>Physical Review Letters</i> 34, 905 (1975). J. E. McClintock et al., <i>Astrophysical Journal</i> 652, 518 (2006). L. Gou et al., <i>Astrophysical Journal</i> 742, 85 (2011) and 718, L122 (2010). X. Zhao et al., <i>Science</i> 371, 1046 (2021). J. F. Steiner et al., <i>Astrophysical Journal Letters</i> 793, L29 (2014). L. Brenneman and C. Reynolds, <i>Astrophysical Journal</i> 652, 1028 (2006). LIGO Scientific Collaboration and Virgo Collaboration, <i>Physical Review Letters</i> 116, 061102 (2016). Event Horizon Telescope Collaboration, <i>Astrophysical Journal Letters</i> 875, L5 (2019). K. S. Thorne, <i>The Science of Interstellar</i>, Norton (2014).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_10_performance.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C10 — Performance and pitfalls</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_02_kerr_metric.html" rel="next">D2 — The Kerr metric <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/kerr.js"></script>
+<script>
+function d1Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+// ---------------------------------------------------------------- Figure 1: collapse with conserved angular momentum
+
+var SP_OBJ = [
+  { name: 'the Sun', chi: 0.218, rg: 1477, R: 6.96e8 },
+  { name: 'the Earth', chi: 738, rg: 4.43e-3, R: 6.371e6 }
+];
+var sp = { obj: 0 };
+
+function spPow(v) {
+  if (v >= 100) {
+    return fgFmt(v, 0);
+  }
+  if (v >= 1) {
+    return fgFmt(v, 2);
+  }
+  return fgFmt(v, 3);
+}
+
+function spChiFmt(v) {
+  return spPow(Math.pow(10, v));
+}
+
+function spLen(m) {
+  if (m >= 1000) {
+    return fgFmt(m / 1000, m >= 1e5 ? 0 : 1) + ' km';
+  }
+  if (m >= 1) {
+    return fgFmt(m, 1) + ' m';
+  }
+  return fgFmt(m * 1000, 1) + ' mm';
+}
+
+function spDraw() {
+  var svg = document.getElementById('spFig');
+  var s = fgSetup(svg, 2.3, { minH: 280, maxH: 380 });
+  var W = s.W;
+  var H = s.H;
+  var box = { x: 58, y: 26, w: W - 78, h: H - 26 - 46 };
+  var lx0 = -1;
+  var lx1 = 10;
+  var ly0 = -8;
+  var ly1 = 2;
+  var sx = fgScale(lx0, lx1, box.x, box.x + box.w);
+  var sy = fgScale(ly0, ly1, box.y + box.h, box.y);
+  var xt = [];
+  var yt = [];
+  var i;
+  for (i = lx0; i <= lx1; i++) {
+    xt.push(i);
+  }
+  for (i = ly0; i <= ly1; i += 2) {
+    yt.push(i);
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: xt, yTicks: yt, xFmt: spTick, yFmt: spTick, xLabel: 'radius *R* in units of *GM*/*c*^{2}', yLabel: 'speed of the equator, *v*/*c*' });
+  var chi = Math.pow(10, fgValue('spC'));
+  fgEl('rect', { x: sx(lx0), y: box.y, width: sx(Math.log10(2)) - sx(lx0), height: box.h, fill: 'var(--muted)', opacity: 0.18 }, svg);
+  fgText(svg, sx(lx0) + 4, box.y + 14, 'black hole size', { fill: 'var(--muted)', size: 11 });
+  fgLine(svg, box.x, sy(0), box.x + box.w, sy(0), 'var(--red)', 1.6);
+  fgText(svg, box.x + box.w - 4, sy(0) - 6, 'speed of light', { anchor: 'end', fill: 'var(--red)', size: 11.5, halo: true });
+  var pv = [];
+  var pb = [];
+  var lx;
+  for (lx = lx0; lx <= lx1 + 1e-9; lx += 0.05) {
+    var R = Math.pow(10, lx);
+    var v = 2.5 * chi / R;
+    var vb = 1 / Math.sqrt(R);
+    pv.push([sx(lx), sy(fgClamp(Math.log10(v), ly0 - 1, ly1 + 1))]);
+    pb.push([sx(lx), sy(fgClamp(Math.log10(vb), ly0 - 1, ly1 + 1))]);
+  }
+  var g = fgEl('g', {}, svg);
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: 'spClip' }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  g.setAttribute('clip-path', 'url(#spClip)');
+  fgPath(g, pb, { stroke: 'var(--orange)', width: 2, dash: '6 4' });
+  fgPath(g, pv, { stroke: 'var(--blue)', width: 2.4 });
+  var Rb = 6.25 * chi * chi;
+  if (Math.log10(Rb) > lx0 && Math.log10(Rb) < lx1) {
+    var bx = sx(Math.log10(Rb));
+    var by = sy(Math.log10(1 / Math.sqrt(Rb)));
+    fgCircle(svg, bx, by, 5, { fill: 'var(--orange)', stroke: 'var(--card)', 'stroke-width': 2 });
+    fgText(svg, bx + 8, by - 8, 'flies apart', { fill: 'var(--ink)', size: 12, halo: true });
+  }
+  var o = SP_OBJ[sp.obj];
+  var useObj = Math.abs(chi - o.chi) / o.chi < 0.02;
+  var rows = d1Row('spin parameter $\\chi$', spPow(chi));
+  rows += d1Row('flies apart at', spBig(Rb) + ' $GM/c^2$' + (useObj ? ' = ' + spLen(Rb * o.rg) : ''));
+  if (useObj) {
+    var Rn = o.R / o.rg;
+    var lxn = Math.log10(Rn);
+    var vn = 2.5 * chi / Rn;
+    if (lxn < lx1) {
+      fgCircle(svg, sx(lxn), sy(Math.log10(vn)), 5, { fill: 'var(--blue)', stroke: 'var(--card)', 'stroke-width': 2 });
+      fgText(svg, sx(lxn) - 8, sy(Math.log10(vn)) - 10, o.name + ' today', { anchor: 'end', fill: 'var(--ink)', size: 12, halo: true });
+    }
+    rows += d1Row('today\'s radius', spBig(Rn) + ' $GM/c^2$');
+    rows += d1Row('black hole size, $2GM/c^2$', spLen(2 * o.rg));
+  }
+  rows += d1Row('collapses to a black hole without shedding spin?', Rb < 2 ? 'yes' : 'no: it must lose angular momentum first');
+  var read = document.getElementById('spRead');
+  read.innerHTML = rows;
+  learnRenderMath(read);
+}
+
+function spBig(v) {
+  if (v >= 1e4) {
+    return fgSci(v, 2);
+  }
+  return fgFmt(v, v < 10 ? 2 : 0);
+}
+
+function spTick(v) {
+  if (v === 0) {
+    return '1';
+  }
+  if (v === 1) {
+    return '10';
+  }
+  return '10^{' + v + '}';
+}
+
+function spSetObj(k) {
+  sp.obj = k;
+  var el = document.getElementById('spC');
+  el.value = Math.log10(SP_OBJ[k].chi);
+  document.getElementById('spCOut').textContent = spChiFmt(fgValue('spC'));
+  spDraw();
+}
+
+// ---------------------------------------------------------------- Figure 2: spin-up by accretion
+
+function suChi(x) {
+  if (x >= Math.sqrt(6)) {
+    return 1;
+  }
+  return Math.min(1, Math.sqrt(2 / 3) / x * (4 - Math.sqrt(18 / (x * x) - 2)));
+}
+
+function suDraw() {
+  var svg = document.getElementById('suFig');
+  var s = fgSetup(svg, 2.5, { minH: 260, maxH: 340 });
+  var W = s.W;
+  var H = s.H;
+  var box = { x: 54, y: 26, w: W - 74, h: H - 26 - 46 };
+  var sx = fgScale(1, 2.5, box.x, box.x + box.w);
+  var sy = fgScale(0, 1.05, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [1, 1.25, 1.5, 1.75, 2, 2.25, 2.5], yTicks: [0, 0.2, 0.4, 0.6, 0.8, 1], xFmt: suFmt, yFmt: suFmt, xLabel: 'mass compared with the start, *M*/*M*_{0}', yLabel: 'spin *χ*' });
+  fgLine(svg, box.x, sy(0.998), box.x + box.w, sy(0.998), 'var(--gold)', 1.6, { 'stroke-dasharray': '6 4' });
+  var pts = [];
+  var x;
+  for (x = 1; x <= Math.sqrt(6) + 1e-9; x += 0.005) {
+    pts.push([sx(x), sy(suChi(x))]);
+  }
+  pts.push([sx(Math.sqrt(6)), sy(1)]);
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2.4 });
+  var m = fgValue('suM');
+  var chi = suChi(m);
+  fgLine(svg, sx(m), box.y + box.h, sx(m), sy(chi), 'var(--muted)', 1, { 'stroke-dasharray': '3 3' });
+  fgCircle(svg, sx(m), sy(chi), 5.5, { fill: 'var(--blue)', stroke: 'var(--card)', 'stroke-width': 2 });
+  var aUse = Math.min(chi, 0.99999);
+  var risco = kerrIsco(aUse, 1, true);
+  var E = kerrCircularOrbit(risco, aUse, 1, true).E;
+  var rest = 0;
+  var n = 400;
+  var i;
+  for (i = 0; i < n; i++) {
+    var xm = 1 + (m - 1) * (i + 0.5) / n;
+    var am = Math.min(suChi(xm), 0.99999);
+    var rm = kerrIsco(am, 1, true);
+    rest += (m - 1) / n / kerrCircularOrbit(rm, am, 1, true).E;
+  }
+  var read = document.getElementById('suRead');
+  read.innerHTML =
+    d1Row('spin $\\chi$', fgFmt(chi, 4)) +
+    d1Row('innermost stable orbit', fgFmt(risco, 3) + ' $M$ (6 $M$ without spin)') +
+    d1Row('share of the rest mass radiated there, $1 - E$', fgFmt(100 * (1 - E), 1) + '%') +
+    d1Row('rest mass swallowed so far', fgFmt(rest, 2) + ' $M_0$');
+  learnRenderMath(read);
+}
+
+function suFmt(v) {
+  return fgFmt(v, v === Math.round(v) ? 0 : 2);
+}
+
+function d1Init() {
+  fgButtons(['spS', 'spE'], spSetObj, 0);
+  fgRange('spC', spChiFmt, spDraw);
+  document.getElementById('spCOut').textContent = spChiFmt(fgValue('spC'));
+  fgOnResize(document.getElementById('spBox'), spDraw);
+  fgRange('suM', suFmt3, suDraw);
+  document.getElementById('suMOut').textContent = suFmt3(fgValue('suM'));
+  fgOnResize(document.getElementById('suBox'), suDraw);
+}
+
+function suFmt3(v) {
+  return fgFmt(v, 3);
+}
+
+learnWhenReady(d1Init);
+</script>
+</body>
+</html>

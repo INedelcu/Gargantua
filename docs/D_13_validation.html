@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D13 — Checking it's right — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+table.sizes{border-collapse:collapse; margin:14px 0; font-size:14.5px; width:100%}
+table.sizes th, table.sizes td{border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
+table.sizes th{color:var(--muted); font-weight:600}
+table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
+.pair{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.pair canvas{display:block; width:100%; border-radius:6px; background:#000}
+.pair .lab{font-size:13px; color:var(--muted); text-align:center; margin-top:3px}
+#capCanvas{display:block; width:100%; border-radius:8px; image-rendering:pixelated; background:#000}
+.bhHidden{position:absolute; left:-12000px; top:0; width:1100px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="D_12_kerr_results.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D12 — Schwarzschild vs Kerr</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <span class="next soon" title="Planned">E1 — What a real black hole would look like <span class="ico" aria-hidden="true">►</span></span>
+</nav>
+
+<h1>Checking it's right</h1>
+<p class="sub">How to know the picture is right: the spin-0 limit against Schwarzschild, the shadow's edges against the analytic formula, every pixel's fate against Carter's constant, and conservation laws with fourth-order convergence.</p>
+
+<p class="lead">A black hole renderer produces a beautiful image whether or not it is correct, and nobody has seen the real thing up close to compare. Lesson D11 showed how a tracer with every equation right still drew the wrong black hole. The cure is to test the code against things that are known exactly. Kerr is generous here: lessons D5 to D8 gave closed-form results the tracer never uses, and the constants of motion of lesson D6 give a check on every single ray. This lesson runs four such tests on the renderer of this chapter, three of them live in the page.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Four independent checks pin a Kerr tracer down: at spin 0 it must reproduce the Schwarzschild image; the shadow's equatorial edges must sit at $\alpha = a \mp 6M\cos\!\big(\tfrac13\arccos(\mp a/M)\big)$; each pixel's ray must be captured exactly when its constants $L$ and $Q$ allow no radial turning point; and $H$, $L$ and $Q$ must stay constant along each ray, their drift falling 16 times per halving of the step, the signature of RK4.
+</div>
+
+<h2 id="1">1. What makes a good test</h2>
+
+<p>A useful test compares the code against a result obtained some other way, and fails loudly when something is wrong. Looking at the image and finding it plausible is not a test. The four below each use knowledge the tracer does not contain:</p>
+<ul>
+<li><b>A limit.</b> At $a = 0$ Kerr is Schwarzschild, and part C's tracer integrates the same light rays by a different method (planar orbits and the acceleration of lesson B9).</li>
+<li><b>A closed-form result.</b> The equatorial edges of the shadow come from the circular photon orbits of lesson D5.</li>
+<li><b>An exact classification.</b> Carter's constant decides, for every ray, whether it falls in (lesson D8).</li>
+<li><b>Conservation and convergence.</b> $H$, $L$ and $Q$ are constant along exact rays; RK4's error must shrink as the fourth power of the step (lesson A15).</li>
+</ul>
+<p>None of them would catch the sign error of lesson D11 alone, because that bug draws a valid black hole. What catches it is checking the result against the direction the hole is supposed to turn: the analytic outline overlaid in lesson D8 is drawn for the intended spin.</p>
+
+<h2 id="2">2. Spin 0 against Schwarzschild</h2>
+
+<p>Kerr–Schild coordinates at $a = 0$ differ from Schwarzschild's only in the time coordinate (they are the Eddington–Finkelstein coordinates of lesson B6, in Cartesian form), so the spatial paths of light are the same curves. The two tracers place their RK4 steps differently, so the images can differ slightly where a step lands on either side of a thin feature. Figure 1 renders both and shows the difference.</p>
+
+<figure>
+<div class="pair">
+  <div><canvas id="dfA" width="700" height="394"></canvas><div class="lab">Kerr tracer at spin 0</div></div>
+  <div><canvas id="dfD" width="700" height="394"></canvas><div class="lab">difference from the Schwarzschild tracer, ×60</div></div>
+</div>
+<div class="ctl">
+  <button id="dfC0" type="button">default view</button>
+  <button id="dfC1" type="button">edge-on</button>
+  <button id="dfC2" type="button">from above</button>
+</div>
+<div class="panel" id="dfRead"></div>
+<figcaption>Figure 1. Left: the scene of part C traced with the Kerr tracer at spin 0, live. Right: the absolute difference from the Schwarzschild tracer's image, per channel, multiplied by 60 so that 1/255 shows as 60/255. Only a few percent of the pixels differ at all, nearly all by 1/255, a single step of rounding; the few larger differences sit where the RK4 steps of the two tracers fall differently, on thin bright features such as the photon ring and the stars.</figcaption>
+</figure>
+
+<p>The live renderer's two tracers agree to about 0.01/255 on average. A complete renderer, written separately in HLSL, measured 0.6 to 0.8/255 mean difference between its two tracers at 1920×1080 over five camera views, with larger differences only in a few hundred pixels where stars and disk samples shift. Either is far below what the eye can see, and far below what any real bug would produce.</p>
+
+<h2 id="3">3. The shadow's edges</h2>
+
+<p>Lesson D8 gave the edges of the shadow in the equatorial direction, for a distant camera in the equatorial plane, from the circular photon orbits: $\alpha_\text{pro} = a - 3\sqrt{M r_\text{pro}}$ and $\alpha_\text{retro} = a + 3\sqrt{M r_\text{retro}}$, or in closed form</p>
+$$\alpha_\pm = a \mp 6M\cos\!\Big(\tfrac13\arccos\big(\mp\tfrac{a}{M}\big)\Big).$$
+<p>To measure them, put the camera far away (here 200 $r_s$, with a narrow field of view), render the outcome view and find where the run of captured pixels starts and ends in the middle row of the image. Converted to units of $M$ with the camera's distance and field of view:</p>
+
+<table class="sizes">
+<tr><th>spin $a/M$</th><th>measured edges $\alpha$</th><th>analytic edges $\alpha$</th></tr>
+<tr><td class="num">0</td><td class="num">−5.195, 5.195</td><td class="num">−5.196, 5.196</td></tr>
+<tr><td class="num">0.9</td><td class="num">−2.849, 6.829</td><td class="num">−2.844, 6.832</td></tr>
+<tr><td class="num">0.99</td><td class="num">−2.253, 6.981</td><td class="num">−2.252, 6.983</td></tr>
+<tr><td class="num">−0.6</td><td class="num">−6.315, 3.841</td><td class="num">−6.316, 3.838</td></tr>
+</table>
+<p class="small">Measured with the live renderer of this chapter (WebGPU, single precision, 1400 pixels wide), camera 200 $r_s$ away. The differences are under one pixel, about 0.007 $M$.</p>
+
+<p>The renderer gets the edges right to a fraction of a pixel at every spin, including the side of the flattened edge, which a sign error would swap. A complete renderer measured within 0.17% of the analytic edges, under one pixel, at spins 0, ±0.6, ±0.9 and 0.99.</p>
+
+<h2 id="4">4. Every pixel against Carter's constant</h2>
+
+<p>The strongest test checks every ray, not just a row. For each pixel, take the ray's starting position and momentum, exactly as the shader computes them (lesson D10), and compute its constants of motion: $L = x p_y - y p_x$ and</p>
+$$Q = p_\theta^2 + \cos^2\theta\left(\frac{L^2}{\sin^2\theta} - a^2\right), \qquad p_\theta = \cot\theta\,(x p_x + y p_y) - r\sin\theta\,p_z,$$
+<p>the Kerr–Schild form of lesson D6's definition, with energy 1. The ray falls in exactly when it starts inward and $R(r) = (r^2 + a^2 - aL)^2 - \Delta\,[Q + (L - a)^2]$ stays positive from the camera all the way down to the horizon, so that it never turns around. That decision uses no integration at all: only the minimum of a fourth-degree polynomial. Figure 2 compares it with the tracer's outcome for a grid of pixels.</p>
+
+<figure>
+<canvas id="capCanvas" width="160" height="90" role="img" aria-label="A map of pixels colored by whether the ray tracer and the constants of motion agree on which rays fall into the black hole."></canvas>
+<div class="ctl">
+  <label>spin $a/M$ <input id="capA" type="range" min="-0.999" max="0.999" step="0.001" value="0.9"> <b id="capAOut"></b></label>
+</div>
+<div class="ctl">
+  <button id="capC0" type="button">on the equator</button>
+  <button id="capC1" type="button">30° above</button>
+  <button id="capC2" type="button">60° above</button>
+  <button id="capC3" type="button">2° from the pole</button>
+  <button id="capC4" type="button">close, 4 $r_s$</button>
+</div>
+<div class="panel" id="capRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:#28307a"></i> both say: falls in</span>
+  <span><i class="swatch" style="border-color:#9aa0aa"></i> both say: escapes</span>
+  <span><i class="swatch" style="border-color:#e03b3b"></i> tracer: falls in; constants: escapes</span>
+  <span><i class="swatch" style="border-color:#f0a020"></i> tracer: escapes; constants: falls in</span>
+</div>
+<figcaption>Figure 2. A grid of 160 × 90 pixels of the live renderer (no disk, so every ray ends at the horizon or in the sky), each classified twice: by the tracer's outcome, read back from the GPU, and by its constants of motion computed in JavaScript from the same starting ray. Any disagreement shows in red or orange; with the grid this coarse, there are usually none.</figcaption>
+</figure>
+
+<p>A complete renderer ran this test on every pixel of 1920×1080 images from the same five viewpoints, at positive and negative spin, and found the two classifications identical apart from a few pixels lying within 1/50 of a pixel of the critical curve, where single-precision rounding decides.</p>
+
+<h2 id="5">5. Conservation and convergence</h2>
+
+<p>Along an exact ray, $H = 0$, $L$ and $Q$ never change. The integrator does not know that, so their drift measures its error. And because RK4 is a fourth-order method, the error per unit length scales as the fourth power of the step: halve every step and the drift must fall about 16-fold. A drift that falls slower points to a bug in the derivatives (an error in $\nabla f$, say, which would make the method only first order in that term); a drift that does not fall at all points to the exits or to the step rule. Figure 3 measures it for ten rays at the spin you choose, scaling the shader's whole step rule up and down.</p>
+
+<figure>
+<div class="svgfig" id="cvBox"><svg id="cvFig" role="img" aria-label="Log-log plot of the drift of the Hamiltonian, the angular momentum and Carter's constant against the step size, falling with slope four."></svg></div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="cvA" type="range" min="0" max="0.999" step="0.001" value="0.9"> <b id="cvAOut"></b></label>
+</div>
+<div class="panel" id="cvRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> largest $|H|$ at the end of a ray</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> largest change of $L$</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> largest change of $Q$</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> slope 4</span>
+</div>
+<figcaption>Figure 3. Ten rays arriving from 25 $M$, slightly inclined to the equatorial plane, around a hole with $M = 1$, traced with the shader's equations and step rule multiplied by the factor on the horizontal axis (1 is the shader's own). The drifts are the largest over the rays that escape. The dashed line has slope 4: the measured points follow it once the steps are small enough, falling about 16 times per halving. At the shader's own step the drifts are around $10^{-6}$, far below anything visible.</figcaption>
+</figure>
+
+<p>A complete renderer measured the conservation of $L$ over every pixel of its validation images: a mean relative drift of about $4 \times 10^{-7}$, in single precision on the GPU.</p>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li><b>Test against independent knowledge</b>: limits, closed forms, exact classifications and conservation laws, never plausibility.</li>
+<li><b>Spin 0</b> must reproduce the Schwarzschild tracer, up to step placement.</li>
+<li><b>The equatorial edges</b> must match $\alpha_\pm$ to a fraction of a pixel, on the right sides.</li>
+<li><b>Every pixel's fate</b> must match the verdict of its $L$ and $Q$; disagreements, if any, hug the critical curve.</li>
+<li><b>Drifts of $H$, $L$ and $Q$</b> must fall about 16-fold per halving of the step, the fingerprint of a correct RK4.</li>
+</ul>
+
+<p class="small">References: J. M. Bardeen, "Timelike and null geodesics in the Kerr metric", in <i>Black Holes (Les Astres Occlus)</i>, Gordon and Breach (1973). B. Carter, "Global structure of the Kerr family of gravitational fields", <i>Physical Review</i> 174, 1559 (1968). A. Chan, D. Psaltis and F. Özel, "GRay: a massively parallel GPU-based code for ray tracing in relativistic spacetimes", <i>Astrophysical Journal</i> 777, 13 (2013), and H.-Y. Pu et al., "ODYSSEY: a public GPU-based code for general relativistic radiative transfer in Kerr spacetime", <i>Astrophysical Journal</i> 820, 105 (2016), which validate their tracers in similar ways. E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I</i>, Springer (1993), on measuring the order of a method.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="D_12_kerr_results.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D12 — Schwarzschild vs Kerr</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <span class="next soon" title="Planned">E1 — What a real black hole would look like <span class="ico" aria-hidden="true">►</span></span>
+</nav>
+
+</div>
+<div class="bhHidden" id="bhHost"></div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="assets/kerr.js"></script>
+<script>
+var D13_SCENE = { earlyExit: 1, exitRadius: 2, diskMode: 3, escapeR: 50, tonemap: 3, bloom: 0.6, opaqueT: 1e-4, frameCutoff: 1e-4, view: 0, kerrSign: 1, markExhausted: 0, skyGrid: 0, skyStars: 1 };
+var D13_CAMS = [
+  { yaw: 0.012, pitch: 0.0368, dist: 10.98, fov: 60 },
+  { yaw: 0.0, pitch: 0.012, dist: 15, fov: 45 },
+  { yaw: 0.3, pitch: 1.047, dist: 14, fov: 55 }
+];
+var CAP_CAMS = [
+  { yaw: 0.0, pitch: 0.0, dist: 10.98, fov: 60 },
+  { yaw: 0.0, pitch: 30 * Math.PI / 180, dist: 10.98, fov: 60 },
+  { yaw: 0.0, pitch: 60 * Math.PI / 180, dist: 10.98, fov: 60 },
+  { yaw: 0.0, pitch: 88 * Math.PI / 180, dist: 10.98, fov: 60 },
+  { yaw: 0.4, pitch: 0.2, dist: 4, fov: 70 }
+];
+var CAP_NX = 160;
+var CAP_NY = 90;
+
+var d13 = { r: null, dfCam: 0, capCam: 0, ready: false };
+
+function d13Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function d13Fmt3(v) {
+  return fgFmt(v, 3);
+}
+
+function d13Params(over) {
+  var p = {};
+  var k;
+  for (k in D13_SCENE) {
+    if (Object.prototype.hasOwnProperty.call(D13_SCENE, k)) {
+      p[k] = D13_SCENE[k];
+    }
+  }
+  for (k in over) {
+    if (Object.prototype.hasOwnProperty.call(over, k)) {
+      p[k] = over[k];
+    }
+  }
+  return p;
+}
+
+function d13SetCam(cam) {
+  var k;
+  for (k in cam) {
+    if (Object.prototype.hasOwnProperty.call(cam, k)) {
+      d13.r.cam[k] = cam[k];
+    }
+  }
+}
+
+// Renders the hidden view and copies it into a 2D canvas of the renderer's own size; returns its pixels.
+function d13Grab(params, cam, dst) {
+  d13.r.setParams(params);
+  d13SetCam(cam);
+  d13.r.render();
+  dst.width = d13.r.W;
+  dst.height = d13.r.H;
+  var ctx = dst.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(d13.r.canvas, 0, 0);
+  return ctx.getImageData(0, 0, dst.width, dst.height);
+}
+
+// ---------------------------------------------------------------- Figure 1: spin 0 against Schwarzschild
+
+function dfRun() {
+  var cam = D13_CAMS[d13.dfCam];
+  var tmpK = document.createElement('canvas');
+  var tmpS = document.createElement('canvas');
+  var k = d13Grab(d13Params({ integrator: 3, maxSteps: 4000, spin: 0 }), cam, tmpK);
+  var s = d13Grab(d13Params({ integrator: 2, maxSteps: 500, spin: 0 }), cam, tmpS);
+  var n = k.data.length;
+  var sum = 0;
+  var mx = 0;
+  var big = 0;
+  var any = 0;
+  var diff = new ImageData(k.width, k.height);
+  var i;
+  for (i = 0; i < n; i += 4) {
+    var dr = Math.abs(k.data[i] - s.data[i]);
+    var dg = Math.abs(k.data[i + 1] - s.data[i + 1]);
+    var db = Math.abs(k.data[i + 2] - s.data[i + 2]);
+    sum += dr + dg + db;
+    var m = Math.max(dr, dg, db);
+    mx = Math.max(mx, m);
+    if (m > 0) {
+      any++;
+    }
+    if (m > 4) {
+      big++;
+    }
+    diff.data[i] = Math.min(255, dr * 60);
+    diff.data[i + 1] = Math.min(255, dg * 60);
+    diff.data[i + 2] = Math.min(255, db * 60);
+    diff.data[i + 3] = 255;
+  }
+  var a = document.getElementById('dfA');
+  var d = document.getElementById('dfD');
+  a.getContext('2d').drawImage(tmpK, 0, 0, a.width, a.height);
+  var tmpD = document.createElement('canvas');
+  tmpD.width = k.width;
+  tmpD.height = k.height;
+  tmpD.getContext('2d').putImageData(diff, 0, 0);
+  d.getContext('2d').drawImage(tmpD, 0, 0, d.width, d.height);
+  var px = n / 4;
+  var read = document.getElementById('dfRead');
+  read.innerHTML =
+    d13Row('mean difference', fgFmt(sum / (3 * px), 2) + '/255') +
+    d13Row('largest difference', mx + '/255') +
+    d13Row('pixels that differ at all', fgFmt(100 * any / px, 1) + '%') +
+    d13Row('pixels differing by more than 4/255', big + ' of ' + px + ' (' + fgFmt(100 * big / px, 2) + '%)');
+}
+
+function dfSetCam(i) {
+  d13.dfCam = i;
+  if (d13.ready) {
+    dfRun();
+  }
+}
+
+// ---------------------------------------------------------------- Figure 2: capture against the constants
+
+function capMinR(rH, rCam, a, M, L, Q) {
+  var n = 400;
+  var best = Infinity;
+  var vals = [];
+  var i;
+  for (i = 0; i <= n; i++) {
+    var r = rH + (rCam - rH) * i / n;
+    var v = kerrR(r, a, M, L, Q);
+    vals.push(v);
+    best = Math.min(best, v);
+  }
+  // refine every local minimum of the samples with a ternary search
+  for (i = 1; i < n; i++) {
+    if (vals[i] <= vals[i - 1] && vals[i] <= vals[i + 1]) {
+      var lo = rH + (rCam - rH) * (i - 1) / n;
+      var hi = rH + (rCam - rH) * (i + 1) / n;
+      var j;
+      for (j = 0; j < 40; j++) {
+        var m1 = lo + (hi - lo) / 3;
+        var m2 = hi - (hi - lo) / 3;
+        if (kerrR(m1, a, M, L, Q) < kerrR(m2, a, M, L, Q)) {
+          hi = m2;
+        } else {
+          lo = m1;
+        }
+      }
+      best = Math.min(best, kerrR(0.5 * (lo + hi), a, M, L, Q));
+    }
+  }
+  return best;
+}
+
+function capRun() {
+  var spin = fgValue('capA');
+  var cam = CAP_CAMS[d13.capCam];
+  var tmp = document.createElement('canvas');
+  var img = d13Grab(d13Params({ integrator: 3, maxSteps: 4000, spin: spin, view: 3, diskMode: 0, skyGrid: 0, skyStars: 0, markExhausted: 1 }), cam, tmp);
+  var W = img.width;
+  var H = img.height;
+  var B = d13.r.cameraBasis();
+  var fovTan = Math.tan(cam.fov * Math.PI / 360);
+  var aspect = W / H;
+  var M = 0.5;
+  var a = -spin * M;
+  var rH = kerrHorizons(a, M).plus;
+  var q = [B.pos[2], B.pos[0], B.pos[1]];
+  var rCam = kerrKSRadius(q, a).r;
+  var cv = document.getElementById('capCanvas');
+  var ctx = cv.getContext('2d');
+  var out = ctx.createImageData(CAP_NX, CAP_NY);
+  var counts = { both: 0, none: 0, red: 0, orange: 0, exhausted: 0 };
+  var iy;
+  var ix;
+  for (iy = 0; iy < CAP_NY; iy++) {
+    for (ix = 0; ix < CAP_NX; ix++) {
+      var px = Math.floor((ix + 0.5) * W / CAP_NX);
+      var py = Math.floor((iy + 0.5) * H / CAP_NY);
+      var o = (py * W + px) * 4;
+      var R0 = img.data[o];
+      var G0 = img.data[o + 1];
+      var B0 = img.data[o + 2];
+      var gpuIn = B0 > R0 + 30 && B0 > G0 + 30;
+      if (R0 > 150 && B0 > 150 && G0 < 90) {
+        counts.exhausted++;
+      }
+      var nx = (px + 0.5) / W * 2 - 1;
+      var ny = (py + 0.5) / H * 2 - 1;
+      var d = [
+        B.fwd[0] + B.right[0] * nx * fovTan * aspect - B.up[0] * ny * fovTan,
+        B.fwd[1] + B.right[1] * nx * fovTan * aspect - B.up[1] * ny * fovTan,
+        B.fwd[2] + B.right[2] * nx * fovTan * aspect - B.up[2] * ny * fovTan
+      ];
+      var l = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+      var n = [d[2] / l, d[0] / l, d[1] / l];
+      var p = kerrKSStart(q, n, a, M);
+      var der = kerrKSDeriv(q, p, a, M);
+      var q2 = [q[0] + 1e-4 * der.dq[0], q[1] + 1e-4 * der.dq[1], q[2] + 1e-4 * der.dq[2]];
+      var inward = kerrKSRadius(q2, a).r < rCam;
+      var L = kerrKSLz(q, p);
+      var Q = kerrKSCarter(q, p, a);
+      var conIn = inward && capMinR(rH, rCam, a, M, L, Q) >= 0;
+      var col;
+      if (gpuIn && conIn) {
+        col = [40, 48, 122];
+        counts.both++;
+      } else if (!gpuIn && !conIn) {
+        col = [154, 160, 170];
+        counts.none++;
+      } else if (gpuIn) {
+        col = [224, 59, 59];
+        counts.red++;
+      } else {
+        col = [240, 160, 32];
+        counts.orange++;
+      }
+      var k = (iy * CAP_NX + ix) * 4;
+      out.data[k] = col[0];
+      out.data[k + 1] = col[1];
+      out.data[k + 2] = col[2];
+      out.data[k + 3] = 255;
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+  var total = CAP_NX * CAP_NY;
+  var read = document.getElementById('capRead');
+  read.innerHTML =
+    d13Row('pixels checked', String(total)) +
+    d13Row('fall in / escape, both agreeing', counts.both + ' / ' + counts.none) +
+    d13Row('disagreements', String(counts.red + counts.orange)) +
+    d13Row('rays that ran out of steps', String(counts.exhausted));
+}
+
+function capSetCam(i) {
+  d13.capCam = i;
+  if (d13.ready) {
+    capRun();
+  }
+}
+
+function capOnSpin() {
+  if (d13.ready) {
+    capRun();
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: convergence
+
+var CV_SCALES = [8, 4, 2, 1, 0.5, 0.25, 0.125];
+
+function cvRays() {
+  var list = [];
+  var i;
+  for (i = 0; i < 10; i++) {
+    var b = -8 + i * 1.9;
+    var n = [1, 0, -0.12];
+    var l = Math.sqrt(1 + 0.0144);
+    list.push({ q: [-25, b, 4], n: [n[0] / l, n[1] / l, n[2] / l] });
+  }
+  return list;
+}
+
+function cvMeasure(a, scale) {
+  var rays = cvRays();
+  var res = { H: 0, L: 0, Q: 0, n: 0 };
+  var i;
+  for (i = 0; i < rays.length; i++) {
+    var p = kerrKSStart(rays[i].q, rays[i].n, a, 1);
+    var t = kerrKSTrace(rays[i].q, p, a, 1, { maxSteps: 200000, escapeR: 40, stepScale: scale });
+    if (t.outcome !== 'escape') {
+      continue;
+    }
+    res.n++;
+    res.H = Math.max(res.H, Math.abs(kerrKSHamiltonian(t.q, t.p, a, 1)));
+    res.L = Math.max(res.L, Math.abs(kerrKSLz(t.q, t.p) - kerrKSLz(rays[i].q, p)));
+    res.Q = Math.max(res.Q, Math.abs(kerrKSCarter(t.q, t.p, a) - kerrKSCarter(rays[i].q, p, a)));
+  }
+  return res;
+}
+
+function cvLog10(v) {
+  return Math.log(Math.max(v, 1e-16)) / Math.LN10;
+}
+
+function cvTick(v) {
+  return '10^{' + v + '}';
+}
+
+function cvXTick(v) {
+  var s = Math.pow(2, v);
+  return s >= 1 ? String(s) : '1/' + Math.round(1 / s);
+}
+
+function cvDraw() {
+  var svg = document.getElementById('cvFig');
+  var s = fgSetup(svg, 1.9, { minH: 300, maxH: 380 });
+  var W = s.W;
+  var H = s.H;
+  var a = Math.max(fgValue('cvA'), 1e-4);
+  var data = [];
+  var i;
+  for (i = 0; i < CV_SCALES.length; i++) {
+    data.push(cvMeasure(a, CV_SCALES[i]));
+  }
+  var box = { x: 70, y: 18, w: W - 90, h: H - 18 - 48 };
+  var sx = fgScale(-3.2, 3.2, box.x, box.x + box.w);
+  var sy = fgScale(-11, -1, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [-3, -2, -1, 0, 1, 2, 3], yTicks: [-11, -9, -7, -5, -3, -1], xFmt: cvXTick, yFmt: cvTick, xLabel: 'step size, as a multiple of the shader\'s', yLabel: 'drift' });
+  var keys = ['H', 'L', 'Q'];
+  var cols = ['var(--blue)', 'var(--orange)', 'var(--green)'];
+  var k;
+  for (k = 0; k < 3; k++) {
+    var pts = [];
+    for (i = 0; i < data.length; i++) {
+      pts.push([sx(Math.log(CV_SCALES[i]) / Math.LN2), sy(cvLog10(data[i][keys[k]]))]);
+    }
+    fgPath(svg, pts, { stroke: cols[k], width: 2.2 });
+    for (i = 0; i < pts.length; i++) {
+      fgCircle(svg, pts[i][0], pts[i][1], 4.2, { fill: cols[k], stroke: 'var(--card)', 'stroke-width': 1.5 });
+    }
+  }
+  // slope 4 guide through the H point at scale 1/2
+  var x0 = Math.log(0.5) / Math.LN2;
+  var y0 = cvLog10(data[4].H) - 1.4;
+  var xa = -3;
+  var xb = 2;
+  fgLine(svg, sx(xa), sy(y0 + 4 * (xa - x0) * Math.log(2) / Math.LN10), sx(xb), sy(y0 + 4 * (xb - x0) * Math.log(2) / Math.LN10), 'var(--muted)', 1.4, { 'stroke-dasharray': '6 4' });
+  var ratios = [];
+  for (i = 3; i < data.length; i++) {
+    ratios.push(fgFmt(data[i - 1].H / data[i].H, 1));
+  }
+  var read = document.getElementById('cvRead');
+  read.innerHTML =
+    d13Row('at the shader\'s step: $|H|$, $\\Delta L$, $\\Delta Q$', fgSci(data[3].H, 1) + ', ' + fgSci(data[3].L, 1) + ', ' + fgSci(data[3].Q, 1)) +
+    d13Row('$|H|$ falls per halving, from ×2 down', ratios.join(', ') + ' (ideal: 16)') +
+    d13Row('rays that escape (used here)', data[3].n + ' of 10');
+  learnRenderMath(read);
+}
+
+// ---------------------------------------------------------------- start
+
+function d13WaitGpu() {
+  if (d13.r.gpu) {
+    d13.ready = true;
+    dfRun();
+    capRun();
+    return;
+  }
+  if (BH.state === 'none') {
+    document.getElementById('dfRead').innerHTML = d13Row('WebGPU', 'not available in this browser: the live tests cannot run');
+    return;
+  }
+  setTimeout(d13WaitGpu, 100);
+}
+
+function d13Init() {
+  d13.r = new BHRender(document.getElementById('bhHost'), { noise: true, key: false, params: d13Params({ integrator: 3, maxSteps: 4000, spin: 0 }) });
+  fgButtons(['dfC0', 'dfC1', 'dfC2'], dfSetCam, 0);
+  fgButtons(['capC0', 'capC1', 'capC2', 'capC3', 'capC4'], capSetCam, 0);
+  fgRange('capA', d13Fmt3, capOnSpin);
+  document.getElementById('capAOut').textContent = d13Fmt3(fgValue('capA'));
+  fgRange('cvA', d13Fmt3, cvDraw);
+  document.getElementById('cvAOut').textContent = d13Fmt3(fgValue('cvA'));
+  fgOnResize(document.getElementById('cvBox'), cvDraw);
+  d13WaitGpu();
+}
+
+learnWhenReady(d13Init);
+</script>
+</body>
+</html>

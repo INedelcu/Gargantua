@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D6 — Carter's constant and the separated equations — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+table.sizes{border-collapse:collapse; margin:14px 0; font-size:14.5px; width:100%}
+table.sizes th, table.sizes td{border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
+table.sizes th{color:var(--muted); font-weight:600}
+table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="D_05_kerr_orbits.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D5 — Orbits around a spinning hole</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_07_photon_region.html" rel="next">D7 — Spherical photon orbits and the photon region <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Carter's constant and the separated equations</h1>
+<p class="sub">A hidden symmetry (a Killing tensor) gives a fourth constant of motion. Hamilton–Jacobi separation, the radial and polar potentials $R(r)$ and $\Theta(\theta)$, Mino time, and turning points.</p>
+
+<p class="lead">Around a Schwarzschild black hole, every orbit stays in a plane, because the spacetime is the same in every direction and angular momentum, a vector, is conserved. That is what lesson B9 used to build a 3D acceleration out of a planar orbit equation. A spinning black hole has an axis, so only the angular momentum <i>about the axis</i> is conserved, and orbits leave their planes. One might expect the motion to become chaotic, with no formula at all. In 1968 Brandon Carter found that it does not: there is a fourth conserved quantity that no one had suspected, and with it the equations of motion split into one equation for $r$ and one for $\theta$. Lessons D7, D8 and D13 lean on it to find the shadow exactly and to check the ray tracer pixel by pixel.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Besides the mass, the energy $E$ and the angular momentum $L$ about the axis, every geodesic in Kerr conserves Carter's constant $Q = p_\theta^2 + \cos^2\theta\,\big[a^2(\mu^2 - E^2) + L^2/\sin^2\theta\big]$, the replacement for the total angular momentum squared; with it the Hamilton–Jacobi equation separates, and in Mino time $\dd\lambda = \dd\tau/\Sigma$ the motion obeys $(\dd r/\dd\lambda)^2 = R(r)$ and $(\dd\theta/\dd\lambda)^2 = \Theta(\theta)$, two independent one-dimensional problems whose turning points are the zeros of $R$ and $\Theta$.
+</div>
+
+<h2 id="1">1. Counting conserved quantities</h2>
+
+<p>A particle in spacetime has four coordinates and four momentum components, and its motion is governed by Hamilton's equations (lesson A12) for</p>
+$$H = \tfrac12\,g^{\mu\nu}p_\mu p_\nu.$$
+<p>Lesson A11 showed that a symmetry gives a conserved quantity, and Kerr has three easy ones:</p>
+<ul>
+<li>$H$ itself, since it has no explicit dependence on the parameter along the path: $2H = -\mu^2$, minus the particle's mass squared ($\mu = 0$ for light);</li>
+<li>the <b>energy</b> $E = -p_t$, because the metric does not depend on $t$;</li>
+<li>the <b>angular momentum about the axis</b> $L = p_\phi$, because the metric does not depend on $\phi$.</li>
+</ul>
+<p>Four degrees of freedom need four conserved quantities to be <b>integrable</b>: solvable by integrals instead of chaotic. Three are not enough, and the Kerr metric has no further obvious symmetry. Yet Carter found a fourth.</p>
+
+<h2 id="2">2. Separating the Hamilton–Jacobi equation</h2>
+
+<p>Carter's route was the Hamilton–Jacobi method: look for a function $S$ of the coordinates with $p_\mu = \partial S/\partial x^\mu$ that turns $H = -\mu^2/2$ into a single equation. With the three known constants, try</p>
+$$S = \tfrac12\mu^2\lambda - Et + L\phi + S_r(r) + S_\theta(\theta),$$
+<p>so $p_t = -E$, $p_\phi = L$, $p_r = S_r'(r)$ and $p_\theta = S_\theta'(\theta)$. Multiply lesson D2's inverse metric out (the $t$–$\phi$ block is where the work is) and the equation $g^{\mu\nu}p_\mu p_\nu = -\mu^2$, multiplied by $\Sigma$, becomes</p>
+$$\Delta\,p_r^2 + p_\theta^2 + \frac{\big(L - aE\sin^2\theta\big)^2}{\sin^2\theta} - \frac{\big[(r^2+a^2)E - aL\big]^2}{\Delta} = -\mu^2\big(r^2 + a^2\cos^2\theta\big).$$
+<p>Now the key observation: because the right side is $\Sigma = r^2 + a^2\cos^2\theta$, a sum of a function of $r$ and a function of $\theta$, every term sorts into one or the other. Put the $r$ terms on one side and the $\theta$ terms on the other:</p>
+$$\frac{\big[(r^2+a^2)E - aL\big]^2}{\Delta} - \Delta\,p_r^2 - \mu^2 r^2 \;=\; p_\theta^2 + \frac{\big(L - aE\sin^2\theta\big)^2}{\sin^2\theta} + \mu^2a^2\cos^2\theta.$$
+<p>The left side depends only on $r$, the right side only on $\theta$. Along a path both change, yet they must stay equal: the only way is for both to be a constant. That <b>separation constant</b> is the fourth conserved quantity, $\mathcal K$. Carter's constant is the conventional shift of it,</p>
+$$Q = \mathcal K - (L - aE)^2 = p_\theta^2 + \cos^2\theta\left[a^2\big(\mu^2 - E^2\big) + \frac{L^2}{\sin^2\theta}\right].$$
+
+<p><b>A familiar special case.</b> With $a = 0$, $Q = p_\theta^2 + L^2\cot^2\theta$ and $\mathcal K = Q + L^2 = p_\theta^2 + L^2/\sin^2\theta$. In flat space or in Schwarzschild, that is the squared length of the angular momentum vector, $|\vect r\times\vect p|^2$, written in spherical coordinates. So $\mathcal K$ is the total angular momentum squared, and $Q$ is its part not along the axis. Spin breaks spherical symmetry and the total angular momentum stops being conserved, but this one combination survives. It comes from a <b>Killing tensor</b>, a symmetry of the metric that is not a motion of space like a shift or a rotation; Martin Walker and Roger Penrose identified it in 1970. It is sometimes called a hidden symmetry.</p>
+
+<h2 id="3">3. The two potentials</h2>
+
+<p>Solving each side for its momentum, with $\Sigma\,\dd r/\dd\tau = \Delta\,p_r$ and $\Sigma\,\dd\theta/\dd\tau = p_\theta$ from the inverse metric, gives the radial and polar equations:</p>
+$$\Sigma\frac{\dd r}{\dd\tau} = \pm\sqrt{R(r)}, \qquad R(r) = \big[E(r^2 + a^2) - aL\big]^2 - \Delta\big[\mu^2 r^2 + (L - aE)^2 + Q\big],$$
+$$\Sigma\frac{\dd\theta}{\dd\tau} = \pm\sqrt{\Theta(\theta)}, \qquad \Theta(\theta) = Q - \cos^2\theta\left[a^2\big(\mu^2 - E^2\big) + \frac{L^2}{\sin^2\theta}\right].$$
+<p>For light, $\mu = 0$, and only the ratios $L/E$ and $Q/E^2$ matter (the path does not depend on the photon's color), so one sets $E = 1$:</p>
+$$R(r) = (r^2 + a^2 - aL)^2 - \Delta\big[Q + (L - a)^2\big], \qquad \Theta(\theta) = Q + a^2\cos^2\theta - L^2\cot^2\theta.$$
+<p>These two functions are the whole story of a light ray. It can only be where $R \ge 0$ and $\Theta \ge 0$, and it turns around where one of them is zero. Lesson D5's equatorial $R$ is the case $Q = 0$, $\theta = \pi/2$.</p>
+
+<p>The polar motion is the simpler one. $\Theta$ is largest at the equator, where $\Theta(\pi/2) = Q$, and falls toward the poles whenever $L \neq 0$, because of the $L^2\cot^2\theta$ term. A ray with $Q > 0$ therefore oscillates back and forth across the equator between $\theta_\text{min}$ and $\pi - \theta_\text{min}$; with $Q = 0$ it stays in the equatorial plane if it starts there; with $Q &lt; 0$, possible only when $L^2 &lt; a^2$, it never reaches the equator and stays in a cone around one pole. Figure 1 shows the potential and the band it allows.</p>
+
+<figure>
+<div class="svgfig" id="thBox"><svg id="thFig" role="img" aria-label="The polar potential Theta of a light ray plotted against the angle from the axis, and the band of angles it allows drawn on a side view of the black hole."></svg></div>
+<div class="ctl">
+  <label>angular momentum about the axis $L$ <input id="thL" type="range" min="-7" max="7" step="0.01" value="3"> <b id="thLOut"></b></label>
+  <label>Carter's constant $Q$ <input id="thQ" type="range" min="-0.8" max="30" step="0.05" value="12"> <b id="thQOut"></b></label>
+  <label>spin $a/M$ <input id="thA" type="range" min="0" max="0.999" step="0.001" value="0.9"> <b id="thAOut"></b></label>
+</div>
+<div class="panel" id="thRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> $\Theta(\theta)$</span>
+  <span><i class="swatch" style="border-color:var(--gold)"></i> angles the ray can reach</span>
+</div>
+<figcaption>Figure 1. Left: the polar potential of a light ray with $E = 1$, against the angle from the spin axis. The ray can only be where $\Theta \ge 0$ (shaded), and turns back where $\Theta = 0$. Right: the same band seen from the side, $z$ up; the ray stays inside it whatever $r$ does. With $L = 0$ the band reaches the poles: the ray passes over them. Set $a = 0$ and the readout shows that $Q + L^2$ is the total angular momentum squared, the band's edge $\cos^2\theta_\text{min} = Q/(Q + L^2)$ being the tilt of the ray's orbital plane. Set $Q$ negative with $|L| &lt; a$ and the band splits into two cones that avoid the equator.</figcaption>
+</figure>
+
+<h2 id="4">4. Mino time</h2>
+
+<p>The equations of section 3 are not yet independent: $\Sigma = r^2 + a^2\cos^2\theta$ on their left sides contains both $r$ and $\theta$. Yasushi Mino pointed out in 2003 that a change of the parameter along the path removes it. Define <b>Mino time</b> $\lambda$ by</p>
+$$\dd\lambda = \frac{\dd\tau}{\Sigma}.$$
+<p>Then $(\dd r/\dd\lambda)^2 = R(r)$ involves only $r$, and $(\dd\theta/\dd\lambda)^2 = \Theta(\theta)$ only $\theta$: two one-dimensional problems, each like a ball rolling in a potential, that can be solved separately (in closed form, with elliptic integrals, as Gralla and Lupsasca did in 2020). The other two coordinates follow by integration:</p>
+$$\frac{\dd\phi}{\dd\lambda} = -\left(aE - \frac{L}{\sin^2\theta}\right) + \frac{a}{\Delta}\big[E(r^2+a^2) - aL\big], \qquad \frac{\dd t}{\dd\lambda} = -a\big(aE\sin^2\theta - L\big) + \frac{r^2+a^2}{\Delta}\big[E(r^2+a^2) - aL\big].$$
+
+<p>For numerical work, the square roots are a nuisance: the sign must flip at every turning point. Differentiating instead gives smooth second-order equations, $\dd^2r/\dd\lambda^2 = \tfrac12 R'(r)$ and $\dd^2\theta/\dd\lambda^2 = \tfrac12\Theta'(\theta)$, which pass through turning points by themselves. Figure 2 integrates them with RK4 (lesson A15), using the second-order form, and draws the result in 3D.</p>
+
+<figure>
+<div id="mi3d" role="img" aria-label="A light ray around a spinning black hole drawn in 3D, oscillating between two cones around the spin axis while it approaches the hole and turns back or falls in."></div>
+<div class="ctl">
+  <label>$L$ <input id="miL" type="range" min="-7" max="7" step="0.001" value="1.744"> <b id="miLOut"></b></label>
+  <label>$Q$ <input id="miQ" type="range" min="0" max="30" step="0.01" value="12.3"> <b id="miQOut"></b></label>
+  <label>spin $a/M$ <input id="miA" type="range" min="0" max="0.999" step="0.001" value="0.9"> <b id="miAOut"></b></label>
+</div>
+<div class="panel" id="miRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> the light ray</span>
+  <span><i class="swatch" style="border-color:var(--gold)"></i> cones $\theta_\text{min}$ and $\pi - \theta_\text{min}$</span>
+  <span><i class="swatch" style="border-color:var(--hole)"></i> horizon</span>
+</div>
+<figcaption>Figure 2. A light ray with $E = 1$ arrives from $r = 12$ in the equatorial plane, moving inward, with the chosen $L$ and $Q$, around a hole of mass $M = 1$ spinning counterclockwise seen from above. Its path is integrated in Mino time and drawn in the coordinates $x = \sqrt{r^2 + a^2}\sin\theta\cos\phi$, $y = \sqrt{r^2 + a^2}\sin\theta\sin\phi$, $z = r\cos\theta$. It never leaves the band between the cones, and it turns back at the outermost zero of $R(r)$ or, if $R$ stays positive, falls in. The defaults are close to the constants of a spherical photon orbit at $r = 2$ (lesson D7), so the ray circles the hole a few times, oscillating between the cones, before it escapes; lower $Q$ to 12.2 and it falls in instead.</figcaption>
+</figure>
+
+<h2 id="5">5. Why the renderer cares</h2>
+
+<p>Lesson C4 decided at the camera, with one comparison, whether a ray would fall into a Schwarzschild hole: its impact parameter against the critical one. The constants make the same decision possible in Kerr. From the ray's starting position and direction, compute $L$ and $Q$; the ray is captured exactly when it heads inward and $R(r)$ has no zero between the camera and the horizon. Lesson D8 turns the boundary of that set into the shadow's outline, and lesson D13 checks every pixel of the renderer against it. The renderer itself does not use the separated equations: they are written in Boyer–Lindquist coordinates, which fail at the horizon (lesson D9), and integrating them needs the signs of the square roots tracked or the second-order form above. Lesson D10 integrates Hamilton's equations directly in better coordinates, and uses $L$ and $Q$ only as checks.</p>
+
+<details class="worked"><summary>Worked example: where a ray turns back</summary>
+<p>Take $a = 0.9$, $L = 1.744$, $Q = 12.3$, Figure 2's defaults. Then $(L - a)^2 = 0.712$, $a L = 1.570$, and</p>
+$$R(r) = (r^2 - 0.760)^2 - (r^2 - 2r + 0.81)\times 13.012.$$
+<table class="sizes">
+<tr><th>$r$</th><th>$(r^2 - 0.760)^2$</th><th>$\Delta \times 13.012$</th><th>$R(r)$</th></tr>
+<tr><td class="num">3</td><td class="num">67.90</td><td class="num">49.58</td><td class="num">18.33</td></tr>
+<tr><td class="num">2.5</td><td class="num">30.14</td><td class="num">26.81</td><td class="num">3.34</td></tr>
+<tr><td class="num">2.2</td><td class="num">16.65</td><td class="num">16.27</td><td class="num">0.38</td></tr>
+<tr><td class="num">2.07</td><td class="num">12.428</td><td class="num">12.426</td><td class="num">0.002</td></tr>
+<tr><td class="num">2</td><td class="num">10.50</td><td class="num">10.54</td><td class="num">−0.04</td></tr>
+<tr><td class="num">1.9</td><td class="num">8.13</td><td class="num">8.07</td><td class="num">0.06</td></tr>
+</table>
+<p>$R$ dips just below zero between $r = 1.94$ and $2.07$: the ray, coming in, turns back at $r = 2.07$, which is where Figure 2's readout puts its closest approach. The dip is shallow because $Q = 12.3$ is close to the value 12.25 of the spherical orbit at $r = 2$; at $Q = 12.2$ the dip disappears (the lowest value of $R$ is $+0.04$), $R$ stays positive all the way to the horizon, and the ray is captured. In the polar direction, $\Theta = 0$ where $u = \cos^2\theta$ solves $a^2u^2 - (a^2 - Q - L^2)u - Q = 0$, which gives $u = 0.810$: the ray swings between $26°$ and $154°$ from the axis.</p>
+</details>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li><b>Four constants:</b> $\mu^2$, $E = -p_t$, $L = p_\phi$, and Carter's $Q$, which makes the motion integrable rather than chaotic.</li>
+<li><b>Separation:</b> because $\Sigma = r^2 + a^2\cos^2\theta$ splits into an $r$ part and a $\theta$ part, the Hamilton–Jacobi equation splits too; the separation constant is $\mathcal K = Q + (L - aE)^2$.</li>
+<li><b>$a = 0$:</b> $\mathcal K$ is the total angular momentum squared; spin keeps only this combination, from a Killing tensor.</li>
+<li><b>Potentials:</b> for light, $R(r) = (r^2 + a^2 - aL)^2 - \Delta[Q + (L - a)^2]$ and $\Theta(\theta) = Q + a^2\cos^2\theta - L^2\cot^2\theta$; rays live where both are non-negative.</li>
+<li><b>Mino time</b> $\dd\lambda = \dd\tau/\Sigma$ decouples the two; the second-order forms pass turning points smoothly.</li>
+</ul>
+
+<p class="small">References: B. Carter, "Global structure of the Kerr family of gravitational fields", <i>Physical Review</i> 174, 1559 (1968). M. Walker and R. Penrose, "On quadratic first integrals of the geodesic equations for type {22} spacetimes", <i>Communications in Mathematical Physics</i> 18, 265 (1970). Y. Mino, "Perturbative approach to an orbital evolution around a supermassive black hole", <i>Physical Review D</i> 67, 084027 (2003). S. E. Gralla and A. Lupsasca, "Null geodesics of the Kerr exterior", <i>Physical Review D</i> 101, 044032 (2020). S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford University Press (1983), chapter 7. C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), section 33.5.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="D_05_kerr_orbits.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D5 — Orbits around a spinning hole</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_07_photon_region.html" rel="next">D7 — Spherical photon orbits and the photon region <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="assets/kerr.js"></script>
+<script>
+var D6_DEG = 180 / Math.PI;
+
+function d6Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function d6Fmt2(v) {
+  return fgFmt(v, 2);
+}
+
+function d6Fmt3(v) {
+  return fgFmt(v, 3);
+}
+
+// cos^2 of the turning angle of a photon with Q >= 0 (root of Theta = 0 in u = cos^2).
+function d6ThetaMin(a, L, Q) {
+  if (a < 1e-6) {
+    return Q + L * L > 0 ? Math.acos(Math.sqrt(Q / (Q + L * L))) : Math.PI / 2;
+  }
+  var b = a * a - Q - L * L;
+  var u = (b + Math.sqrt(b * b + 4 * a * a * Q)) / (2 * a * a);
+  return Math.acos(Math.sqrt(Math.min(1, Math.max(0, u))));
+}
+
+// ---------------------------------------------------------------- Figure 1: the polar potential
+
+function thDraw() {
+  var svg = document.getElementById('thFig');
+  var s = fgSetup(svg, 2.3, { minH: 280, maxH: 360 });
+  var W = s.W;
+  var H = s.H;
+  var L = fgValue('thL');
+  var Q = fgValue('thQ');
+  var a = fgValue('thA');
+  var split = W * 0.62;
+  var box = { x: 50, y: 24, w: split - 70, h: H - 24 - 44 };
+  var sx = fgScale(0, 180, box.x, box.x + box.w);
+  var ymax = Math.max(4, Q + a * a + 2);
+  var ymin = -Math.max(4, ymax * 0.6);
+  var sy = fgScale(ymin, ymax, box.y + box.h, box.y);
+  var yt = [];
+  var step = ymax > 20 ? 10 : (ymax > 8 ? 4 : 2);
+  var v;
+  for (v = Math.ceil(ymin / step) * step; v <= ymax; v += step) {
+    yt.push(v);
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 30, 60, 90, 120, 150, 180], yTicks: yt, xFmt: d6DegTick, xLabel: 'angle from the spin axis *θ*', yLabel: '*Θ*(*θ*)' });
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: 'thClip' }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#thClip)' }, svg);
+  fgLine(g, box.x, sy(0), box.x + box.w, sy(0), 'var(--axis)', 1.2);
+  var pts = [];
+  var allowed = [];
+  var i;
+  var n = 720;
+  for (i = 1; i < n; i++) {
+    var th = Math.PI * i / n;
+    var T = kerrTheta(th, a, L, Q);
+    pts.push([sx(th * D6_DEG), sy(fgClamp(T, ymin - 5, ymax + 5))]);
+    allowed.push(T >= 0);
+  }
+  for (i = 0; i < allowed.length; i++) {
+    if (allowed[i]) {
+      var x0 = sx(180 * (i + 0.5) / n);
+      var x1 = sx(180 * (i + 1.5) / n);
+      fgEl('rect', { x: x0, y: box.y, width: x1 - x0 + 0.6, height: box.h, fill: 'var(--gold)', opacity: 0.16 }, g);
+    }
+  }
+  fgPath(g, pts, { stroke: 'var(--blue)', width: 2.4 });
+  var cxm = split + (W - split) * 0.18;
+  var cym = H / 2;
+  var Rm = Math.min((W - split) * 0.72, H * 0.4);
+  var j;
+  for (j = 0; j < allowed.length; j++) {
+    if (allowed[j]) {
+      var t0 = Math.PI * (j + 0.5) / n;
+      var t1 = Math.PI * (j + 1.5) / n;
+      fgPath(svg, [[cxm, cym], [cxm + Rm * Math.sin(t0), cym - Rm * Math.cos(t0)], [cxm + Rm * Math.sin(t1), cym - Rm * Math.cos(t1)]], { fill: 'var(--gold)', opacity: 0.35, stroke: 'none', close: true });
+    }
+  }
+  fgLine(svg, cxm, cym - Rm - 6, cxm, cym + Rm + 6, 'var(--muted)', 1.2);
+  fgLine(svg, cxm, cym, cxm + Rm + 6, cym, 'var(--grid)', 1);
+  var rp = kerrHorizons(a, 1).plus;
+  var hr = Rm * rp / 12;
+  fgPath(svg, d6HalfEllipse(cxm, cym, Rm * Math.sqrt(rp * rp + a * a) / 12, hr), { fill: 'var(--hole)', stroke: 'none', close: true });
+  fgText(svg, cxm + 4, cym - Rm - 8, 'spin axis', { fill: 'var(--muted)', size: 11.5 });
+  fgText(svg, cxm + Rm + 4, cym + 14, 'equator', { anchor: 'end', fill: 'var(--muted)', size: 11.5 });
+  var read = document.getElementById('thRead');
+  var rows = d6Row('$\\Theta$ at the equator', fgFmt(Q, 2) + (Q >= 0 ? ' (the ray crosses the equator)' : ' (negative: the ray never reaches the equator)'));
+  if (Q >= 0) {
+    var tm = d6ThetaMin(a, L, Q) * D6_DEG;
+    rows += d6Row('the ray swings between', fgFmt(tm, 1) + '° and ' + fgFmt(180 - tm, 1) + '° from the axis');
+  } else {
+    var any = false;
+    for (i = 0; i < allowed.length; i++) {
+      if (allowed[i]) {
+        any = true;
+      }
+    }
+    rows += d6Row('allowed angles', any ? 'two cones around the poles' : 'none: no ray has these constants');
+  }
+  if (a < 1e-6 && Q >= 0) {
+    rows += d6Row('$Q + L^2$, the total angular momentum squared', fgFmt(Q + L * L, 2) + ', orbit plane tilted ' + fgFmt(Math.acos(Math.abs(L) / Math.sqrt(Q + L * L + 1e-12)) * D6_DEG, 1) + '° from the equator');
+  }
+  read.innerHTML = rows;
+  learnRenderMath(read);
+}
+
+function d6HalfEllipse(cx, cy, rx, ry) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 40; i++) {
+    var t = Math.PI * i / 40;
+    pts.push([cx + rx * Math.sin(t), cy - ry * Math.cos(t)]);
+  }
+  return pts;
+}
+
+function d6DegTick(v) {
+  return v + '°';
+}
+
+// ---------------------------------------------------------------- Figure 2: a ray in 3D, in Mino time
+
+var mi = { scene: null, o: {} };
+var MI_R0 = 12;
+
+function miPoint(r, th, ph, a) {
+  return kerrToCartesian(r, th, ph, a);
+}
+
+function miTrace(a, L, Q) {
+  var rH = kerrHorizons(a, 1).plus;
+  var R0 = kerrR(MI_R0, a, 1, L, Q);
+  var y = [MI_R0, -Math.sqrt(Math.max(R0, 0)), Math.PI / 2, Math.sqrt(Math.max(Q, 0)), 0];
+  var pts = [miPoint(y[0], y[2], y[4], a)];
+  var rmin = MI_R0;
+  var osc = 0;
+  var prev = y[3];
+  var drift = 0;
+  var out = 'still going after 30 000 steps';
+  var i;
+  for (i = 0; i < 30000; i++) {
+    var d = kerrMinoDeriv(y, a, 1, L, Q);
+    var sn = Math.sin(y[2]);
+    var sp = Math.sqrt(d[0] * d[0] + y[0] * y[0] * d[2] * d[2] + y[0] * y[0] * sn * sn * d[4] * d[4]);
+    var h = Math.min(0.02 / Math.max(sp, 1e-9), 0.2);
+    y = kerrMinoStep(y, a, 1, L, Q, h);
+    if (y[3] * prev < 0) {
+      osc++;
+    }
+    prev = y[3];
+    rmin = Math.min(rmin, y[0]);
+    drift = Math.max(drift, Math.abs(y[3] * y[3] - kerrTheta(y[2], a, L, Q)));
+    if (i % 3 === 0) {
+      pts.push(miPoint(y[0], y[2], y[4], a));
+    }
+    if (y[0] < rH + 0.02) {
+      out = 'falls into the hole';
+      break;
+    }
+    if (y[0] > MI_R0 + 0.5) {
+      out = 'escapes';
+      break;
+    }
+  }
+  pts.push(miPoint(y[0], y[2], y[4], a));
+  return { pts: pts, out: out, rmin: rmin, osc: osc, drift: drift, turns: Math.abs(y[4]) / (2 * Math.PI) };
+}
+
+function miCone(thc) {
+  function f(s, ph) {
+    return [s * Math.sin(thc) * Math.cos(ph), s * Math.sin(thc) * Math.sin(ph), s * Math.cos(thc)];
+  }
+  return g3Parametric(f, 0.05, 10, 8, 0, 2 * Math.PI, 72);
+}
+
+function miUpdate() {
+  var L = fgValue('miL');
+  var Q = fgValue('miQ');
+  var a = fgValue('miA');
+  var hz = kerrHorizons(a, 1);
+  var R0 = kerrR(MI_R0, a, 1, L, Q);
+  var read = document.getElementById('miRead');
+  if (R0 < 0) {
+    mi.o.ray.set([[0, 0, -50], [0, 0, -50]]);
+    read.innerHTML = d6Row('this ray', 'cannot be at $r = 12$: $R(12) &lt; 0$');
+    learnRenderMath(read);
+    mi.scene.requestDraw();
+    return;
+  }
+  var res = miTrace(a, L, Q);
+  mi.o.ray.set(res.pts);
+  var tm = d6ThetaMin(a, L, Q);
+  mi.o.cone1.set(miCone(tm));
+  mi.o.cone2.set(miCone(Math.PI - tm));
+  function rP() {
+    return hz.plus;
+  }
+  function f(th, ph) {
+    return kerrToCartesian(rP(), th, ph, a);
+  }
+  mi.o.hole.set(g3Parametric(f, 0.001, Math.PI - 0.001, 24, 0, 2 * Math.PI, 48));
+  mi.scene.requestDraw();
+  read.innerHTML =
+    d6Row('the ray', res.out) +
+    d6Row('closest approach', res.out === 'falls into the hole' ? 'the horizon' : fgFmt(res.rmin, 3) + ' $M$') +
+    d6Row('swings across the equator', res.osc + ' times, between ' + fgFmt(tm * D6_DEG, 1) + '° and ' + fgFmt(180 - tm * D6_DEG, 1) + '°') +
+    d6Row('turns around the axis', fgFmt(res.turns, 2)) +
+    d6Row('largest error in $(\\dd\\theta/\\dd\\lambda)^2 - \\Theta$', fgSci(res.drift, 1));
+  learnRenderMath(read);
+}
+
+function miInit() {
+  var s = new Scene3D(document.getElementById('mi3d'), {
+    aspect: 1.6, up: 'z', dist: 26, yaw: 0.5, pitch: 0.35,
+    key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  mi.scene = s;
+  var dummy = g3Sphere([0, 0, -50], 0.001, 3, 3);
+  mi.o.hole = s.mesh(dummy, { color: 'hole', alpha: 1 });
+  mi.o.cone1 = s.mesh(dummy, { color: 'gold', alpha: 0.14 });
+  mi.o.cone2 = s.mesh(dummy, { color: 'gold', alpha: 0.14 });
+  mi.o.ray = s.lines([[0, 0, -50], [0, 0, -50]], { color: 'blue', width: 2.4 });
+  s.lines(g3Circle([0, 0, 0], [0, 0, 1], MI_R0, 128), { color: 'muted', width: 1, alpha: 0.5 });
+  s.arrow([0, 0, -9], [0, 0, 10], { color: 'muted', width: 1.5, head: 0.5 });
+  s.label([0, 0, 10], 'spin axis', { color: 'muted', dx: 8, dy: 4 });
+  s.label([MI_R0, 0, 0], 'start, <i>r</i> = 12', { color: 'muted', dx: 6, dy: -6 });
+  fgRange('miL', d6Fmt3, miUpdate);
+  fgRange('miQ', d6Fmt2, miUpdate);
+  fgRange('miA', d6Fmt3, miUpdate);
+  document.getElementById('miLOut').textContent = d6Fmt3(fgValue('miL'));
+  document.getElementById('miQOut').textContent = d6Fmt2(fgValue('miQ'));
+  document.getElementById('miAOut').textContent = d6Fmt3(fgValue('miA'));
+  miUpdate();
+}
+
+function d6Init() {
+  fgRange('thL', d6Fmt2, thDraw);
+  fgRange('thQ', d6Fmt2, thDraw);
+  fgRange('thA', d6Fmt3, thDraw);
+  document.getElementById('thLOut').textContent = d6Fmt2(fgValue('thL'));
+  document.getElementById('thQOut').textContent = d6Fmt2(fgValue('thQ'));
+  document.getElementById('thAOut').textContent = d6Fmt3(fgValue('thA'));
+  fgOnResize(document.getElementById('thBox'), thDraw);
+  miInit();
+}
+
+learnWhenReady(d6Init);
+</script>
+</body>
+</html>

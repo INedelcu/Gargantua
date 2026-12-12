@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C8 — Adding a planet — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_07_procedural_noise.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C7 — Billowing gas: procedural 3D noise</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_09_color_and_hdr.html" rel="next">C9 — Color, HDR, tone mapping and bloom <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Adding a planet</h1>
+<p class="sub">A ray–sphere test per curved segment, texture mapping, simple lighting, and the multiple images that come for free.</p>
+
+<p class="lead">A renderer that bends light can show any object the way the black hole sees it, as long as the object can answer one question: does this short straight segment hit me, and where? This lesson adds an opaque sphere, a planet orbiting near the outer edge of the disk. The test is the ray–sphere intersection of every ray tracer, applied once per RK4 segment instead of once per ray. Nothing else is needed for the planet to appear two or more times, once on its own side of the black hole and once, squeezed into a thin sliver, on the other side: every pixel's ray is followed through the curved space, so every path that reaches the planet shows up.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> For each RK4 segment from $\vect a$ to $\vect b$, the shader solves $|\vect a - \vect c + t\,\uvec d|^2 = R^2$, $t = -\beta - \sqrt{\beta^2 - \gamma}$ with $\beta = (\vect a - \vect c)\cdot\uvec d$ and $\gamma = |\vect a - \vect c|^2 - R^2$, and accepts a hit with $0 \le t \le |\vect b - \vect a|$; the disk is marched only up to the hit, the planet is shaded with a texture read at its latitude and longitude and lit by the black hole's surroundings, and the transmittance drops to zero so the loop ends; a planet behind the black hole shows a primary image on its own side and a thinner secondary image on the opposite side, and a ring when the three are aligned.
+</div>
+
+<h2 id="1">1. One more test per segment</h2>
+
+<p>In a straight-line ray tracer, a ray is one infinite line and each object is intersected once. Here a ray is a chain of short straight segments, the RK4 steps of lesson C3, each from the previous position to the new one. The segments follow the bent path closely (the chord's error was below $10^{-3}\,r_s$ near the disk, lesson C5), so testing each segment against the planet finds where the curved ray meets it. The planet in this chapter has radius $R = 0.1\,r_s$ and orbits at $r = 8.88$, just above the disk's plane; in Unity its position comes from a <code>Transform</code> that a small script turns around the black hole, set as <code>g_PlanetPos</code> every frame.</p>
+
+<h2 id="2">2. The ray–sphere test</h2>
+
+<p>A point on the segment is $\vect a + t\,\uvec d$ with $\uvec d = (\vect b - \vect a)/\ell$ and $0 \le t \le \ell = |\vect b - \vect a|$. It lies on the sphere of center $\vect c$ when its distance to the center is $R$; with $\vect o = \vect a - \vect c$:</p>
+$$|\vect o + t\,\uvec d|^2 = R^2 \iff t^2 + 2\beta t + \gamma = 0, \qquad \beta = \vect o\cdot\uvec d, \quad \gamma = |\vect o|^2 - R^2,$$
+<p>a quadratic in $t$ whose roots are $t = -\beta \pm \sqrt{\beta^2 - \gamma}$. A negative discriminant means the line misses the sphere. Otherwise the smaller root is where the line enters the sphere; the segment hits if it lies in $[0, \ell]$. (If the smaller root is negative and the larger positive, $\vect a$ is inside the sphere, which an earlier segment would already have caught.) Most segments are far from the planet, so a cheap test comes first: if $\vect b$ is farther than $R + \ell$ from the center, no point of the segment can reach the sphere.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">float3 g_PlanetPos;                      // set from the planet's Transform every frame
+Texture2D&lt;float3&gt; g_PlanetTex;           // equirectangular albedo, wrap mode Repeat in u
+SamplerState sampler_g_PlanetTex;
+
+#define kPlanetRadius     0.1            // in kRs
+#define kPlanetLightColor float3(1.0, 0.55, 0.25)
+#define kPlanetLight      2.2            // brightness of the light from the disk
+#define kPlanetAmbient    0.03
+
+// Fraction along the segment a -&gt; b where it enters the planet, or -1 if it doesn't.
+float IntersectPlanet(float3 a, float3 b)
+{
+    float3 seg = b - a;
+    float len = length(seg);
+    float3 toEnd = b - g_PlanetPos;
+    if (dot(toEnd, toEnd) &gt; (kPlanetRadius + len) * (kPlanetRadius + len))
+    {
+        return -1.0;                                 // too far for any point of the segment
+    }
+    float3 dir = seg / len;
+    float3 o = a - g_PlanetPos;
+    float beta = dot(o, dir);
+    float gamma = dot(o, o) - kPlanetRadius * kPlanetRadius;
+    float discriminant = beta * beta - gamma;
+    if (discriminant &lt; 0.0)
+    {
+        return -1.0;                                 // the line misses the sphere
+    }
+    float t = -beta - sqrt(discriminant);            // where the line enters the sphere
+    if (t &lt; 0.0 || t &gt; len)
+    {
+        return -1.0;
+    }
+    return t / len;
+}
+
+void ShadePlanet(float3 p, inout float3 color, inout float transmittance)
+{
+    float3 n = normalize(p - g_PlanetPos);
+    float2 uv = float2(atan2(n.z, n.x) / (2.0 * PI) + 0.5, asin(n.y) / PI + 0.5);
+    float3 albedo = g_PlanetTex.SampleLevel(sampler_g_PlanetTex, uv, 0);
+    float light = saturate(dot(n, -normalize(g_PlanetPos)));     // lit from the hot gas around the black hole
+    color += albedo * kPlanetLightColor * (light * kPlanetLight + kPlanetAmbient) * transmittance;
+    transmittance = 0.0;                                           // opaque: nothing behind it shows
+}</code></pre>
+
+<h2 id="3">3. The planet and the disk on the same segment</h2>
+
+<p>The planet sits inside the disk's slab, so a segment can cross gas and hit the planet. The gas in front of the planet must be added, the gas behind it must not. The kernel therefore tests the planet first and marches the disk only up to the hit point:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// in the RK4 loop, after the step from previous to pos:
+float planetT = IntersectPlanet(previous, pos);
+float3 segmentEnd = planetT &gt;= 0.0 ? lerp(previous, pos, planetT) : pos;
+SampleBillowingDisk(previous, segmentEnd, color, transmittance, offset);   // lessons C6 and C7
+if (planetT &gt;= 0.0)
+{
+    ShadePlanet(segmentEnd, color, transmittance);
+}
+if (transmittance &lt; kTransmittanceCutoff)
+{
+    break;                                           // opaque: the planet, or thick gas
+}</code></pre>
+
+<p>Two more details. The early exit of lesson C4 stops captured rays at <code>kExitRadius</code>; every object must lie outside it, and the planet at $r = 8.88$ does, but an object inside the disk's inner edge would need the exit radius moved to its smallest radius. And the planet is hit by the curved ray at the chord of one RK4 step: near $r = 9$ the steps are about $0.45$ long and the chord deviates from the true path by about $\frac18 \ell^2 |\vect a_\perp| \approx 10^{-4}\,r_s$, a thousandth of the planet's radius.</p>
+
+<h2 id="4">4. Texture and light</h2>
+
+<p>The texture coordinates come from the surface normal $\uvec n$ at the hit point: longitude $\operatorname{atan2}(n_z, n_x)$ around and latitude $\arcsin n_y$ up, mapped to $[0, 1]$, the equirectangular layout of most planet textures. To spin the planet, add a rotation to $u$ as for the disk. The live figures use a procedural ocean world with ice caps.</p>
+<p>The light is a deliberate shortcut. The planet is lit by the hot gas, an extended source around the black hole, and that light also travels on bent paths. The shader uses one Lambert term toward the black hole, $\max(0, \uvec n\cdot\uvec\ell)$ with $\uvec\ell$ pointing from the planet to the origin, an orange tint like the disk's, and a little ambient light so the night side is not pure black. Lighting it properly would need a second set of bent rays from the planet to the disk, for every pixel of the planet, or a precomputed table of how much disk light arrives from each direction.</p>
+
+<h2 id="5">5. Multiple images</h2>
+
+<p>Figure 1 shows the plane of the orbit from above. Light from the planet reaches the camera along every path that bends into the camera's direction: one passing the black hole on the planet's side, bent a little, and one passing on the opposite side, bent much more. A planet behind the black hole therefore shows a <b>primary image</b> on its own side, outside the place where it would appear without the black hole, and a <b>secondary image</b> on the opposite side, close to the shadow's edge. Both are squeezed toward the shadow and stretched along circles around it (the figure shows only the squeeze, in its plane). When the camera, the black hole and the planet line up, the two images join into a ring, the Einstein ring of lesson B8. Rays that circle the black hole once more give further images, each about $e^{\pi} \approx 23$ times thinner, pressed against the shadow.</p>
+
+<figure>
+<div class="svgfig" id="plBox"><svg id="plFig" role="img" aria-label="Top-down view of the orbit plane: the camera, the black hole, the planet's orbit, and the rays from the camera that reach the planet, colored by image."></svg></div>
+<div class="ctl">
+  <label>planet's position on its orbit <input id="plP" type="range" min="0" max="360" step="0.5" value="150"> <b id="plPOut"></b></label>
+  <label>planet radius <input id="plR" type="range" min="0.05" max="1" step="0.01" value="0.1"> <b id="plROut"></b></label>
+</div>
+<div class="panel" id="plRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> rays of the primary image</span>
+  <span><i class="swatch" style="border-color:var(--teal)"></i> secondary image</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> later images</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> the planet's orbit, $r = 8.88$</span>
+</div>
+<figcaption>Figure 1. The orbit plane from above, $r_s = 1$; the camera at the left looks right, at the black hole. 12 000 rays fan out over $\pm 70°$ and are followed with the RK4 rule of lesson C3; the ones that reach the planet are drawn, colored by image. 0° on the orbit is between the camera and the black hole, 180° directly behind it. The readout lists each image: where the camera sees it, its width in this plane, and how far its light was turned.</figcaption>
+</figure>
+
+<figure>
+<div id="lv8" role="img" aria-label="A live render of the black hole, the billowing disk and an orbiting planet, with a slider for the planet's position on its orbit."></div>
+<div class="ctl">
+  <label>planet's position on its orbit <input id="lvP" type="range" min="0" max="360" step="0.5" value="150"> <b id="lvPOut"></b></label>
+  <label>planet radius <input id="lvR" type="range" min="0.05" max="1" step="0.01" value="0.4"> <b id="lvROut"></b></label>
+  <button id="lvO" type="button">play orbit</button>
+</div>
+<div class="ctl">
+  <span class="small">disk</span>
+  <button id="lvD0" type="button">off</button>
+  <button id="lvD1" type="button">billows</button>
+  <span class="small">camera</span>
+  <button id="lvC0" type="button">default</button>
+  <button id="lvC1" type="button">edge-on</button>
+  <button id="lvC2" type="button">from above</button>
+</div>
+<div class="panel" id="lvRead"></div>
+<figcaption>Figure 2. Live: the planet added to the billowing disk (drag to orbit, scroll to move, double-click to reset); its radius starts at $0.4$, four times figure 1's, so that it shows at this size. At 150° the primary image is on the planet's left, the side it is on, and the secondary hugs the shadow on the right. Near 180° the two images stretch into arcs over and under the shadow; the planet is slightly above the line from the camera through the black hole, or they would close into a ring. Near 0° the planet is in front and hides part of the black hole.</figcaption>
+</figure>
+
+<details class="worked"><summary>Worked example: the images of a planet behind the black hole</summary>
+<p>From figure 1's numbers, for the planet of radius $0.1$ at $r = 8.88$ and the camera at $10.98$:</p>
+<table>
+<tr><th>planet on its orbit</th><th>without the black hole</th><th>primary image</th><th>secondary image</th></tr>
+<tr><td>180° (directly behind)</td><td>at the center, $0.58°$ wide</td><td>$21.4°$ from the center, $0.22°$ wide, light turned $49°$</td><td>$21.4°$ on the other side, the same</td></tr>
+<tr><td>170°</td><td>$4.5°$ off center</td><td>$23.1°$, $0.27°$ wide, turned $42°$</td><td>$20.0°$, $0.18°$, turned $55°$</td></tr>
+<tr><td>150°</td><td>$13.4°$ off center, $0.60°$ wide</td><td>$27.5°$, $0.38°$ wide, turned $32°$</td><td>$17.8°$, $0.12°$, turned $71°$</td></tr>
+<tr><td>90°</td><td>$39.0°$ off center, $0.81°$ wide</td><td>$45.2°$, $0.78°$ wide, turned $15°$</td><td>$14.9°$, $0.023°$, turned $124°$</td></tr>
+</table>
+<p>Directly behind, each image is pushed out to $21.4°$, beyond the shadow's edge at $13.65°$, and squeezed to 0.4 of the planet's unlensed width in this plane; in three dimensions the two are halves of a ring of that radius. As the planet moves away from alignment, the primary image grows and moves outward, toward where the planet really is, and the secondary shrinks and moves in toward the shadow: at 90°, a third of the way around the orbit from the camera, it is a sliver of $0.023°$, less than half a pixel at 1080p, still there and still lit. Each degree is $18$ pixels at the default 60° field of view and 1080 rows.</p>
+</details>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li>Any object enters the renderer through a test against one straight segment; RK4 segments follow the bent ray closely enough.</li>
+<li>Ray–sphere: $t = -\beta - \sqrt{\beta^2 - \gamma}$, with a cheap distance test first; accept $0 \le t \le \ell$.</li>
+<li>March the disk only up to the planet's hit point, then shade the planet and set the transmittance to zero.</li>
+<li>Equirectangular texture coordinates from the surface normal; light from the black hole's direction as a shortcut for the disk's bent light.</li>
+<li>Multiple images need no extra code: a primary on the planet's side, a thinner secondary on the other side, a ring when aligned.</li>
+</ul>
+
+<p class="small">References: P. Shirley, "Ray tracing in one weekend" (2016), the ray–sphere test. S. Refsdal, "The gravitational lens effect", <i>Mon. Not. R. Astron. Soc.</i> 128, 295 (1964). K. S. Virbhadra and G. F. R. Ellis, "Schwarzschild black hole lensing", <i>Phys. Rev. D</i> 62, 084003 (2000). V. Bozza, "Gravitational lensing in the strong field limit", <i>Phys. Rev. D</i> 66, 103001 (2002).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_07_procedural_noise.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C7 — Billowing gas: procedural 3D noise</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_09_color_and_hdr.html" rel="next">C9 — Color, HDR, tone mapping and bloom <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+var C8_DEG = 180 / Math.PI;
+var C8_RC = 10.98;
+var C8_ORBIT = 8.88;
+var PL_N = 12000;
+var PL_SPAN = 70;
+var PL_BAND = 1.2;
+
+function c8Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function plAcc(x, y, h2) {
+  var r2 = x * x + y * y;
+  var k = -1.5 * h2 / (r2 * r2 * Math.sqrt(r2));
+  return [x * k, y * k];
+}
+
+function plStep(x, y, h) {
+  var r = Math.sqrt(x * x + y * y);
+  if (r > 15) {
+    return 3;
+  }
+  var t = Math.min(1, Math.max(0, (Math.max(r, h) - 1.5) / 8.5));
+  return 0.02 + 0.48 * t;
+}
+
+// Traces one ray of the fan in the orbit plane (camera at (-10.98, 0) looking +x). Calls visit(ax, ay, bx, by, turned) per segment.
+function plTrace(ang, visit) {
+  var x = -C8_RC;
+  var y = 0;
+  var vx = Math.cos(ang);
+  var vy = Math.sin(ang);
+  var h2 = Math.pow(x * vy - y * vx, 2);
+  var h = Math.sqrt(h2);
+  var turned = 0;
+  var n;
+  for (n = 0; n < 3000; n++) {
+    var r2 = x * x + y * y;
+    if (r2 < 1 || r2 > 2500) {
+      return r2 < 1;
+    }
+    var dt = plStep(x, y, h);
+    var ax = x;
+    var ay = y;
+    var k1 = plAcc(x, y, h2);
+    var x2 = x + 0.5 * dt * vx;
+    var y2 = y + 0.5 * dt * vy;
+    var vx2 = vx + 0.5 * dt * k1[0];
+    var vy2 = vy + 0.5 * dt * k1[1];
+    var k2 = plAcc(x2, y2, h2);
+    var x3 = x + 0.5 * dt * vx2;
+    var y3 = y + 0.5 * dt * vy2;
+    var vx3 = vx + 0.5 * dt * k2[0];
+    var vy3 = vy + 0.5 * dt * k2[1];
+    var k3 = plAcc(x3, y3, h2);
+    var x4 = x + dt * vx3;
+    var y4 = y + dt * vy3;
+    var vx4 = vx + dt * k3[0];
+    var vy4 = vy + dt * k3[1];
+    var k4 = plAcc(x4, y4, h2);
+    x += dt / 6 * (vx + 2 * vx2 + 2 * vx3 + vx4);
+    y += dt / 6 * (vy + 2 * vy2 + 2 * vy3 + vy4);
+    var nvx = vx + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+    var nvy = vy + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+    turned += Math.atan2(vx * nvy - vy * nvx, vx * nvx + vy * nvy);
+    vx = nvx;
+    vy = nvy;
+    if (visit(ax, ay, x, y, turned) === true) {
+      return false;
+    }
+  }
+  return false;
+}
+
+// Precomputed segments of every ray that come near the orbit (they don't depend on the planet).
+var pl = { segs: null, start: null, count: null, built: false };
+
+function plBuild() {
+  var buf = [];
+  var start = new Int32Array(PL_N + 1);
+  var lo2 = Math.pow(C8_ORBIT - PL_BAND, 2);
+  var hi2 = Math.pow(C8_ORBIT + PL_BAND, 2);
+  var i;
+  function keep(ax, ay, bx, by, turned) {
+    var ra = ax * ax + ay * ay;
+    var rb = bx * bx + by * by;
+    if (Math.max(ra, rb) >= lo2 && Math.min(ra, rb) <= hi2) {
+      buf.push(ax, ay, bx, by, turned);
+    }
+    return false;
+  }
+  for (i = 0; i < PL_N; i++) {
+    start[i] = buf.length / 5;
+    plTrace(plAngle(i), keep);
+  }
+  start[PL_N] = buf.length / 5;
+  pl.segs = new Float32Array(buf);
+  pl.start = start;
+  pl.built = true;
+}
+
+function plAngle(i) {
+  return (-PL_SPAN + 2 * PL_SPAN * (i + 0.5) / PL_N) / C8_DEG;
+}
+
+function plPlanetPos(phiDeg) {
+  var phi = phiDeg / C8_DEG;
+  return [-C8_ORBIT * Math.cos(phi), C8_ORBIT * Math.sin(phi)];
+}
+
+// Turned angle of ray i where it first enters the planet, or null.
+function plHit(i, P, R) {
+  var s = pl.segs;
+  var k;
+  for (k = pl.start[i]; k < pl.start[i + 1]; k++) {
+    var o = k * 5;
+    var ax = s[o];
+    var ay = s[o + 1];
+    var sx = s[o + 2] - ax;
+    var sy = s[o + 3] - ay;
+    var len = Math.sqrt(sx * sx + sy * sy);
+    var ex = s[o + 2] - P[0];
+    var ey = s[o + 3] - P[1];
+    if (ex * ex + ey * ey > (R + len) * (R + len)) {
+      continue;
+    }
+    var dx = sx / len;
+    var dy = sy / len;
+    var ox = ax - P[0];
+    var oy = ay - P[1];
+    var b = ox * dx + oy * dy;
+    var c = ox * ox + oy * oy - R * R;
+    var disc = b * b - c;
+    if (disc < 0) {
+      continue;
+    }
+    var t = -b - Math.sqrt(disc);
+    if (t >= 0 && t <= len) {
+      return s[o + 4];
+    }
+  }
+  return null;
+}
+
+function plImages(P, R) {
+  var imgs = [];
+  var cur = null;
+  var i;
+  for (i = 0; i < PL_N; i++) {
+    var t = plHit(i, P, R);
+    if (t !== null) {
+      if (!cur) {
+        cur = { i0: i, i1: i, turned: Math.abs(t) };
+      }
+      cur.i1 = i;
+      cur.turned = Math.max(cur.turned, Math.abs(t));
+    } else if (cur) {
+      imgs.push(cur);
+      cur = null;
+    }
+  }
+  if (cur) {
+    imgs.push(cur);
+  }
+  imgs.sort(plByTurn);
+  return imgs;
+}
+
+function plByTurn(a, b) {
+  return a.turned - b.turned;
+}
+
+var PL_COLS = ['var(--orange)', 'var(--teal)', 'var(--purple)'];
+
+// Points of ray i for drawing; stops where it enters the planet upTo = [x, y, R], if given.
+function plPathOf(i, px, upTo) {
+  var pts = [px([-C8_RC, 0])];
+  function collect(ax, ay, bx, by) {
+    if (upTo) {
+      var sx = bx - ax;
+      var sy = by - ay;
+      var len = Math.sqrt(sx * sx + sy * sy);
+      var ox = ax - upTo[0];
+      var oy = ay - upTo[1];
+      var b = (ox * sx + oy * sy) / len;
+      var disc = b * b - (ox * ox + oy * oy - upTo[2] * upTo[2]);
+      if (disc >= 0) {
+        var t = -b - Math.sqrt(disc);
+        if (t >= 0 && t <= len) {
+          pts.push(px([ax + sx * t / len, ay + sy * t / len]));
+          return true;
+        }
+      }
+    }
+    pts.push(px([bx, by]));
+    return false;
+  }
+  plTrace(plAngle(i), collect);
+  return pts;
+}
+
+function plDraw() {
+  if (!pl.built) {
+    plBuild();
+  }
+  var svg = document.getElementById('plFig');
+  var sz = fgSetup(svg, 1.75, { minH: 340, maxH: 520 });
+  var W = sz.W;
+  var H = sz.H;
+  var scale = Math.min((W - 20) / 24, (H - 20) / 20.5);
+  var cx = W / 2 + 1 * scale;
+  var cy = H / 2;
+  function px(p) {
+    return [cx + p[0] * scale, cy - p[1] * scale];
+  }
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: 'plClip' }, defs);
+  fgEl('rect', { x: 0, y: 0, width: W, height: H }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#plClip)' }, svg);
+  var phi = fgValue('plP');
+  var R = fgValue('plR');
+  var P = plPlanetPos(phi);
+  fgCircle(g, cx, cy, C8_ORBIT * scale, { fill: 'none', stroke: 'var(--muted)', width: 1, dash: '5 5' });
+  fgCircle(g, cx, cy, 1.5 * scale, { fill: 'none', stroke: 'var(--muted)', width: 1, dash: '3 4', opacity: 0.7 });
+  var i;
+  for (i = 0; i < PL_N; i += 400) {
+    fgPath(g, plPathOf(i, px, null), { stroke: 'var(--muted)', width: 0.8, opacity: 0.35 });
+  }
+  var imgs = plImages(P, R);
+  var k;
+  for (k = 0; k < imgs.length; k++) {
+    var col = PL_COLS[Math.min(k, 2)];
+    var n = imgs[k].i1 - imgs[k].i0 + 1;
+    var stride = Math.max(1, Math.floor(n / 12));
+    for (i = imgs[k].i0; i <= imgs[k].i1; i += stride) {
+      fgPath(g, plPathOf(i, px, [P[0], P[1], R]), { stroke: col, width: 1.6, opacity: 0.9 });
+    }
+    if ((imgs[k].i1 - imgs[k].i0) % stride !== 0) {
+      fgPath(g, plPathOf(imgs[k].i1, px, [P[0], P[1], R]), { stroke: col, width: 1.6, opacity: 0.9 });
+    }
+  }
+  fgCircle(g, cx, cy, scale, { fill: 'var(--hole)', stroke: 'var(--muted)', width: 1 });
+  var pp = px(P);
+  fgCircle(g, pp[0], pp[1], Math.max(3.5, R * scale), { fill: 'var(--blue)', stroke: 'var(--surface)', width: 1.5 });
+  fgText(g, pp[0] + Math.max(6, R * scale + 4), pp[1] - 8, 'planet', { fill: 'var(--blue)', size: 12, weight: 600, halo: true });
+  var cp = px([-C8_RC, 0]);
+  fgCircle(svg, cp[0], cp[1], 5, { fill: 'var(--ink)', stroke: 'var(--surface)', width: 2 });
+  fgText(svg, cp[0] + 4, cp[1] - 10, 'camera', { fill: 'var(--ink)', size: 12, weight: 600, halo: true });
+  var dx = P[0] + C8_RC;
+  var dy = P[1];
+  var dist = Math.sqrt(dx * dx + dy * dy);
+  var straight = Math.atan2(dy, dx) * C8_DEG;
+  var html = c8Row('without the black hole', fgFmt(Math.abs(straight), 2) + '° ' + (straight >= 0 ? 'left' : 'right') + ' of the center, ' + fgFmt(2 * Math.asin(Math.min(1, R / dist)) * C8_DEG, 3) + '° wide');
+  var names = ['primary', 'secondary', 'third', 'fourth'];
+  for (k = 0; k < imgs.length; k++) {
+    var a0 = plAngle(imgs[k].i0) * C8_DEG;
+    var a1 = plAngle(imgs[k].i1) * C8_DEG;
+    var mid = 0.5 * (a0 + a1);
+    var wide = a1 - a0 + 2 * PL_SPAN / PL_N;
+    html += c8Row(names[Math.min(k, 3)] + ' image', fgFmt(Math.abs(mid), 2) + '° ' + (mid >= 0 ? 'left' : 'right') + ', ' + fgFmt(wide, 3) + '° wide, light turned by ' + fgFmt(imgs[k].turned * C8_DEG, 0) + '°');
+  }
+  if (imgs.length === 0) {
+    html += c8Row('images', 'none in the fan (the planet is outside ±' + PL_SPAN + '°, or hidden)');
+  }
+  document.getElementById('plRead').innerHTML = html;
+}
+
+function c8Deg(v) {
+  return fgFmt(v, 1) + '°';
+}
+
+function c8R(v) {
+  return fgFmt(v, 2) + ' rₛ';
+}
+
+// ---------------------------------------------------------------- Figure 2: live
+
+var LV_CAMS = [
+  { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
+  { yaw: 0.012, pitch: 0.0, dist: 10.98 },
+  { yaw: 0.4, pitch: 0.9, dist: 16 }
+];
+var lv = { r: null, disk: 0, playing: false, t0: 0, phi0: 0 };
+
+// The orbit angle as in figure 1: 0 between the camera and the black hole, 180 behind it, positive to the camera's left.
+function lvPlanet(phiDeg) {
+  var phi = phiDeg / C8_DEG;
+  return { planetX: -C8_ORBIT * Math.sin(phi), planetY: 0.308, planetZ: C8_ORBIT * Math.cos(phi) };
+}
+
+function lvApply() {
+  var p = lvPlanet(fgValue('lvP'));
+  p.planetR = fgValue('lvR');
+  p.diskMode = lv.disk === 0 ? 0 : 3;
+  lv.r.set(p);
+}
+
+function lvSetDisk(k) {
+  lv.disk = k;
+  lvApply();
+}
+
+function lvSetCam(k) {
+  lv.r.setCamera(LV_CAMS[k]);
+}
+
+function lvAnim(t) {
+  if (!lv.playing) {
+    return false;
+  }
+  var phi = (lv.phi0 + (t - lv.t0) * 20) % 360;
+  var el = document.getElementById('lvP');
+  el.value = phi;
+  document.getElementById('lvPOut').textContent = c8Deg(phi);
+  var p = lvPlanet(phi);
+  lv.r.setParams(p);
+  return true;
+}
+
+function lvPlay() {
+  lv.playing = !lv.playing;
+  document.getElementById('lvO').textContent = lv.playing ? 'pause orbit' : 'play orbit';
+  if (lv.playing) {
+    lv.t0 = performance.now() / 1000;
+    lv.phi0 = fgValue('lvP');
+    lv.r.animate(lvAnim);
+  }
+}
+
+function lvOnStats(s) {
+  document.getElementById('lvRead').innerHTML =
+    c8Row('pixels showing the planet', fgFmt(s.planet * s.pixels, 0) + ' of ' + s.pixels) +
+    c8Row('RK4 steps per pixel', fgFmt(s.steps, 1));
+}
+
+function lvInit() {
+  var params = lvPlanet(150);
+  params.integrator = 2;
+  params.earlyExit = 1;
+  params.diskMode = 0;
+  params.planetOn = 1;
+  params.planetR = 0.4;
+  params.maxSteps = 500;
+  params.escapeR = 50;
+  params.tonemap = 3;
+  params.bloom = 0.6;
+  lv.r = new BHRender(document.getElementById('lv8'), { noise: true, params: params });
+  lv.r.onStats(lvOnStats);
+  fgButtons(['lvD0', 'lvD1'], lvSetDisk, 0);
+  fgButtons(['lvC0', 'lvC1', 'lvC2'], lvSetCam, 0);
+  fgRange('lvP', c8Deg, lvApply);
+  fgRange('lvR', c8R, lvApply);
+  document.getElementById('lvPOut').textContent = c8Deg(fgValue('lvP'));
+  document.getElementById('lvROut').textContent = c8R(fgValue('lvR'));
+  document.getElementById('lvO').addEventListener('click', lvPlay);
+}
+
+function c8Init() {
+  fgRange('plP', c8Deg, plDraw);
+  fgRange('plR', c8R, plDraw);
+  document.getElementById('plPOut').textContent = c8Deg(fgValue('plP'));
+  document.getElementById('plROut').textContent = c8R(fgValue('plR'));
+  fgOnResize(document.getElementById('plBox'), plDraw);
+  lvInit();
+}
+
+learnWhenReady(c8Init);
+</script>
+</body>
+</html>

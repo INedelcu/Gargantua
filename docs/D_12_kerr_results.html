@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D12 — Schwarzschild vs Kerr — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+table.sizes{border-collapse:collapse; margin:14px 0; font-size:14.5px; width:100%}
+table.sizes th, table.sizes td{border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
+table.sizes th{color:var(--muted); font-weight:600}
+table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
+.sheet{display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin:4px 0 2px}
+.sheet .cell{margin:0}
+.sheet canvas{display:block; width:100%; border-radius:5px; background:#000}
+.sheet .lab{font-size:13px; color:var(--muted); text-align:center; margin-top:3px}
+#cmpCanvas{display:block; width:100%; border-radius:8px; background:#000; cursor:ew-resize; touch-action:none}
+.bhHidden{position:absolute; left:-12000px; top:0; width:1100px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="D_11_time_reversal.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D11 — Tracing backward in time</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_13_validation.html" rel="next">D13 — Checking it's right <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Schwarzschild vs Kerr</h1>
+<p class="sub">The same disk, sky and camera rendered with both tracers: shadow shift, an asymmetric photon ring, a twisted sky, and what it costs. Also what this renderer does not model yet.</p>
+
+<p class="lead">Lessons D9 to D11 built a Kerr tracer that plugs into the scene of part C unchanged: same disk, same sky, same camera, same step rule. This lesson puts the two tracers side by side. Some changes are obvious once you know where to look, some are subtle, and some that you might expect are missing, because the disk itself still knows nothing about the spin. All the pictures on this page are rendered live on your GPU.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> With the disk unchanged, spin moves and flattens the shadow toward the side that comes toward the camera, squeezes the photon ring on that side, and twists the sky around the hole, most visibly at high spin and seen edge-on; at spin 0 the Kerr tracer reproduces the Schwarzschild image, and it costs about 1.5 to 2.5 times as much per frame, from heavier derivatives, a larger step budget and the missing captured-ray shortcut.
+</div>
+
+<h2 id="1">1. A contact sheet</h2>
+
+<p>Figure 1 renders the scene of lesson C10 with the Kerr tracer at four spins, from four viewpoints. Positive spin turns the same way as the disk, so the hole's left side comes toward the camera.</p>
+
+<figure>
+<div class="sheet" id="sheet" role="img" aria-label="Four renders of the black hole with its disk at spins 0, 0.6, 0.9 and 0.99 from the chosen viewpoint."></div>
+<div class="ctl">
+  <button id="shV0" type="button">just outside the disk</button>
+  <button id="shV1" type="button">edge-on</button>
+  <button id="shV2" type="button">from 60° above</button>
+  <button id="shV3" type="button">close to the shadow</button>
+</div>
+<div class="panel" id="sheetRead"></div>
+<figcaption>Figure 1. The same scene ($r_s = 1$, disk from 2 to 10 $r_s$, procedural textures) traced through the Kerr spacetime at spins 0, 0.6, 0.9 and 0.99, from the viewpoint chosen with the buttons: just outside the disk (the default camera of part C), edge-on from 15 $r_s$, from 60° above the disk, and from 4.2 $r_s$, where the shadow fills much of the view. Spin 0 is identical to the Schwarzschild image of part C. Rendered on your GPU.</figcaption>
+</figure>
+
+<h2 id="2">2. What to look for</h2>
+
+<ul>
+<li><b>The shadow shifts and flattens.</b> Lesson D8's lopsided outline, now in context: at spin 0.9 and 0.99 the dark region moves right, away from the approaching side, and its left edge straightens. Seen from 60° above, the effect is smaller, as lesson D8's Figure 1 predicted for smaller angles from the axis.</li>
+<li><b>The photon ring is asymmetric.</b> The thin bright ring hugging the shadow, made of rays that circled the hole before reaching the disk (lesson D7), is squeezed against the shadow on the approaching side, where the photon orbits come close, and pushed out on the other.</li>
+<li><b>The lensed disk changes little.</b> The disk's image above and below the shadow is made of rays that pass well outside the photon region, where the spin matters less. Its inner edge, at $2\,r_s = 4M$, is the same at every spin because the disk is the same (see section 4).</li>
+<li><b>The sky twists.</b> Close to the shadow the background is dragged around the axis; it shows best seen from above, as a slight spiral in the stars nearest the shadow.</li>
+<li><b>Negative spin mirrors it.</b> In Figure 2, a negative spin is the positive one seen in a mirror: the flat edge moves to the right.</li>
+</ul>
+
+<h2 id="3">3. Side by side</h2>
+
+<p>Figure 2 renders the same view with both tracers and puts them on either side of a divider you can drag. The left half comes from part C's Schwarzschild tracer (planar orbits, the acceleration of lesson B9, 500 steps, early exit), the right half from this chapter's Kerr tracer at the chosen spin. At spin 0 the halves join seamlessly: the two tracers integrate the same light rays in different ways, and lesson D13 measures how close they come.</p>
+
+<figure>
+<canvas id="cmpCanvas" width="1400" height="788" role="img" aria-label="A render of the black hole split by a draggable divider: Schwarzschild on the left, Kerr on the right."></canvas>
+<div class="ctl">
+  <label>spin $a/M$ <input id="cmpA" type="range" min="-0.999" max="0.999" step="0.001" value="0.99"> <b id="cmpAOut"></b></label>
+</div>
+<div class="ctl">
+  <button id="cmpC0" type="button">default view</button>
+  <button id="cmpC1" type="button">edge-on</button>
+  <button id="cmpC2" type="button">from 60° above</button>
+  <button id="cmpC3" type="button">close to the shadow</button>
+  <button id="cmpT" type="button">time both</button>
+</div>
+<div class="panel" id="cmpRead"></div>
+<figcaption>Figure 2. Drag the image to move the divider. Left: the Schwarzschild tracer. Right: the Kerr tracer at the chosen spin. Both see the same disk, sky and camera. <i>Time both</i> measures the two tracers on this view on your GPU, at the size shown in the readout.</figcaption>
+</figure>
+
+<h2 id="4">4. What is not modeled yet</h2>
+
+<p>The renderer changes how light travels, but not what the disk is or how its light is seen. Four things that a real spinning black hole would show are missing, and part E adds them:</p>
+<ul>
+<li><b>The disk's inner edge.</b> A disk turning with the hole can reach the innermost stable circular orbit, which moves in from $6M$ to $2.32M$ at spin 0.9 (lesson D5). Here the disk still starts at $4M$ for every spin.</li>
+<li><b>Doppler beaming.</b> Gas orbiting at a third or half of the speed of light is much brighter on the side coming toward you and dimmer on the other. This is the largest change in a real image, and it is absent here, as it was from <i>Interstellar</i>'s disk.</li>
+<li><b>Gravitational redshift.</b> Light climbing out from near the hole loses energy, which dims and reddens the inner disk.</li>
+<li><b>Frame dragging of the gas, and the observer.</b> The gas near the hole is dragged along with it; the camera here is at rest in Kerr–Schild coordinates rather than a locally non-rotating observer (lesson D4), which changes the aberration close to the hole.</li>
+</ul>
+<p>Because those effects are missing, the most recognizable sign of spin in astrophysical images, a lopsided bright crescent, is not there yet; what is there is the geometry of the spacetime.</p>
+
+<h2 id="5">5. What it costs</h2>
+
+<p>The Kerr tracer costs more for three reasons: each derivative evaluation is about four times as heavy as the Schwarzschild acceleration (a few square roots and divisions per RK4 stage, lesson D10); the step budget is 4000 instead of 500, which matters only for the rays that need it; and there is no captured-ray early exit (lesson C4), because deciding capture at the camera would need Carter's constant tested against the critical curve. A complete renderer at 1920×1080 on a desktop GPU (an RTX 5070) measured:</p>
+
+<table class="sizes">
+<tr><th>view</th><th>Schwarzschild</th><th>Kerr, spin 0</th><th>Kerr, spin 0.9</th></tr>
+<tr><td>default camera, just outside the disk</td><td class="num">3.6 ms</td><td class="num">6.3 ms</td><td class="num">6.7 ms</td></tr>
+<tr><td>close to the disk</td><td class="num">2.3 ms</td><td class="num">4.4 ms</td><td class="num">4.9 ms</td></tr>
+<tr><td>edge-on</td><td class="num">2.8 ms</td><td class="num">5.7 ms</td><td class="num">5.9 ms</td></tr>
+<tr><td>from above</td><td class="num">2.5 ms</td><td class="num">4.9 ms</td><td class="num">5.1 ms</td></tr>
+<tr><td>shadow filling the screen</td><td class="num">1.8 ms</td><td class="num">4.5 ms</td><td class="num">5.7 ms</td></tr>
+</table>
+
+<p>The last view shows the missing early exit most: 69% of its pixels are captured rays, which the Schwarzschild tracer stops at the disk's inner radius and the Kerr tracer follows all the way to the horizon. Spin itself adds only a little, mostly through the rays that wind near the photon orbits. Still, 7 ms leaves plenty of room in a 16.7 ms frame at 60 frames per second.</p>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li><b>Spin is visible</b> in the shadow's shift and flat edge, the asymmetric photon ring and the twisted sky; strongest edge-on and at high spin.</li>
+<li><b>The lensed disk changes little</b>, because those rays stay outside the photon region and the disk is unchanged.</li>
+<li><b>Spin 0 reproduces Schwarzschild</b>: a strong check, measured in lesson D13.</li>
+<li><b>Missing physics</b>: the inner edge at the ISCO, Doppler beaming, redshift and the gas's frame dragging, the subject of part E.</li>
+<li><b>Cost</b>: about 1.5 to 2.5 times the Schwarzschild tracer, mostly from heavier derivatives and the missing early exit.</li>
+</ul>
+
+<p class="small">References: O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie <i>Interstellar</i>", <i>Classical and Quantum Gravity</i> 32, 065001 (2015). J.-P. Luminet, "Image of a spherical black hole with thin accretion disk", <i>Astronomy and Astrophysics</i> 75, 228 (1979). J. M. Bardeen, W. H. Press and S. A. Teukolsky, "Rotating black holes: locally nonrotating frames, energy extraction, and scalar synchrotron radiation", <i>Astrophysical Journal</i> 178, 347 (1972).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="D_11_time_reversal.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D11 — Tracing backward in time</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_13_validation.html" rel="next">D13 — Checking it's right <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<div class="bhHidden" id="bhHost"></div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="assets/kerr.js"></script>
+<script>
+var D12_SCENE = { earlyExit: 1, exitRadius: 2, diskMode: 3, escapeR: 50, tonemap: 3, bloom: 0.6, opaqueT: 1e-4, frameCutoff: 1e-4, view: 0, kerrSign: 1, markExhausted: 0 };
+var D12_SPINS = [0, 0.6, 0.9, 0.99];
+var D12_CAMS = [
+  { yaw: 0.012, pitch: 0.0368, dist: 10.98, fov: 60 },
+  { yaw: 0.0, pitch: 0.012, dist: 15, fov: 45 },
+  { yaw: 0.3, pitch: 1.047, dist: 14, fov: 55 },
+  { yaw: 0.2, pitch: 0.03, dist: 4.2, fov: 60 }
+];
+
+var d12 = { r: null, sheetDone: false, sheetCam: 0, cam: 0, imgS: null, imgK: null, split: 0.5, timing: null };
+
+function d12Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function d12Fmt3(v) {
+  return fgFmt(v, 3);
+}
+
+function d12Kerr(spin) {
+  var p = {};
+  var k;
+  for (k in D12_SCENE) {
+    if (Object.prototype.hasOwnProperty.call(D12_SCENE, k)) {
+      p[k] = D12_SCENE[k];
+    }
+  }
+  p.integrator = 3;
+  p.maxSteps = 4000;
+  p.spin = spin;
+  return p;
+}
+
+function d12Schw() {
+  var p = d12Kerr(0);
+  p.integrator = 2;
+  p.maxSteps = 500;
+  return p;
+}
+
+// Renders the hidden view with the given parameters and camera and copies it into a 2D canvas.
+function d12Grab(params, cam, dst) {
+  d12.r.setParams(params);
+  var k;
+  for (k in cam) {
+    if (Object.prototype.hasOwnProperty.call(cam, k)) {
+      d12.r.cam[k] = cam[k];
+    }
+  }
+  d12.r.render();
+  var ctx = dst.getContext('2d');
+  ctx.drawImage(d12.r.canvas, 0, 0, dst.width, dst.height);
+}
+
+// ---------------------------------------------------------------- Figure 1: contact sheet
+
+function sheetBuild() {
+  var host = document.getElementById('sheet');
+  var html = '';
+  var i;
+  for (i = 0; i < D12_SPINS.length; i++) {
+    html += '<div class="cell"><canvas id="sh' + i + '" width="700" height="394"></canvas><div class="lab">' + (D12_SPINS[i] === 0 ? 'spin 0 (Schwarzschild)' : 'spin ' + D12_SPINS[i]) + '</div></div>';
+  }
+  host.innerHTML = html;
+}
+
+function sheetRender() {
+  var i;
+  for (i = 0; i < D12_SPINS.length; i++) {
+    d12Grab(d12Kerr(D12_SPINS[i]), D12_CAMS[d12.sheetCam], document.getElementById('sh' + i));
+  }
+  var read = document.getElementById('sheetRead');
+  read.innerHTML = d12Row('rendered at', d12.r.W + '×' + d12.r.H + ', shown smaller');
+  d12.sheetDone = true;
+}
+
+function sheetSetCam(i) {
+  d12.sheetCam = i;
+  if (d12.r && d12.r.gpu) {
+    sheetRender();
+  }
+}
+
+// ---------------------------------------------------------------- Figure 2: split comparison
+
+function cmpRenderBoth() {
+  var cv = document.getElementById('cmpCanvas');
+  if (!d12.imgS) {
+    d12.imgS = document.createElement('canvas');
+    d12.imgK = document.createElement('canvas');
+  }
+  d12.imgS.width = cv.width;
+  d12.imgS.height = cv.height;
+  d12.imgK.width = cv.width;
+  d12.imgK.height = cv.height;
+  d12Grab(d12Schw(), D12_CAMS[d12.cam], d12.imgS);
+  d12Grab(d12Kerr(fgValue('cmpA')), D12_CAMS[d12.cam], d12.imgK);
+  cmpComposite();
+}
+
+function cmpComposite() {
+  var cv = document.getElementById('cmpCanvas');
+  var ctx = cv.getContext('2d');
+  var W = cv.width;
+  var H = cv.height;
+  var xs = Math.round(W * d12.split);
+  ctx.drawImage(d12.imgK, 0, 0);
+  ctx.drawImage(d12.imgS, 0, 0, xs, H, 0, 0, xs, H);
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.fillRect(xs - 1, 0, 2, H);
+  ctx.font = '26px system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.textAlign = 'left';
+  ctx.fillText('Schwarzschild', 18, 38);
+  ctx.textAlign = 'right';
+  ctx.fillText('Kerr, spin ' + fgFmt(fgValue('cmpA'), 3), W - 18, 38);
+  ctx.textAlign = 'left';
+}
+
+function cmpMove(e) {
+  if (e.type === 'pointermove' && e.buttons === 0) {
+    return;
+  }
+  var cv = document.getElementById('cmpCanvas');
+  var rect = cv.getBoundingClientRect();
+  d12.split = fgClamp((e.clientX - rect.left) / rect.width, 0, 1);
+  if (d12.imgS) {
+    cmpComposite();
+  }
+}
+
+function cmpShow() {
+  var read = document.getElementById('cmpRead');
+  var html = d12Row('render size', d12.r.W + '×' + d12.r.H);
+  if (d12.timing) {
+    html += d12Row('GPU time per frame', 'Schwarzschild ' + fgFmt(d12.timing.s, 2) + ' ms, Kerr ' + fgFmt(d12.timing.k, 2) + ' ms (' + fgFmt(d12.timing.k / d12.timing.s, 2) + '×)');
+  }
+  read.innerHTML = html;
+}
+
+function cmpApply() {
+  if (!d12.r || !d12.r.gpu) {
+    return;
+  }
+  d12.timing = null;
+  cmpRenderBoth();
+  cmpShow();
+}
+
+function cmpSetCam(i) {
+  d12.cam = i;
+  cmpApply();
+}
+
+function cmpTime() {
+  var res = { s: 0, k: 0 };
+  function afterKerr(ms) {
+    res.k = ms;
+    d12.timing = res;
+    cmpShow();
+  }
+  function afterSchw(ms) {
+    res.s = ms;
+    d12.r.setParams(d12Kerr(fgValue('cmpA')));
+    d12.r.timeIt(20, afterKerr);
+  }
+  d12.r.setParams(d12Schw());
+  var k;
+  for (k in D12_CAMS[d12.cam]) {
+    if (Object.prototype.hasOwnProperty.call(D12_CAMS[d12.cam], k)) {
+      d12.r.cam[k] = D12_CAMS[d12.cam][k];
+    }
+  }
+  d12.r.timeIt(20, afterSchw);
+}
+
+function d12WaitGpu() {
+  if (d12.r.gpu) {
+    sheetRender();
+    cmpApply();
+    return;
+  }
+  if (BH.state === 'none') {
+    document.getElementById('sheetRead').innerHTML = d12Row('WebGPU', 'not available in this browser: the renders cannot be shown');
+    return;
+  }
+  setTimeout(d12WaitGpu, 100);
+}
+
+function d12Init() {
+  sheetBuild();
+  d12.r = new BHRender(document.getElementById('bhHost'), { noise: true, key: false, params: d12Kerr(0) });
+  fgButtons(['shV0', 'shV1', 'shV2', 'shV3'], sheetSetCam, 0);
+  fgRange('cmpA', d12Fmt3, cmpApply);
+  document.getElementById('cmpAOut').textContent = d12Fmt3(fgValue('cmpA'));
+  fgButtons(['cmpC0', 'cmpC1', 'cmpC2', 'cmpC3'], cmpSetCam, 0);
+  document.getElementById('cmpT').addEventListener('click', cmpTime);
+  var cv = document.getElementById('cmpCanvas');
+  cv.addEventListener('pointerdown', cmpMove);
+  cv.addEventListener('pointermove', cmpMove);
+  d12WaitGpu();
+}
+
+learnWhenReady(d12Init);
+</script>
+</body>
+</html>

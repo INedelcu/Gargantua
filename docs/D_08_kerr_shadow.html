@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D8 — The shadow of a spinning black hole — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+table.sizes{border-collapse:collapse; margin:14px 0; font-size:14.5px; width:100%}
+table.sizes th, table.sizes td{border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
+table.sizes th{color:var(--muted); font-weight:600}
+table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
+.shOverlay{position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:2}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="D_07_photon_region.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D7 — Spherical photon orbits and the photon region</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_09_kerr_schild.html" rel="next">D9 — Coordinates that don't break: Kerr–Schild <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>The shadow of a spinning black hole</h1>
+<p class="sub">Bardeen's celestial coordinates, the critical curve, why the shadow is flattened on one side and shifted, and how it changes with spin and viewing angle.</p>
+
+<p class="lead">A Schwarzschild black hole casts a round shadow of radius $\sqrt{27}\,M$, whatever the direction you look from (lesson B8). A spinning one does not: its shadow is shifted sideways and flattened on one side, and how much depends on the spin and on the angle between your line of sight and the spin axis. James Bardeen worked out its exact outline in 1973, from the spherical photon orbits of lesson D7. This lesson draws it, explains every feature of it, and lays it over a live render of a Kerr black hole to show that the ray tracer of the next lessons reproduces it to the pixel.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A distant observer at angle $\theta_o$ from the spin axis sees a ray with constants $\xi = L/E$ and $\eta = Q/E^2$ arrive at the sky position $\alpha = -\xi/\sin\theta_o$, $\beta = \pm\sqrt{\eta + a^2\cos^2\theta_o - \xi^2\cot^2\theta_o}$; running $(\xi, \eta)$ over the spherical photon orbits draws the critical curve, the shadow's edge, which for a spinning hole is shifted toward the side receding from you and flattened on the side coming toward you, most strongly seen from the equator.
+</div>
+
+<h2 id="1">1. From constants of motion to a point on the sky</h2>
+
+<p>Think of the camera as very far away, at a distance $r_o$ and an angle $\theta_o$ from the spin axis, looking at the hole. Every ray that reaches it arrives almost parallel to the line of sight, and the picture is made by recording, for each ray, how far off center it arrives: a horizontal offset $\alpha$ and a vertical one $\beta$, measured in units of $M$ in a plane through the hole perpendicular to the line of sight. These are <b>Bardeen's celestial coordinates</b>. Their directions are fixed by the spin: $\beta$ points along the projection of the spin axis on the sky (up, in all the figures here), $\alpha$ perpendicular to it.</p>
+
+<p>Far from the hole, spacetime is flat and a ray is a straight line, so its constants of motion are those of flat space. Its angular momentum about the spin axis is $L = p_\phi$. A ray arriving at sky offset $\alpha$ passes the axis at a horizontal distance $|\alpha|$, but only the part of its motion perpendicular to the axis counts, a fraction $\sin\theta_o$ of it; with the sign of $\phi$ conventions, $\xi = L/E = -\alpha\sin\theta_o$. Its vertical offset is the polar momentum at the camera, $\beta = p_\theta/E$, and lesson D6 gave $p_\theta^2 = \Theta(\theta_o)$. So</p>
+$$\alpha = -\frac{\xi}{\sin\theta_o}, \qquad \beta = \pm\sqrt{\eta + a^2\cos^2\theta_o - \xi^2\cot^2\theta_o}.$$
+<p>Each ray maps to one point on the sky, and every point on the sky to one ray: the picture is a map of the constants of motion.</p>
+
+<h2 id="2">2. The critical curve</h2>
+
+<p>The rays that fall in and the rays that come back out are separated, on the sky, by the rays that come in and approach a spherical photon orbit forever (lesson D7). Their constants are those of the orbits, $\xi(r)$ and $\eta(r)$, for every radius $r$ of the photon region. Putting them into the formulas above draws a closed curve, the <b>critical curve</b>. Inside it, the rays reach the horizon; outside, they escape after being bent. If nothing glows between the hole and the camera, the inside is black: that is the <b>shadow</b>. Only orbits that reach the camera's latitude contribute, those with $\Theta(\theta_o) \ge 0$; for a camera on the axis that is only the polar orbit, and the curve is a circle.</p>
+
+<p>The two edges of the shadow in the equatorial direction ($\beta = 0$) come from the two equatorial circular photon orbits. For a camera in the equatorial plane they are at</p>
+$$\alpha_\text{pro} = a - 3\sqrt{M\,r_\text{pro}}, \qquad \alpha_\text{retro} = a + 3\sqrt{M\,r_\text{retro}},$$
+<p>where $\xi = \pm 3\sqrt{M r} - a$ is the angular momentum of a circular photon orbit. For $a = 0$ both are $\mp\sqrt{27}\,M$; with spin, the orbit going with the spin moves in, so its edge moves toward the center, and the other moves out.</p>
+
+<figure>
+<div class="svgfig" id="ccBox"><svg id="ccFig" role="img" aria-label="The outline of the shadow of a spinning black hole on the observer's sky, compared with the round shadow of a non-spinning one."></svg></div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="ccA" type="range" min="-0.999" max="0.999" step="0.001" value="0.9"> <b id="ccAOut"></b></label>
+  <label>angle from the spin axis $\theta_o$ <input id="ccT" type="range" min="1" max="90" step="0.5" value="90"> <b id="ccTOut"></b></label>
+</div>
+<div class="ctl">
+  <button id="ccP0" type="button">edge-on, 90°</button>
+  <button id="ccP1" type="button">60°</button>
+  <button id="ccP2" type="button">17°, like M87*</button>
+  <button id="ccP3" type="button">near the axis, 3°</button>
+</div>
+<div class="panel" id="ccRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:#e8893a"></i> edge made by orbits going with the spin</span>
+  <span><i class="swatch" style="border-color:#4a8fe0"></i> against the spin</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> Schwarzschild, radius $\sqrt{27}\,M$</span>
+</div>
+<figcaption>Figure 1. The critical curve on the sky of a distant observer, in units of $M$, with the projected spin axis pointing up. Each point is colored by the spherical photon orbit it comes from, as in lesson D7's Figure 2: orange for orbits going with the spin, blue against it. The side of the hole that comes toward you is on the left for positive spin. Seen from the equator the curve is shifted right and flattened on the left, yet exactly as tall as the Schwarzschild circle; seen from near the axis it becomes a circle again, slightly smaller. Negative spin mirrors it.</figcaption>
+</figure>
+
+<h2 id="3">3. Why it is flattened and shifted</h2>
+
+<p>Two effects, both from frame dragging (lesson D4), make the curve lopsided:</p>
+<ul>
+<li><b>The approaching side is flattened.</b> Light going around with the spin is helped along and can orbit closer to the hole, down to $r_\text{pro}$; a ray on that side must come closer before it is captured, so the edge moves toward the center. The orbits near $r_\text{pro}$ have similar constants, so many of them map close together and the edge is nearly straight. At $a = M$ the flat edge sits at $\alpha = -2M$, the image of the orbit at $r = M$.</li>
+<li><b>The receding side bulges out.</b> Light going against the spin is held back and its circular orbit moves out to $r_\text{retro}$, up to $4M$; rays on that side are captured from farther away.</li>
+</ul>
+<p>The two together shift the whole shadow toward the receding side, by up to about $2.5M$ at $a = M$ seen from the equator. The height does not change at all for a camera in the equatorial plane: the top and bottom of the curve come from the orbit with the largest $\eta$, which lesson D7 found at $r = 3M$ with $\eta = 27M^2$ for every spin, and at $\theta_o = 90°$, $\beta^2 = \eta$.</p>
+
+<p>Seen at a smaller angle from the axis, both effects shrink, because the rays reaching the camera move less along the direction of rotation. That matters for real observations: the jet of M87* points about 17° from our line of sight, so if the jet is along the spin axis we see the hole nearly from the pole, where the shadow is round to within about 1% for any spin. The Event Horizon Telescope's 2019 image therefore says little about the spin from the shadow's shape alone. Its size, a ring 42 µas across, matched the predicted $2\sqrt{27}\,GM/(c^2D) \approx 40$ µas for the mass measured from the motion of the galaxy's stars, and spin changes that size by at most about 7%.</p>
+
+<table class="sizes">
+<tr><th>spin $a/M$</th><th>edge-on: width × height</th><th>edge-on: shift</th><th>at 17°: width × height</th><th>at 17°: shift</th></tr>
+<tr><td class="num">0</td><td class="num">10.39 × 10.39</td><td class="num">0</td><td class="num">10.39 × 10.39</td><td class="num">0</td></tr>
+<tr><td class="num">0.5</td><td class="num">10.23 × 10.39</td><td class="num">1.02</td><td class="num">10.22 × 10.26</td><td class="num">0.30</td></tr>
+<tr><td class="num">0.9</td><td class="num">9.68 × 10.39</td><td class="num">1.99</td><td class="num">9.80 × 9.89</td><td class="num">0.60</td></tr>
+<tr><td class="num">0.99</td><td class="num">9.24 × 10.39</td><td class="num">2.37</td><td class="num">9.61 × 9.76</td><td class="num">0.69</td></tr>
+<tr><td class="num">0.999</td><td class="num">9.08 × 10.39</td><td class="num">2.46</td><td class="num">9.59 × 9.74</td><td class="num">0.70</td></tr>
+</table>
+<p class="small">Shadow sizes in units of $M$, from the critical curve; the shift is the center of the horizontal extent, toward the receding side.</p>
+
+<h2 id="4">4. The live check</h2>
+
+<p>Figure 2 renders a Kerr black hole with the ray tracer that lessons D9 to D11 build, which knows nothing about Carter's constant or spherical orbits: it only integrates each ray step by step. The camera is far away, at 400 Schwarzschild radii, with a narrow field of view so the shadow fills the frame, and the analytic critical curve of Figure 1 is drawn on top. They agree to within a pixel; lesson D13 measures how closely, row by row.</p>
+
+<figure>
+<div id="shLive" role="img" aria-label="A live render of a spinning black hole seen from far away, with the exact outline of its shadow drawn over it."></div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="shA" type="range" min="-0.999" max="0.999" step="0.001" value="0.9"> <b id="shAOut"></b></label>
+  <label>angle from the spin axis $\theta_o$ <input id="shT" type="range" min="5" max="90" step="0.5" value="88"> <b id="shTOut"></b></label>
+</div>
+<div class="ctl">
+  <button id="shV0" type="button">where the rays end</button>
+  <button id="shV1" type="button">image</button>
+</div>
+<div class="ctl">
+  <button id="shD0" type="button">no disk</button>
+  <button id="shD1" type="button">with the disk</button>
+</div>
+<div class="ctl">
+  <button id="shO0" type="button">outline on</button>
+  <button id="shO1" type="button">outline off</button>
+</div>
+<div class="panel" id="shRead"></div>
+<figcaption>Figure 2. A live render (WebGPU) of a black hole with $r_s = 1$, traced through the Kerr spacetime from a camera 400 $r_s$ away, over a procedural sky grid. <i>Where the rays end</i> paints the rays that reach the horizon dark blue and the ones that escape gray, with the sky grid they see; <i>image</i> shows the picture itself, in which the shadow and the black sky look alike. The dashed line is Figure 1's critical curve, scaled to the camera's distance and field of view. Drag vertically to change the viewing angle. With the disk switched on, the disk's lensed image covers part of the shadow and its inner edge (at $r = 2\,r_s = 4M$, outside every photon orbit) lies inside the critical curve, so the dark region is smaller than the shadow; the outline still marks where rays start to be captured.</figcaption>
+</figure>
+
+<details class="worked"><summary>Worked example: the shadow's edges at spin 0.9, seen edge-on</summary>
+<p>Lesson D5 gave the circular photon orbits at $a = 0.9$: $r_\text{pro} = 1.5579$ and $r_\text{retro} = 3.9103$ (with $M = 1$). Their angular momenta are</p>
+$$\xi_\text{pro} = 3\sqrt{1.5579} - 0.9 = 3.7445 - 0.9 = 2.8445, \qquad \xi_\text{retro} = -3\sqrt{3.9103} - 0.9 = -5.9323 - 0.9 = -6.8323.$$
+<p>Seen from the equator, $\sin\theta_o = 1$, so the shadow runs from $\alpha = -2.844$ to $\alpha = 6.832$: width $9.677$, center at $+1.994$. The top is at $\beta = \sqrt{27} = 5.196$, from the orbit at $r = 3$ with $\xi = -2a = -1.8$, so the highest point is at $\alpha = 1.8$, a bit left of the center. A Schwarzschild hole of the same mass would span $\pm 5.196$. For M87*, with $GM/(c^2D) = 3.8$ µas, one unit of $M$ on the sky is 3.8 µas, so the round shadow would be 39.5 µas across.</p>
+</details>
+
+<h2 id="5">5. Takeaways</h2>
+<ul>
+<li><b>Celestial coordinates:</b> $\alpha = -\xi/\sin\theta_o$ and $\beta = \pm\sqrt{\Theta(\theta_o)}$ map a ray's constants to its position on a distant observer's sky.</li>
+<li><b>The critical curve</b> is the image of the spherical photon orbits; inside it rays fall in, and with nothing glowing in front it is the shadow's edge.</li>
+<li><b>Spin</b> flattens the side coming toward you, where light orbits closer, and shifts the shadow toward the receding side; seen edge-on its height stays $2\sqrt{27}\,M$.</li>
+<li><b>Viewed near the axis</b> the shadow is round and only slightly smaller, so the shadow's shape measures spin poorly at M87*'s angle.</li>
+<li><b>The ray tracer</b> reproduces the analytic outline without knowing it, a strong test of the code of the next lessons.</li>
+</ul>
+
+<p class="small">References: J. M. Bardeen, "Timelike and null geodesics in the Kerr metric", in <i>Black Holes (Les Astres Occlus)</i>, Gordon and Breach (1973). S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford University Press (1983), section 63. S. E. Gralla, D. E. Holz and R. M. Wald, "Black hole shadows, photon rings, and lensing rings", <i>Physical Review D</i> 100, 024018 (2019). Event Horizon Telescope Collaboration, "First M87 Event Horizon Telescope results. I. The shadow of the supermassive black hole" and "VI. The shadow and mass of the central black hole", <i>Astrophysical Journal Letters</i> 875, L1 and L6 (2019). T. Johannsen and D. Psaltis, "Testing the no-hair theorem with observations in the electromagnetic spectrum. II. Black hole images", <i>Astrophysical Journal</i> 718, 446 (2010).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="D_07_photon_region.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D7 — Spherical photon orbits and the photon region</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_09_kerr_schild.html" rel="next">D9 — Coordinates that don't break: Kerr–Schild <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="assets/kerr.js"></script>
+<script>
+var D8_DEG = 180 / Math.PI;
+var D8_ORANGE = [232, 137, 58];
+var D8_BLUE = [74, 143, 224];
+var D8_WHITE = [150, 150, 150];
+
+function d8Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function d8Fmt3(v) {
+  return fgFmt(v, 3);
+}
+
+function d8Deg(v) {
+  return fgFmt(v, 1) + '°';
+}
+
+function d8Mix(c0, c1, t) {
+  return 'rgb(' + Math.round(c0[0] + (c1[0] - c0[0]) * t) + ',' + Math.round(c0[1] + (c1[1] - c0[1]) * t) + ',' + Math.round(c0[2] + (c1[2] - c0[2]) * t) + ')';
+}
+
+// Critical curve as a list of points with the xi of the orbit each comes from, so it can be colored.
+function d8Curve(a, thetaO, n) {
+  var top = [];
+  var bottom = [];
+  var aa = Math.abs(a) < 1e-4 ? 1e-4 : a;
+  var ph = kerrPhotonCircular(aa, 1);
+  var r0 = Math.min(ph.pro, ph.retro);
+  var r1 = Math.max(ph.pro, ph.retro);
+  var so = Math.sin(thetaO);
+  var co = Math.cos(thetaO);
+  var i;
+  for (i = 0; i <= n; i++) {
+    var t = i / n;
+    var r = r0 + (r1 - r0) * (0.5 - 0.5 * Math.cos(Math.PI * t));
+    var k = kerrSpherical(r, aa, 1);
+    var b2 = k.eta + aa * aa * co * co - k.xi * k.xi * co * co / (so * so);
+    if (b2 >= 0) {
+      top.push([-k.xi / so, Math.sqrt(b2), k.xi]);
+      bottom.push([-k.xi / so, -Math.sqrt(b2), k.xi]);
+    }
+  }
+  bottom.reverse();
+  return top.concat(bottom);
+}
+
+function d8Color(xi, xiMax) {
+  var t = fgClamp(xi / Math.max(xiMax, 1e-6), -1, 1);
+  return t >= 0 ? d8Mix(D8_WHITE, D8_ORANGE, t) : d8Mix(D8_WHITE, D8_BLUE, -t);
+}
+
+function d8Extent(c) {
+  var e = { amin: 1e9, amax: -1e9, bmax: 0 };
+  var i;
+  for (i = 0; i < c.length; i++) {
+    e.amin = Math.min(e.amin, c[i][0]);
+    e.amax = Math.max(e.amax, c[i][0]);
+    e.bmax = Math.max(e.bmax, c[i][1]);
+  }
+  return e;
+}
+
+// ---------------------------------------------------------------- Figure 1: the critical curve
+
+function ccDraw() {
+  var svg = document.getElementById('ccFig');
+  var s = fgSetup(svg, 1.55, { minH: 340, maxH: 480 });
+  var W = s.W;
+  var H = s.H;
+  var a = fgValue('ccA');
+  var th = fgValue('ccT') / D8_DEG;
+  var box = { x: 50, y: 18, w: W - 70, h: H - 18 - 44 };
+  var span = 8.6;
+  var ppu = Math.min(box.w / (2 * span * 1.0), box.h / 16.4);
+  var cx = box.x + box.w / 2;
+  var cy = box.y + box.h / 2;
+  var sx = fgScale(-box.w / 2 / ppu, box.w / 2 / ppu, box.x, box.x + box.w);
+  var sy = fgScale(-box.h / 2 / ppu, box.h / 2 / ppu, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [-8, -6, -4, -2, 0, 2, 4, 6, 8], yTicks: [-6, -4, -2, 0, 2, 4, 6], xLabel: 'α (units of *M*)', yLabel: 'β' });
+  var n = 0;
+  var circ = [];
+  for (n = 0; n <= 160; n++) {
+    var t = 2 * Math.PI * n / 160;
+    circ.push([sx(Math.sqrt(27) * Math.cos(t)), sy(Math.sqrt(27) * Math.sin(t))]);
+  }
+  fgPath(svg, circ, { stroke: 'var(--muted)', width: 1.4, dash: '5 4' });
+  fgLine(svg, cx, box.y, cx, box.y + box.h, 'var(--grid)', 1);
+  fgLine(svg, box.x, cy, box.x + box.w, cy, 'var(--grid)', 1);
+  var c = d8Curve(a, th, 600);
+  var aa = Math.abs(a) < 1e-4 ? 1e-4 : a;
+  var ph = kerrPhotonCircular(aa, 1);
+  var xiMax = Math.max(Math.abs(kerrSpherical(ph.pro + 1e-3, aa, 1).xi), Math.abs(kerrSpherical(ph.retro - 1e-3, aa, 1).xi));
+  var fill = [];
+  var i;
+  for (i = 0; i < c.length; i++) {
+    fill.push([sx(c[i][0]), sy(c[i][1])]);
+  }
+  fgPath(svg, fill, { fill: 'var(--hole)', stroke: 'none', close: true, opacity: 0.88 });
+  for (i = 0; i + 1 < c.length; i++) {
+    fgLine(svg, sx(c[i][0]), sy(c[i][1]), sx(c[i + 1][0]), sy(c[i + 1][1]), d8Color(c[i][2], xiMax), 3.2);
+  }
+  fgLine(svg, sx(c[c.length - 1][0]), sy(c[c.length - 1][1]), sx(c[0][0]), sy(c[0][1]), d8Color(c[0][2], xiMax), 3.2);
+  var e = d8Extent(c);
+  fgText(svg, box.x + 8, box.y + 16, a > 0.001 ? 'comes toward you' : (a < -0.001 ? 'moves away' : ''), { fill: 'var(--muted)', size: 12 });
+  fgText(svg, box.x + box.w - 8, box.y + 16, a > 0.001 ? 'moves away' : (a < -0.001 ? 'comes toward you' : ''), { anchor: 'end', fill: 'var(--muted)', size: 12 });
+  fgArrow(svg, cx + 14, box.y + box.h - 8, cx + 14, box.y + box.h - 44, 'var(--muted)', 1.4, 6);
+  fgText(svg, cx + 20, box.y + box.h - 28, 'projected spin axis', { fill: 'var(--muted)', size: 11.5 });
+  var read = document.getElementById('ccRead');
+  var area = 0;
+  for (i = 0; i < c.length; i++) {
+    var p = c[i];
+    var q = c[(i + 1) % c.length];
+    area += p[0] * q[1] - q[0] * p[1];
+  }
+  area = Math.abs(area) / 2;
+  read.innerHTML =
+    d8Row('width × height', fgFmt(e.amax - e.amin, 3) + ' × ' + fgFmt(2 * e.bmax, 3) + ' $M$') +
+    d8Row('horizontal edges $\\alpha$', fgFmt(e.amin, 3) + ' and ' + fgFmt(e.amax, 3)) +
+    d8Row('shift of the center', fgFmt(0.5 * (e.amin + e.amax), 3) + ' $M$') +
+    d8Row('radius of a circle with the same area', fgFmt(Math.sqrt(area / Math.PI), 3) + ' $M$ (Schwarzschild: 5.196)');
+  learnRenderMath(read);
+}
+
+function ccPreset(i) {
+  var v = [90, 60, 17, 3][i];
+  document.getElementById('ccT').value = v;
+  document.getElementById('ccTOut').textContent = d8Deg(v);
+  ccDraw();
+}
+
+// ---------------------------------------------------------------- Figure 2: live render and overlay
+
+var sh = { r: null, overlay: null, disk: 0, outline: 1, view: 0 };
+var SH_DIST = 400;
+var SH_FOVTAN = 0.0185;
+
+function shDrawOverlay() {
+  var ov = sh.overlay;
+  var host = document.getElementById('shLive');
+  var w = host.clientWidth;
+  var h = host.clientHeight;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (ov.width !== Math.round(w * dpr) || ov.height !== Math.round(h * dpr)) {
+    ov.width = Math.round(w * dpr);
+    ov.height = Math.round(h * dpr);
+  }
+  var ctx = ov.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, ov.width, ov.height);
+  if (!sh.outline) {
+    return;
+  }
+  ctx.scale(dpr, dpr);
+  var cam = sh.r.cam;
+  var thetaO = Math.PI / 2 - Math.abs(cam.pitch);
+  var a = fgValue('shA');
+  var c = d8Curve(a, Math.max(thetaO, 0.02), 400);
+  var fovTan = Math.tan(cam.fov / D8_DEG / 2);
+  var aspect = w / h;
+  var M = 0.5;
+  ctx.strokeStyle = '#ffd34d';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  var i;
+  for (i = 0; i <= c.length; i++) {
+    var p = c[i % c.length];
+    var tx = p[0] * M / cam.dist;
+    var ty = p[1] * M / cam.dist;
+    var X = (tx / (fovTan * aspect) + 1) * 0.5 * w;
+    var Y = (1 - ty / fovTan) * 0.5 * h;
+    if (i === 0) {
+      ctx.moveTo(X, Y);
+    } else {
+      ctx.lineTo(X, Y);
+    }
+  }
+  ctx.stroke();
+}
+
+function shOnCamera(cam) {
+  var tdeg = 90 - Math.abs(cam.pitch) * D8_DEG;
+  document.getElementById('shT').value = fgClamp(tdeg, 5, 90);
+  document.getElementById('shTOut').textContent = d8Deg(tdeg);
+  shDrawOverlay();
+}
+
+function shApply() {
+  var a = fgValue('shA');
+  sh.r.setParams({ spin: a, diskMode: sh.disk ? 2 : 0, view: sh.view ? 0 : 3 });
+  sh.r.setCamera({ pitch: (90 - fgValue('shT')) / D8_DEG });
+  shDrawOverlay();
+  var e = d8Extent(d8Curve(a, Math.max(fgValue('shT') / D8_DEG, 0.02), 400));
+  var read = document.getElementById('shRead');
+  read.innerHTML =
+    d8Row('analytic shadow width × height', fgFmt(e.amax - e.amin, 3) + ' × ' + fgFmt(2 * e.bmax, 3) + ' $M$') +
+    d8Row('camera', SH_DIST + ' $r_s$ away, field of view ' + fgFmt(2 * Math.atan(SH_FOVTAN) * D8_DEG, 2) + '° tall');
+  learnRenderMath(read);
+}
+
+function shSetDisk(i) {
+  sh.disk = i;
+  shApply();
+}
+
+function shSetView(i) {
+  sh.view = i;
+  shApply();
+}
+
+function shSetOutline(i) {
+  sh.outline = i === 0 ? 1 : 0;
+  shDrawOverlay();
+}
+
+function shInit() {
+  var host = document.getElementById('shLive');
+  sh.r = new BHRender(host, {
+    noise: true,
+    key: '<b>drag</b> up and down to change the viewing angle',
+    camera: { yaw: 0, pitch: 2 / D8_DEG, dist: SH_DIST, fov: 2 * Math.atan(SH_FOVTAN) * D8_DEG, minDist: SH_DIST, maxDist: SH_DIST },
+    params: { integrator: 3, spin: 0.9, kerrSign: 1, maxSteps: 4000, escapeR: 2 * SH_DIST, farR: 15, stepFar: 6, diskMode: 0, view: 3, skyGrid: 1, skyStars: 0, earlyExit: 0 }
+  });
+  sh.overlay = document.createElement('canvas');
+  sh.overlay.className = 'shOverlay';
+  host.appendChild(sh.overlay);
+  sh.r.onCamera = shOnCamera;
+  if (typeof ResizeObserver !== 'undefined') {
+    var ro = new ResizeObserver(shDrawOverlay);
+    ro.observe(host);
+  }
+  fgRange('shA', d8Fmt3, shApply);
+  fgRange('shT', d8Deg, shApply);
+  document.getElementById('shAOut').textContent = d8Fmt3(fgValue('shA'));
+  document.getElementById('shTOut').textContent = d8Deg(fgValue('shT'));
+  fgButtons(['shV0', 'shV1'], shSetView, 0);
+  fgButtons(['shD0', 'shD1'], shSetDisk, 0);
+  fgButtons(['shO0', 'shO1'], shSetOutline, 0);
+  shApply();
+}
+
+function d8Init() {
+  fgRange('ccA', d8Fmt3, ccDraw);
+  fgRange('ccT', d8Deg, ccDraw);
+  document.getElementById('ccAOut').textContent = d8Fmt3(fgValue('ccA'));
+  document.getElementById('ccTOut').textContent = d8Deg(fgValue('ccT'));
+  fgButtons(['ccP0', 'ccP1', 'ccP2', 'ccP3'], ccPreset, 0);
+  fgOnResize(document.getElementById('ccBox'), ccDraw);
+  shInit();
+}
+
+learnWhenReady(d8Init);
+</script>
+</body>
+</html>

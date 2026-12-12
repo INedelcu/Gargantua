@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D3 — Horizons, the ergosphere and the ring singularity — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+table.sizes{border-collapse:collapse; margin:14px 0; font-size:14.5px; width:100%}
+table.sizes th, table.sizes td{border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
+table.sizes th{color:var(--muted); font-weight:600}
+table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="D_02_kerr_metric.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D2 — The Kerr metric</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_04_frame_dragging.html" rel="next">D4 — Frame dragging <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Horizons, the ergosphere and the ring singularity</h1>
+<p class="sub">Two horizons $r_\pm = M \pm \sqrt{M^2 - a^2}$, the ergosphere where nothing can stand still, the ring-shaped singularity, and the Penrose process that extracts energy from spin.</p>
+
+<p class="lead">A Schwarzschild black hole has one special surface, the horizon, and one special point, the singularity at its center. A Kerr black hole has four special places, nested inside each other: the ergosphere, the outer horizon, the inner horizon, and a singularity shaped like a ring. Each comes straight from a component of the metric of lesson D2 going to zero or to infinity. The outer two matter for the renderer: the horizon is where its rays stop, and the ergosphere is where a camera can no longer stay still.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Where $\Delta = r^2 - 2Mr + a^2$ vanishes, at $r_\pm = M \pm \sqrt{M^2 - a^2}$, lie two horizons, one-way surfaces; outside the outer one, where $g_{tt} > 0$ out to $r_E = M + \sqrt{M^2 - a^2\cos^2\theta}$, lies the ergosphere, where every observer is forced to turn with the hole and particles can have negative energy, which lets up to 29% of the hole's mass be extracted; and where $\Sigma = 0$, on a ring of radius $a$, lies the singularity.
+</div>
+
+<h2 id="1">1. Where the coordinates fail: the horizons</h2>
+
+<p>In lesson D2, $g_{rr} = \Sigma/\Delta$ became infinite where</p>
+$$\Delta = r^2 - 2Mr + a^2 = 0 \quad\Longleftrightarrow\quad r_\pm = M \pm \sqrt{M^2 - a^2}.$$
+<p>For $a = 0$ these are $r_+ = 2M$, the Schwarzschild horizon, and $r_- = 0$. As the spin grows, the outer horizon moves in and the inner one moves out, until they meet at $r = M$ when $|a| = M$ (lesson D1's limit).</p>
+
+<p>Why is a surface of constant $r$ a horizon when $\Delta = 0$? A surface has a direction perpendicular to it, its normal, given by the gradient of the function that labels it: $n_\mu = \partial_\mu r = (0, 1, 0, 0)$. Its squared length uses the <i>inverse</i> metric (lesson A4),</p>
+$$g^{\mu\nu}n_\mu n_\nu = g^{rr} = \frac{\Delta}{\Sigma}.$$
+<ul>
+<li>Where $\Delta > 0$ the normal is spacelike, and the surface is like an ordinary wall in space: things can cross it in either direction.</li>
+<li>Where $\Delta = 0$ the normal is null, a light-like direction that lies <i>in</i> the surface. Light can travel along the surface, but nothing can cross it outward: the surface is a one-way membrane, a horizon.</li>
+<li>Between the horizons $\Delta &lt; 0$, the normal is timelike, and $r$ behaves like time: it decreases for everything, as it did inside the Schwarzschild horizon (lesson B6).</li>
+</ul>
+
+<p>The outer horizon is the event horizon, the boundary of what can escape. It turns: light moving along it circles the axis at the horizon's angular velocity</p>
+$$\Omega_H = \frac{a}{r_+^2 + a^2},$$
+<p>and its area is $A = 4\pi(r_+^2 + a^2) = 8\pi M r_+$, smaller than the $16\pi M^2$ of a Schwarzschild hole of the same mass.</p>
+
+<p>The inner horizon is a stranger place. Inside it $r$ is a direction in space again, and in the exact solution one could avoid the singularity. Real black holes probably do not have that region: light and matter falling in pile up at the inner horizon with infinitely growing energy (<b>mass inflation</b>, Poisson and Israel 1990), which is expected to turn it into a singular surface. The renderer stops every ray at the outer horizon and never needs to know.</p>
+
+<h2 id="2">2. The ergosphere: where nothing can stand still</h2>
+
+<p>The other component that changes sign is $g_{tt} = -(1 - 2Mr/\Sigma)$. It vanishes where $\Sigma = 2Mr$, that is $r^2 - 2Mr + a^2\cos^2\theta = 0$:</p>
+$$r_E(\theta) = M + \sqrt{M^2 - a^2\cos^2\theta}.$$
+<p>On the axis ($\cos\theta = \pm1$) this is the outer horizon; in the equatorial plane it is $2M$, whatever the spin. The region between $r_E$ and $r_+$ is the <b>ergosphere</b>, from the Greek <i>ergon</i>, work, for a reason section 4 explains.</p>
+
+<p>Consider an observer who keeps fixed $r$ and $\theta$ and circles the axis at angular velocity $\Omega = \dd\phi/\dd t$ (for a rocket, any $\Omega$ it likes). Its path through spacetime has $\dd s^2 = (g_{tt} + 2g_{t\phi}\Omega + g_{\phi\phi}\Omega^2)\,\dd t^2$, and a material object must move along a timelike path, $\dd s^2 &lt; 0$. The quadratic in $\Omega$ is negative between its two roots, which the identity $g_{t\phi}^2 - g_{tt}g_{\phi\phi} = \Delta\sin^2\theta$ of lesson D2 makes short:</p>
+$$\Omega_\pm = \omega \pm \frac{\sqrt\Delta\,\sin\theta}{g_{\phi\phi}}, \qquad \omega = -\frac{g_{t\phi}}{g_{\phi\phi}}.$$
+<p>Every possible observer at that point turns with an angular velocity between $\Omega_-$ and $\Omega_+$. Far away the range is centered on zero, and standing still ($\Omega = 0$) is allowed. Standing still is allowed exactly when $g_{tt} &lt; 0$, and inside the ergosphere $g_{tt} > 0$: there $\Omega_- > 0$, and <i>everything</i>, however powerful its rockets, must turn with the hole. At the horizon $\Delta = 0$, both limits close in on $\omega = \Omega_H$, and everything turns exactly with the horizon. Figure 1 plots the range.</p>
+
+<figure>
+<div class="svgfig" id="omBox"><svg id="omFig" role="img" aria-label="The range of angular velocities allowed for an observer at fixed radius, plotted against radius: inside the ergosphere the whole range is above zero."></svg></div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="omA" type="range" min="0" max="0.999" step="0.001" value="0.9"> <b id="omAOut"></b></label>
+  <label>angle from the axis $\theta$ <input id="omT" type="range" min="10" max="90" step="1" value="90"> <b id="omTOut"></b></label>
+  <label>radius $r$ <input id="omR" type="range" min="1" max="6" step="0.01" value="1.8"> <b id="omROut"></b></label>
+</div>
+<div class="panel" id="omRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> $\Omega_-$ and $\Omega_+$: the slowest and fastest possible turning</span>
+  <span><i class="swatch dash" style="border-color:var(--purple)"></i> $\omega$, the turning of space (lesson D4)</span>
+  <span><i class="swatch dash" style="border-color:var(--teal)"></i> edge of the ergosphere</span>
+</div>
+<figcaption>Figure 1. Angular velocities $\dd\phi/\dd t$ that an observer at fixed $r$ and $\theta$ can have, with $M = 1$; the shaded band is allowed. Outside the ergosphere the band contains zero: hovering without turning is possible, if costly. At the ergosphere $\Omega_-$ reaches zero, and inside it every observer turns in the direction of the spin. At the horizon the band closes on $\Omega_H$. Negative spin mirrors everything. The renderer's camera is at rest in Kerr–Schild coordinates (lesson D10), so it refuses to render from inside the ergosphere.</figcaption>
+</figure>
+
+<h2 id="3">3. The ring singularity</h2>
+
+<p>The curvature of the Kerr spacetime (the Kretschmann scalar of lesson A9) is finite at both horizons and becomes infinite only where $\Sigma = r^2 + a^2\cos^2\theta = 0$. With $a \neq 0$ that needs both $r = 0$ and $\cos\theta = 0$: the singularity is not a point but the edge of lesson D2's disk $r = 0$, a <b>ring</b> of radius $a$ in the equatorial plane. Figure 2 shows all four surfaces in the Cartesian coordinates that lesson D9 introduces, where the horizon is a flattened ellipsoid and the ring a circle.</p>
+
+<figure>
+<div id="hz3d" role="img" aria-label="A 3D cutaway of a spinning black hole: the pumpkin-shaped ergosphere around the flattened outer horizon, the inner horizon inside it, and the ring singularity at the center."></div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="hzA" type="range" min="0" max="0.999" step="0.001" value="0.9"> <b id="hzAOut"></b></label>
+  <button id="hzC" type="button">cut away a quarter</button>
+</div>
+<div class="panel" id="hzRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--teal)"></i> ergosphere</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> outer horizon $r_+$</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> inner horizon $r_-$</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> ring singularity</span>
+</div>
+<figcaption>Figure 2. The special surfaces of a black hole of mass $M = 1$, drawn in Kerr–Schild coordinates, with the spin axis up and the spin turning counterclockwise seen from above. At $a = 0$ the ergosphere and outer horizon coincide as a sphere of radius 2 and the singularity shrinks to the center. With spin the horizon flattens (equatorial radius $\sqrt{r_+^2 + a^2}$, polar radius $r_+$), the ergosphere bulges out to $\sqrt{4 + a^2}$ at the equator while touching the horizon at the poles, and the ring has radius $a$. These shapes are pictures in particular coordinates; the horizon's own geometry (its distances measured along it) is different, though its area, $8\pi M r_+$, is not.</figcaption>
+</figure>
+
+<p>Inside the ring, the exact solution continues through the disk to negative $r$, a region with antigravity and loops in time. Like the inner horizon, it almost certainly does not exist in black holes that formed from collapse, and it is far from anything a renderer sees.</p>
+
+<h2 id="4">4. Getting energy out: the Penrose process</h2>
+
+<p>Lesson A11 showed that a symmetry gives a conserved quantity. The Kerr metric does not depend on $t$, so a particle's <b>energy at infinity</b> $E = -p_t$ is conserved along its path; it is the energy the particle would have if it climbed out to a far-away observer. Outside the ergosphere $E$ is always positive. Inside, the $t$ direction is no longer timelike ($g_{tt} > 0$), and a particle moving against the rotation can have $E &lt; 0$.</p>
+
+<p>Roger Penrose saw in 1969 what that allows. Send a particle with energy $E_0$ into the ergosphere and let it split in two. One piece falls into the hole on a negative-energy path, $E_1 &lt; 0$; the other escapes with $E_2 = E_0 - E_1 > E_0$, more energy than came in. The hole pays: its mass drops by $|E_1|$, and since negative-energy paths go against the rotation, it also loses angular momentum. The process spins the hole down.</p>
+
+<p>How much can be taken? Demetrios Christodoulou showed in 1970 that a part of the mass, the <b>irreducible mass</b>, cannot be extracted:</p>
+$$M_\text{irr} = \tfrac12\sqrt{r_+^2 + a^2} = \sqrt{\frac{A}{16\pi}},$$
+<p>which is a statement about the horizon area $A$: it can never decrease, Hawking's area theorem of 1971. The rest, $M - M_\text{irr}$, is the rotational energy, up to $1 - 1/\sqrt 2 = 29\%$ of the mass at $a = M$. Splitting particles is an impractical way to get it, but magnetic fields threading the ergosphere can do it continuously: the Blandford–Znajek process of 1977 is the leading explanation for the jets that some black holes shoot out at nearly the speed of light, like the one from M87*.</p>
+
+<details class="worked"><summary>Worked example: a black hole of spin 0.9</summary>
+<p>With $M = 1$, $a = 0.9$:</p>
+<table class="sizes">
+<tr><th>quantity</th><th>formula</th><th>value</th><th>for ten solar masses</th></tr>
+<tr><td>outer horizon</td><td>$1 + \sqrt{1 - 0.81}$</td><td class="num">$1.436\,M$</td><td class="num">21.2 km</td></tr>
+<tr><td>inner horizon</td><td>$1 - \sqrt{1 - 0.81}$</td><td class="num">$0.564\,M$</td><td class="num">8.3 km</td></tr>
+<tr><td>ergosphere, equator</td><td>$2M$</td><td class="num">$2\,M$</td><td class="num">29.5 km</td></tr>
+<tr><td>horizon's angular velocity</td><td>$0.9/(1.436^2 + 0.81)$</td><td class="num">$0.313/M$</td><td class="num">one turn per 1.0 ms</td></tr>
+<tr><td>horizon area</td><td>$8\pi \cdot 1.436$</td><td class="num">$36.1\,M^2$</td><td class="num">72% of the area without spin</td></tr>
+<tr><td>irreducible mass</td><td>$\tfrac12\sqrt{1.436^2 + 0.81}$</td><td class="num">$0.847\,M$</td><td class="num">15% of the mass is extractable</td></tr>
+</table>
+<p>The radii in kilometers use $r$ times $GM/c^2 = 14.8$ km; they are Boyer–Lindquist radii, labels rather than distances from the center. The turn time uses $GM/c^3 = 49\ \mu$s.</p>
+</details>
+
+<h2 id="5">5. Takeaways</h2>
+<ul>
+<li><b>Horizons</b> at $\Delta = 0$, $r_\pm = M \pm \sqrt{M^2 - a^2}$: there $g^{rr} = 0$ and the surface is one-way. The outer one turns at $\Omega_H = a/(r_+^2 + a^2)$ and has area $8\pi Mr_+$.</li>
+<li><b>The ergosphere</b>, out to $r_E = M + \sqrt{M^2 - a^2\cos^2\theta}$, is where $g_{tt} > 0$: every observer must turn with the hole, between $\Omega_\pm = \omega \pm \sqrt\Delta\sin\theta/g_{\phi\phi}$.</li>
+<li><b>The singularity</b> is the ring $\Sigma = 0$ of radius $a$. The inner horizon and what lies beyond are probably not realized in nature.</li>
+<li><b>Penrose process:</b> negative-energy paths in the ergosphere let up to $M - M_\text{irr}$, 29% at $a = M$, be extracted; the horizon area never decreases.</li>
+<li><b>For the renderer:</b> rays stop at $r_+$; a camera at rest cannot be inside the ergosphere.</li>
+</ul>
+
+<p class="small">References: R. H. Boyer and R. W. Lindquist, <i>Journal of Mathematical Physics</i> 8, 265 (1967). R. Penrose, "Gravitational collapse: the role of general relativity", <i>Rivista del Nuovo Cimento</i> 1, 252 (1969). D. Christodoulou, "Reversible and irreversible transformations in black-hole physics", <i>Physical Review Letters</i> 25, 1596 (1970). S. W. Hawking, "Gravitational radiation from colliding black holes", <i>Physical Review Letters</i> 26, 1344 (1971). R. D. Blandford and R. L. Znajek, <i>Monthly Notices of the Royal Astronomical Society</i> 179, 433 (1977). E. Poisson and W. Israel, "Internal structure of black holes", <i>Physical Review D</i> 41, 1796 (1990). L. Smarr, "Surface geometry of charged rotating black holes", <i>Physical Review D</i> 7, 289 (1973). M. Visser, "The Kerr spacetime: a brief introduction", arXiv:0706.0622 (2007).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="D_02_kerr_metric.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D2 — The Kerr metric</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_04_frame_dragging.html" rel="next">D4 — Frame dragging <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="assets/kerr.js"></script>
+<script>
+var D3_DEG = 180 / Math.PI;
+
+function d3Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function d3Fmt2(v) {
+  return fgFmt(v, 2);
+}
+
+function d3Fmt3(v) {
+  return fgFmt(v, 3);
+}
+
+function d3Deg(v) {
+  return fgFmt(v, 0) + '°';
+}
+
+// ---------------------------------------------------------------- Figure 1: allowed angular velocities
+
+function omLimits(r, th, a) {
+  var b = kerrBL(r, th, a, 1);
+  var w = b.omega;
+  var half = Math.sqrt(Math.max(0, b.Delta)) * Math.sin(th) / b.gphph;
+  return { lo: w - half, hi: w + half, w: w, gtt: b.gtt };
+}
+
+function omDraw() {
+  var svg = document.getElementById('omFig');
+  var s = fgSetup(svg, 2.4, { minH: 270, maxH: 350 });
+  var W = s.W;
+  var H = s.H;
+  var box = { x: 56, y: 24, w: W - 76, h: H - 24 - 44 };
+  var a = fgValue('omA');
+  var th = fgValue('omT') / D3_DEG;
+  var rSel = fgValue('omR');
+  var hz = kerrHorizons(a, 1);
+  var re = kerrErgosphere(th, a, 1);
+  var sx = fgScale(0, 6, box.x, box.x + box.w);
+  var sy = fgScale(-0.45, 0.6, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 1, 2, 3, 4, 5, 6], yTicks: [-0.4, -0.2, 0, 0.2, 0.4, 0.6], yFmt: d3Fmt1, xLabel: '*r* (*M*)', yLabel: 'angular velocity dφ/d*t* (1/*M*)' });
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: 'omClip' }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#omClip)' }, svg);
+  fgEl('rect', { x: box.x, y: box.y, width: sx(hz.plus) - box.x, height: box.h, fill: 'var(--hole)', opacity: 0.85 }, g);
+  fgLine(g, box.x, sy(0), box.x + box.w, sy(0), 'var(--axis)', 1.2);
+  var lo = [];
+  var hi = [];
+  var wv = [];
+  var band = [];
+  var r;
+  var r0 = hz.plus + 1e-4;
+  for (r = r0; r <= 6.001; r += 0.01) {
+    var L = omLimits(r, th, a);
+    lo.push([sx(r), sy(L.lo)]);
+    hi.push([sx(r), sy(L.hi)]);
+    wv.push([sx(r), sy(L.w)]);
+  }
+  band = hi.concat(lo.slice().reverse());
+  fgPath(g, band, { fill: 'var(--blue)', opacity: 0.14, stroke: 'none', close: true });
+  fgPath(g, lo, { stroke: 'var(--blue)', width: 2.2 });
+  fgPath(g, hi, { stroke: 'var(--blue)', width: 2.2 });
+  fgPath(g, wv, { stroke: 'var(--purple)', width: 1.8, dash: '6 4' });
+  if (re - hz.plus > 0.01) {
+    fgLine(g, sx(re), box.y, sx(re), box.y + box.h, 'var(--teal)', 1.5, { 'stroke-dasharray': '2 3' });
+    fgText(svg, sx(re) + 4, box.y + 14, 'ergosphere edge', { fill: 'var(--teal)', size: 12, halo: true });
+  }
+  fgText(svg, sx(hz.plus) - 4, box.y + box.h - 8, 'horizon', { anchor: 'end', fill: '#ffffff', size: 11.5 });
+  var rr = Math.max(rSel, r0);
+  var Ls = omLimits(rr, th, a);
+  fgLine(g, sx(rr), box.y, sx(rr), box.y + box.h, 'var(--muted)', 1, { 'stroke-dasharray': '3 3' });
+  fgCircle(svg, sx(rr), sy(Ls.lo), 4, { fill: 'var(--blue)' });
+  fgCircle(svg, sx(rr), sy(Ls.hi), 4, { fill: 'var(--blue)' });
+  var read = document.getElementById('omRead');
+  var inside = rSel <= hz.plus;
+  read.innerHTML = inside ?
+    d3Row('this radius is', 'inside the outer horizon (' + fgFmt(hz.plus, 3) + ')') :
+    d3Row('allowed $\\Omega$ at this radius', fgFmt(Ls.lo, 4) + ' to ' + fgFmt(Ls.hi, 4)) +
+    d3Row('turning of space $\\omega$', fgFmt(Ls.w, 4)) +
+    d3Row('can an observer stand still here?', Ls.lo < 0 ? 'yes' : 'no: it is inside the ergosphere') +
+    d3Row('horizon\'s angular velocity $\\Omega_H$', fgFmt(a / (hz.plus * hz.plus + a * a), 4));
+  learnRenderMath(read);
+}
+
+function d3Fmt1(v) {
+  return fgFmt(v, 1);
+}
+
+// ---------------------------------------------------------------- Figure 2: the surfaces in 3D
+
+var hz = { scene: null, o: {}, cut: true };
+
+function hzSurface(rOfTheta, a, cut) {
+  var ph0 = cut ? 0.5 * Math.PI : 0;
+  function f(th, ph) {
+    return kerrToCartesian(rOfTheta(th), th, ph, a);
+  }
+  return g3Parametric(f, 0.0005, Math.PI - 0.0005, 48, ph0, 2 * Math.PI, cut ? 72 : 96);
+}
+
+function hzUpdate() {
+  var a = fgValue('hzA');
+  var h = kerrHorizons(a, 1);
+  function rPlus() {
+    return h.plus;
+  }
+  function rMinus() {
+    return Math.max(h.minus, 0.001);
+  }
+  function rErgo(th) {
+    return kerrErgosphere(th, a, 1);
+  }
+  hz.o.ergo.set(hzSurface(rErgo, a, hz.cut));
+  hz.o.outer.set(hzSurface(rPlus, a, hz.cut));
+  hz.o.inner.set(hzSurface(rMinus, a, hz.cut));
+  hz.o.inner.visible = a > 0.02;
+  var ring = [];
+  var i;
+  var rr = Math.max(a, 0.02);
+  for (i = 0; i <= 96; i++) {
+    var t = 2 * Math.PI * i / 96;
+    ring.push([rr * Math.cos(t), rr * Math.sin(t), 0]);
+  }
+  hz.o.ring.set(ring);
+  hz.scene.requestDraw();
+  var Mirr = 0.5 * Math.sqrt(h.plus * h.plus + a * a);
+  var read = document.getElementById('hzRead');
+  read.innerHTML =
+    d3Row('outer and inner horizon $r_\\pm$', fgFmt(h.plus, 3) + ' and ' + fgFmt(h.minus, 3)) +
+    d3Row('horizon: equatorial and polar radius in the picture', fgFmt(Math.sqrt(h.plus * h.plus + a * a), 3) + ' and ' + fgFmt(h.plus, 3)) +
+    d3Row('ergosphere: equatorial radius in the picture', fgFmt(Math.sqrt(4 + a * a), 3)) +
+    d3Row('horizon area', fgFmt(8 * Math.PI * h.plus, 2) + ' $M^2$ (' + fgFmt(100 * h.plus / 2, 0) + '% of Schwarzschild\'s)') +
+    d3Row('extractable rotational energy $1 - M_\\text{irr}/M$', fgFmt(100 * (1 - Mirr), 1) + '%');
+  learnRenderMath(read);
+}
+
+function hzToggleCut() {
+  hz.cut = !hz.cut;
+  document.getElementById('hzC').textContent = hz.cut ? 'show the whole surfaces' : 'cut away a quarter';
+  hzUpdate();
+}
+
+function hzInit() {
+  var s = new Scene3D(document.getElementById('hz3d'), {
+    aspect: 1.6, up: 'z', dist: 7.8, yaw: 0.9, pitch: 0.42,
+    key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  hz.scene = s;
+  var dummy = g3Sphere([0, 0, -50], 0.001, 3, 3);
+  hz.o.inner = s.mesh(dummy, { color: 'purple', alpha: 0.9 });
+  hz.o.outer = s.mesh(dummy, { color: 'blue', alpha: 0.55 });
+  hz.o.ergo = s.mesh(dummy, { color: 'teal', alpha: 0.22 });
+  hz.o.ring = s.lines([[0, 0, -50], [0, 0, -50]], { color: 'red', width: 3.5 });
+  s.arrow([0, 0, -2.4], [0, 0, 2.6], { color: 'muted', width: 1.6, head: 0.18 });
+  s.label([0, 0, 2.6], 'spin axis', { color: 'muted', dx: 8, dy: 4 });
+  var arc = [];
+  var i;
+  for (i = 0; i <= 40; i++) {
+    var t = -0.6 + 1.6 * i / 40;
+    arc.push([2.75 * Math.cos(t), 2.75 * Math.sin(t), 0]);
+  }
+  s.lines(arc, { color: 'orange', width: 2 });
+  s.arrow(arc[38], [2.75 * Math.cos(1.06), 2.75 * Math.sin(1.06), 0], { color: 'orange', width: 2, head: 0.22 });
+  s.label([2.75 * Math.cos(0.3), 2.75 * Math.sin(0.3), 0.15], 'rotation', { color: 'orange', dx: 6, dy: 0 });
+  fgRange('hzA', d3Fmt3, hzUpdate);
+  document.getElementById('hzAOut').textContent = d3Fmt3(fgValue('hzA'));
+  document.getElementById('hzC').addEventListener('click', hzToggleCut);
+  document.getElementById('hzC').textContent = 'show the whole surfaces';
+  hzUpdate();
+}
+
+function d3Init() {
+  fgRange('omA', d3Fmt3, omDraw);
+  fgRange('omT', d3Deg, omDraw);
+  fgRange('omR', d3Fmt2, omDraw);
+  document.getElementById('omAOut').textContent = d3Fmt3(fgValue('omA'));
+  document.getElementById('omTOut').textContent = d3Deg(fgValue('omT'));
+  document.getElementById('omROut').textContent = d3Fmt2(fgValue('omR'));
+  fgOnResize(document.getElementById('omBox'), omDraw);
+  hzInit();
+}
+
+learnWhenReady(d3Init);
+</script>
+</body>
+</html>

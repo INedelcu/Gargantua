@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C3 — RK4 with adaptive steps in HLSL — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_02_bending_rays.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C2 — Bending the rays: the first black hole</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_04_early_exit.html" rel="next">C4 — Which rays fall in: an early exit <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>RK4 with adaptive steps in HLSL</h1>
+<p class="sub">RK4 over explicit pos/vel, a step size that follows the photon sphere, the step budget, and what goes wrong when it runs out.</p>
+
+<p class="lead">The Verlet loop of lesson C2 spends the same step everywhere: some 600 steps per ray, most of them far from the black hole where the ray is almost straight, and still not enough near the photon sphere, where rays that skim the shadow come out degrees off. This lesson changes two things. The integrator becomes classical Runge–Kutta (RK4), whose error falls with the fourth power of the step instead of the second. And the step follows the ray: tiny near the photon sphere, half a unit in the middle distance and three units far away. The result renders the same picture with about 90 steps per ray instead of 600, and is ten thousand times more accurate where the image is hardest: in the thin ring around the shadow.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Advance $(\vect r, \vect v)$ with an RK4 step that evaluates $\vect a = -\frac32 h^2\vect r/r^5$ four times, with a step that rises linearly from $\Delta\lambda = 0.02$ at the photon sphere ($r_\text{eff} = 1.5$) to $0.5$ at $r_\text{eff} = 10$, where $r_\text{eff} = \max(r, h)$, and is $3$ beyond $r = 15$; from a camera at $r = 11$ this takes 60 to about 250 steps per ray, about 90 on average, with errors below a twentieth of a pixel except in the one-pixel band at the shadow's edge, and a budget of 500 steps leaves room for the rays that circle the black hole.
+</div>
+
+<h2 id="1">1. Where the Verlet loop wastes its steps</h2>
+
+<p>Lesson C2 measured both problems of a fixed step. The cost is about $(r_\text{camera} + R)/\Delta\lambda$ steps for every ray, so a ray that passes far from the black hole pays as much as one that grazes it. And the error, which for Verlet grows with $\Delta\lambda^2$ times how sharply the ray turns, is concentrated near the photon sphere: at $\Delta\lambda = 0.1$ a ray with $b = 2.7$ came out 25 pixels off. A ray's path bends on a length scale that changes by a factor of a hundred along it, from about $1\,r_s$ near the photon sphere to tens of $r_s$ far away, and the step should follow that scale.</p>
+<p>Once the step varies, Verlet's main advantage is gone: it is symplectic only with a fixed step (lesson A16). A higher-order method then pays off: RK4 costs four accelerations per step instead of one, but its error falls with $\Delta\lambda^4$, so it can take steps ten times larger for the same accuracy.</p>
+
+<h2 id="2">2. RK4 over position and velocity</h2>
+
+<p>RK4 (lesson A15) works on a first-order system. The ray's state is the pair $(\vect r, \vect v)$ with $\dot{\vect r} = \vect v$ and $\dot{\vect v} = \vect a(\vect r)$, and one step samples the slope four times: at the start, twice at the midpoint and once at the end.</p>
+$$\begin{aligned}
+\vect k_1 &= \big(\vect v,\ \vect a(\vect r)\big), &
+\vect k_2 &= \big(\vect v + \tfrac{\Delta\lambda}2 \vect a_1,\ \vect a(\vect r + \tfrac{\Delta\lambda}2 \vect v)\big),\\
+\vect k_3 &= \big(\vect v + \tfrac{\Delta\lambda}2 \vect a_2,\ \vect a(\vect r + \tfrac{\Delta\lambda}2 \vect v_2)\big), &
+\vect k_4 &= \big(\vect v + \Delta\lambda\,\vect a_3,\ \vect a(\vect r + \Delta\lambda\,\vect v_3)\big),
+\end{aligned}$$
+$$(\vect r, \vect v) \mathrel{+}= \tfrac{\Delta\lambda}6\left(\vect k_1 + 2\vect k_2 + 2\vect k_3 + \vect k_4\right),$$
+<p>where $\vect v_i$ and $\vect a_i$ are the two halves of $\vect k_i$. Every stage uses the same $h^2$, the ray's constant: the intermediate states are off the true path, and recomputing $h$ from them would add their error to the acceleration (lesson B9 measured that fixed $h$ is 3 to 5 times more accurate near the photon sphere; both are far below a pixel with the step rule below).</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// One classical RK4 step of the ray's state (pos, vel); h2 is the ray's constant |pos x vel|^2.
+void RK4Step(inout float3 pos, inout float3 vel, float h2, float stepSize)
+{
+    float halfStep = 0.5 * stepSize;
+
+    float3 p1 = vel;
+    float3 a1 = GetAcceleration(pos, h2);
+    float3 p2 = vel + halfStep * a1;
+    float3 a2 = GetAcceleration(pos + halfStep * p1, h2);
+    float3 p3 = vel + halfStep * a2;
+    float3 a3 = GetAcceleration(pos + halfStep * p2, h2);
+    float3 p4 = vel + stepSize * a3;
+    float3 a4 = GetAcceleration(pos + stepSize * p3, h2);
+
+    pos += (stepSize / 6.0) * (p1 + 2.0 * p2 + 2.0 * p3 + p4);
+    vel += (stepSize / 6.0) * (a1 + 2.0 * a2 + 2.0 * a3 + a4);
+}</code></pre>
+
+<h2 id="3">3. A step that follows the photon sphere</h2>
+
+<p>How sharply a ray turns depends on how close it is to the black hole: the acceleration $\frac32 h^2/r^4$ grows sixteen times each time $r$ halves, and at the photon sphere a ray turns by a radian every $1.5\,r_s$ of path. The step rule follows that with three zones:</p>
+<ul>
+<li><b>Near the black hole</b> the step rises linearly from <code>kStepMin</code> $= 0.02$ at $r_\text{eff} = 1.5$ (the photon sphere) to <code>kStepMax</code> $= 0.5$ at $r_\text{eff} = 10$.</li>
+<li><b>In the middle distance</b>, out to $r = 15$, it stays at $0.5$.</li>
+<li><b>Far away</b>, past $r = 15$, the path is nearly straight and the step is <code>kStepFar</code> $= 3$: about a dozen steps to the escape radius at 50.</li>
+</ul>
+<p>The distance that drives it is $r_\text{eff} = \max(r, h)$, not $r$ alone. Every ray's closest approach is at least about its impact parameter $b \approx h$ when $b$ is large, so for most rays $\max(r, h) = r$. The difference is for the rays that skim the photon sphere: they come down to $r \approx 1.5$ to $2$ but have $h \ge b_c \approx 2.6$, so their step never drops below about $0.08$. That halves the number of steps of the longest rays (from about 390 to 215 from the default camera) and costs visible accuracy only for rays within about $10^{-3}r_s$ of $b_c$, a band a tenth of a pixel wide just outside the shadow (figure 2). Rays that fall in, with $h &lt; b_c$, still get the smallest step as they approach the horizon, which matters once there is a disk to hit there (lesson C5). This rule is a tuned heuristic, measured rather than derived; lesson A16 discusses error-controlled alternatives such as Dormand–Prince, which estimate the error at every step and need no tuning but spend six or seven accelerations per step and reject some steps, which makes neighboring threads diverge on a GPU.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">#define kStepMin        0.02    // RK4 step at the photon sphere, in kRs
+#define kStepMax        0.5     // RK4 step from kStepMaxRadius out to kFarFieldRadius
+#define kStepMaxRadius  10.0
+#define kFarFieldRadius 15.0    // past this radius the path is nearly straight
+#define kStepFar        3.0
+
+// The step follows how sharply the ray can turn: small near the photon sphere (r = 1.5 kRs), large far away.
+// h = |pos x vel| is constant along the ray and close to its impact parameter.
+float GetStepSize(float3 pos, float h)
+{
+    float r = length(pos);
+    if (r &gt; kFarFieldRadius)
+    {
+        return kStepFar;
+    }
+    float rEff = max(r, h);
+    float t = saturate((rEff - 1.5 * kRs) / (kStepMaxRadius - 1.5 * kRs));
+    return lerp(kStepMin, kStepMax, t);
+}</code></pre>
+
+<figure>
+<div class="svgfig" id="szBox"><svg id="szFig" role="img" aria-label="Rays from a camera traced with RK4 and an adaptive step past a black hole; the selected ray shows a dot at every step, dense near the black hole and sparse far from it."></svg></div>
+<div class="ctl">
+  <span class="small">step rule</span>
+  <button id="szM0" type="button">adaptive, r_eff = max(r, h)</button>
+  <button id="szM1" type="button">adaptive, r_eff = r</button>
+  <button id="szM2" type="button">Verlet, Δλ = 0.1 (lesson C2)</button>
+</div>
+<div class="ctl">
+  <label>selected ray, angle from the center <input id="szP" type="range" min="0" max="30" step="0.01" value="14.2"> <b id="szPOut"></b></label>
+  <label>kStepMin <input id="szS" type="range" min="0.005" max="0.2" step="0.005" value="0.02"> <b id="szSOut"></b></label>
+</div>
+<div class="panel" id="szRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> escapes</span>
+  <span><i class="swatch" style="border-color:var(--ink)"></i> falls in</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> selected ray, a dot per step</span>
+  <span><i class="swatch dash" style="border-color:var(--green)"></i> its exact path</span>
+</div>
+<figcaption>Figure 1. Rays from the camera at $r = 10.98$ across a $60°$ frame, with the step rule of this section ($r_s = 1$). The dots on the selected ray mark each RK4 step: half a unit apart in the middle distance, crowding together near the photon sphere (dashed circle), and three units apart past $r = 15$ (outside the figure). Compare the step counts and errors of the three rules in the readout.</figcaption>
+</figure>
+
+<h2 id="4">4. The kernel</h2>
+
+<p>The loop of lesson C2 keeps its shape; the Verlet lines become one call, and the color is decided after the loop:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">#define kEscapeRadius 50.0
+#define kMaxSteps     500
+
+[numthreads(8, 8, 1)]
+void CSMain(uint3 id : SV_DispatchThreadID)
+{
+    if (any(int2(id.xy) &gt;= g_Resolution))
+    {
+        return;
+    }
+
+    float3 pos = g_CameraPos;
+    float3 vel = CameraRayDirection(id.xy);
+    float3 L = cross(pos, vel);
+    float h2 = dot(L, L);
+    float h = sqrt(h2);
+
+    bool fellIn = false;
+    [loop]
+    for (int i = 0; i &lt; kMaxSteps; i++)
+    {
+        float r2 = dot(pos, pos);
+        if (r2 &lt; kRs * kRs)
+        {
+            fellIn = true;
+            break;
+        }
+        if (r2 &gt; kEscapeRadius * kEscapeRadius)
+        {
+            break;
+        }
+        RK4Step(pos, vel, h2, GetStepSize(pos, h));
+    }
+
+    // An escaped ray, or one that ran out of steps: the sky along its last direction.
+    float3 color = fellIn ? float3(0.0, 0.0, 0.0) : g_Sky.SampleLevel(sampler_g_Sky, normalize(vel), 0).rgb;
+    g_Output[id.xy] = float4(color, 1.0);
+}</code></pre>
+
+<figure>
+<div class="svgfig" id="cmBox"><svg id="cmFig" role="img" aria-label="Two plots against the impact parameter minus the critical one: left, the error in the final direction for Verlet with a fixed step and RK4 with the adaptive step; right, the number of steps per ray for both."></svg></div>
+<div class="ctl">
+  <label>impact parameter $b - b_c$ <input id="cmX" type="range" min="-4" max="0.9" step="0.01" value="-1"> <b id="cmXOut"></b></label>
+</div>
+<div class="panel" id="cmRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--red)"></i> Verlet, Δλ = 0.1</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> RK4, adaptive, r_eff = max(r, h)</span>
+  <span><i class="swatch dash" style="border-color:var(--teal)"></i> RK4, adaptive, r_eff = r</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> one pixel (60° over 1080 pixels)</span>
+</div>
+<figcaption>Figure 2. Left: error in a ray's final direction against its impact parameter above $b_c$ (log scales, camera at $r = 10.98$, escape radius 50, compared with RK4 at a tiny fixed step). Right: steps per ray; each RK4 step costs four accelerations, each Verlet step one. Below $b - b_c \approx 10^{-1.3}$ (where Verlet's error passes a pixel) the rays circle the photon sphere, and each further half-turn needs $b - b_c$ about 23 times smaller and costs about 33 more adaptive steps.</figcaption>
+</figure>
+
+<h2 id="5">5. The step budget</h2>
+
+<p>With the adaptive step the cost depends strongly on the ray. Rays that pass far from the black hole take about 60 steps at the image's corners and 85 at $30°$ from the center, most of them in the middle distance at $0.5$. Rays that fall in take 80 to 110: they creep up on the horizon at the smallest step, although nothing there can change their color (lesson C4 stops them early). Rays that circle the photon sphere take more the closer they pass to $b_c$: each extra half-turn needs $b - b_c$ about 23 times smaller and about 33 more steps. In float32 a ray's $b$ is known to about $10^{-7}$ relative, so no ray from outside the photon sphere circles more than about two and a half times (lesson B8), and the longest rays take around 250 to 300 steps. A budget of 500 leaves a margin for cameras close to the black hole, where more rays skim the photon sphere.</p>
+<p><b>When the budget runs out</b>, the ray is somewhere on its way, usually in orbit around the photon sphere, and the kernel above samples the sky along its current direction. For a ray that was nearly out, that is almost right; for one in mid-orbit, it is a random direction, and the pixel takes the color of some other part of the sky. Rays that would have fallen in show the sky instead of black. Since the budget-limited rays all lie in the thin ring around the shadow, a too-small budget shows as a ring of noise and a shadow edge that sparkles. Figure 3 makes it visible: lower the budget to 120 with the magenta marking on and off.</p>
+
+<figure>
+<div id="lv3" role="img" aria-label="A live render of the black hole with RK4 and adaptive steps, with views of the image, the number of steps per pixel, and the outcome of each ray."></div>
+<div class="ctl">
+  <span class="small">integrator</span>
+  <button id="lvI0" type="button">Verlet, Δλ = 0.1</button>
+  <button id="lvI1" type="button">RK4, adaptive</button>
+  <span class="small">show</span>
+  <button id="lvV0" type="button">image</button>
+  <button id="lvV1" type="button">steps per pixel</button>
+  <button id="lvV3" type="button">outcome</button>
+</div>
+<div class="ctl">
+  <label>step budget <input id="lvN" type="range" min="10" max="1000" step="10" value="500"> <b id="lvNOut"></b></label>
+  <label><input id="lvM" type="checkbox"> mark rays that ran out in magenta</label>
+  <label><input id="lvG" type="checkbox" checked> grid sky</label>
+  <button id="lvT" type="button">time both on this GPU</button>
+</div>
+<div class="panel" id="lvRead"></div>
+<figcaption>Figure 3. Live: the kernel of section 4 against lesson C2's (drag to orbit, scroll to move in, double-click to reset). In "steps per pixel" the color runs from 0 (dark) to 250 steps (white) for RK4 and to 1000 for Verlet; the ring of rays that circle the photon sphere stands out, and the shadow is not cheap: its rays creep up on the horizon at the smallest step. "Time both" renders each version 20 times at this size and reports the time per frame, from submission to completion.</figcaption>
+</figure>
+
+<details class="worked"><summary>Worked example: accuracy and cost, Verlet against adaptive RK4</summary>
+<p>Rays from a camera at $r = 10.98$ with escape radius 50; errors in the final direction in pixels ($60°$ over 1080 pixels), against RK4 with a fixed step of $0.001$:</p>
+<table>
+<tr><th>$b$</th><th>turned by</th><th>Verlet 0.1: error, steps</th><th>RK4, $\max(r, h)$: error, steps</th><th>RK4, $r$: error, steps</th></tr>
+<tr><td>2.6</td><td>390°</td><td>1170 px, 663</td><td>0.35 px, 212</td><td>0.06 px, 383</td></tr>
+<tr><td>2.62</td><td>252°</td><td>155 px, 650</td><td>0.016 px, 185</td><td>0.006 px, 279</td></tr>
+<tr><td>2.7</td><td>167°</td><td>25 px, 639</td><td>0.0003 px, 166</td><td>0.0014 px, 215</td></tr>
+<tr><td>3</td><td>98.5°</td><td>2.8 px, 629</td><td>0.0008 px, 141</td><td>0.0006 px, 161</td></tr>
+<tr><td>4</td><td>49.1°</td><td>0.19 px, 621</td><td>0.0006 px, 109</td><td>0.0006 px, 115</td></tr>
+<tr><td>6</td><td>25.6°</td><td>0.016 px, 611</td><td>0.003 px, 81</td><td>0.003 px, 83</td></tr>
+<tr><td>10</td><td>11.4°</td><td>0.003 px, 574</td><td>0.003 px, 51</td><td>0.003 px, 51</td></tr>
+</table>
+<p>Along a line from the center of the frame to its corner, RK4 with $\max(r, h)$ takes 92 steps per ray on average and 214 at most, so 370 accelerations per ray against Verlet's 600, a third fewer, while the error drops from up to 1170 pixels to under a twentieth of a pixel for every ray with $b - b_c > 0.01$, all but the one-pixel band at the shadow's edge. With $r_\text{eff} = r$ the average is 100 and the longest ray takes 392 steps, for accuracy nobody can see. Both put the shadow's edge within $0.001$ pixel of the exact $13.652°$.</p>
+<p>The remaining error at large $b$, $0.003$ pixel, comes from the far-field step of 3, and the escape radius of 50 adds a few thousandths of a degree on top (lesson B9). With escape radius 20 the rays with $b = 10$ take 40 steps instead of 51, but come out $0.15°$ (2.6 pixels) off: the escape radius, not the step, then limits the accuracy of the outer sky.</p>
+</details>
+
+<h2 id="6">6. Checks</h2>
+<ul>
+<li><b>Same picture as lesson C2 at a small step</b>: the shadow's edge at $13.65°$ from $r = 10.98$, and a ring that is sharp instead of noisy.</li>
+<li><b>Steps per pixel</b>: about 60 at the image's corners, 80 to 110 inside the shadow, up to a few hundred in the ring. Uniform counts mean the step is not adapting.</li>
+<li><b>No rays out of budget</b> in normal views; if a few appear close to the black hole, raise <code>kMaxSteps</code> rather than the steps.</li>
+<li><b>Tuning</b>: halving <code>kStepMin</code> and <code>kStepMax</code> should change nothing visible. If it does, the steps were too large.</li>
+</ul>
+
+<h2 id="7">7. Takeaways</h2>
+<ul>
+<li>RK4 over $(\vect r, \vect v)$ with the ray's constant $h^2$ in all four stages: four accelerations per step, error $\propto \Delta\lambda^4$.</li>
+<li>Step: $0.02$ at the photon sphere rising to $0.5$ at $r_\text{eff} = 10$, $r_\text{eff} = \max(r, h)$; $3$ past $r = 15$.</li>
+<li>About 90 steps per ray, a third fewer accelerations than Verlet's, and errors below a twentieth of a pixel except in the one-pixel band at the shadow's edge.</li>
+<li>Budget: 500 steps; a ray that runs out samples the sky along its current direction, which shows as noise around the shadow when the budget is too small.</li>
+</ul>
+
+<p class="small">References: C. Runge, "Über die numerische Auflösung von Differentialgleichungen", <i>Math. Ann.</i> 46, 167 (1895); W. Kutta, "Beitrag zur näherungsweisen Integration totaler Differentialgleichungen", <i>Z. Math. Phys.</i> 46, 435 (1901). E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I</i>, Springer (1993), chapters II.1 and II.4. J. R. Dormand and P. J. Prince, "A family of embedded Runge–Kutta formulae", <i>J. Comput. Appl. Math.</i> 6, 19 (1980). O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie Interstellar", <i>Class. Quantum Grav.</i> 32, 065001 (2015).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_02_bending_rays.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C2 — Bending the rays: the first black hole</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_04_early_exit.html" rel="next">C4 — Which rays fall in: an early exit <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+var C3_RC = 10.98;
+var C3_BC = 1.5 * Math.sqrt(3);
+var C3_DEG = 180 / Math.PI;
+var C3_PIXEL = 60 / 1080;
+
+function c3Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function c3Acc(x, y, h2) {
+  var r2 = x * x + y * y;
+  var k = -1.5 * h2 / (r2 * r2 * Math.sqrt(r2));
+  return [x * k, y * k];
+}
+
+function c3B(psi) {
+  var h = C3_RC * Math.sin(psi);
+  var r3 = C3_RC * C3_RC * C3_RC;
+  return Math.sqrt(h * h * r3 / (r3 - h * h));
+}
+
+function c3Psi(b) {
+  var r3 = C3_RC * C3_RC * C3_RC;
+  return Math.asin(Math.sqrt(b * b * r3 / (r3 + b * b)) / C3_RC);
+}
+
+// The step rule of section 3; useH picks r_eff = max(r, h) or r.
+function c3Step(x, y, h, rule) {
+  var r = Math.sqrt(x * x + y * y);
+  if (r > 15) {
+    return 3;
+  }
+  var re = rule.useH ? Math.max(r, h) : r;
+  var t = Math.min(1, Math.max(0, (re - 1.5) / 8.5));
+  return rule.min + (0.5 - rule.min) * t;
+}
+
+// Traces a ray from (-rc, 0) at angle psi. rule: { kind: 'rk4', useH, min } or { kind: 'rk4fixed', dt } or { kind: 'verlet', dt }.
+function c3Trace(psi, rule, R, maxSteps, keepPts) {
+  var x = -C3_RC;
+  var y = 0;
+  var vx = Math.cos(psi);
+  var vy = Math.sin(psi);
+  var h2 = Math.pow(x * vy - y * vx, 2);
+  var h = Math.sqrt(h2);
+  var pts = keepPts ? [[x, y]] : null;
+  var turned = 0;
+  var out = 'max';
+  var minStep = Infinity;
+  var acc = c3Acc(x, y, h2);
+  var n;
+  for (n = 0; n < maxSteps; n++) {
+    var r2 = x * x + y * y;
+    if (r2 < 1) {
+      out = 'in';
+      break;
+    }
+    if (r2 > R * R) {
+      out = 'esc';
+      break;
+    }
+    var nvx;
+    var nvy;
+    if (rule.kind === 'verlet') {
+      var dv = rule.dt;
+      x += vx * dv + 0.5 * acc[0] * dv * dv;
+      y += vy * dv + 0.5 * acc[1] * dv * dv;
+      var a2 = c3Acc(x, y, h2);
+      nvx = vx + 0.5 * (acc[0] + a2[0]) * dv;
+      nvy = vy + 0.5 * (acc[1] + a2[1]) * dv;
+      acc = a2;
+      minStep = dv;
+    } else {
+      var dt = rule.kind === 'rk4fixed' ? rule.dt : c3Step(x, y, h, rule);
+      if (dt < minStep) {
+        minStep = dt;
+      }
+      var k1 = c3Acc(x, y, h2);
+      var x2 = x + 0.5 * dt * vx;
+      var y2 = y + 0.5 * dt * vy;
+      var vx2 = vx + 0.5 * dt * k1[0];
+      var vy2 = vy + 0.5 * dt * k1[1];
+      var k2 = c3Acc(x2, y2, h2);
+      var x3 = x + 0.5 * dt * vx2;
+      var y3 = y + 0.5 * dt * vy2;
+      var vx3 = vx + 0.5 * dt * k2[0];
+      var vy3 = vy + 0.5 * dt * k2[1];
+      var k3 = c3Acc(x3, y3, h2);
+      var x4 = x + dt * vx3;
+      var y4 = y + dt * vy3;
+      var vx4 = vx + dt * k3[0];
+      var vy4 = vy + dt * k3[1];
+      var k4 = c3Acc(x4, y4, h2);
+      x += dt / 6 * (vx + 2 * vx2 + 2 * vx3 + vx4);
+      y += dt / 6 * (vy + 2 * vy2 + 2 * vy3 + vy4);
+      nvx = vx + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+      nvy = vy + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+    }
+    turned += Math.atan2(vx * nvy - vy * nvx, vx * nvx + vy * nvy);
+    vx = nvx;
+    vy = nvy;
+    if (keepPts) {
+      pts.push([x, y]);
+    }
+  }
+  return { out: out, n: n, pts: pts, turned: turned, minStep: minStep };
+}
+
+function c3Clip(svg, id, box) {
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: id }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  return fgEl('g', { 'clip-path': 'url(#' + id + ')' }, svg);
+}
+
+function c3Px(err) {
+  var p = err / C3_PIXEL;
+  return fgFmt(p, p < 0.01 ? 4 : (p < 10 ? 3 : 0)) + ' px';
+}
+
+function c3DegFmt(v) {
+  return fgFmt(v, 2) + '°';
+}
+
+// ---------------------------------------------------------------- Figure 1: steps along the rays
+
+var sz = { k: 0 };
+
+function szRule() {
+  if (sz.k === 2) {
+    return { kind: 'verlet', dt: 0.1 };
+  }
+  return { kind: 'rk4', useH: sz.k === 0, min: fgValue('szS') };
+}
+
+function szDraw() {
+  var svg = document.getElementById('szFig');
+  var s = fgSetup(svg, 2.2, { minH: 320, maxH: 440 });
+  var W = s.W;
+  var H = s.H;
+  var box = { x: 8, y: 8, w: W - 16, h: H - 16 };
+  var half = 12.3;
+  var scale = box.w / (2 * half);
+  var cx = box.x + box.w / 2 + 0.6 * scale;
+  var cy = box.y + box.h / 2;
+  function px(p) {
+    return [cx + p[0] * scale, cy - p[1] * scale];
+  }
+  var g = c3Clip(svg, 'szClip', box);
+  var rule = szRule();
+  fgCircle(g, cx, cy, 1.5 * scale, { fill: 'none', stroke: 'var(--muted)', width: 1, dash: '4 4' });
+  fgCircle(g, cx, cy, 10 * scale, { fill: 'none', stroke: 'var(--muted)', width: 1, dash: '2 5', opacity: 0.7 });
+  var i;
+  var j;
+  var n = 24;
+  var total = 0;
+  var maxN = 0;
+  for (i = -n; i <= n; i++) {
+    var psi = (i / n) * 30 / C3_DEG;
+    var res = c3Trace(psi, rule, 50, 5000, true);
+    total += res.n;
+    maxN = Math.max(maxN, res.n);
+    var pts = [];
+    for (j = 0; j < res.pts.length; j++) {
+      pts.push(px(res.pts[j]));
+    }
+    fgPath(g, pts, { stroke: res.out === 'esc' ? 'var(--blue)' : 'var(--ink)', width: 1.1, opacity: res.out === 'in' ? 0.55 : 0.7 });
+  }
+  var psiSel = fgValue('szP') / C3_DEG;
+  var ref = c3Trace(psiSel, { kind: 'rk4fixed', dt: 0.002 }, 50, 400000, true);
+  var refPts = [];
+  for (i = 0; i < ref.pts.length; i += 10) {
+    refPts.push(px(ref.pts[i]));
+  }
+  fgPath(g, refPts, { stroke: 'var(--green)', width: 2, dash: '6 4' });
+  var sel = c3Trace(psiSel, rule, 50, 5000, true);
+  var sp = [];
+  for (i = 0; i < sel.pts.length; i++) {
+    sp.push(px(sel.pts[i]));
+  }
+  fgPath(g, sp, { stroke: 'var(--orange)', width: 2.2 });
+  for (i = 0; i < sel.pts.length; i++) {
+    fgCircle(g, sp[i][0], sp[i][1], 2.3, { fill: 'var(--orange)' });
+  }
+  fgCircle(g, cx, cy, scale, { fill: 'var(--hole)', stroke: 'var(--muted)', width: 1 });
+  var cam = px([-C3_RC, 0]);
+  fgCircle(svg, cam[0], cam[1], 5, { fill: 'var(--ink)', stroke: 'var(--surface)', width: 2 });
+  fgText(svg, cam[0] + 4, cam[1] + 20, 'camera', { fill: 'var(--ink)', size: 12, weight: 600, halo: true });
+  fgText(svg, cx, cy - 1.5 * scale - 6, 'photon sphere', { anchor: 'middle', fill: 'var(--muted)', size: 11, halo: true });
+  fgText(svg, cx + 7.1 * scale, cy - 7.1 * scale - 4, 'r = 10', { anchor: 'start', fill: 'var(--muted)', size: 11, halo: true });
+  var accPer = rule.kind === 'verlet' ? 1 : 4;
+  var errTxt = '—';
+  if (sel.out === 'esc' && ref.out === 'esc') {
+    errTxt = c3Px(Math.abs(sel.turned - ref.turned) * C3_DEG);
+  } else if (sel.out !== ref.out) {
+    errTxt = 'wrong outcome';
+  }
+  document.getElementById('szRead').innerHTML =
+    c3Row('impact parameter b', fgFmt(c3B(psiSel), 4) + ' rₛ') +
+    c3Row('selected ray', (sel.out === 'esc' ? 'escapes' : (sel.out === 'in' ? 'falls in' : 'ran out')) + ' after ' + sel.n + ' steps') +
+    c3Row('smallest step on it', fgFmt(sel.minStep, 3) + ' rₛ') +
+    c3Row('error in its final direction', errTxt) +
+    c3Row('steps per ray, the 49 rays drawn', 'average ' + fgFmt(total / (2 * n + 1), 0) + ', most ' + maxN) +
+    c3Row('accelerations per ray, average', fgFmt(accPer * total / (2 * n + 1), 0));
+}
+
+function szSet(k) {
+  sz.k = k;
+  szDraw();
+}
+
+function c3Deg2(v) {
+  return fgFmt(v, 2) + '°';
+}
+
+function c3Fmt3(v) {
+  return fgFmt(v, 3);
+}
+
+// ---------------------------------------------------------------- Figure 2: accuracy and cost against b
+
+var cm = { table: null };
+
+function cmBuild() {
+  var rows = [];
+  var x;
+  for (x = -4; x <= 0.905; x += 0.1) {
+    var b = C3_BC + Math.pow(10, x);
+    var psi = c3Psi(b);
+    var ref = c3Trace(psi, { kind: 'rk4fixed', dt: 0.003 }, 50, 400000, false);
+    var ve = c3Trace(psi, { kind: 'verlet', dt: 0.1 }, 50, 100000, false);
+    var ah = c3Trace(psi, { kind: 'rk4', useH: true, min: 0.02 }, 50, 100000, false);
+    var ar = c3Trace(psi, { kind: 'rk4', useH: false, min: 0.02 }, 50, 100000, false);
+    rows.push({
+      x: x,
+      eV: ve.out === 'esc' ? Math.abs(ve.turned - ref.turned) * C3_DEG : NaN, nV: ve.n,
+      eH: ah.out === 'esc' ? Math.abs(ah.turned - ref.turned) * C3_DEG : NaN, nH: ah.n,
+      eR: ar.out === 'esc' ? Math.abs(ar.turned - ref.turned) * C3_DEG : NaN, nR: ar.n
+    });
+  }
+  cm.table = rows;
+}
+
+function cmPow10(v) {
+  return v === 0 ? '1' : '10^{' + v + '}';
+}
+
+function cmBFmt(v) {
+  return v === 0 ? '1' : '10^{' + v + '}';
+}
+
+function cmDraw() {
+  if (!cm.table) {
+    cmBuild();
+  }
+  var svg = document.getElementById('cmFig');
+  var s = fgSetup(svg, 2.5, { minH: 300, maxH: 400 });
+  var W = s.W;
+  var H = s.H;
+  var gap = 70;
+  var bw = (W - 62 - 20 - gap) / 2;
+  var boxL = { x: 62, y: 18, w: bw, h: H - 18 - 46 };
+  var boxR = { x: 62 + bw + gap, y: 18, w: bw, h: H - 18 - 46 };
+  var sxL = fgScale(-4, 0.905, boxL.x, boxL.x + boxL.w);
+  var sxR = fgScale(-4, 0.905, boxR.x, boxR.x + boxR.w);
+  var syL = fgScale(-6, 3, boxL.y + boxL.h, boxL.y);
+  var syR = fgScale(0, 700, boxR.y + boxR.h, boxR.y);
+  fgAxes(svg, boxL, sxL, syL, { xTicks: [-4, -3, -2, -1, 0], xFmt: cmBFmt, yTicks: [-6, -4, -2, 0, 2], yFmt: cmPow10, xLabel: '*b* − *b*_{c} (rₛ)', yLabel: 'error (degrees)' });
+  fgAxes(svg, boxR, sxR, syR, { xTicks: [-4, -3, -2, -1, 0], xFmt: cmBFmt, yTicks: [0, 100, 200, 300, 400, 500, 600, 700], xLabel: '*b* − *b*_{c} (rₛ)', yLabel: 'steps per ray' });
+  var gL = c3Clip(svg, 'cmClipL', boxL);
+  var gR = c3Clip(svg, 'cmClipR', boxR);
+  var lp = Math.log10(C3_PIXEL);
+  fgLine(gL, boxL.x, syL(lp), boxL.x + boxL.w, syL(lp), 'var(--muted)', 1.4, { dash: '6 4' });
+  fgText(svg, boxL.x + boxL.w - 6, syL(lp) - 6, 'one pixel', { anchor: 'end', fill: 'var(--muted)', size: 11, halo: true });
+  var series = [['eV', 'nV', 'var(--red)', null], ['eH', 'nH', 'var(--blue)', null], ['eR', 'nR', 'var(--teal)', '6 4']];
+  var k;
+  var i;
+  for (k = 0; k < series.length; k++) {
+    var pe = [];
+    var pn = [];
+    for (i = 0; i < cm.table.length; i++) {
+      var row = cm.table[i];
+      var e = row[series[k][0]];
+      if (e > 0) {
+        pe.push([sxL(row.x), syL(Math.log10(e))]);
+      }
+      pn.push([sxR(row.x), syR(row[series[k][1]])]);
+    }
+    fgPath(gL, pe, { stroke: series[k][2], width: 2.2, dash: series[k][3] });
+    fgPath(gR, pn, { stroke: series[k][2], width: 2.2, dash: series[k][3] });
+  }
+  var xs = fgValue('cmX');
+  fgLine(svg, sxL(xs), boxL.y, sxL(xs), boxL.y + boxL.h, 'var(--muted)', 1, { dash: '3 4' });
+  fgLine(svg, sxR(xs), boxR.y, sxR(xs), boxR.y + boxR.h, 'var(--muted)', 1, { dash: '3 4' });
+  var b = C3_BC + Math.pow(10, xs);
+  var psi = c3Psi(b);
+  var ref = c3Trace(psi, { kind: 'rk4fixed', dt: 0.002 }, 50, 400000, false);
+  var html = c3Row('impact parameter b', fgFmt(b, xs < -2 ? 6 : 4) + ' rₛ') + c3Row('turned by (exact)', c3DegFmt(Math.abs(ref.turned) * C3_DEG));
+  var rules = [['Verlet, Δλ = 0.1', { kind: 'verlet', dt: 0.1 }, 'var(--red)', 1], ['RK4, max(r, h)', { kind: 'rk4', useH: true, min: 0.02 }, 'var(--blue)', 4], ['RK4, r', { kind: 'rk4', useH: false, min: 0.02 }, 'var(--teal)', 4]];
+  for (k = 0; k < rules.length; k++) {
+    var t = c3Trace(psi, rules[k][1], 50, 100000, false);
+    var err = Math.abs(t.turned - ref.turned) * C3_DEG;
+    var ok = t.out === 'esc' && ref.out === 'esc';
+    if (ok) {
+      fgCircle(svg, sxL(xs), syL(Math.max(-6, Math.min(3, Math.log10(err)))), 4.5, { fill: rules[k][2], stroke: 'var(--surface)', width: 1.5 });
+    }
+    fgCircle(svg, sxR(xs), syR(Math.min(700, t.n)), 4.5, { fill: rules[k][2], stroke: 'var(--surface)', width: 1.5 });
+    html += c3Row(rules[k][0], (ok ? c3Px(err) : (t.out === ref.out ? '—' : 'wrong outcome')) + ', ' + t.n + ' steps, ' + (t.n * rules[k][3]) + ' accelerations');
+  }
+  document.getElementById('cmRead').innerHTML = html;
+}
+
+function cmXFmt(v) {
+  var b = Math.pow(10, v);
+  return (b < 0.01 ? fgSci(b, 1) : fgFmt(b, 2)) + ' rₛ';
+}
+
+// ---------------------------------------------------------------- Figure 3: live render
+
+var lv = { r: null, integ: 1, view: 0, timing: null };
+
+function lvApply() {
+  var rk = lv.integ === 1;
+  lv.r.set({
+    integrator: rk ? 2 : 1,
+    verletStep: 0.1,
+    maxSteps: fgValue('lvN'),
+    view: lv.view,
+    heatMax: rk ? 250 : 1000,
+    markExhausted: document.getElementById('lvM').checked ? 1 : 0,
+    skyGrid: document.getElementById('lvG').checked ? 1 : 0
+  });
+}
+
+function lvSetInteg(k) {
+  lv.integ = k;
+  lvApply();
+}
+
+function lvSetView(k) {
+  lv.view = [0, 1, 3][k];
+  lvApply();
+}
+
+function lvOnStats(s) {
+  var rk = lv.integ === 1;
+  var html =
+    c3Row('integrator', rk ? 'RK4, adaptive step' : 'Verlet, Δλ = 0.1') +
+    c3Row('camera distance', fgFmt(lv.r.cam.dist, 2) + ' rₛ') +
+    c3Row('steps per pixel', 'average ' + fgFmt(s.steps, 1) + ', most ' + s.maxSteps) +
+    c3Row('accelerations per pixel', fgFmt(s.steps * (rk ? 4 : 1), 0)) +
+    c3Row('pixels that fell in', fgFmt(100 * s.horizon, 1) + '%') +
+    c3Row('pixels that ran out of steps', fgFmt(100 * s.exhausted, 3) + '%');
+  if (lv.timing) {
+    html += c3Row('time per frame, Verlet', fgFmt(lv.timing[0], 2) + ' ms') + c3Row('time per frame, RK4', fgFmt(lv.timing[1], 2) + ' ms');
+  }
+  document.getElementById('lvRead').innerHTML = html;
+}
+
+function lvTime() {
+  var keep = lv.integ;
+  var results = [0, 0];
+  function second(ms) {
+    results[1] = ms;
+    lv.timing = results;
+    lv.integ = keep;
+    lvApply();
+  }
+  function first(ms) {
+    results[0] = ms;
+    lv.r.setParams({ integrator: 2 });
+    lv.r.timeIt(20, second);
+  }
+  lv.r.setParams({ integrator: 1, verletStep: 0.1 });
+  lv.r.timeIt(20, first);
+}
+
+function lvInit() {
+  lv.r = new BHRender(document.getElementById('lv3'), {
+    params: { integrator: 2, maxSteps: 500, escapeR: 50, skyGrid: 1, tonemap: 3 }
+  });
+  lv.r.onStats(lvOnStats);
+  fgButtons(['lvI0', 'lvI1'], lvSetInteg, 1);
+  fgButtons(['lvV0', 'lvV1', 'lvV3'], lvSetView, 0);
+  fgRange('lvN', c3Int, lvApply);
+  document.getElementById('lvNOut').textContent = c3Int(fgValue('lvN'));
+  document.getElementById('lvM').addEventListener('change', lvApply);
+  document.getElementById('lvG').addEventListener('change', lvApply);
+  document.getElementById('lvT').addEventListener('click', lvTime);
+  lvApply();
+}
+
+function c3Int(v) {
+  return String(v);
+}
+
+function c3Init() {
+  fgOnResize(document.getElementById('szBox'), szDraw);
+  fgButtons(['szM0', 'szM1', 'szM2'], szSet, 0);
+  fgRange('szP', c3Deg2, szDraw);
+  fgRange('szS', c3Fmt3, szDraw);
+  document.getElementById('szPOut').textContent = c3Deg2(fgValue('szP'));
+  document.getElementById('szSOut').textContent = c3Fmt3(fgValue('szS'));
+  fgOnResize(document.getElementById('cmBox'), cmDraw);
+  fgRange('cmX', cmXFmt, cmDraw);
+  document.getElementById('cmXOut').textContent = cmXFmt(fgValue('cmX'));
+  lvInit();
+}
+
+learnWhenReady(c3Init);
+</script>
+</body>
+</html>

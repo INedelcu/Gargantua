@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C1 — Setup: a compute shader as the camera — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="B_09_acceleration_3d.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> B9 — From the orbit equation to a 3D acceleration</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_02_bending_rays.html" rel="next">C2 — Bending the rays: the first black hole <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Setup: a compute shader as the camera</h1>
+<p class="sub">A Built-in Render Pipeline camera script, a float render target, one thread per pixel and a ray through every pixel from the camera matrix. The first kernel draws the sky along straight rays.</p>
+
+<p class="lead">Chapter C builds a Schwarzschild black hole renderer in Unity, one step per lesson, with everything happening in a single compute shader. There is no mesh and no rasterization: for every pixel, the shader works out which way light arrived from and what it passed on the way. This first lesson sets up the plumbing. A small C# script hands each frame to the compute shader, the shader starts one thread per pixel, each thread builds the ray through its pixel from the camera's position and orientation, and, for now, the ray goes straight to the sky. By the end, Unity shows a starry sky that turns with the camera: the canvas on which the next lessons paint the black hole.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A camera script's <code>OnRenderImage</code> allocates a float <code>RenderTexture</code> with random write access, passes the camera's resolution, $\tan(\text{fov}/2)$, aspect ratio, position and orientation to a compute shader, and dispatches $\lceil W/8\rceil \times \lceil H/8\rceil$ groups of $8\times8$ threads; each thread maps its pixel center to $[-1, 1]^2$, builds the view direction $(x\tan\frac{\text{fov}}2 a,\ y\tan\frac{\text{fov}}2,\ 1)$, rotates it into the world and samples the sky cubemap along it.
+</div>
+
+<h2 id="1">1. The plan of chapter C</h2>
+
+<p>The renderer grows in ten steps. Each lesson changes one part of the same compute shader and ends with something visible:</p>
+<table>
+<tr><th>Lesson</th><th>Adds</th><th>What appears</th></tr>
+<tr><td>C1</td><td>camera script, one ray per pixel</td><td>the sky, along straight rays</td></tr>
+<tr><td>C2</td><td>Størmer–Verlet, the horizon, an escape radius</td><td>the shadow and the lensed sky</td></tr>
+<tr><td>C3</td><td>RK4 with a step size that follows the photon sphere</td><td>the same image, 5 to 10 times cheaper</td></tr>
+<tr><td>C4</td><td>the capture test of lesson B9</td><td>an early exit for rays that fall in</td></tr>
+<tr><td>C5</td><td>a thin accretion disk</td><td>the disk, above and below the shadow</td></tr>
+<tr><td>C6</td><td>ray marching through a volume</td><td>a thick, glowing disk</td></tr>
+<tr><td>C7</td><td>3D noise</td><td>billowing gas</td></tr>
+<tr><td>C8</td><td>an opaque sphere</td><td>a planet, seen more than once</td></tr>
+<tr><td>C9</td><td>color, HDR, tone mapping, bloom</td><td>the film look</td></tr>
+<tr><td>C10</td><td>profiling and fixes</td><td>a faster shader and its known artifacts</td></tr>
+</table>
+<p>The HLSL in these pages is what goes into Unity. The live figures run a port of the same shader to WebGPU in the browser, with procedural textures in place of image files: they show the same algorithm, and every parameter can be changed while watching the result. Lengths are in units of the Schwarzschild radius: $r_s = 1$ world unit.</p>
+
+<h2 id="2">2. The Unity project</h2>
+
+<p>Create a 3D project in Unity 6 with the <b>Built-in Render Pipeline</b>. It offers the simplest hook for a full-screen effect: a camera calls <code>OnRenderImage(source, destination)</code> on its scripts once it has rendered, and whatever the script writes to <code>destination</code> is what appears. (The Universal and High Definition pipelines need a renderer feature or a custom pass for the same job.) The scene needs only the Main Camera:</p>
+<ul>
+<li>position $(0, 0.4, 11)$, looking at the origin, where the black hole will be; vertical field of view $60°$;</li>
+<li><b>Allow HDR</b> on, so that values above 1 survive until tone mapping (lesson C9);</li>
+<li>clipping planes, clear flags and culling do not matter: the compute shader overwrites every pixel.</li>
+</ul>
+<p>Unity's coordinates are left-handed with $y$ up; the accretion disk of lesson C5 will lie in the $xz$ plane.</p>
+
+<h2 id="3">3. The camera script</h2>
+
+<p>A <code>MonoBehaviour</code> on the camera owns the output texture and launches the shader. <code>[ExecuteInEditMode]</code> makes it run in the editor too, so the black hole is visible without entering Play Mode; <code>[ImageEffectOpaque]</code> runs it before any transparent geometry and post-processing.</p>
+
+<pre class="language-csharp"><code class="language-csharp">using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+
+[ExecuteInEditMode]
+[RequireComponent(typeof(Camera))]
+public class BlackHoleRenderer : MonoBehaviour
+{
+    public ComputeShader shader;
+    public Cubemap sky;
+
+    RenderTexture output;
+    Camera cam;
+
+    static readonly int s_Resolution    = Shader.PropertyToID("g_Resolution");
+    static readonly int s_TanHalfFov    = Shader.PropertyToID("g_TanHalfFov");
+    static readonly int s_Aspect        = Shader.PropertyToID("g_Aspect");
+    static readonly int s_CameraPos     = Shader.PropertyToID("g_CameraPos");
+    static readonly int s_CameraToWorld = Shader.PropertyToID("g_CameraToWorld");
+    static readonly int s_Sky           = Shader.PropertyToID("g_Sky");
+    static readonly int s_Output        = Shader.PropertyToID("g_Output");
+
+    void OnDisable()
+    {
+        if (output != null)
+        {
+            output.Release();
+            output = null;
+        }
+    }
+
+    // A float texture the compute shader can write to, reallocated when the window changes size.
+    void EnsureOutput(int width, int height)
+    {
+        if (output != null &amp;&amp; output.width == width &amp;&amp; output.height == height)
+        {
+            return;
+        }
+        if (output != null)
+        {
+            output.Release();
+        }
+        output = new RenderTexture(width, height, 0, GraphicsFormat.R32G32B32A32_SFloat);
+        output.enableRandomWrite = true;
+        output.Create();
+    }
+
+    [ImageEffectOpaque]
+    void OnRenderImage(RenderTexture source, RenderTexture destination)
+    {
+        if (shader == null || sky == null)
+        {
+            Graphics.Blit(source, destination);
+            return;
+        }
+        if (cam == null)
+        {
+            cam = GetComponent&lt;Camera&gt;();
+        }
+
+        int width = cam.pixelWidth;
+        int height = cam.pixelHeight;
+        EnsureOutput(width, height);
+
+        int kernel = shader.FindKernel("CSMain");
+        shader.SetInts(s_Resolution, width, height);
+        shader.SetFloat(s_TanHalfFov, Mathf.Tan(0.5f * cam.fieldOfView * Mathf.Deg2Rad));
+        shader.SetFloat(s_Aspect, width / (float)height);
+        shader.SetVector(s_CameraPos, transform.position);
+        shader.SetMatrix(s_CameraToWorld, transform.localToWorldMatrix);
+        shader.SetTexture(kernel, s_Sky, sky);
+        shader.SetTexture(kernel, s_Output, output);
+
+        // One thread per pixel, in groups of 8 x 8: round the group count up to cover the edges.
+        shader.GetKernelThreadGroupSizes(kernel, out uint groupX, out uint groupY, out uint groupZ);
+        int groupsX = (width + (int)groupX - 1) / (int)groupX;
+        int groupsY = (height + (int)groupY - 1) / (int)groupY;
+        shader.Dispatch(kernel, groupsX, groupsY, 1);
+
+        Graphics.Blit(output, destination);
+    }
+}</code></pre>
+
+<p>Three details matter:</p>
+<ul>
+<li><b>The texture format.</b> <code>R32G32B32A32_SFloat</code> holds any brightness, which the glowing disk of lessons C5 to C9 needs; half floats (<code>R16G16B16A16_SFloat</code>) would do as well at half the memory. <code>enableRandomWrite</code> lets a compute shader write to any pixel.</li>
+<li><b>The camera's orientation.</b> <code>transform.localToWorldMatrix</code> maps the camera's local axes to the world: $+x$ right, $+y$ up, $+z$ forward. <code>Camera.cameraToWorldMatrix</code> would not do: it follows the OpenGL convention, in which the camera looks down $-z$. (Unity also sets a built-in <code>unity_CameraToWorld</code> while the camera renders; passing the matrix explicitly avoids depending on when that happens.)</li>
+<li><b>Property ids.</b> Looking names up once with <code>Shader.PropertyToID</code> saves a string hash per call, every frame.</li>
+</ul>
+
+<h2 id="4">4. One thread per pixel</h2>
+
+<p>The kernel declares <code>[numthreads(8, 8, 1)]</code>: the GPU runs it in groups of 64 threads, a tile of $8\times8$ pixels each, and every thread gets its pixel coordinates in <code>SV_DispatchThreadID</code>. The script dispatches enough groups to cover the image, rounding up, so when the width or height is not a multiple of 8 the last row or column of groups sticks out past the edge, and those threads must return without writing. A group of 64 is a common choice: two warps on NVIDIA GPUs, one wave on AMD's, and a tile small enough that the rays in it go in similar directions, which keeps the threads of a warp doing similar work (lesson C10).</p>
+
+<figure>
+<div class="svgfig" id="tgBox"><svg id="tgFig" role="img" aria-label="An image divided into tiles of 8 by 8 pixels, one thread group per tile; groups at the right and bottom edges that stick out past the image are highlighted."></svg></div>
+<div class="ctl">
+  <span class="small">resolution</span>
+  <button id="tgR0" type="button">1920 × 1080</button>
+  <button id="tgR1" type="button">1366 × 768</button>
+  <button id="tgR2" type="button">1000 × 563</button>
+  <button id="tgR3" type="button">100 × 60</button>
+</div>
+<div class="panel" id="tgRead"></div>
+<figcaption>Figure 1. The last thread groups of an image, at its bottom-right corner. Each tile is a group of $8\times8$ threads, one per pixel; where the width or height is not a multiple of 8, the tiles stick out past the image's edge (black line), and those threads (orange) return at once. The readout counts them for the whole image: none at 1920 × 1080, since both numbers divide by 8.</figcaption>
+</figure>
+
+<h2 id="5">5. A ray through every pixel</h2>
+
+<p>Each thread turns its pixel into a direction in three steps.</p>
+<ol>
+<li><b>Normalized coordinates.</b> The pixel's center, $(i + \frac12,\ j + \frac12)$, divided by the resolution and mapped to $[-1, 1]$: $x = 2\frac{i + 1/2}{W} - 1$ and the same for $y$. Row 0 of a Unity render texture is the bottom of the image, so $y = -1$ is at the bottom.</li>
+<li><b>View direction.</b> In the camera's own frame, the image plane sits at distance 1 in front of the camera, where the vertical field of view spans heights $\pm\tan\frac{\text{fov}}2$ and the width is $a = W/H$ times more. The point of the plane under the pixel is $\left(x\,a\tan\frac{\text{fov}}2,\ y\tan\frac{\text{fov}}2,\ 1\right)$; normalized, it is the ray's direction.</li>
+<li><b>World direction.</b> The upper-left $3\times3$ block of the camera's local-to-world matrix rotates it into the world. The ray starts at the camera's position.</li>
+</ol>
+
+<figure>
+<div id="cr3d" role="img" aria-label="A camera with its image plane at distance 1, divided into a grid of pixels; the ray through the selected pixel goes from the camera through the pixel's center."></div>
+<div class="ctl">
+  <label>field of view <input id="crF" type="range" min="20" max="110" step="1" value="60"> <b id="crFOut"></b></label>
+  <label>pixel column <input id="crI" type="range" min="0" max="15" step="1" value="12"> <b id="crIOut"></b></label>
+  <label>row <input id="crJ" type="range" min="0" max="8" step="1" value="6"> <b id="crJOut"></b></label>
+</div>
+<div class="panel" id="crRead"></div>
+<figcaption>Figure 2. The camera's frame, with an image of $16\times9$ pixels on the plane at distance 1 (drag to rotate). The selected pixel's ray (orange) goes through its center. The readout follows the three steps above.</figcaption>
+</figure>
+
+<details class="worked"><summary>Worked example: the corner pixel at 1920 × 1080</summary>
+<p>With a $60°$ vertical field of view, $\tan 30° = 0.5774$ and $a = 16/9$. The top-right pixel, $i = 1919$, $j = 1079$, has $x = 2\cdot1919.5/1920 - 1 = 0.99948$ and $y = 0.99907$. The point on the image plane is $(0.99948 \cdot 1.7778 \cdot 0.5774,\ 0.99907 \cdot 0.5774,\ 1) = (1.0259,\ 0.5768,\ 1)$, of length 1.5452, so the direction is $(0.6639,\ 0.3733,\ 0.6472)$: $49.7°$ from the camera's forward axis. The horizontal field of view is $2\arctan(a\tan30°) = 91.5°$.</p>
+</details>
+
+<h2 id="6">6. The first kernel: the sky along straight rays</h2>
+
+<pre class="language-hlsl"><code class="language-hlsl">#pragma kernel CSMain
+
+RWTexture2D&lt;float4&gt; g_Output;
+TextureCube&lt;float4&gt; g_Sky;
+SamplerState sampler_g_Sky;        // Unity binds the texture's own filter and wrap modes to sampler_&lt;texture name&gt;
+
+int2     g_Resolution;
+float    g_TanHalfFov;             // tan(vertical field of view / 2)
+float    g_Aspect;                 // width / height
+float3   g_CameraPos;
+float4x4 g_CameraToWorld;          // the camera transform's localToWorldMatrix
+
+// The direction of the ray through the center of a pixel, in world space.
+float3 CameraRayDirection(uint2 pixel)
+{
+    float2 ndc = (float2(pixel) + 0.5) / float2(g_Resolution) * 2.0 - 1.0;      // [-1, 1], y up
+    float3 viewDir = float3(ndc.x * g_TanHalfFov * g_Aspect, ndc.y * g_TanHalfFov, 1.0);
+    return normalize(mul((float3x3)g_CameraToWorld, viewDir));
+}
+
+[numthreads(8, 8, 1)]
+void CSMain(uint3 id : SV_DispatchThreadID)
+{
+    if (any(int2(id.xy) >= g_Resolution))
+    {
+        return;                    // a thread past the edge of the image
+    }
+
+    float3 dir = CameraRayDirection(id.xy);
+
+    // Compute shaders have no screen-space derivatives, so pick the mip level explicitly.
+    float3 color = g_Sky.SampleLevel(sampler_g_Sky, dir, 0).rgb;
+
+    g_Output[id.xy] = float4(color, 1.0);
+}</code></pre>
+
+<p>For the sky, any HDR panorama works: download an equirectangular HDRI (Poly Haven's are in the public domain), and in its import settings set <b>Texture Shape</b> to <i>Cube</i> and <b>Mapping</b> to <i>Latitude-Longitude Layout</i>. A starfield or nebula suits a black hole best. While developing, a latitude–longitude grid computed in the shader is more useful, because it shows exactly how the rays bend from lesson C2 on:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// A grid every 15 degrees: blue latitudes, green longitudes, a gold equator, faint checkers.
+float3 GridSky(float3 dir)
+{
+    float lat = degrees(asin(clamp(dir.y, -1.0, 1.0)));
+    float lon = degrees(atan2(dir.z, dir.x));
+    float dLat = abs(frac(lat / 15.0 + 0.5) - 0.5) * 15.0;                          // degrees to the nearest line
+    float dLon = abs(frac(lon / 15.0 + 0.5) - 0.5) * 15.0 * cos(radians(lat));
+    float3 color = float3(0.25, 0.5, 1.0) * (1.0 - smoothstep(0.0, 0.2, dLat))
+                 + float3(0.3, 0.9, 0.45) * (1.0 - smoothstep(0.0, 0.2, dLon))
+                 + float3(1.0, 0.85, 0.3) * (1.0 - smoothstep(0.0, 0.3, abs(lat)));
+    float checker = abs(fmod(floor(lat / 15.0) + floor(lon / 15.0), 2.0));
+    return color + 0.035 * checker;
+}</code></pre>
+
+<figure>
+<div id="lv1" role="img" aria-label="A live render of the sky along straight rays from a camera 11 units from the origin, with an optional grid and an optional black ball of radius 1 at the origin."></div>
+<div class="ctl">
+  <label>field of view <input id="lvF" type="range" min="30" max="110" step="1" value="60"> <b id="lvFOut"></b></label>
+  <label><input id="lvG" type="checkbox" checked> grid sky</label>
+  <label><input id="lvS" type="checkbox" checked> stars</label>
+  <label><input id="lvB" type="checkbox" checked> a black ball of radius $r_s$, no gravity</label>
+</div>
+<div class="panel" id="lvRead"></div>
+<figcaption>Figure 3. Live: the first kernel, running in the browser (drag to orbit around the origin, scroll to move closer). Straight rays draw the sky without distortion; the black ball is what a black hole would look like if light went straight, a disk only $2\arcsin(r_s/r)$ across. Lesson C2 bends the rays, and the dark disk grows about two and a half times wider.</figcaption>
+</figure>
+
+<h2 id="7">7. Checks</h2>
+
+<ul>
+<li><b>The sky turns with the camera</b> in the Scene and Game views, in edit mode and in Play Mode.</li>
+<li><b>Upside down:</b> $y$ was taken from the top row; in a Unity render texture row 0 is the bottom.</li>
+<li><b>Stretched sideways:</b> the aspect ratio is missing or inverted.</li>
+<li><b>Left and right swapped:</b> the camera matrix is <code>cameraToWorldMatrix</code>, which looks down $-z$.</li>
+<li><b>Black or garbage:</b> the texture lacks <code>enableRandomWrite</code>, or a thread past the edge wrote outside the image.</li>
+<li><b>Washed out or clipped:</b> HDR is off on the camera.</li>
+</ul>
+
+<h2 id="8">8. Takeaways</h2>
+<ul>
+<li>Built-in Render Pipeline: <code>OnRenderImage</code> on the camera, a float <code>RenderTexture</code> with <code>enableRandomWrite</code>, a compute shader dispatch, a <code>Blit</code>.</li>
+<li>One thread per pixel in $8\times8$ groups, $\lceil W/8\rceil \times \lceil H/8\rceil$ groups, and a bounds check in the kernel.</li>
+<li>Ray through a pixel: center to $[-1, 1]$, view direction $(x\,a\tan\frac{\text{fov}}2,\ y\tan\frac{\text{fov}}2,\ 1)$, rotated by the camera's local-to-world matrix; the camera's position is its origin.</li>
+<li>The sky is a cubemap sampled with <code>SampleLevel</code>; a computed grid shows the bending in the next lessons.</li>
+</ul>
+
+<p class="small">References: Unity Manual, "Compute shaders", "Writing a custom post-processing effect with OnRenderImage" and "Render textures" (Unity 6). Microsoft, HLSL reference: <code>numthreads</code>, <code>SV_DispatchThreadID</code>, <code>SampleLevel</code>. P. Shirley, <i>Ray Tracing in One Weekend</i> (2016–2020), chapter "Rays, a simple camera, and background". Poly Haven, HDRIs (CC0), polyhaven.com.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="B_09_acceleration_3d.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> B9 — From the orbit equation to a 3D acceleration</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_02_bending_rays.html" rel="next">C2 — Bending the rays: the first black hole <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+function c1Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+// ---------------------------------------------------------------- Figure 1: thread groups
+
+var TG_RES = [[1920, 1080], [1366, 768], [1000, 563], [100, 60]];
+var tg = { k: 0 };
+
+function tgDraw() {
+  var res = TG_RES[tg.k];
+  var Wp = res[0];
+  var Hp = res[1];
+  var svg = document.getElementById('tgFig');
+  var sz = fgSetup(svg, 2.4, { minH: 260, maxH: 360 });
+  var W = sz.W;
+  var H = sz.H;
+  var gx = Math.ceil(Wp / 8);
+  var gy = Math.ceil(Hp / 8);
+  // the bottom-right corner of the image: the last nx x ny groups, every pixel drawn
+  var nx = Math.min(gx, 7);
+  var ny = Math.min(gy, 3);
+  var cs = Math.min((W - 40) / (nx * 8), (H - 48) / (ny * 8));
+  var x0 = (W - cs * nx * 8) / 2;
+  var y0 = 30;
+  var g0x = gx - nx;
+  var g0y = gy - ny;
+  var i;
+  var j;
+  for (j = 0; j < ny * 8; j++) {
+    for (i = 0; i < nx * 8; i++) {
+      var px = g0x * 8 + i;
+      var py = g0y * 8 + j;
+      var inside = px < Wp && py < Hp;
+      fgEl('rect', { x: x0 + i * cs + 0.5, y: y0 + j * cs + 0.5, width: cs - 1, height: cs - 1, fill: inside ? 'var(--blue)' : 'var(--orange)', opacity: inside ? 0.16 : 0.6 }, svg);
+    }
+  }
+  for (i = 0; i <= nx; i++) {
+    fgLine(svg, x0 + i * 8 * cs, y0, x0 + i * 8 * cs, y0 + ny * 8 * cs, 'var(--blue)', 1.6);
+  }
+  for (j = 0; j <= ny; j++) {
+    fgLine(svg, x0, y0 + j * 8 * cs, x0 + nx * 8 * cs, y0 + j * 8 * cs, 'var(--blue)', 1.6);
+  }
+  var ex = x0 + (Wp - g0x * 8) * cs;
+  var ey = y0 + (Hp - g0y * 8) * cs;
+  if (Wp < gx * 8) {
+    fgLine(svg, ex, y0 - 6, ex, y0 + ny * 8 * cs + 6, 'var(--ink)', 2.2);
+  }
+  if (Hp < gy * 8) {
+    fgLine(svg, x0 - 6, ey, x0 + nx * 8 * cs + 6, ey, 'var(--ink)', 2.2);
+  }
+  for (i = 0; i < nx; i++) {
+    fgText(svg, x0 + (i + 0.5) * 8 * cs, y0 - 8, 'group ' + (g0x + i), { anchor: 'middle', fill: 'var(--muted)', size: 11 });
+  }
+  var note = 'bottom-right corner of a ' + Wp + ' × ' + Hp + ' image: each small square is a pixel, each blue tile a group of 8 × 8 threads';
+  fgText(svg, W / 2, H - 6, note, { anchor: 'middle', fill: 'var(--muted)', size: 11.5 });
+  var threads = gx * gy * 64;
+  var idle = threads - Wp * Hp;
+  document.getElementById('tgRead').innerHTML =
+    c1Row('groups', gx + ' × ' + gy + ' = ' + (gx * gy).toLocaleString('en-US')) +
+    c1Row('threads', threads.toLocaleString('en-US')) +
+    c1Row('pixels', (Wp * Hp).toLocaleString('en-US')) +
+    c1Row('threads past the edge', idle.toLocaleString('en-US') + ' (' + fgFmt(100 * idle / threads, 2) + '%)');
+}
+
+function tgSet(k) {
+  tg.k = k;
+  tgDraw();
+}
+
+// ---------------------------------------------------------------- Figure 2: a ray through a pixel
+
+var CR_W = 16;
+var CR_H = 9;
+var cr = { scene: null, o: {} };
+
+// Unity's frame is left-handed; the 3D figure is right-handed, so x is mirrored to keep +x on the right.
+function crW(p) {
+  return [-p[0], p[1], p[2]];
+}
+
+function crList(pts) {
+  var out = [];
+  var i;
+  for (i = 0; i < pts.length; i++) {
+    out.push(crW(pts[i]));
+  }
+  return out;
+}
+
+function crGeom() {
+  var t = Math.tan(fgValue('crF') * Math.PI / 360);
+  var a = CR_W / CR_H;
+  return { t: t, a: a, hw: t * a, hh: t };
+}
+
+function crUpdate() {
+  var G = crGeom();
+  var grid = [];
+  var i;
+  var j;
+  for (i = 0; i <= CR_W; i++) {
+    var x = -G.hw + 2 * G.hw * i / CR_W;
+    grid.push([x, -G.hh, 1], [x, G.hh, 1]);
+  }
+  for (j = 0; j <= CR_H; j++) {
+    var y = -G.hh + 2 * G.hh * j / CR_H;
+    grid.push([-G.hw, y, 1], [G.hw, y, 1]);
+  }
+  cr.o.grid.set(crList(grid));
+  var corners = [[-G.hw, -G.hh, 1], [G.hw, -G.hh, 1], [G.hw, G.hh, 1], [-G.hw, G.hh, 1]];
+  var fr = [];
+  for (i = 0; i < 4; i++) {
+    fr.push([0, 0, 0], corners[i]);
+  }
+  cr.o.frustum.set(crList(fr));
+  var pi = fgValue('crI');
+  var pj = fgValue('crJ');
+  var nx = 2 * (pi + 0.5) / CR_W - 1;
+  var ny = 2 * (pj + 0.5) / CR_H - 1;
+  var px = nx * G.hw;
+  var py = ny * G.hh;
+  var cx0 = -G.hw + 2 * G.hw * pi / CR_W;
+  var cy0 = -G.hh + 2 * G.hh * pj / CR_H;
+  var cx1 = cx0 + 2 * G.hw / CR_W;
+  var cy1 = cy0 + 2 * G.hh / CR_H;
+  cr.o.cell.set(g3Parametric(function crCell(u, v) {
+    return crW([cx0 + (cx1 - cx0) * u, cy0 + (cy1 - cy0) * v, 1.0005]);
+  }, 0, 1, 1, 0, 1, 1));
+  var len = Math.sqrt(px * px + py * py + 1);
+  var d = [px / len, py / len, 1 / len];
+  cr.o.ray.set([crW([0, 0, 0]), crW([d[0] * 3.4, d[1] * 3.4, d[2] * 3.4])]);
+  cr.o.dot.set(g3Sphere(crW([px, py, 1]), 0.035, 8, 12));
+  var ang = Math.acos(d[2]) * 180 / Math.PI;
+  document.getElementById('crRead').innerHTML =
+    c1Row('1. pixel center → [−1, 1]', '(' + fgFmt(nx, 4) + ', ' + fgFmt(ny, 4) + ')') +
+    c1Row('2. point on the plane z = 1', '(' + fgFmt(px, 4) + ', ' + fgFmt(py, 4) + ', 1)') +
+    c1Row('normalized view direction', '(' + fgFmt(d[0], 4) + ', ' + fgFmt(d[1], 4) + ', ' + fgFmt(d[2], 4) + ')') +
+    c1Row('angle from the forward axis', fgFmt(ang, 2) + '°') +
+    c1Row('horizontal field of view', fgFmt(2 * Math.atan(G.hw) * 180 / Math.PI, 1) + '°') +
+    c1Row('3. world direction', 'camera matrix × view direction');
+  cr.scene.requestDraw();
+}
+
+function crInit() {
+  var s = new Scene3D(document.getElementById('cr3d'), {
+    aspect: 2, up: 'y', dist: 4.0, yaw: -2.75, pitch: 0.32, target: [0, 0, 0.9],
+    key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  cr.scene = s;
+  s.arrow(crW([0, 0, 0]), crW([0.6, 0, 0]), { color: 'red', width: 2.2, head: 0.11 });
+  s.arrow(crW([0, 0, 0]), crW([0, 0.6, 0]), { color: 'green', width: 2.2, head: 0.11 });
+  s.arrow(crW([0, 0, 0]), crW([0, 0, 0.6]), { color: 'blue', width: 2.2, head: 0.11 });
+  s.label(crW([0.62, 0, 0]), '+x right', { color: 'red', dx: 6, dy: 12 });
+  s.label(crW([0, 0.66, 0]), '+y up', { color: 'green', dx: -30, dy: -2 });
+  s.label(crW([0, 0, 0.62]), '+z forward', { color: 'blue', dx: 30, dy: -6 });
+  s.mesh(g3Sphere([0, 0, 0], 0.06, 10, 16), { color: 'ink' });
+  s.label([0, 0, 0], 'camera', { color: 'ink', dx: -34, dy: 14, bold: true });
+  cr.o.grid = s.lines([[0, 0, 0], [0, 0, 0]], { color: 'muted', width: 1, alpha: 0.8, segments: true });
+  cr.o.frustum = s.lines([[0, 0, 0], [0, 0, 0]], { color: 'muted', width: 1, alpha: 0.5, dash: [5, 4], segments: true });
+  cr.o.cell = s.mesh(g3Sphere([0, 0, -9], 0.001, 3, 3), { color: 'orange', alpha: 0.55, unlit: true });
+  cr.o.ray = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'orange', width: 2.6 });
+  cr.o.dot = s.mesh(g3Sphere([0, 0, 1], 0.03, 8, 12), { color: 'orange' });
+  s.label(crW([-0.9, 0.62, 1]), 'image plane, z = 1', { color: 'muted', dy: -10 });
+  fgRange('crF', c1Deg, crUpdate);
+  fgRange('crI', c1Int, crUpdate);
+  fgRange('crJ', c1Int, crUpdate);
+  document.getElementById('crFOut').textContent = c1Deg(fgValue('crF'));
+  document.getElementById('crIOut').textContent = c1Int(fgValue('crI'));
+  document.getElementById('crJOut').textContent = c1Int(fgValue('crJ'));
+  crUpdate();
+}
+
+function c1Deg(v) {
+  return v + '°';
+}
+
+function c1Int(v) {
+  return String(v);
+}
+
+// ---------------------------------------------------------------- Figure 3: live render
+
+var lv = { r: null };
+
+function lvUpdate() {
+  lv.r.setCamera({ fov: fgValue('lvF') });
+  lv.r.set({
+    skyGrid: document.getElementById('lvG').checked ? 1 : 0,
+    skyStars: document.getElementById('lvS').checked ? 1 : 0,
+    horizonBall: document.getElementById('lvB').checked ? 1 : 0
+  });
+  lvRead(lv.r.cam);
+}
+
+function lvRead(cam) {
+  var ball = 2 * Math.asin(Math.min(1, 1 / cam.dist)) * 180 / Math.PI;
+  document.getElementById('lvRead').innerHTML =
+    c1Row('camera distance', fgFmt(cam.dist, 2) + ' rₛ') +
+    c1Row('black ball, 2 arcsin(rₛ/r)', fgFmt(ball, 2) + '°') +
+    c1Row('render size', lv.r.W + ' × ' + lv.r.H + ' pixels') +
+    c1Row('thread groups', Math.ceil(lv.r.W / 8) + ' × ' + Math.ceil(lv.r.H / 8));
+}
+
+function lvInit() {
+  lv.r = new BHRender(document.getElementById('lv1'), {
+    params: { integrator: 0, skyGrid: 1, horizonBall: 1, tonemap: 3 }
+  });
+  lv.r.onCamera = lvRead;
+  fgRange('lvF', c1Deg, lvUpdate);
+  document.getElementById('lvFOut').textContent = c1Deg(fgValue('lvF'));
+  document.getElementById('lvG').addEventListener('change', lvUpdate);
+  document.getElementById('lvS').addEventListener('change', lvUpdate);
+  document.getElementById('lvB').addEventListener('change', lvUpdate);
+  lvRead(lv.r.cam);
+}
+
+function c1Init() {
+  fgOnResize(document.getElementById('tgBox'), tgDraw);
+  fgButtons(['tgR0', 'tgR1', 'tgR2', 'tgR3'], tgSet, 0);
+  crInit();
+  lvInit();
+}
+
+learnWhenReady(c1Init);
+</script>
+</body>
+</html>

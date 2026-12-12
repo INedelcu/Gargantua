@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C5 — A thin accretion disk — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_04_early_exit.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C4 — Which rays fall in: an early exit</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_06_volumetric_disk.html" rel="next">C6 — Ray marching a volumetric disk <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>A thin accretion disk</h1>
+<p class="sub">Segment–plane intersection, polar texture coordinates, a physical brightness profile, rotation, and why the disk appears above and below the shadow.</p>
+
+<p class="lead">The black hole of lessons C2 to C4 bends the sky but has nothing of its own to show. The disk of hot gas that orbits it is what made the black hole of <i>Interstellar</i> recognizable: a flat ring seen nearly edge-on, which the bending of light seems to fold up over the top of the shadow and down under it. This lesson adds the simplest version: an infinitely thin disk in the black hole's equatorial plane. Each RK4 step is a short straight segment; when one crosses the plane within the disk's radii, the shader looks up the disk's color at the crossing point and blends it in. A texture in polar coordinates gives the gas its streaks, a formula from accretion theory sets its brightness, and the texture turns to make it orbit.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> When an RK4 step from $\vect a$ to $\vect b$ has $a_y b_y &lt; 0$, the ray crosses the disk's plane at $\vect a + t(\vect b - \vect a)$ with $t = a_y/(a_y - b_y)$; if that point lies between $r_\text{in} = 2$ and $r_\text{out} = 10$ ($r_s = 1$), the shader reads a streak texture at $u = \frac{\operatorname{atan2}(z, x)}{2\pi} + \frac12 + \text{rotation}$, $v = \frac{r - r_\text{in}}{r_\text{out} - r_\text{in}}$, multiplies a color ramp by the thin-disk brightness $\propto (1 - \sqrt{r_\text{in}/r})/r^3$, and composites front to back ($c \mathrel{+}= \alpha\,e\,T$, $T \mathrel{*}= 1 - \alpha$); rays over the top of the shadow land on the far side of the disk, rays under it land on its underside, and rays that circle once more draw thin rings at the shadow's edge.
+</div>
+
+<h2 id="1">1. A disk in the equatorial plane</h2>
+
+<p>Gas falling toward a black hole with any sideways motion cannot fall straight in: it settles into orbit and spreads into a flat disk, where friction slowly moves it inward while heating it until it glows. The disk lies in the black hole's equatorial plane, here the world's $y = 0$ plane, and has three parameters:</p>
+<ul>
+<li><b>the inner radius</b> $r_\text{in}$. Lesson B7 showed that no circular orbit is stable inside $r = 3\,r_s$ (the ISCO), so a physical thin disk ends there and the gas plunges inward. Renderers often bring the edge closer for looks; this chapter uses $r_\text{in} = 2\,r_s$, which also brings the disk's lensed images closer to the shadow;</li>
+<li><b>the outer radius</b> $r_\text{out} = 10\,r_s$, just inside the default camera at $r = 10.98$;</li>
+<li><b>the thickness</b>: zero for now. Lesson C6 makes it a volume.</li>
+</ul>
+
+<h2 id="2">2. Finding the crossing</h2>
+
+<p>The integrator already cuts each ray into straight segments, one per RK4 step, so the disk test works on segments: a segment from $\vect a$ to $\vect b$ crosses the plane when $a_y$ and $b_y$ have opposite signs, at</p>
+$$\vect p = \vect a + t\,(\vect b - \vect a), \qquad t = \frac{a_y}{a_y - b_y} \in [0, 1].$$
+<p>The ray between two RK4 points is curved, not straight, so $\vect p$ is slightly off the true crossing. The error is about $\frac18\Delta\lambda^2 |\vect a_\perp|$, the sagitta of the arc over one step: at the disk's inner edge, with the steps of lesson C3 near $0.08$ and an acceleration of about $1.5h^2/r^4 \approx 0.6$, it is $5\cdot10^{-4}\,r_s$; at the outer edge, with steps of $0.5$ and an acceleration of $10^{-3}$, it is $3\cdot10^{-5}\,r_s$. A pixel at that distance covers about $0.01\,r_s$, so the chord is good enough. The test runs after every RK4 step; a segment can cross the plane at most once.</p>
+
+<h2 id="3">3. Texture coordinates in polar form</h2>
+
+<p>The disk's texture is laid out in polar coordinates: $u$ runs around the disk and $v$ across it,</p>
+$$u = \frac{\operatorname{atan2}(p_z, p_x)}{2\pi} + \frac12, \qquad v = \frac{r - r_\text{in}}{r_\text{out} - r_\text{in}}, \qquad r = \sqrt{p_x^2 + p_z^2}.$$
+<p>The texture must repeat in $u$, because $\operatorname{atan2}$ jumps from $+\pi$ to $-\pi$ behind the black hole: with wrap mode Repeat, $u = 1$ and $u = 0$ read the same texels and the seam disappears. A compute shader samples with an explicit mip level (<code>SampleLevel</code>), which also avoids the classic seam artifact of pixel shaders, where the jump in $u$ makes the hardware's derivatives huge and picks the smallest mip along a line. Mip 0 everywhere has its own cost: far away, a pixel covers many texels and the texture aliases (lesson C10).</p>
+<p>The live figures use a procedural texture: luminance streaks stretched along the orbit, values between 0.46 and 1. Any image works; a photo of turbulent gas, converted to luminance, stretched along $u$ and made to tile, gives the look of <i>Interstellar</i>'s disk.</p>
+
+<h2 id="4">4. How bright the gas glows</h2>
+
+<p>For a thin disk whose gas spirals in slowly, energy conservation fixes how much heat each ring radiates. Shakura and Sunyaev (1973) found the flux per unit area:</p>
+$$F(r) \propto \frac{1}{r^3}\left(1 - \sqrt{\frac{r_\text{in}}{r}}\right).$$
+<p>The $1/r^3$ is the energy released by gas moving to a tighter orbit; the bracket says that no torque acts at the inner edge, so the flux vanishes there and peaks at $r = \frac{49}{36}r_\text{in}$ (2.72 for $r_\text{in} = 2$). With $x = r_\text{in}/r$ the profile is $x^3(1 - \sqrt x)$, whose peak value is $0.0566528$. The shader normalizes it to 1 at the peak, holds it at 1 inside the peak so that the disk stays brightest right up to its edge (the physical drop to zero at $r_\text{in}$ looks like a dark gap), and raises it to a power to darken the outer disk further:</p>
+$$B(r) = \left(\frac{x^3\,(1 - \sqrt x)}{0.0566528}\right)^{k}, \qquad x = \min\!\left(\frac{r_\text{in}}r,\ \frac{36}{49}\right), \qquad k = 3.$$
+<p>The plain profile ($k = 1$) is 0.65 at $r = 4$ and 0.14 at $r = 8$; with $k = 3$ it is 0.27 and 0.003, the dark orange-brown outer disk of the film. The color comes from a ramp across the disk, red-dominated and brighter than 1 in HDR (3.5 in red at the inner edge), with an opacity that rises within the first 2% of the disk and fades to zero toward the outer edge; lesson C9 tunes the colors.</p>
+
+<figure>
+<div class="svgfig" id="brBox"><svg id="brFig" role="img" aria-label="The thin-disk brightness profile against radius: the physical profile peaking at 2.72 and the shader's version held at 1 inside the peak and raised to a power."></svg></div>
+<div class="ctl">
+  <label>power k <input id="brK" type="range" min="1" max="5" step="0.1" value="3"> <b id="brKOut"></b></label>
+  <label>inner radius <input id="brI" type="range" min="1.5" max="3" step="0.05" value="2"> <b id="brIOut"></b></label>
+</div>
+<div class="panel" id="brRead"></div>
+<div class="legend">
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> Shakura–Sunyaev flux, normalized</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> shader's brightness $B(r)$</span>
+</div>
+<figcaption>Figure 1. The disk's brightness against radius. The physical flux (dashed) is zero at the inner edge and peaks at $\frac{49}{36}r_\text{in}$; the shader holds the peak value inward and raises the profile to the power $k$, which darkens the outer disk without changing the inner one.</figcaption>
+</figure>
+
+<h2 id="5">5. Compositing and rotation</h2>
+
+<p>The disk is semi-transparent where its opacity $\alpha$ is below 1, and a ray can cross it more than once, so its contributions are blended front to back. The ray carries a transmittance $T$, starting at 1: each crossing adds its light weighted by how much of it gets through, $c \mathrel{+}= \alpha\,e\,T$, and dims what lies behind, $T \mathrel{*}= 1 - \alpha$. The sky, sampled when the ray escapes, is weighted by the final $T$. Once $T$ is tiny nothing behind can show, and the loop can stop (lesson C6 sets that cutoff, and lesson C10 shows what happens when it is too high).</p>
+<p>The gas orbits, faster near the center: Kepler's angular velocity is $\Omega = \sqrt{GM/r^3}$, so the inner edge turns about 11 times faster than the outer one. Turning the texture by $\Omega(r)\,t$ would wind the streaks into ever tighter spirals until they turn to mush. The simple alternative is to turn the whole texture rigidly, adding a rotation to $u$; a second copy of the texture turning at a slightly different speed and averaged with the first keeps the pattern changing instead of rotating as one piece (lesson C6). Neither shader models what the motion does to the light, the Doppler shift and beaming that make the approaching side brighter; chapter E adds it.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">#define kDiskInner    2.0      // in kRs; a physical thin disk ends at the ISCO, 3 kRs (lesson B7)
+#define kDiskOuter    10.0
+#define kDiskEmission 8.0      // overall brightness (HDR)
+#define kDiskFalloff  3.0      // power on the brightness profile: larger = darker outer disk
+#define kDiskFadeStart 0.25    // normalized radius where the gas starts thinning toward the outer edge
+
+Texture2D&lt;float&gt; g_DiskTex;          // luminance streaks, wrap mode Repeat
+SamplerState sampler_g_DiskTex;
+float g_DiskRotation;                // in turns, set from C#: 0 in edit mode, Time.time * speed in Play Mode
+
+// Thin-disk flux (Shakura and Sunyaev 1973), 1 at its peak r = 49/36 rIn and held at 1 inside it.
+float DiskBrightness(float r)
+{
+    float x = min(kDiskInner / r, 36.0 / 49.0);
+    return pow(x * x * x * (1.0 - sqrt(x)) / 0.0566528, kDiskFalloff);
+}
+
+// Color (HDR) and opacity across the disk, v = 0 at the inner edge, 1 at the outer edge.
+float4 DiskRamp(float v)
+{
+    float3 color = float3(3.5, 3.0 * exp(-2.0 * v), 2.8 * exp(-5.0 * v));
+    float opacity = (1.0 - exp(-50.0 * v)) * smoothstep(1.0, 0.0, v) * (1.0 - smoothstep(kDiskFadeStart, 1.0, v));
+    return float4(color, opacity);
+}
+
+// If the step from a to b crosses the disk, blend in the disk's light at the crossing (front to back).
+void SampleThinDisk(float3 a, float3 b, inout float3 color, inout float transmittance)
+{
+    if (a.y * b.y &gt; 0.0 || a.y == b.y)
+    {
+        return;                                     // both ends on the same side of the plane
+    }
+    float3 p = lerp(a, b, a.y / (a.y - b.y));
+    float r = length(p.xz);
+    if (r &lt; kDiskInner || r &gt; kDiskOuter)
+    {
+        return;
+    }
+    float v = (r - kDiskInner) / (kDiskOuter - kDiskInner);
+    float u = atan2(p.z, p.x) / (2.0 * PI) + 0.5 + g_DiskRotation;
+    float luminance = g_DiskTex.SampleLevel(sampler_g_DiskTex, float2(u, v), 0);
+    float4 ramp = DiskRamp(v);
+    float3 emission = ramp.rgb * DiskBrightness(r) * luminance * luminance * kDiskEmission;
+    color += emission * ramp.a * transmittance;
+    transmittance *= 1.0 - ramp.a;
+}</code></pre>
+
+<p>In the kernel, the loop keeps the previous position, calls <code>SampleThinDisk(previous, pos, color, transmittance)</code> after each RK4 step, and stops once <code>transmittance &lt; 1e-4</code>; after the loop an escaped ray adds <code>sky * transmittance</code>. The early exit of lesson C4 uses <code>kExitRadius = kDiskInner</code>, and its test at the top of the loop guarantees that the step crossing $r = 2$ was sampled first. The camera script binds the texture and sets <code>g_DiskRotation</code>; squaring the luminance is a contrast curve that lesson C9 makes a parameter.</p>
+
+<h2 id="6">6. Why the disk appears above and below the shadow</h2>
+
+<p>Figure 2 follows the rays in the vertical plane through the camera and the black hole. The camera sits slightly above the disk, so the near side is seen at a grazing angle: rays aimed a little below the center land on it directly, and the bright inner part of the near side is squeezed into a thin band across the middle of the image. Farther out the gas thins (its opacity fades toward the outer edge), and rays aimed lower pass through it almost untouched. Rays aimed just above the shadow pass over the black hole, bend down and land on the top of the far side, which would be hidden behind the black hole if light went straight: the bending lifts the far side into view as an arch over the shadow. Rays aimed just below the shadow pass through the faint outer gas in front, under the black hole, bend up and land on the underside of the far side: a second arch, under the shadow. Rays that pass even closer circle the black hole before landing and draw thinner and thinner copies of the disk at the shadow's edge, the photon ring of lesson B8.</p>
+
+<figure>
+<div class="svgfig" id="svBox"><svg id="svFig" role="img" aria-label="Side view of rays from a camera slightly above the disk plane; rays are colored by which crossing of the disk plane they land on: the near side, the top of the far side, the underside of the far side, or later crossings."></svg></div>
+<div class="ctl">
+  <label>camera height above the disk <input id="svH" type="range" min="0.02" max="6" step="0.01" value="0.404"> <b id="svHOut"></b></label>
+  <label>selected ray, angle above the center <input id="svA" type="range" min="-24" max="24" step="0.01" value="16"> <b id="svAOut"></b></label>
+</div>
+<div class="panel" id="svRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> lands on the first crossing of the disk's plane</span>
+  <span><i class="swatch" style="border-color:var(--teal)"></i> second crossing</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> third or later</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> misses the disk, escapes</span>
+  <span><i class="swatch" style="border-color:var(--ink)"></i> misses it, falls in</span>
+</div>
+<figcaption>Figure 2. Rays in the vertical plane through the camera (distance 10.98) and the black hole, $r_s = 1$. The disk is the thick line from $r = 2$ to 10 on both sides. Each ray is colored by the crossing of the disk's plane on which it first meets the disk: crossings inside $r = 2$ pass through the hole in the middle. The selected ray (thicker) lists its crossings in the readout.</figcaption>
+</figure>
+
+<figure>
+<div id="lv5" role="img" aria-label="A live render of the black hole with a thin accretion disk, with a view that colors each pixel by the crossing of the disk plane on which its ray met the disk."></div>
+<div class="ctl">
+  <span class="small">show</span>
+  <button id="lvV0" type="button">image</button>
+  <button id="lvV4" type="button">which crossing</button>
+  <span class="small">camera</span>
+  <button id="lvC0" type="button">default</button>
+  <button id="lvC1" type="button">edge-on</button>
+  <button id="lvC2" type="button">from above</button>
+  <button id="lvC3" type="button">close</button>
+</div>
+<div class="ctl">
+  <label>inner radius <input id="lvI" type="range" min="1.5" max="4" step="0.05" value="2"> <b id="lvIOut"></b></label>
+  <label>brightness power k <input id="lvK" type="range" min="1" max="5" step="0.1" value="3"> <b id="lvKOut"></b></label>
+  <button id="lvP" type="button">play rotation</button>
+</div>
+<div class="panel" id="lvRead"></div>
+<figcaption>Figure 3. Live: the thin disk added to lesson C4's kernel (drag to orbit, scroll to move, double-click to reset). "Which crossing" colors each pixel by the crossing of the disk's plane on which its ray first met the disk: orange for the first (the near side and the arch over the shadow), teal for the second (the arch under it), purple for the third and white for later ones. Tone mapping and bloom are those of lesson C9.</figcaption>
+</figure>
+
+<details class="worked"><summary>Worked example: where the arches come from, for the default camera</summary>
+<p>The default camera is $0.404$ above the disk and $10.98$ from the black hole; the shadow's edge is $13.65°$ from the center. Following single rays in figure 2:</p>
+<table>
+<tr><th>aimed</th><th>first crossing of the plane</th><th>lands on</th></tr>
+<tr><td>$16°$ above the center</td><td>$r = 2.74$ behind the black hole, after turning $81°$</td><td>the top of the far side (opacity 0.97): the upper arch</td></tr>
+<tr><td>$14°$ above</td><td>$r = 1.73$ behind, through the hole in the middle</td><td>nothing: it escapes to the sky</td></tr>
+<tr><td>$3°$ below</td><td>$r = 6.5$ in front</td><td>the top of the near side (opacity 0.26)</td></tr>
+<tr><td>$5°$ below</td><td>$r = 7.8$ in front (opacity 0.06)</td><td>nothing: it passes through and falls in</td></tr>
+<tr><td>$16°$ below</td><td>$r = 9.75$ in front (opacity below $10^{-4}$), then $r = 2.83$ behind after turning $83°$</td><td>the underside of the far side (opacity 0.96): the lower arch</td></tr>
+</table>
+<p>So the upper and lower arches are the same part of the disk, the bright inner far side near $r = 2.7$, its top and its underside, seen through rays that turn by about $80°$ over and under the black hole; from a camera this close to the plane they are almost mirror images. Between each arch and the shadow lies a sliver of sky, about $1°$ wide, from rays that cross the plane inside $r = 2$. The near side's bright inner part, from $r = 2$ to about $6.5$, lies between $2.5°$ and $3°$ below the center: the bright band across the image is half a degree tall. Seen from above (figure 3's preset), the top arch becomes the whole far half of the disk and the lower arch shrinks to a thin ring hugging the shadow.</p>
+</details>
+
+<h2 id="7">7. Takeaways</h2>
+<ul>
+<li>A thin disk is a test per RK4 segment: $a_y b_y &lt; 0$, crossing at $t = a_y/(a_y - b_y)$, radius between $r_\text{in}$ and $r_\text{out}$; the chord's error is far below a pixel.</li>
+<li>Polar coordinates with a texture that repeats around the disk, sampled at an explicit mip level.</li>
+<li>Brightness from the thin-disk flux $(1 - \sqrt{r_\text{in}/r})/r^3$, normalized, held at its peak inward and raised to a power; color from a ramp; front-to-back compositing.</li>
+<li>Rigid rotation of the texture; real Keplerian shear would wind it up.</li>
+<li>The disk appears over the shadow (rays that pass above land on the far side), under it (rays that pass below land on the far underside), and in rings at its edge (rays that circle more).</li>
+</ul>
+
+<p class="small">References: N. I. Shakura and R. A. Sunyaev, "Black holes in binary systems. Observational appearance", <i>Astron. Astrophys.</i> 24, 337 (1973). I. D. Novikov and K. S. Thorne, "Astrophysics of black holes", in <i>Black Holes (Les Astres Occlus)</i>, Gordon and Breach (1973). J.-P. Luminet, "Image of a spherical black hole with thin accretion disk", <i>Astron. Astrophys.</i> 75, 228 (1979). O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie Interstellar", <i>Class. Quantum Grav.</i> 32, 065001 (2015).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_04_early_exit.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C4 — Which rays fall in: an early exit</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_06_volumetric_disk.html" rel="next">C6 — Ray marching a volumetric disk <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+var C5_DEG = 180 / Math.PI;
+var C5_RC = 10.98;
+
+function c5Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function c5Clip(svg, id, box) {
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: id }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  return fgEl('g', { 'clip-path': 'url(#' + id + ')' }, svg);
+}
+
+// ---------------------------------------------------------------- Figure 1: brightness profile
+
+function brFlux(r, rin) {
+  var x = rin / r;
+  return r < rin ? 0 : x * x * x * (1 - Math.sqrt(x)) / 0.0566528;
+}
+
+function brShader(r, rin, k) {
+  var x = Math.min(rin / r, 36 / 49);
+  return Math.pow(x * x * x * (1 - Math.sqrt(x)) / 0.0566528, k);
+}
+
+function brDraw() {
+  var svg = document.getElementById('brFig');
+  var s = fgSetup(svg, 2.6, { minH: 260, maxH: 340 });
+  var W = s.W;
+  var H = s.H;
+  var box = { x: 54, y: 16, w: W - 72, h: H - 16 - 44 };
+  var sx = fgScale(1, 10, box.x, box.x + box.w);
+  var sy = fgScale(0, 1.1, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], yTicks: [0, 0.25, 0.5, 0.75, 1], xLabel: '*r* (rₛ)', yLabel: 'brightness' });
+  var k = fgValue('brK');
+  var rin = fgValue('brI');
+  var pf = [];
+  var ps = [];
+  var r;
+  for (r = rin; r <= 10.001; r += 0.02) {
+    pf.push([sx(r), sy(brFlux(r, rin))]);
+    ps.push([sx(r), sy(brShader(r, rin, k))]);
+  }
+  fgEl('rect', { x: sx(1), y: box.y, width: sx(rin) - sx(1), height: box.h, fill: 'var(--muted)', opacity: 0.08 }, svg);
+  fgText(svg, (sx(1) + sx(rin)) / 2, box.y + 14, 'no disk', { anchor: 'middle', fill: 'var(--muted)', size: 11 });
+  fgPath(svg, pf, { stroke: 'var(--muted)', width: 1.8, dash: '6 4' });
+  fgPath(svg, ps, { stroke: 'var(--orange)', width: 2.6 });
+  var rp = 49 / 36 * rin;
+  fgLine(svg, sx(rp), box.y, sx(rp), box.y + box.h, 'var(--muted)', 1, { dash: '3 4' });
+  fgText(svg, sx(rp) + 4, box.y + 28, 'peak, 49/36 rᵢₙ', { fill: 'var(--muted)', size: 11, halo: true });
+  if (rin <= 3 && rin + 0.01 < 3) {
+    fgLine(svg, sx(3), box.y + box.h - 30, sx(3), box.y + box.h, 'var(--green)', 1.6);
+    fgText(svg, sx(3) + 4, box.y + box.h - 20, 'ISCO', { fill: 'var(--green)', size: 11, halo: true });
+  }
+  document.getElementById('brRead').innerHTML =
+    c5Row('peak of the flux', 'r = ' + fgFmt(rp, 2) + ' rₛ') +
+    c5Row('B at r = 4 / 6 / 8 / 10', fgFmt(brShader(4, rin, k), 3) + ' / ' + fgFmt(brShader(6, rin, k), 3) + ' / ' + fgFmt(brShader(8, rin, k), 4) + ' / ' + fgFmt(brShader(10, rin, k), 4)) +
+    c5Row('plain profile (k = 1) at r = 4 / 8', fgFmt(brShader(4, rin, 1), 3) + ' / ' + fgFmt(brShader(8, rin, 1), 3));
+}
+
+function c5F1(v) {
+  return fgFmt(v, 1);
+}
+
+function c5F2(v) {
+  return fgFmt(v, 2);
+}
+
+// ---------------------------------------------------------------- Figure 2: side view
+
+function svAcc(x, y, h2) {
+  var r2 = x * x + y * y;
+  var k = -1.5 * h2 / (r2 * r2 * Math.sqrt(r2));
+  return [x * k, y * k];
+}
+
+function svStep(x, y, h) {
+  var r = Math.sqrt(x * x + y * y);
+  if (r > 15) {
+    return 3;
+  }
+  var t = Math.min(1, Math.max(0, (Math.max(r, h) - 1.5) / 8.5));
+  return Math.min(0.02 + 0.48 * t, 0.1);
+}
+
+// RK4 in the vertical plane (x toward the black hole's far side, y up), recording plane crossings.
+function svTrace(cam, elev) {
+  var dx = -cam[0];
+  var dy = -cam[1];
+  var dl = Math.sqrt(dx * dx + dy * dy);
+  var base = Math.atan2(dy, dx);
+  var ang = base + elev;
+  var x = cam[0];
+  var y = cam[1];
+  var vx = Math.cos(ang);
+  var vy = Math.sin(ang);
+  var h2 = Math.pow(x * vy - y * vx, 2);
+  var h = Math.sqrt(h2);
+  var pts = [[x, y]];
+  var cross = [];
+  var out = 'max';
+  var hitIndex = 0;
+  var hitAt = null;
+  var turned = 0;
+  var n;
+  for (n = 0; n < 6000; n++) {
+    var r2 = x * x + y * y;
+    if (r2 < 1) {
+      out = 'in';
+      break;
+    }
+    if (r2 > 900) {
+      out = 'esc';
+      break;
+    }
+    var dt = svStep(x, y, h);
+    var ax = x;
+    var ay = y;
+    var k1 = svAcc(x, y, h2);
+    var x2 = x + 0.5 * dt * vx;
+    var y2 = y + 0.5 * dt * vy;
+    var vx2 = vx + 0.5 * dt * k1[0];
+    var vy2 = vy + 0.5 * dt * k1[1];
+    var k2 = svAcc(x2, y2, h2);
+    var x3 = x + 0.5 * dt * vx2;
+    var y3 = y + 0.5 * dt * vy2;
+    var vx3 = vx + 0.5 * dt * k2[0];
+    var vy3 = vy + 0.5 * dt * k2[1];
+    var k3 = svAcc(x3, y3, h2);
+    var x4 = x + dt * vx3;
+    var y4 = y + dt * vy3;
+    var vx4 = vx + dt * k3[0];
+    var vy4 = vy + dt * k3[1];
+    var k4 = svAcc(x4, y4, h2);
+    x += dt / 6 * (vx + 2 * vx2 + 2 * vx3 + vx4);
+    y += dt / 6 * (vy + 2 * vy2 + 2 * vy3 + vy4);
+    var nvx = vx + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+    var nvy = vy + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+    turned += Math.atan2(vx * nvy - vy * nvx, vx * nvx + vy * nvy);
+    vx = nvx;
+    vy = nvy;
+    pts.push([x, y]);
+    if (ay * y < 0) {
+      var t = ay / (ay - y);
+      var px = ax + t * (x - ax);
+      var rr = Math.abs(px);
+      var alpha = rr >= 2 && rr <= 10 ? svAlpha((rr - 2) / 8) : 0;
+      cross.push({ r: rr, x: px, alpha: alpha, fromBelow: ay < 0, turned: Math.abs(turned) });
+      if (alpha >= SV_LAND && hitIndex === 0) {
+        hitIndex = cross.length;
+        hitAt = { x: px, n: pts.length };
+        break;
+      }
+    }
+  }
+  return { out: hitIndex > 0 ? 'hit' : out, pts: pts, cross: cross, hitIndex: hitIndex, hitAt: hitAt, base: base, dl: dl };
+}
+
+var SV_COLS = ['var(--orange)', 'var(--teal)', 'var(--purple)'];
+var SV_LAND = 0.25;
+
+function svSmooth(e0, e1, x) {
+  var t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+
+// The disk's opacity across it, as in DiskRamp: v = 0 at the inner edge, 1 at the outer edge.
+function svAlpha(v) {
+  return (1 - Math.exp(-50 * v)) * (1 - svSmooth(0, 1, v)) * (1 - svSmooth(0.25, 1, v));
+}
+
+function svColor(res) {
+  if (res.hitIndex > 0) {
+    return SV_COLS[Math.min(res.hitIndex, 3) - 1];
+  }
+  return res.out === 'in' ? 'var(--ink)' : 'var(--blue)';
+}
+
+function svDraw() {
+  var svg = document.getElementById('svFig');
+  var s = fgSetup(svg, 2.6, { minH: 300, maxH: 420 });
+  var W = s.W;
+  var H = s.H;
+  var box = { x: 8, y: 8, w: W - 16, h: H - 16 };
+  var half = 12.2;
+  var scale = box.w / (2 * half);
+  var cx = box.x + box.w / 2 + 0.7 * scale;
+  var cy = box.y + box.h / 2 + 0.2 * box.h * 0;
+  function px(p) {
+    return [cx + p[0] * scale, cy - p[1] * scale];
+  }
+  var g = c5Clip(svg, 'svClip', box);
+  var hgt = fgValue('svH');
+  var cam = [-Math.sqrt(Math.max(0, C5_RC * C5_RC - hgt * hgt)), hgt];
+  fgLine(g, px([-10, 0])[0], cy, px([-2, 0])[0], cy, 'var(--gold)', 4.5);
+  fgLine(g, px([2, 0])[0], cy, px([10, 0])[0], cy, 'var(--gold)', 4.5);
+  fgCircle(g, cx, cy, 1.5 * scale, { fill: 'none', stroke: 'var(--muted)', width: 1, dash: '4 4' });
+  var i;
+  var j;
+  for (i = -40; i <= 40; i++) {
+    var el = i * 0.6 / C5_DEG;
+    var res = svTrace(cam, el);
+    var pts = [];
+    for (j = 0; j < res.pts.length; j += 2) {
+      pts.push(px(res.pts[j]));
+    }
+    pts.push(px(res.pts[res.pts.length - 1]));
+    fgPath(g, pts, { stroke: svColor(res), width: 1, opacity: 0.6 });
+  }
+  var sel = svTrace(cam, fgValue('svA') / C5_DEG);
+  var sp = [];
+  for (j = 0; j < sel.pts.length; j++) {
+    sp.push(px(sel.pts[j]));
+  }
+  fgPath(g, sp, { stroke: svColor(sel), width: 3 });
+  for (j = 0; j < sel.cross.length; j++) {
+    var c = px([sel.cross[j].x, 0]);
+    fgCircle(g, c[0], c[1], 4.5, { fill: sel.cross[j].alpha >= SV_LAND ? svColor(sel) : 'var(--surface)', stroke: 'var(--ink)', width: 1.5 });
+    fgText(g, c[0], c[1] + 18, String(j + 1), { anchor: 'middle', fill: 'var(--ink)', size: 11, weight: 600, halo: true });
+  }
+  fgCircle(g, cx, cy, scale, { fill: 'var(--hole)', stroke: 'var(--muted)', width: 1 });
+  var cp = px(cam);
+  fgCircle(svg, cp[0], cp[1], 5, { fill: 'var(--ink)', stroke: 'var(--surface)', width: 2 });
+  fgText(svg, cp[0] + 4, cp[1] - 10, 'camera', { fill: 'var(--ink)', size: 12, weight: 600, halo: true });
+  fgText(svg, px([-6, 0])[0], cy + 18, 'near side', { anchor: 'middle', fill: 'var(--ink-gold)', size: 11, halo: true });
+  fgText(svg, px([6, 0])[0], cy + 18, 'far side', { anchor: 'middle', fill: 'var(--ink-gold)', size: 11, halo: true });
+  var lines = '';
+  for (j = 0; j < sel.cross.length; j++) {
+    var cr = sel.cross[j];
+    var where = cr.x < 0 ? 'in front of the black hole' : 'behind it';
+    var what;
+    if (cr.alpha >= SV_LAND) {
+      what = 'lands on its ' + (cr.fromBelow ? 'underside' : 'top') + ' (opacity ' + fgFmt(cr.alpha, 2) + ')';
+    } else if (cr.r < 2) {
+      what = 'through the hole inside r = 2';
+    } else if (cr.r > 10) {
+      what = 'outside the disk';
+    } else {
+      what = 'through the faint outer gas (opacity ' + fgFmt(cr.alpha, cr.alpha < 0.01 ? 4 : 2) + ')';
+    }
+    lines += c5Row('crossing ' + (j + 1), 'r = ' + fgFmt(cr.r, 2) + ' ' + where + ', ' + what + ', turned by ' + fgFmt(cr.turned * C5_DEG, 0) + '°');
+  }
+  if (sel.hitIndex === 0) {
+    lines += c5Row('result', sel.out === 'in' ? 'misses the disk, falls in' : 'misses the disk, escapes');
+  }
+  document.getElementById('svRead').innerHTML = c5Row('selected ray', fgFmt(fgValue('svA'), 2) + '° above the direction to the black hole') + lines;
+}
+
+function c5Deg(v) {
+  return fgFmt(v, 2) + '°';
+}
+
+function c5Rs(v) {
+  return fgFmt(v, 2) + ' rₛ';
+}
+
+// ---------------------------------------------------------------- Figure 3: live
+
+var LV_CAMS = [
+  { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
+  { yaw: 0.012, pitch: 0.0, dist: 10.98 },
+  { yaw: 0.4, pitch: 0.75, dist: 14 },
+  { yaw: 0.35, pitch: 0.12, dist: 5.5 }
+];
+var lv = { r: null, view: 0, playing: false, t0: 0, rot: 0 };
+
+function lvApply() {
+  lv.r.set({
+    view: lv.view,
+    diskIn: fgValue('lvI'),
+    falloff: fgValue('lvK')
+  });
+}
+
+function lvSetView(k) {
+  lv.view = k === 0 ? 0 : 4;
+  lvApply();
+}
+
+function lvSetCam(k) {
+  lv.r.setCamera(LV_CAMS[k]);
+}
+
+function lvAnim(t) {
+  if (!lv.playing) {
+    return false;
+  }
+  lv.r.setParams({ rotation: lv.rot + (t - lv.t0) * 0.1 });
+  return true;
+}
+
+function lvPlay() {
+  lv.playing = !lv.playing;
+  document.getElementById('lvP').textContent = lv.playing ? 'pause rotation' : 'play rotation';
+  if (lv.playing) {
+    lv.t0 = performance.now() / 1000;
+    lv.rot = lv.r.p.rotation;
+    lv.r.animate(lvAnim);
+  }
+}
+
+function lvOnStats(s) {
+  document.getElementById('lvRead').innerHTML =
+    c5Row('camera distance', fgFmt(lv.r.cam.dist, 2) + ' rₛ') +
+    c5Row('steps per pixel', 'average ' + fgFmt(s.steps, 1) + ', most ' + s.maxSteps) +
+    c5Row('disk crossings sampled per pixel', fgFmt(s.diskSamples, 3)) +
+    c5Row('pixels stopped by the early exit', fgFmt(100 * s.early, 1) + '%');
+}
+
+function lvInit() {
+  lv.r = new BHRender(document.getElementById('lv5'), {
+    params: { integrator: 2, earlyExit: 1, diskMode: 1, maxSteps: 500, escapeR: 50, skyGrid: 0, tonemap: 3, bloom: 0.6, secondSpeed: 1 }
+  });
+  lv.r.onStats(lvOnStats);
+  fgButtons(['lvV0', 'lvV4'], lvSetView, 0);
+  fgButtons(['lvC0', 'lvC1', 'lvC2', 'lvC3'], lvSetCam, 0);
+  fgRange('lvI', c5Rs, lvApply);
+  fgRange('lvK', c5F1, lvApply);
+  document.getElementById('lvIOut').textContent = c5Rs(fgValue('lvI'));
+  document.getElementById('lvKOut').textContent = c5F1(fgValue('lvK'));
+  document.getElementById('lvP').addEventListener('click', lvPlay);
+}
+
+function c5Init() {
+  fgOnResize(document.getElementById('brBox'), brDraw);
+  fgRange('brK', c5F1, brDraw);
+  fgRange('brI', c5F2, brDraw);
+  document.getElementById('brKOut').textContent = c5F1(fgValue('brK'));
+  document.getElementById('brIOut').textContent = c5F2(fgValue('brI'));
+  fgOnResize(document.getElementById('svBox'), svDraw);
+  fgRange('svH', c5Rs, svDraw);
+  fgRange('svA', c5Deg, svDraw);
+  document.getElementById('svHOut').textContent = c5Rs(fgValue('svH'));
+  document.getElementById('svAOut').textContent = c5Deg(fgValue('svA'));
+  lvInit();
+}
+
+learnWhenReady(c5Init);
+</script>
+</body>
+</html>

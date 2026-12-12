@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D2 — The Kerr metric — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+table.sizes{border-collapse:collapse; margin:14px 0; font-size:14.5px; width:100%}
+table.sizes th, table.sizes td{border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top}
+table.sizes th{color:var(--muted); font-weight:600}
+table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
+.mtx{overflow-x:auto; padding:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="D_01_why_black_holes_spin.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D1 — Why black holes spin</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_03_horizons_ergosphere.html" rel="next">D3 — Horizons, the ergosphere and the ring singularity <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>The Kerr metric</h1>
+<p class="sub">Every component of the metric in Boyer–Lindquist coordinates, the functions $\Sigma$ and $\Delta$, the off-diagonal $g_{t\phi}$ that couples time and rotation, and how zero spin gives Schwarzschild back.</p>
+
+<p class="lead">Schwarzschild's solution appeared a month after Einstein's equations. The spinning black hole took 47 more years: Roy Kerr, a New Zealand mathematician working in Texas, found it in 1963 while searching for a special class of solutions. His coordinates were awkward, and the form everyone uses today was found by Robert Boyer and Richard Lindquist in 1967. This lesson reads that form term by term, as lesson B5 did for Schwarzschild, checks it against the two cases we already understand, flat space and the non-spinning black hole, and inverts it, because the inverse metric is what the ray tracer of lesson D10 actually uses.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The Kerr metric $\dd s^2 = -\big(1 - \tfrac{2Mr}{\Sigma}\big)\dd t^2 - \tfrac{4Mar\sin^2\theta}{\Sigma}\,\dd t\,\dd\phi + \tfrac{\Sigma}{\Delta}\dd r^2 + \Sigma\,\dd\theta^2 + \tfrac{A}{\Sigma}\sin^2\theta\,\dd\phi^2$, with $\Sigma = r^2 + a^2\cos^2\theta$, $\Delta = r^2 - 2Mr + a^2$ and $A = (r^2+a^2)^2 - a^2\Delta\sin^2\theta$, is Schwarzschild for $a = 0$ and flat space in oblate spheroidal coordinates for $M = 0$; its one new ingredient is the off-diagonal $g_{t\phi}$, which says that time and the direction around the axis are not perpendicular: space turns with the hole.
+</div>
+
+<h2 id="1">1. What kind of spacetime we are looking for</h2>
+
+<p>Schwarzschild's spacetime has two symmetries: it does not change with time, and it looks the same from every direction. A spinning black hole keeps only part of each. It still does not change with time (it is <b>stationary</b>), but it has an axis, so it only looks the same after a rotation about that axis (it is <b>axisymmetric</b>). There is a subtler loss too. A film of the Schwarzschild spacetime run backward looks the same; a film of a spinning one run backward shows it spinning the other way. Spacetimes that look the same backward are called <b>static</b>; Kerr's is stationary but not static. Lesson D11 turns that difference into a line of shader code.</p>
+
+<p>Fewer symmetries mean the metric can depend on two coordinates, $r$ and $\theta$, instead of one, and the equations $R_{\mu\nu} = 0$ become partial differential equations. That is why it took so long. We will not solve them here: we take Kerr's answer and check that it behaves.</p>
+
+<h2 id="2">2. The metric</h2>
+
+<p>In <b>Boyer–Lindquist coordinates</b> $(t, r, \theta, \phi)$, with $G = c = 1$ as in lesson D1, a black hole of mass $M$ and spin parameter $a$ has</p>
+$$\dd s^2 = -\left(1 - \frac{2Mr}{\Sigma}\right)\dd t^2 \;-\; \frac{4Mar\sin^2\theta}{\Sigma}\,\dd t\,\dd\phi \;+\; \frac{\Sigma}{\Delta}\,\dd r^2 \;+\; \Sigma\,\dd\theta^2 \;+\; \left(r^2 + a^2 + \frac{2Ma^2 r\sin^2\theta}{\Sigma}\right)\sin^2\theta\,\dd\phi^2,$$
+<p>built from two functions that appear everywhere in Kerr calculations:</p>
+$$\Sigma = r^2 + a^2\cos^2\theta, \qquad \Delta = r^2 - 2Mr + a^2.$$
+<p>$t$ is again the time of a far-away clock, $\theta$ the angle from the spin axis and $\phi$ the angle around it; the hole turns toward increasing $\phi$ when $a > 0$. $r$ is a radius, but not the one you might expect: section 4 shows what it is.</p>
+
+<p>As a matrix, $g_{\mu\nu}$ (lesson A3) has the same diagonal entries as Schwarzschild's, plus one pair off the diagonal. The term $-\frac{4Mar\sin^2\theta}{\Sigma}\dd t\,\dd\phi$ is the sum $g_{t\phi}\,\dd t\,\dd\phi + g_{\phi t}\,\dd\phi\,\dd t$, so each of the two entries is half of its coefficient:</p>
+$$g_{\mu\nu} = \begin{pmatrix} -\left(1 - \frac{2Mr}{\Sigma}\right) & 0 & 0 & -\frac{2Mar\sin^2\theta}{\Sigma} \\[4pt] 0 & \frac{\Sigma}{\Delta} & 0 & 0 \\[4pt] 0 & 0 & \Sigma & 0 \\[4pt] -\frac{2Mar\sin^2\theta}{\Sigma} & 0 & 0 & \frac{A}{\Sigma}\sin^2\theta \end{pmatrix}, \qquad A = (r^2 + a^2)^2 - a^2\Delta\sin^2\theta.$$
+<p>The two ways of writing $g_{\phi\phi}$ agree: $\Sigma(r^2 + a^2) + 2Ma^2r\sin^2\theta = A$, which you can check by expanding both sides.</p>
+
+<h2 id="3">3. Reading it term by term</h2>
+
+<ul>
+<li><b>$g_{tt} = -(1 - 2Mr/\Sigma)$</b> sets how fast a clock that stays put ticks: $\dd\tau = \sqrt{-g_{tt}}\,\dd t$, as in Schwarzschild. On the axis $\Sigma = r^2 + a^2$; in the equatorial plane $\Sigma = r^2$ and $g_{tt}$ is exactly Schwarzschild's $-(1 - 2M/r)$. It reaches 0 on a surface that is no longer the horizon: lesson D3 calls it the ergosphere.</li>
+<li><b>$g_{rr} = \Sigma/\Delta$</b> stretches radial distances and becomes infinite where $\Delta = 0$, at the two radii $r_\pm = M \pm \sqrt{M^2 - a^2}$. Like Schwarzschild's $r = 2M$, these are places where the coordinates fail, not the spacetime: they are the horizons (lesson D3).</li>
+<li><b>$g_{\theta\theta} = \Sigma$</b>: the distance along a meridian. Not $r^2$: the surfaces of constant $r$ are flattened at the poles.</li>
+<li><b>$g_{\phi\phi} = A\sin^2\theta/\Sigma$</b>: a ring at fixed $r$ and $\theta$ has circumference $2\pi\sqrt{g_{\phi\phi}}$, a little more than $2\pi\sqrt{r^2 + a^2}\sin\theta$.</li>
+<li><b>$g_{t\phi}$</b> is new. In a diagonal metric, the direction in which time passes (along $t$) is perpendicular to every direction in space. Here the $t$ direction leans toward $\phi$: something that stays at fixed $r$, $\theta$ and $\phi$ is, in a sense lesson D4 makes precise, turning against the local space. The observers who do not turn relative to space move around the hole with angular velocity $\omega = -g_{t\phi}/g_{\phi\phi}$. That is <b>frame dragging</b>, and it is proportional to $a$.</li>
+</ul>
+
+<p>Figure 1 plots the three components that change most, and typesets the whole matrix at any point.</p>
+
+<figure>
+<div class="svgfig" id="mtBox"><svg id="mtFig" role="img" aria-label="Three Kerr metric components plotted against r, with the horizons and the edge of the ergosphere marked."></svg></div>
+<div class="ctl">
+  <label>spin $a/M$ <input id="mtA" type="range" min="0" max="0.999" step="0.001" value="0.9"> <b id="mtAOut"></b></label>
+  <label>angle from the axis $\theta$ <input id="mtT" type="range" min="1" max="90" step="1" value="90"> <b id="mtTOut"></b></label>
+  <label>radius $r$ <input id="mtR" type="range" min="0.05" max="8" step="0.01" value="3"> <b id="mtROut"></b></label>
+</div>
+<div class="panel"><div class="mtx" id="mtMat"></div><div id="mtRead"></div></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> $-g_{tt}$</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> $1/g_{rr} = \Delta/\Sigma$</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> $-g_{t\phi}$</span>
+  <span><i class="swatch dash" style="border-color:var(--red)"></i> horizons $r_\pm$</span>
+  <span><i class="swatch dash" style="border-color:var(--teal)"></i> edge of the ergosphere</span>
+</div>
+<figcaption>Figure 1. Kerr metric components against $r$, with $M = 1$. $1/g_{rr}$ crosses zero at both horizons and is negative between them. $-g_{tt}$ crosses zero farther out, at the ergosphere, except on the axis ($\theta \to 0$), where the two meet. $-g_{t\phi}$ is largest near the horizon and falls off as $2a/r$ far away; at $\theta = 90°$ and $a = 0$ every curve is Schwarzschild's. The matrix is evaluated at the chosen $r$; the readout checks the identity $g_{t\phi}^2 - g_{tt}\,g_{\phi\phi} = \Delta\sin^2\theta$ of section 5.</figcaption>
+</figure>
+
+<h2 id="4">4. Two checks: no spin, and no mass</h2>
+
+<p><b>No spin.</b> Set $a = 0$: then $\Sigma = r^2$, $\Delta = r^2 - 2Mr = r^2(1 - 2M/r)$, $g_{t\phi} = 0$, and</p>
+$$\dd s^2 = -\left(1 - \frac{2M}{r}\right)\dd t^2 + \frac{\dd r^2}{1 - 2M/r} + r^2\dd\theta^2 + r^2\sin^2\theta\,\dd\phi^2,$$
+<p>lesson B5's Schwarzschild metric with $r_s = 2M$. Everything part C did is the case $a = 0$ of part D.</p>
+
+<p><b>No mass.</b> Set $M = 0$ but keep $a$. Then $g_{t\phi} = 0$ and</p>
+$$\dd s^2 = -\dd t^2 + \frac{\Sigma}{r^2 + a^2}\,\dd r^2 + \Sigma\,\dd\theta^2 + (r^2 + a^2)\sin^2\theta\,\dd\phi^2.$$
+<p>Without mass there is no gravity, so this must be flat space in disguise, and it is: flat space in <b>oblate spheroidal coordinates</b>,</p>
+$$x = \sqrt{r^2 + a^2}\,\sin\theta\cos\phi, \qquad y = \sqrt{r^2 + a^2}\,\sin\theta\sin\phi, \qquad z = r\cos\theta.$$
+<p>Like polar coordinates in lesson A2, it is easiest to see in a plane. Take the $x$–$z$ plane ($\phi = 0$) and write $\rho = \sqrt{r^2+a^2}\sin\theta$. Then</p>
+$$\dd\rho = \frac{r\sin\theta}{\sqrt{r^2+a^2}}\,\dd r + \sqrt{r^2+a^2}\cos\theta\,\dd\theta, \qquad \dd z = \cos\theta\,\dd r - r\sin\theta\,\dd\theta,$$
+<p>and in $\dd\rho^2 + \dd z^2$ the cross terms cancel, leaving</p>
+$$\dd\rho^2 + \dd z^2 = \frac{r^2\sin^2\theta + (r^2+a^2)\cos^2\theta}{r^2+a^2}\,\dd r^2 + \big((r^2+a^2)\cos^2\theta + r^2\sin^2\theta\big)\,\dd\theta^2 = \frac{\Sigma}{r^2+a^2}\,\dd r^2 + \Sigma\,\dd\theta^2,$$
+<p>exactly the $r$ and $\theta$ part of the metric. The surfaces of constant $r$ are flattened ellipsoids with equatorial radius $\sqrt{r^2 + a^2}$ and polar radius $r$; the surfaces of constant $\theta$ are hyperboloids. And $r = 0$ is not a point: it is a flat disk of radius $a$ in the equatorial plane. Figure 2 draws the grid.</p>
+
+<figure>
+<div class="svgfig" id="osBox"><svg id="osFig" role="img" aria-label="Oblate spheroidal coordinates in a plane through the axis: ellipses of constant r and hyperbolas of constant theta, with r = 0 a line segment of half-length a."></svg></div>
+<div class="ctl">
+  <label>spin $a$ <input id="osA" type="range" min="0" max="3" step="0.01" value="1.5"> <b id="osAOut"></b></label>
+</div>
+<div class="panel" id="osRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> constant $r$, every 0.5</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> constant $\theta$, every 15°</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> $r = 0$, a disk of radius $a$ seen edge-on</span>
+</div>
+<figcaption>Figure 2. The coordinates of the Kerr metric with the mass switched off, in a plane through the axis ($z$ up). At $a = 0$ they are ordinary spherical coordinates: circles and rays from the center. As $a$ grows, the circles flatten into ellipses whose foci sit at $\rho = \pm a$, the rays bend into hyperbolas, and the center opens into the disk $r = 0$. Far away, at $r \gg a$, the grid is spherical again. With mass, the ring at the disk's edge becomes the ring singularity of lesson D3.</figcaption>
+</figure>
+
+<p><b>Far away.</b> For $r \gg M$ and $r \gg a$, $\Sigma \approx r^2$ and the metric becomes</p>
+$$\dd s^2 \approx -\left(1 - \frac{2M}{r}\right)\dd t^2 - \frac{4J}{r}\sin^2\theta\,\dd t\,\dd\phi + \dots$$
+<p>with $J = Ma$. The first term is Newton's gravity, as in lesson B3. The second is the first sign of rotation: Josef Lense and Hans Thirring found in 1918 that the metric far from <i>any</i> spinning body, a planet or a star, has this term, with $J$ its angular momentum. The Kerr metric is the one spinning object for which the formula is exact all the way in.</p>
+
+<h2 id="5">5. The inverse metric</h2>
+
+<p>The geodesic equation of lesson A6 needs the Christoffel symbols of lesson A5. Kerr's metric has 20 different non-zero ones in these coordinates (Schwarzschild's has 9), each a long expression. Lessons D6 and D10 take another route, the Hamiltonian of lesson A12, which needs only the <b>inverse metric</b> $g^{\mu\nu}$, the matrix inverse of $g_{\mu\nu}$.</p>
+
+<p>The $r$ and $\theta$ entries are on the diagonal and simply invert: $g^{rr} = \Delta/\Sigma$ and $g^{\theta\theta} = 1/\Sigma$. The $t$ and $\phi$ entries form a 2×2 block, and a 2×2 matrix inverts by swapping the diagonal, negating the off-diagonal and dividing by the determinant. The determinant of the block has a short form:</p>
+$$g_{tt}\,g_{\phi\phi} - g_{t\phi}^2 = -\Delta\sin^2\theta.$$
+<p>(Multiply out with the $A$ form of $g_{\phi\phi}$: the terms in $M^2$ cancel against $g_{t\phi}^2$, and what is left factors into $-\Delta\sin^2\theta$.) So</p>
+$$g^{tt} = \frac{g_{\phi\phi}}{-\Delta\sin^2\theta} = -\frac{A}{\Sigma\Delta}, \qquad g^{t\phi} = \frac{-g_{t\phi}}{-\Delta\sin^2\theta} = -\frac{2Mar}{\Sigma\Delta}, \qquad g^{\phi\phi} = \frac{g_{tt}}{-\Delta\sin^2\theta} = \frac{\Delta - a^2\sin^2\theta}{\Sigma\Delta\sin^2\theta},$$
+<p>using $\Sigma - 2Mr = \Delta - a^2\sin^2\theta$ in the last one. The determinant of the whole matrix is the block's times $g_{rr}g_{\theta\theta} = \Sigma^2/\Delta$: $\det g = -\Sigma^2\sin^2\theta$, which vanishes only on the axis (where spherical coordinates always fail) and on the ring $\Sigma = 0$.</p>
+
+<p>Every inverse component has $\Delta$ in a denominator except $g^{rr}$, so they all blow up at the horizons. Lesson D9 replaces these coordinates with ones in which the inverse metric is simple and finite everywhere outside the ring: $g^{\mu\nu} = \eta^{\mu\nu} - f\,k^\mu k^\nu$.</p>
+
+<details class="worked"><summary>Worked example: the metric at $r = 3M$ in the equatorial plane, spin 0.9</summary>
+<p>With $M = 1$, $a = 0.9$, $\theta = 90°$: $\Sigma = 9$, $\Delta = 9 - 6 + 0.81 = 3.81$, $\sin\theta = 1$.</p>
+<table class="sizes">
+<tr><th>component</th><th>formula</th><th>value</th><th>Schwarzschild ($a = 0$)</th></tr>
+<tr><td>$g_{tt}$</td><td>$-(1 - 2Mr/\Sigma) = -(1 - 6/9)$</td><td class="num">$-0.333$</td><td class="num">$-0.333$</td></tr>
+<tr><td>$g_{t\phi}$</td><td>$-2Mar/\Sigma = -5.4/9$</td><td class="num">$-0.600$</td><td class="num">$0$</td></tr>
+<tr><td>$g_{rr}$</td><td>$\Sigma/\Delta = 9/3.81$</td><td class="num">$2.362$</td><td class="num">$3$</td></tr>
+<tr><td>$g_{\theta\theta}$</td><td>$\Sigma$</td><td class="num">$9$</td><td class="num">$9$</td></tr>
+<tr><td>$g_{\phi\phi}$</td><td>$r^2 + a^2 + 2Ma^2r/\Sigma = 9 + 0.81 + 0.54$</td><td class="num">$10.35$</td><td class="num">$9$</td></tr>
+</table>
+<p>Check: $g_{t\phi}^2 - g_{tt}\,g_{\phi\phi} = 0.36 + 3.45 = 3.81 = \Delta$. The non-turning observers here move around the hole at $\omega = -g_{t\phi}/g_{\phi\phi} = 0.6/10.35 = 0.058$ radians per unit of $t$, so they would complete a turn in $108\,M$ of far-away time: for a hole of ten solar masses, $M$ is 49 microseconds and a turn takes 5.4 milliseconds.</p>
+</details>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li><b>The metric</b> in Boyer–Lindquist coordinates depends on $r$ and $\theta$ through $\Sigma = r^2 + a^2\cos^2\theta$ and $\Delta = r^2 - 2Mr + a^2$.</li>
+<li><b>$g_{t\phi} = -2Mar\sin^2\theta/\Sigma$</b> is the one new entry: time leans toward the direction of rotation, and space turns with angular velocity $\omega = -g_{t\phi}/g_{\phi\phi}$.</li>
+<li><b>$a = 0$</b> gives Schwarzschild; <b>$M = 0$</b> gives flat space in oblate spheroidal coordinates, where $r = 0$ is a disk of radius $a$.</li>
+<li><b>Far away</b> the metric is Newton plus the Lense–Thirring term $-4J\sin^2\theta\,\dd t\,\dd\phi/r$ of any spinning body.</li>
+<li><b>The inverse metric</b> follows from the 2×2 $t$–$\phi$ block, whose determinant is $-\Delta\sin^2\theta$; every component but $g^{rr}$ diverges at the horizons.</li>
+</ul>
+
+<p class="small">References: R. P. Kerr, "Gravitational field of a spinning mass as an example of algebraically special metrics", <i>Physical Review Letters</i> 11, 237 (1963). R. H. Boyer and R. W. Lindquist, "Maximal analytic extension of the Kerr metric", <i>Journal of Mathematical Physics</i> 8, 265 (1967). J. Lense and H. Thirring, "Über den Einfluß der Eigenrotation der Zentralkörper auf die Bewegung der Planeten und Monde nach der Einsteinschen Gravitationstheorie", <i>Physikalische Zeitschrift</i> 19, 156 (1918). M. Visser, "The Kerr spacetime: a brief introduction", arXiv:0706.0622 (2007). S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford University Press (1983), chapter 6. C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), chapter 33.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="D_01_why_black_holes_spin.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> D1 — Why black holes spin</a>
+  <a class="toc" href="index.html#ch-D">Table of contents</a>
+  <a class="next" href="D_03_horizons_ergosphere.html" rel="next">D3 — Horizons, the ergosphere and the ring singularity <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/kerr.js"></script>
+<script>
+var D2_DEG = 180 / Math.PI;
+
+function d2Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function d2Clip(svg, id, box) {
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: id }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  return fgEl('g', { 'clip-path': 'url(#' + id + ')' }, svg);
+}
+
+function d2Fmt2(v) {
+  return fgFmt(v, 2);
+}
+
+function d2Fmt3(v) {
+  return fgFmt(v, 3);
+}
+
+function d2Deg(v) {
+  return fgFmt(v, 0) + '°';
+}
+
+// ---------------------------------------------------------------- Figure 1: the components
+
+function mtNum(v) {
+  if (!isFinite(v) || Math.abs(v) > 1e5) {
+    return '\\infty';
+  }
+  var s = Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(3);
+  if (s.charAt(0) === '-') {
+    s = '-' + s.slice(1);
+  }
+  return s;
+}
+
+function mtDraw() {
+  var svg = document.getElementById('mtFig');
+  var s = fgSetup(svg, 2.4, { minH: 270, maxH: 350 });
+  var W = s.W;
+  var H = s.H;
+  var box = { x: 50, y: 24, w: W - 70, h: H - 24 - 44 };
+  var a = fgValue('mtA');
+  var th = Math.max(fgValue('mtT'), 1) / D2_DEG;
+  var rSel = fgValue('mtR');
+  var sx = fgScale(0, 8, box.x, box.x + box.w);
+  var sy = fgScale(-1.5, 1.5, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 1, 2, 3, 4, 5, 6, 7, 8], yTicks: [-1.5, -1, -0.5, 0, 0.5, 1, 1.5], yFmt: d2Fmt1, xLabel: '*r* (*M*)', yLabel: 'value' });
+  var g = d2Clip(svg, 'mtClip', box);
+  fgLine(g, box.x, sy(0), box.x + box.w, sy(0), 'var(--axis)', 1);
+  var hz = kerrHorizons(a, 1);
+  var re = kerrErgosphere(th, a, 1);
+  if (a > 0) {
+    fgLine(g, sx(hz.minus), box.y, sx(hz.minus), box.y + box.h, 'var(--red)', 1.4, { 'stroke-dasharray': '5 4' });
+  }
+  fgLine(g, sx(hz.plus), box.y, sx(hz.plus), box.y + box.h, 'var(--red)', 1.4, { 'stroke-dasharray': '5 4' });
+  fgLine(g, sx(re), box.y, sx(re), box.y + box.h, 'var(--teal)', 1.4, { 'stroke-dasharray': '2 3' });
+  var p1 = [];
+  var p2 = [];
+  var p3 = [];
+  var r;
+  for (r = 0.02; r <= 8.001; r += 0.01) {
+    var b = kerrBL(r, th, a, 1);
+    p1.push([sx(r), sy(fgClamp(-b.gtt, -3, 3))]);
+    p2.push([sx(r), sy(fgClamp(b.Delta / b.Sigma, -3, 3))]);
+    p3.push([sx(r), sy(fgClamp(-b.gtph, -3, 3))]);
+  }
+  fgPath(g, p2, { stroke: 'var(--orange)', width: 2.2 });
+  fgPath(g, p3, { stroke: 'var(--purple)', width: 2.2 });
+  fgPath(g, p1, { stroke: 'var(--blue)', width: 2.2 });
+  fgLine(g, sx(rSel), box.y, sx(rSel), box.y + box.h, 'var(--muted)', 1, { 'stroke-dasharray': '3 3' });
+  fgText(svg, sx(hz.plus) + 4, box.y + 14, '*r*_{+}', { fill: 'var(--red)', size: 12, halo: true });
+  if (a > 0.05) {
+    fgText(svg, sx(hz.minus) - 4, box.y + 14, '*r*_{−}', { anchor: 'end', fill: 'var(--red)', size: 12, halo: true });
+  }
+  if (re - hz.plus > 0.15) {
+    fgText(svg, sx(re) + 4, box.y + 30, 'ergosphere', { fill: 'var(--teal)', size: 12, halo: true });
+  }
+  var bs = kerrBL(rSel, th, a, 1);
+  var sn = Math.sin(th);
+  var tex = 'g_{\\mu\\nu} = \\begin{pmatrix} ' + mtNum(bs.gtt) + ' & 0 & 0 & ' + mtNum(bs.gtph) + ' \\\\ 0 & ' + mtNum(bs.grr) + ' & 0 & 0 \\\\ 0 & 0 & ' + mtNum(bs.gthth) + ' & 0 \\\\ ' + mtNum(bs.gtph) + ' & 0 & 0 & ' + mtNum(bs.gphph) + ' \\end{pmatrix}';
+  learnTex(document.getElementById('mtMat'), tex, true);
+  var where = rSel < hz.minus ? 'inside the inner horizon' : (rSel < hz.plus ? 'between the horizons' : (rSel < re ? 'in the ergosphere' : 'outside the ergosphere'));
+  var read = document.getElementById('mtRead');
+  read.innerHTML =
+    d2Row('$\\Sigma$, $\\Delta$', fgFmt(bs.Sigma, 3) + ', ' + fgFmt(bs.Delta, 3)) +
+    d2Row('$g_{t\\phi}^2 - g_{tt}g_{\\phi\\phi}$ and $\\Delta\\sin^2\\theta$', fgFmt(bs.gtph * bs.gtph - bs.gtt * bs.gphph, 4) + ' and ' + fgFmt(bs.Delta * sn * sn, 4)) +
+    d2Row('horizons $r_\\pm$, ergosphere at this $\\theta$', fgFmt(hz.plus, 3) + ', ' + fgFmt(hz.minus, 3) + ', ' + fgFmt(re, 3)) +
+    d2Row('this point is', where);
+  learnRenderMath(read);
+}
+
+function d2Fmt1(v) {
+  return fgFmt(v, 1);
+}
+
+// ---------------------------------------------------------------- Figure 2: oblate spheroidal coordinates
+
+function osDraw() {
+  var svg = document.getElementById('osFig');
+  var s = fgSetup(svg, 1.9, { minH: 300, maxH: 420 });
+  var W = s.W;
+  var H = s.H;
+  var a = fgValue('osA');
+  var box = { x: 20, y: 12, w: W - 40, h: H - 24 };
+  var span = 6.2;
+  var scale = Math.min(box.w / (2 * span * 1.05), box.h / (2 * span * 0.62));
+  var cx = box.x + box.w / 2;
+  var cy = box.y + box.h / 2;
+  function P(rho, z) {
+    return [cx + rho * scale, cy - z * scale];
+  }
+  var g = d2Clip(svg, 'osClip', box);
+  fgLine(g, box.x, cy, box.x + box.w, cy, 'var(--grid)', 1);
+  fgLine(g, cx, box.y, cx, box.y + box.h, 'var(--grid)', 1);
+  var r;
+  var th;
+  var i;
+  for (r = 0.5; r <= 8.01; r += 0.5) {
+    var pts = [];
+    for (i = 0; i <= 180; i++) {
+      th = i / 180 * 2 * Math.PI;
+      pts.push(P(Math.sqrt(r * r + a * a) * Math.sin(th), r * Math.cos(th)));
+    }
+    fgPath(g, pts, { stroke: 'var(--blue)', width: Math.abs(r - Math.round(r)) < 1e-6 ? 1.6 : 0.9, opacity: 0.9 });
+  }
+  var k;
+  for (k = 1; k < 12; k++) {
+    th = k * 15 / D2_DEG;
+    var p1 = [];
+    var p2 = [];
+    for (i = 0; i <= 200; i++) {
+      r = i / 200 * 9;
+      var rho = Math.sqrt(r * r + a * a) * Math.sin(th);
+      var z = r * Math.cos(th);
+      p1.push(P(rho, z));
+      p2.push(P(-rho, z));
+    }
+    fgPath(g, p1, { stroke: 'var(--orange)', width: k === 6 ? 1.8 : 1, opacity: 0.85 });
+    fgPath(g, p2, { stroke: 'var(--orange)', width: k === 6 ? 1.8 : 1, opacity: 0.85 });
+  }
+  fgLine(g, cx, box.y, cx, box.y + box.h, 'var(--orange)', 1.4);
+  if (a > 0.01) {
+    var e1 = P(-a, 0);
+    var e2 = P(a, 0);
+    fgLine(g, e1[0], e1[1], e2[0], e2[1], 'var(--red)', 3.2);
+    fgCircle(g, e1[0], e1[1], 3.5, { fill: 'var(--red)' });
+    fgCircle(g, e2[0], e2[1], 3.5, { fill: 'var(--red)' });
+  }
+  var lab = P(0, Math.min(span * 0.55, 3.2));
+  fgText(svg, lab[0] + 6, box.y + 16, '*z*, the spin axis', { fill: 'var(--muted)', size: 12, halo: true });
+  fgText(svg, box.x + box.w - 6, cy - 6, '*ρ*', { anchor: 'end', fill: 'var(--muted)', size: 12, halo: true });
+  var read = document.getElementById('osRead');
+  read.innerHTML =
+    d2Row('$r = 0$', a > 0.01 ? 'a disk of radius ' + fgFmt(a, 2) : 'a point') +
+    d2Row('the ellipse $r = 2$: equatorial and polar radius', fgFmt(Math.sqrt(4 + a * a), 3) + ' and 2') +
+    d2Row('the ellipse $r = 6$: equatorial and polar radius', fgFmt(Math.sqrt(36 + a * a), 3) + ' and 6 (' + fgFmt(100 * (Math.sqrt(36 + a * a) / 6 - 1), 1) + '% wider)');
+  learnRenderMath(read);
+}
+
+function d2Init() {
+  fgRange('mtA', d2Fmt3, mtDraw);
+  fgRange('mtT', d2Deg, mtDraw);
+  fgRange('mtR', d2Fmt2, mtDraw);
+  document.getElementById('mtAOut').textContent = d2Fmt3(fgValue('mtA'));
+  document.getElementById('mtTOut').textContent = d2Deg(fgValue('mtT'));
+  document.getElementById('mtROut').textContent = d2Fmt2(fgValue('mtR'));
+  fgOnResize(document.getElementById('mtBox'), mtDraw);
+  fgRange('osA', d2Fmt2, osDraw);
+  document.getElementById('osAOut').textContent = d2Fmt2(fgValue('osA'));
+  fgOnResize(document.getElementById('osBox'), osDraw);
+}
+
+learnWhenReady(d2Init);
+</script>
+</body>
+</html>
