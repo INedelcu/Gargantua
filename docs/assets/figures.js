@@ -78,10 +78,29 @@ function fgTextRuns(t, s, size) {
       flush(0, false);
       var end = s.indexOf('}', i + 2);
       var dy = ch === '_' ? size * 0.3 : -size * 0.42;
-      buf = s.slice(i + 2, end);
-      flush(dy, true);
+      // *italic* also works inside the script; only its first run moves off the baseline
+      var inner = s.slice(i + 2, end);
+      var moved = false;
+      var k;
+      for (k = 0; k < inner.length; k++) {
+        if (inner.charAt(k) === '*') {
+          if (buf) {
+            flush(moved ? 0 : dy, true);
+            moved = true;
+          }
+          italic = !italic;
+        } else {
+          buf += inner.charAt(k);
+        }
+      }
+      if (buf) {
+        flush(moved ? 0 : dy, true);
+        moved = true;
+      }
       // the next run goes back to the baseline
-      pendingDy = -dy;
+      if (moved) {
+        pendingDy = -dy;
+      }
       i = end + 1;
     } else {
       buf += ch;

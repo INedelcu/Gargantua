@@ -12,7 +12,11 @@ var LEARN_MOON = '<svg class="ic-moon" width="18" height="18" viewBox="0 0 24 24
 var LEARN_KATEX_MACROS = {
   '\\dd': '\\mathrm{d}',
   '\\vect': '\\mathbf{#1}',
-  '\\uvec': '\\hat{\\mathbf{#1}}',
+  // KaTeX's \mathbf has no bold lowercase Greek, so \uvec\phi (a control word) uses \boldsymbol;
+  // \uvec r stays upright bold.
+  '\\uvec': function (ctx) {
+    return /^\\[a-zA-Z]+$/.test(ctx.future().text) ? '\\hat{\\boldsymbol{#1}}' : '\\hat{\\mathbf{#1}}';
+  },
   '\\pd': '\\frac{\\partial #1}{\\partial #2}',
   '\\tder': '\\frac{\\mathrm{d} #1}{\\mathrm{d} #2}'
 };

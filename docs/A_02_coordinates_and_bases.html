@@ -209,7 +209,13 @@ function basDraw() {
   fgArrow(svg, px, py, px + ex * L, py - ey * L, 'var(--blue)', 3);
   fgArrow(svg, px, py, px - ey * L, py - ex * L, 'var(--orange)', 3);
   fgText(svg, px + ex * L * 1.18 + 2, py - ey * L * 1.18 + 4, '*r̂*', { fill: 'var(--blue)', size: 15, weight: 700 });
-  fgText(svg, px - ey * L * 1.2 - 4, py - ex * L * 1.2, '*φ̂*', { fill: 'var(--orange)', size: 15, weight: 700, anchor: 'middle' });
+  // φ with a drawn hat (the combining circumflex U+0302 lands beside φ, not over it), set beside the arrow
+  // on the side toward the origin, so it does not sit on the dashed e_φ arrow
+  var phx = px - ey * L * 0.8 - ex * 16;
+  var phy = py - ex * L * 0.8 + ey * 16 + 5;
+  fgText(svg, phx, phy, '*φ*', { fill: 'var(--orange)', size: 15, weight: 700, anchor: 'middle', halo: true });
+  fgEl('polyline', { points: (phx - 3) + ',' + (phy - 13) + ' ' + (phx + 0.5) + ',' + (phy - 16.5) + ' ' + (phx + 4) + ',' + (phy - 13),
+    fill: 'none', stroke: 'var(--orange)', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
   fgText(svg, px - ey * r * unit * 1.04 + 4, py - ex * r * unit * 1.04 - 6, '*e*_{φ}', { fill: 'var(--orange)', size: 14, anchor: 'start' });
   fgText(svg, px + L + 4, py + 14, 'x̂', { fill: 'var(--muted)', size: 13 });
   fgText(svg, px + 6, py - L - 2, 'ŷ', { fill: 'var(--muted)', size: 13 });
@@ -221,7 +227,7 @@ function basDraw() {
     '<div class="row"><span>(x, y)</span><b>(' + fgFmt(basP[0], 2) + ', ' + fgFmt(basP[1], 2) + ')</b></div>' +
     '<div class="row"><span>(r, φ)</span><b>(' + r.toFixed(2) + ', ' + fgFmt(deg, 1) + '°)</b></div>' +
     '<div class="row"><span>r̂ = (cos φ, sin φ)</span><b>(' + fgFmt(ex, 3) + ', ' + fgFmt(ey, 3) + ')</b></div>' +
-    '<div class="row"><span>φ̂ = (−sin φ, cos φ)</span><b>(' + fgFmt(-ey, 3) + ', ' + fgFmt(ex, 3) + ')</b></div>' +
+    '<div class="row"><span><span class="hat">φ</span> = (−sin φ, cos φ)</span><b>(' + fgFmt(-ey, 3) + ', ' + fgFmt(ex, 3) + ')</b></div>' +
     '<div class="row"><span>|e<sub>r</sub>|</span><b>1</b></div>' +
     '<div class="row"><span>|e<sub>φ</sub>| = r</span><b>' + r.toFixed(2) + '</b></div>';
 }
