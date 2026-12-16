@@ -22,7 +22,7 @@
 <nav class="pagenav pagenav-top" aria-label="Lesson navigation">
   <a class="prev" href="C_09_color_and_hdr.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C9 — Color, HDR, tone mapping and bloom</a>
   <a class="toc" href="index.html#ch-C">Table of contents</a>
-  <a class="next" href="D_01_why_black_holes_spin.html" rel="next">D1 — Why black holes spin <span class="ico" aria-hidden="true">►</span></a>
+  <a class="next" href="C_11_profiling_and_precomputation.html" rel="next">C11 — Measuring by removal, and what precomputing can buy <span class="ico" aria-hidden="true">►</span></a>
 </nav>
 
 <h1>Performance and pitfalls</h1>
@@ -45,7 +45,7 @@
 <tr><td>over the disk</td><td>1.6 ms</td><td></td></tr>
 <tr><td>looking straight down</td><td>0.9 ms</td><td></td></tr>
 </table>
-<p>From the default camera the integration alone costs 1.9 ms and the disk adds 1.7 ms. Close to the disk, the disk costs nothing extra: rays become opaque in the dense gas within a few samples, which saves as much integration as the march costs. The default camera is the worst case, because it looks through the translucent outer disk at a grazing angle: disk pixels there average about 114 gas samples, since the outer gas never makes a ray opaque enough to stop. And most march iterations are inside the slab but only a fifth to a third of them find gas: the billows leave much of the slab empty. Work done per <i>empty</i> sample is what to cut.</p>
+<p>From the default camera the integration alone costs 1.9 ms and the disk adds 1.7 ms. Close to the disk, the disk costs nothing extra: rays become opaque in the dense gas within a few samples, which saves as much integration as the march costs. The default camera is the worst case, because it looks through the translucent outer disk at a grazing angle: disk pixels there average about 114 gas samples, since the outer gas never makes a ray opaque enough to stop. And most march iterations are inside the slab but only a fifth to a third of them find gas: the billows leave much of the slab empty. Work done per <i>empty</i> sample is what to cut. Lesson C11 splits these costs further, piece by piece, and checks what precomputing them could buy; lesson C12 then makes the integration half much cheaper.</p>
 
 <figure>
 <div id="lv10" role="img" aria-label="A live render with views of the RK4 steps and gas samples per pixel, camera presets and switches for the early exits, and a timing button."></div>
@@ -174,6 +174,7 @@ static Texture2D ReadBack(RenderTexture source)
 <li>Skip only work whose result is known: captured rays, opaque rays, colors of empty samples, detail reads the coarse read decides. Prove "identical" with raw float diffs, never screenshots.</li>
 <li>A transmittance cutoff must be below the smallest visible change divided by the brightest light that can follow: $10^{-4}$ here.</li>
 <li>Remaining artifacts and their fixes: photon ring aliasing (supersample the critical band), march shells (pre-integrate the density), texture aliasing (mip from ray footprints), noise repetition (more or mixed tilings).</li>
+<li>Next, lesson C11 bounds what each remaining piece of work can save and shows why precomputing it does not pay here, and lesson C12 traces each ray in its orbital plane, which takes up to 46% off a frame.</li>
 <li>Chapter D replaces the Schwarzschild equations with Kerr's: no simple captured-ray test, rays traced to the horizon, about twice the cost.</li>
 </ul>
 
@@ -182,7 +183,7 @@ static Texture2D ReadBack(RenderTexture source)
 <nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
   <a class="prev" href="C_09_color_and_hdr.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C9 — Color, HDR, tone mapping and bloom</a>
   <a class="toc" href="index.html#ch-C">Table of contents</a>
-  <a class="next" href="D_01_why_black_holes_spin.html" rel="next">D1 — Why black holes spin <span class="ico" aria-hidden="true">►</span></a>
+  <a class="next" href="C_11_profiling_and_precomputation.html" rel="next">C11 — Measuring by removal, and what precomputing can buy <span class="ico" aria-hidden="true">►</span></a>
 </nav>
 
 </div>

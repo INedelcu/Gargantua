@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C12 — Tracing in the orbital plane — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+.c12canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: #000; margin-top: 10px; }
+.c12num td, .c12num th { text-align: right; white-space: nowrap; }
+.c12num td:first-child, .c12num th:first-child { text-align: left; white-space: normal; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_11_profiling_and_precomputation.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C11 — Measuring by removal, and what precomputing can buy</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="D_01_why_black_holes_spin.html" rel="next">D1 — Why black holes spin <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Tracing in the orbital plane</h1>
+<p class="sub">Every light path around a Schwarzschild black hole stays in one plane. Integrating the orbit equation $u'' = \frac32 u^2 - u$ in that plane, with the same steps, traces the same curves with far less math: up to 46% less time per frame, and the planet test drops out for almost every ray.</p>
+
+<p class="lead">Lesson B9 turned the orbit equation for light into a 3D acceleration, because a 3D position and velocity fit a ray tracer so naturally. The plane the ray moves in never went away: the 3D integration simply rediscovers it at every stage of every step, with cross products and square roots. This lesson goes back to the orbit equation itself. Each pixel finds its ray's plane once, integrates a single number, $u = 1/r$, against the angle in that plane with the same RK4 and the same step lengths, and hands the disk and the planet the same 3D segments as before. The paths are the same curves, a frame takes up to 46% less time, and one more test drops out for free. Lesson C11 showed why a table of these paths fails near the photon ring; integrating each ray's own equation has no such problem.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A ray around a Schwarzschild black hole keeps its angular momentum $\vect L = \vect r \times \vect v$, so it stays in the plane through the center perpendicular to $\vect L$; in that plane $u'' = \frac32 r_s u^2 - u$ with $u = 1/r$ and $' = \dd/\dd\phi$, integrated with RK4 from $u_0 = 1/r_\text{cam}$ and $u'_0 = -(\vect e_x\cdot\vect v)/h$ in steps $\Delta\phi = \Delta\lambda\, h u^2$ that keep lesson C3's step lengths; the position $(\cos\phi\,\vect e_x + \sin\phi\,\vect e_y)/u$ feeds the unchanged disk and planet code, and a planet farther from the plane than its radius can never be hit; against a reference with 8 times smaller steps the image is as accurate as before, and a frame takes 11 to 46% less time, except looking straight down, where rays stop in the disk after a few steps.
+</div>
+
+<h2 id="1">1. One plane per ray</h2>
+
+<p>The acceleration of lesson B9, $\vect a = -\frac32 r_s h^2\,\vect r/r^5$, points along $\vect r$: it is a central force. Then the angular momentum $\vect L = \vect r\times\vect v$ cannot change,</p>
+$$\dot{\vect L} = \dot{\vect r}\times\vect v + \vect r\times\dot{\vect v} = \vect v\times\vect v + \vect r\times\vect a = 0,$$
+<p>and $\vect r$ and $\vect v$, always perpendicular to a vector that never changes, stay in one plane through the center: the plane perpendicular to $\vect L$ (lesson A11 for conserved quantities, B8 for the ray's plane). For a camera ray, $\vect r$ starts at the camera and $\vect v$ points along the pixel's direction, so its plane is the one through the black hole spanned by the camera position and the ray direction. Every pixel has its own plane, and they all contain the line from the black hole to the camera.</p>
+<p>In the plane, polar coordinates do the bookkeeping. Measure the angle $\phi$ from the direction of the camera and write $u = 1/r$. Lesson B8 derived the shape of the path:</p>
+$$u'' + u = \tfrac32 r_s u^2, \qquad u' = \frac{\dd u}{\dd\phi}.$$
+<p>That is one second-order equation for one number where the 3D form integrates three, and its right side costs two multiplications, where the 3D acceleration needs a cross product, a dot product, an inverse square root and the multiplications around them, four times per RK4 step. The 3D form is not less exact: lesson B9 showed it traces exactly these curves. It just spends more to trace them.</p>
+
+<h2 id="2">2. Setting up the plane</h2>
+
+<p>Three vectors per pixel, computed once before the loop: $\vect e_x = \vect r_\text{cam}/r_\text{cam}$ toward the camera, the plane's normal $\vect n = \vect L/|\vect L|$, and $\vect e_y = \vect n\times\vect e_x$, perpendicular to $\vect e_x$ in the plane and pointing the way the ray turns, so that $\phi$ grows along the ray. A point of the plane at angle $\phi$ and $u = 1/r$ is</p>
+$$\vect r = \frac{\cos\phi\;\vect e_x + \sin\phi\;\vect e_y}{u}.$$
+<p>The starting values come from the camera ray. At the camera $\phi = 0$ and $u_0 = 1/r_\text{cam}$. For $u'$, divide the rates of change along the ray: the radius changes at $\dot r = \vect e_x\cdot\vect v$, and the angle at $\dot\phi = h/r^2$ with $h = |\vect L|$, the angular momentum of lesson A11. With $\dot u = -\dot r/r^2$,</p>
+$$u'_0 = \frac{\dot u}{\dot\phi} = \frac{-\dot r/r^2}{h/r^2} = -\frac{\vect e_x\cdot\vect v}{h}.$$
+<p>Nothing here needs $|\vect v| = 1$, so the static camera of lesson B9, whose rays have a shorter radial part, works unchanged. A ray aimed straight at the black hole or straight away from it has $h = 0$ and no plane of its own. Any plane containing it will do, with a tiny $h$ standing in for zero: $\phi$ then hardly moves while $u$ changes, and the path is the straight radial line it should be.</p>
+
+<h2 id="3">3. The same steps</h2>
+
+<p>Lesson C3's step rule gives a step $\Delta\lambda$ in the ray's parameter $\lambda$, the clock of lesson B9's 3D picture: small near the photon sphere, large far away. The in-plane integration steps in $\phi$ instead, and along the ray $\dd\phi/\dd\lambda = h/r^2 = h u^2$, so</p>
+$$\Delta\phi = \Delta\lambda\; h\, u^2$$
+<p>gives each step the same length along the path as the 3D loop's, to first order in the step. The disk's ray march (lesson C6), the planet test (C8) and the cutoffs see straight segments of about the same lengths as before, so nothing downstream needs retuning. The points are not exactly the same ones, though: RK4 in $\phi$ and RK4 in $\lambda$ make different small errors, and $\Delta\phi$ uses $u$ at the start of the step. Where $u$ changes fast within a step, the in-plane step runs longer than the 3D one: on an escaping ray far out, $u$ shrinks by a fraction of about $\Delta\lambda\,u$ per step, so the far field's 3-unit steps come out about a quarter longer just past $r = 15$ and about 6% longer near the escape radius at $r = 50$. The path is nearly straight there, so this costs no accuracy, and it is why the in-plane loop takes a step or two fewer on an escaping ray. Figure 1 compares both against the exact path.</p>
+
+<figure>
+<div class="svgfig" id="ipBox"><svg id="ipFig" role="img" aria-label="One light ray in its plane, traced twice with the same steps: with the 3D acceleration and with the orbit equation in the plane. The points of both lie on the exact path."></svg></div>
+<div class="ctl">
+  <label>ray, angle from the center <input id="ipP" type="range" min="0" max="30" step="0.01" value="14.2"> <b id="ipPOut"></b></label>
+  <label>steps × <input id="ipS" type="range" min="1" max="8" step="0.5" value="1"> <b id="ipSOut"></b></label>
+</div>
+<div class="panel" id="ipRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> 3D RK4 (lesson C3), a dot per step</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> RK4 in the plane, a ring per step</span>
+  <span><i class="swatch dash" style="border-color:var(--green)"></i> the exact path</span>
+</div>
+<figcaption>Figure 1. One ray in its plane ($r_s = 1$, camera at $r = 10.98$ on the right), traced with lesson C3's step rule by both integrators. The dots and the rings sit on top of each other and on the exact path; the readout gives how far each integrator's points get from the exact path and how far each final direction is from the exact one, in pixels of a 60° view at 1080p. Make the steps 8 times longer and both drift off, the 3D points much further than the rings. At $14.2°$ the ray passes just outside the photon sphere (dashed circle) and winds partway around it.</figcaption>
+</figure>
+
+<h2 id="4">4. The HLSL</h2>
+
+<p>Three small functions: the right side of the orbit equation, lesson C3's step rule written for a radius instead of a position, and the direction of motion, which the sky needs at the end. Differentiating $\vect r(\phi)$ above, the direction is along $u\,(\cos\phi\,\vect e_y - \sin\phi\,\vect e_x) - u'\,(\cos\phi\,\vect e_x + \sin\phi\,\vect e_y)$: a part across the radius and a part along it.</p>
+
+<pre><code class="language-hlsl">// The orbit equation of lesson B8, u'' = 1.5 kRs u^2 - u, for u = 1/r and ' = d/dphi.
+float OrbitAcceleration(float u)
+{
+    return u * (1.5 * kRs * u - 1.0);
+}
+
+// Lesson C3's step rule, from the radius r and h instead of the position and h.
+float GetStepSizeInPlane(float r, float h)
+{
+    if (r > kFarFieldRadius)
+    {
+        return kStepFar;
+    }
+    float rEff = max(r, h);
+    float t = saturate((rEff - 1.5 * kRs) / (kStepMaxRadius - 1.5 * kRs));
+    return lerp(kStepMin, kStepMax, t);
+}
+
+// Direction of motion at the angle phi (cosPhi, sinPhi) in the plane (ex, ey),
+// for u = 1/r and w = du/dphi.
+float3 InPlaneDirection(float3 ex, float3 ey, float cosPhi, float sinPhi, float u, float w)
+{
+    float3 radial = cosPhi * ex + sinPhi * ey;
+    float3 tangential = cosPhi * ey - sinPhi * ex;
+    return normalize(u * tangential - w * radial);
+}</code></pre>
+
+<p>In the kernel, the plane and the starting values replace the 3D state. The capture test of lesson C4 and its stopping radius stay as they are, since they only need $h^2$ at the camera:</p>
+
+<pre><code class="language-hlsl">    float3 pos = g_CameraPos;
+    float3 vel = CameraRayDirection(id.xy);
+    float3 L = cross(pos, vel);
+    float h2 = dot(L, L);
+    float h = sqrt(h2);
+    bool captured = IsCaptured(pos, vel, h2);                       // lesson C4
+    float stopRadius = captured ? max(kExitRadius, kRs) : kRs;
+
+    // The ray's plane: ex points to the camera, ey the way the ray turns, the normal along L.
+    float camR = length(pos);
+    float3 ex = pos / camR;
+    float3 normal = L;
+    if (h &lt; 1e-6)
+    {
+        // Aimed straight at or away from the black hole: any plane through the ray, a tiny h.
+        normal = cross(ex, abs(ex.y) &lt; 0.9 ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0));
+        h = 1e-6;
+    }
+    normal = normalize(normal);
+    float3 ey = cross(normal, ex);
+
+    // The path never leaves its plane: it can only hit the planet if the plane passes
+    // within the planet's radius of its center (section 5).
+    bool planeNearPlanet = abs(dot(g_PlanetPos, normal)) &lt; kPlanetRadius;
+
+    float u = 1.0 / camR;                 // u = 1/r
+    float w = -dot(ex, vel) / h;          // du/dphi at the camera
+    float phi = 0.0;
+    float cosPhi = 1.0;
+    float sinPhi = 0.0;
+    // ... color, transmittance and offset as in lessons C6 to C8</code></pre>
+
+<p>The loop steps $(u, u')$ with RK4 in $\phi$, turns the angle back into a 3D position, and from there everything is lesson C8's code. The exits compare $u$ instead of $r^2$: $r &lt; r_\text{stop}$ is $u\,r_\text{stop} &gt; 1$. One sine and one cosine per step are cheap on a GPU; turning the previous pair by $\Delta\phi$ with a short series instead was measured slower.</p>
+
+<pre><code class="language-hlsl">    bool fellIn = false;
+    [loop]
+    for (int i = 0; i &lt; kMaxSteps; i++)
+    {
+        if (u * stopRadius &gt; 1.0)          // r &lt; stopRadius: horizon, or captured and inside all
+        {
+            fellIn = true;
+            break;
+        }
+        if (u * kEscapeRadius &lt; 1.0)       // r &gt; kEscapeRadius
+        {
+            break;
+        }
+
+        // Lesson C3's step, converted to an angle: dphi/dlambda = h u^2.
+        float stepPhi = GetStepSizeInPlane(1.0 / u, h) * h * u * u;
+
+        // One RK4 step of (u, w) in phi.
+        float k1u = w;
+        float k1w = OrbitAcceleration(u);
+        float k2u = w + 0.5 * stepPhi * k1w;
+        float k2w = OrbitAcceleration(u + 0.5 * stepPhi * k1u);
+        float k3u = w + 0.5 * stepPhi * k2w;
+        float k3w = OrbitAcceleration(u + 0.5 * stepPhi * k2u);
+        float k4u = w + stepPhi * k3w;
+        float k4w = OrbitAcceleration(u + stepPhi * k3u);
+        u += (stepPhi / 6.0) * (k1u + 2.0 * k2u + 2.0 * k3u + k4u);
+        w += (stepPhi / 6.0) * (k1w + 2.0 * k2w + 2.0 * k3w + k4w);
+        phi += stepPhi;
+        sincos(phi, sinPhi, cosPhi);
+
+        // Back to 3D for the disk and the planet. u keeps shrinking toward 0 on an escaping
+        // ray, so the position is kept finite past the escape radius.
+        float3 previous = pos;
+        pos = (cosPhi * ex + sinPhi * ey) / max(u, 0.5 / kEscapeRadius);
+
+        float planetT = planeNearPlanet ? IntersectPlanet(previous, pos) : -1.0;
+        float3 segmentEnd = planetT &gt;= 0.0 ? lerp(previous, pos, planetT) : pos;
+        SampleBillowingDisk(previous, segmentEnd, color, transmittance, offset); // lessons C6, C7
+        if (planetT &gt;= 0.0)
+        {
+            ShadePlanet(segmentEnd, color, transmittance);
+        }
+        if (transmittance &lt; kTransmittanceCutoff)
+        {
+            break;
+        }
+    }
+
+    // An escaped ray, or one that ran out of steps: the sky along its last direction,
+    // behind everything in front.
+    if (!fellIn)
+    {
+        float3 dir = InPlaneDirection(ex, ey, cosPhi, sinPhi, u, w);
+        color += g_Sky.SampleLevel(sampler_g_Sky, dir, 0).rgb * transmittance;
+    }
+    g_Output[id.xy] = float4(color, 1.0);</code></pre>
+
+<div class="callout warn">
+<strong>Keep the horizon exit.</strong> With the early exit of lesson C4, a camera outside the photon sphere never sees a ray reach the horizon: the capture test stops them all first. Inside the photon sphere it is different, and a quarter of the pixels end at the horizon. Without that exit, a ray falling to $r \approx 0$ makes $u$ huge; in the 3D loop the same mistake flung rays out in one enormous step and the disk's march then walked that segment in tiny steps until the GPU timed out.
+</div>
+
+<h2 id="5">5. A planet test that drops out</h2>
+
+<p>Lesson C8 tests the planet against every segment of every ray: a distance check, and for close segments the ray–sphere intersection. With the plane known, one test per pixel replaces all of them. The ray never leaves its plane, and the straight segments between its points lie in the plane too. So if the planet's center is farther from the plane than the planet's radius,</p>
+$$|\vect n\cdot\vect r_\text{planet}| &gt; R_\text{planet},$$
+<p>no segment can touch it, and the per-step test is skipped for the whole ray. That is the case for almost every pixel, since the planet is small and every plane contains the black hole's center. The test is exact: in every view the image did not change by a single bit. The planet's lensed images survive it, because the rays that form them have planes through the planet too. It saved another 0.03 to 0.12 ms on top of the in-plane integration.</p>
+
+<h2 id="6">6. Is it the same image?</h2>
+
+<p>Not bit for bit: the points along each ray move slightly, and with them the places where the disk's march takes its samples. The fair question is whether it is as accurate as before, so both versions were compared with a reference rendered by the 3D integration with steps 8 times smaller and an 8000-step budget. Ten views were used: the six of lesson C11's tables, the shadow filling the view, cameras inside and just outside the photon sphere, and one next to the horizon. In every view the in-plane image is as close to the reference as the 3D one. After a slight blur, which keeps the geometry and averages out the march's grain, both differ from the reference by 0.01 to 0.23/255 on average, by the same amount view by view. No pixel is NaN or infinite, and the pixels whose rays point straight at the black hole come out right. Compared with each other, the two versions differ the same way each differs from the reference: in the grain of the disk, and in single pixels of the photon ring and the stars, where neighboring rays already disagree.</p>
+
+<figure>
+<div id="lv12" role="img" aria-label="A live render that switches between the 3D integration and the in-plane integration, with camera presets, a step count view, timing, and below it the difference between the two."></div>
+<div class="ctl">
+  <span class="small">integrator</span>
+  <button id="ipI0" type="button">3D RK4 (lesson C3)</button>
+  <button id="ipI1" type="button">in the plane</button>
+  <span class="small">show</span>
+  <button id="ipV0" type="button">image</button>
+  <button id="ipV1" type="button">RK4 steps</button>
+</div>
+<div class="ctl">
+  <span class="small">camera</span>
+  <button id="ipC0" type="button">default</button>
+  <button id="ipC1" type="button">close</button>
+  <button id="ipC2" type="button">over the disk</button>
+  <button id="ipC3" type="button">straight down</button>
+  <button id="ipC4" type="button">shadow fills the view</button>
+  <button id="ipT" type="button">compare and time</button>
+</div>
+<canvas id="ipCanvas" class="c12canvas" width="1400" height="788" role="img" aria-label="The difference between the in-plane and the 3D render of the same view, amplified eight times."></canvas>
+<div class="panel" id="ipRead2"></div>
+<figcaption>Figure 2. The renderer of chapter C with both integrators, the planet included. The image does not visibly change between them; "compare and time" renders the view with each, shows their per-channel difference after tone mapping, amplified 8 times (black is identical), and times both. The difference is a sprinkle of single pixels in the disk's grain, the photon ring and the stars. Timings are this browser's WebGPU at the canvas size, about half of 1080p.</figcaption>
+</figure>
+
+<h2 id="7">7. What it saves</h2>
+
+<p>On a complete renderer of this chapter, at 1920×1080 on an RTX 5070, in milliseconds per frame, the in-plane integration with the planet test of section 5:</p>
+
+<table class="c12num">
+<tr><th>view</th><th>3D RK4</th><th>in the plane</th><th>saved</th></tr>
+<tr><td>default camera, just outside the disk</td><td>3.62</td><td>2.89</td><td>20%</td></tr>
+<tr><td>close to the disk</td><td>2.27</td><td>1.79</td><td>21%</td></tr>
+<tr><td>over the disk</td><td>1.59</td><td>1.41</td><td>11%</td></tr>
+<tr><td>looking straight down</td><td>0.99</td><td>0.98</td><td>1%</td></tr>
+<tr><td>from above</td><td>2.53</td><td>2.03</td><td>20%</td></tr>
+<tr><td>edge-on</td><td>2.78</td><td>1.94</td><td>30%</td></tr>
+<tr><td>the shadow fills the view</td><td>1.79</td><td>1.43</td><td>20%</td></tr>
+<tr><td>inside the photon sphere, looking sideways</td><td>2.79</td><td>1.50</td><td>46%</td></tr>
+</table>
+
+<p>The more of a frame the integration is, the more it saves. Edge-on, rays skim the disk and travel far; inside the photon sphere they wind around the black hole for hundreds of steps. Looking straight down, the rays enter the dense disk within a few steps and stop there (lesson C6), so the march is nearly the whole frame and the integrator hardly matters.</p>
+<p>One measurement on the way was misleading, a case of lesson C11's warning. With the sine and cosine replaced by a cheap stand-in, a frame from the default camera was a third of a millisecond faster still. But the stand-in put the points in the wrong places, the rays missed much of the disk, and the march did less work. The honest replacement, turning the previous sine and cosine by each step's small angle with a short series, kept the image and was slower than the hardware's sine and cosine.</p>
+
+<h2 id="8">8. Where it does not apply</h2>
+
+<p>The plane comes from the conserved angular momentum, and it holds as long as nothing turns the ray off it. Nothing in chapter C does: the disk and the planet only absorb and emit along the path. A spinning black hole does: it drags space around with it (lesson D4), only the angular momentum along the spin axis is conserved, and rays wind out of any plane. Chapter D's tracer therefore integrates the full position and momentum, and a Kerr frame costs about twice a Schwarzschild one. A moving camera (lesson E8) is fine: it only changes each pixel's starting direction, and the ray is still planar after that.</p>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li>A central force conserves $\vect L = \vect r\times\vect v$: every ray stays in the plane through the black hole spanned by the camera position and its direction.</li>
+<li>In that plane, $u'' = \frac32 r_s u^2 - u$ with $u = 1/r$: one number, two multiplications per evaluation, the same curve as the 3D acceleration.</li>
+<li>Start from $u_0 = 1/r_\text{cam}$, $u'_0 = -(\vect e_x\cdot\vect v)/h$; step $\Delta\phi = \Delta\lambda\,h u^2$ to keep lesson C3's step lengths, so the disk and the planet see the same segments.</li>
+<li>Rays aimed straight at the black hole get any plane and a tiny $h$; keep the horizon exit.</li>
+<li>The planet can only be hit if it is within its radius of the plane: one exact test per pixel instead of one per step.</li>
+<li>As accurate as the 3D integration against a reference with 8 times smaller steps; 11 to 46% less time per frame, except where rays stop in the disk after a few steps.</li>
+<li>It depends on the plane: a spinning black hole breaks it, and chapter D goes back to 3D.</li>
+</ul>
+
+<p class="small">References: J. P. M. Binet's form of the orbit equation, in H. Goldstein, C. Poole and J. Safko, <i>Classical Mechanics</i>, 3rd ed., Addison-Wesley (2002), section 3.7. S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford University Press (1983), chapter 3, for the null geodesics of the Schwarzschild metric in this form. J. B. Hartle, <i>Gravity</i>, Addison-Wesley (2003), chapter 9. E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I</i>, Springer (1993), chapter II.1, for changing the independent variable of an integration.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_11_profiling_and_precomputation.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C11 — Measuring by removal, and what precomputing can buy</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="D_01_why_black_holes_spin.html" rel="next">D1 — Why black holes spin <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+function c12Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+// ---------------------------------------------------------------- Figure 1: one ray, two integrators
+
+var IP_RCAM = 10.98;
+var IP_RESC = 50;
+var IP_PIXEL = 60 / 1080;
+
+// The step rule of the live renderer (lesson C3 with the disk's cap), times a scale.
+function ipStep(r, h, scale) {
+  if (r > 15) {
+    return 3 * scale;
+  }
+  var rEff = Math.max(r, h);
+  if (r < 10) {
+    rEff = Math.min(rEff, 1.5 * r);
+  }
+  var t = fgClamp((rEff - 1.5) / (10 - 1.5), 0, 1);
+  return (0.02 + 0.48 * t) * scale;
+}
+
+// 3D RK4 of lesson C3, in the ray's plane (x toward the camera): a = -1.5 h^2 r / |r|^5 with rs = 1.
+function ipAccel3d(px, py, h2) {
+  var r2 = px * px + py * py;
+  var k = -1.5 * h2 / (r2 * r2 * Math.sqrt(r2));
+  return [k * px, k * py];
+}
+
+function ipTrace3d(psi, scale) {
+  var px = IP_RCAM;
+  var py = 0;
+  var vx = -Math.cos(psi);
+  var vy = Math.sin(psi);
+  var h = Math.abs(px * vy - py * vx);
+  var h2 = h * h;
+  var pts = [[px, py]];
+  var res = { pts: pts, fell: false, dir: 0 };
+  var i;
+  for (i = 0; i < 5000; i++) {
+    var r2 = px * px + py * py;
+    if (r2 < 1) {
+      res.fell = true;
+      return res;
+    }
+    if (r2 > IP_RESC * IP_RESC) {
+      break;
+    }
+    var dt = ipStep(Math.sqrt(r2), h, scale);
+    var a1 = ipAccel3d(px, py, h2);
+    var p2x = px + 0.5 * dt * vx;
+    var p2y = py + 0.5 * dt * vy;
+    var v2x = vx + 0.5 * dt * a1[0];
+    var v2y = vy + 0.5 * dt * a1[1];
+    var a2 = ipAccel3d(p2x, p2y, h2);
+    var p3x = px + 0.5 * dt * v2x;
+    var p3y = py + 0.5 * dt * v2y;
+    var v3x = vx + 0.5 * dt * a2[0];
+    var v3y = vy + 0.5 * dt * a2[1];
+    var a3 = ipAccel3d(p3x, p3y, h2);
+    var p4x = px + dt * v3x;
+    var p4y = py + dt * v3y;
+    var v4x = vx + dt * a3[0];
+    var v4y = vy + dt * a3[1];
+    var a4 = ipAccel3d(p4x, p4y, h2);
+    px += (dt / 6) * (vx + 2 * v2x + 2 * v3x + v4x);
+    py += (dt / 6) * (vy + 2 * v2y + 2 * v3y + v4y);
+    vx += (dt / 6) * (a1[0] + 2 * a2[0] + 2 * a3[0] + a4[0]);
+    vy += (dt / 6) * (a1[1] + 2 * a2[1] + 2 * a3[1] + a4[1]);
+    pts.push([px, py]);
+  }
+  res.dir = Math.atan2(vy, vx);
+  return res;
+}
+
+function ipOrbit(u) {
+  return u * (1.5 * u - 1);
+}
+
+// RK4 in phi on u'' = 1.5 u^2 - u, with dphi = dlambda h u^2 (section 3), until r > escR.
+function ipTracePlane(psi, scale, escR) {
+  var vx = -Math.cos(psi);
+  var vy = Math.sin(psi);
+  var h = IP_RCAM * Math.abs(vy);
+  if (h < 1e-6) {
+    h = 1e-6;
+  }
+  var u = 1 / IP_RCAM;
+  var w = -vx / h;
+  var phi = 0;
+  var pts = [[IP_RCAM, 0]];
+  var res = { pts: pts, fell: false, dir: 0 };
+  var i;
+  for (i = 0; i < 400000; i++) {
+    if (u > 1) {
+      res.fell = true;
+      return res;
+    }
+    if (u * escR < 1) {
+      break;
+    }
+    var d = ipStep(1 / u, h, scale) * h * u * u;
+    var k1u = w;
+    var k1w = ipOrbit(u);
+    var k2u = w + 0.5 * d * k1w;
+    var k2w = ipOrbit(u + 0.5 * d * k1u);
+    var k3u = w + 0.5 * d * k2w;
+    var k3w = ipOrbit(u + 0.5 * d * k2u);
+    var k4u = w + d * k3w;
+    var k4w = ipOrbit(u + d * k3u);
+    u += (d / 6) * (k1u + 2 * k2u + 2 * k3u + k4u);
+    w += (d / 6) * (k1w + 2 * k2w + 2 * k3w + k4w);
+    phi += d;
+    var uu = Math.max(u, 0.5 / escR);
+    pts.push([Math.cos(phi) / uu, Math.sin(phi) / uu]);
+  }
+  // direction of motion: u (cos e_y - sin e_x) - w (cos e_x + sin e_y)
+  var c = Math.cos(phi);
+  var s = Math.sin(phi);
+  res.dir = Math.atan2(u * c - w * s, -u * s - w * c);
+  return res;
+}
+
+// Distance from point p to the segment a-b.
+function ipSegDist(p, a, b) {
+  var dx = b[0] - a[0];
+  var dy = b[1] - a[1];
+  var len2 = dx * dx + dy * dy;
+  var t = len2 > 0 ? fgClamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2, 0, 1) : 0;
+  var ex = a[0] + t * dx - p[0];
+  var ey = a[1] + t * dy - p[1];
+  return Math.sqrt(ex * ex + ey * ey);
+}
+
+// Largest distance of the points from the exact path, searching forward along it (both run the same way).
+function ipCurveError(pts, exact, window) {
+  var j = 0;
+  var worst = 0;
+  var i;
+  var k;
+  for (i = 1; i < pts.length; i++) {
+    var pr2 = pts[i][0] * pts[i][0] + pts[i][1] * pts[i][1];
+    if (pr2 > 3.9 * IP_RESC * IP_RESC || pr2 < 1) {
+      continue;
+    }
+    var best = Infinity;
+    var bestK = j;
+    var end = Math.min(exact.length - 1, j + window);
+    for (k = Math.max(0, j - 20); k < end; k++) {
+      var d = ipSegDist(pts[i], exact[k], exact[k + 1]);
+      if (d < best) {
+        best = d;
+        bestK = k;
+      }
+    }
+    if (best < Infinity) {
+      j = bestK;
+      worst = Math.max(worst, best);
+    }
+  }
+  return worst;
+}
+
+function ipAngleDiff(a, b) {
+  var d = a - b;
+  while (d > Math.PI) {
+    d -= 2 * Math.PI;
+  }
+  while (d < -Math.PI) {
+    d += 2 * Math.PI;
+  }
+  return Math.abs(d);
+}
+
+function ipPxFmt(rad) {
+  var p = rad * 180 / Math.PI / IP_PIXEL;
+  return fgFmt(p, p < 0.01 ? 4 : (p < 10 ? 3 : 1)) + ' px';
+}
+
+function ipDistFmt(v) {
+  return v < 1e-3 ? fgSci(v, 2) : fgFmt(v, 4);
+}
+
+function ipDegFmt(v) {
+  return fgFmt(v, 1) + '°';
+}
+
+function ipScaleFmt(v) {
+  return fgFmt(v, 1);
+}
+
+function ipDraw() {
+  var svg = document.getElementById('ipFig');
+  var s = fgSetup(svg, 2.2, { minH: 320, maxH: 440 });
+  var W = s.W;
+  var H = s.H;
+  var box = { x: 8, y: 8, w: W - 16, h: H - 16 };
+  var scale = Math.min(box.w / 25, box.h / 12.5);
+  var cx = box.x + box.w * 0.47;
+  var cy = box.y + box.h / 2;
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: 'ipClip' }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#ipClip)' }, svg);
+  function px(p) {
+    return [cx + p[0] * scale, cy - p[1] * scale];
+  }
+  fgCircle(g, cx, cy, scale, { fill: 'var(--ink)' });
+  fgCircle(g, cx, cy, 1.5 * scale, { fill: 'none', stroke: 'var(--muted)', width: 1, dash: '4 4' });
+
+  var psi = fgValue('ipP') * Math.PI / 180;
+  var stepScale = fgValue('ipS');
+  var exact = ipTracePlane(psi, 0.02, IP_RESC);
+  var exactLong = ipTracePlane(psi, 0.02, 8 * IP_RESC);
+  var a = ipTrace3d(psi, stepScale);
+  var b = ipTracePlane(psi, stepScale, IP_RESC);
+
+  var ex = [];
+  var i;
+  var stride = Math.max(1, Math.floor(exact.pts.length / 2000));
+  for (i = 0; i < exact.pts.length; i += stride) {
+    ex.push(px(exact.pts[i]));
+  }
+  fgPath(g, ex, { stroke: 'var(--green)', width: 2, dash: '6 4' });
+  for (i = 0; i < b.pts.length; i++) {
+    var q = px(b.pts[i]);
+    fgCircle(g, q[0], q[1], 4.2, { fill: 'none', stroke: 'var(--orange)', width: 1.6 });
+  }
+  for (i = 0; i < a.pts.length; i++) {
+    var p = px(a.pts[i]);
+    fgCircle(g, p[0], p[1], 1.9, { fill: 'var(--blue)' });
+  }
+
+  // the plane's axes, drawn at the black hole: e_x toward the camera, e_y the way the ray turns
+  fgArrow(svg, cx, cy, cx + 3.2 * scale, cy, 'var(--purple)', 1.6, 7);
+  fgArrow(svg, cx, cy, cx, cy - 3.2 * scale, 'var(--purple)', 1.6, 7);
+  fgText(svg, cx + 3.3 * scale, cy - 6, '*e*_{x}', { size: 14, fill: 'var(--purple)', halo: true });
+  fgText(svg, cx + 6, cy - 3.3 * scale, '*e*_{y}', { size: 14, fill: 'var(--purple)', halo: true });
+  fgCircle(svg, cx + IP_RCAM * scale, cy, 4, { fill: 'var(--ink)' });
+  fgText(svg, cx + IP_RCAM * scale - 26, cy + 20, 'camera', { size: 13, fill: 'var(--muted)', anchor: 'middle' });
+
+  var window = 6000;
+  var errA = ipCurveError(a.pts, exactLong.pts, window);
+  var errB = ipCurveError(b.pts, exactLong.pts, window);
+  var fate = exact.fell ? 'falls into the black hole' : 'escapes';
+  var read = c12Row('the ray', fate + ' (h = ' + fgFmt(IP_RCAM * Math.sin(psi), 3) + ', b<sub>c</sub> = 2.598)') +
+    c12Row('steps: 3D / in the plane', (a.pts.length - 1) + ' / ' + (b.pts.length - 1)) +
+    c12Row('largest distance of a point from the exact path: 3D / in the plane', ipDistFmt(errA) + ' / ' + ipDistFmt(errB) + ' r<sub>s</sub>');
+  if (!exact.fell && !a.fell && !b.fell) {
+    read += c12Row('final direction off the exact one: 3D / in the plane', ipPxFmt(ipAngleDiff(a.dir, exact.dir)) + ' / ' + ipPxFmt(ipAngleDiff(b.dir, exact.dir)));
+  } else if (a.fell !== exact.fell || b.fell !== exact.fell) {
+    read += c12Row('fate', '3D: ' + (a.fell ? 'falls in' : 'escapes') + ', in the plane: ' + (b.fell ? 'falls in' : 'escapes'));
+  }
+  document.getElementById('ipRead').innerHTML = read;
+}
+
+// ---------------------------------------------------------------- Figure 2: both integrators, live
+
+var C12_SCENE = { integrator: 2, earlyExit: 1, diskMode: 3, maxSteps: 500, escapeR: 50, tonemap: 3, bloom: 0.6, opaqueT: 1e-4, frameCutoff: 1e-4, planetOn: 1, planetX: -1.082, planetY: 0.308, planetZ: 8.82 };
+var CP_CAMS = [
+  { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
+  { yaw: 0.35, pitch: 0.1, dist: 5.5 },
+  { yaw: 0.3, pitch: 0.45, dist: 7 },
+  { yaw: 0.2, pitch: 1.5, dist: 14 },
+  { yaw: 0.012, pitch: 0.12, dist: 3.4 }
+];
+var cp = { r: null, integ: 0, view: 0, times: null, diff: null, stats: null };
+
+function cpInteg() {
+  return cp.integ === 0 ? 2 : 4;
+}
+
+function cpApply() {
+  cp.r.set({ integrator: cpInteg(), view: cp.view, heatMax: 200 });
+}
+
+function cpSetInteg(k) {
+  cp.integ = k;
+  cpApply();
+}
+
+function cpSetView(k) {
+  cp.view = k;
+  cpApply();
+}
+
+function cpSetCam(k) {
+  cp.times = null;
+  cp.diff = null;
+  cp.r.setCamera(CP_CAMS[k]);
+}
+
+function cpGrab() {
+  cp.r.render();
+  var cv = cp.r.host.querySelector('canvas');
+  var c2 = document.createElement('canvas');
+  c2.width = cv.width;
+  c2.height = cv.height;
+  var ctx = c2.getContext('2d');
+  ctx.drawImage(cv, 0, 0);
+  return { W: cv.width, H: cv.height, data: ctx.getImageData(0, 0, cv.width, cv.height).data };
+}
+
+function cpCompare() {
+  cp.r.setParams({ integrator: 2, view: 0 });
+  var a = cpGrab();
+  cp.r.setParams({ integrator: 4, view: 0 });
+  var b = cpGrab();
+  var out = document.getElementById('ipCanvas');
+  out.width = a.W;
+  out.height = a.H;
+  var octx = out.getContext('2d');
+  var img = octx.createImageData(a.W, a.H);
+  var worst = 0;
+  var sum = 0;
+  var over8 = 0;
+  var i;
+  for (i = 0; i < a.data.length; i += 4) {
+    var d = Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2]));
+    worst = Math.max(worst, d);
+    sum += d;
+    if (d > 8) {
+      over8++;
+    }
+    var v = Math.min(1, d * 8 / 255);
+    img.data[i] = Math.round(255 * Math.min(1, v * 1.6));
+    img.data[i + 1] = Math.round(255 * Math.max(0, Math.min(1, v * 1.6 - 0.45)));
+    img.data[i + 2] = Math.round(255 * Math.max(0, v * 1.6 - 1.1));
+    img.data[i + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0);
+  var n = a.data.length / 4;
+  cp.diff = { mean: sum / n, worst: worst, over8: over8, n: n };
+  cp.times = { a: null, b: null, W: a.W, H: a.H };
+  cp.r.set({ integrator: 2, view: 0 });
+  cp.r.timeIt(30, cpTimedA);
+}
+
+function cpTimedA(ms) {
+  cp.times.a = ms;
+  cp.r.set({ integrator: 4, view: 0 });
+  cp.r.timeIt(30, cpTimedB);
+}
+
+function cpTimedB(ms) {
+  cp.times.b = ms;
+  cpApply();
+  cp.r.render();
+}
+
+function cpOnStats(s) {
+  cp.stats = s;
+  var html = c12Row('RK4 steps per pixel, this integrator', 'average ' + fgFmt(s.steps, 1) + ', most ' + s.maxSteps);
+  if (cp.diff) {
+    html += c12Row('difference, per 8-bit channel after tone mapping', 'mean ' + fgFmt(cp.diff.mean, 3) + ', largest ' + cp.diff.worst + ', above 8 in ' + cp.diff.over8 + ' of ' + cp.diff.n + ' pixels');
+  }
+  if (cp.times && cp.times.a !== null && cp.times.b !== null) {
+    html += c12Row('time, 3D / in the plane', fgFmt(cp.times.a, 2) + ' / ' + fgFmt(cp.times.b, 2) + ' ms at ' + cp.times.W + ' × ' + cp.times.H + ' (' + fgFmt(100 * (1 - cp.times.b / cp.times.a), 0) + '% less)');
+  } else if (!cp.diff) {
+    html += c12Row('difference and time', 'press "compare and time"');
+  } else {
+    html += c12Row('time', 'measuring…');
+  }
+  document.getElementById('ipRead2').innerHTML = html;
+}
+
+// Until the first comparison, the difference canvas says how to fill it.
+function cpHint() {
+  var cv = document.getElementById('ipCanvas');
+  var ctx = cv.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#9aa0aa';
+  ctx.font = '36px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('the difference appears here after "compare and time"', cv.width / 2, cv.height / 2);
+}
+
+function cpInit() {
+  cpHint();
+  cp.r = new BHRender(document.getElementById('lv12'), { noise: true, params: C12_SCENE });
+  cp.r.onStats(cpOnStats);
+  fgButtons(['ipI0', 'ipI1'], cpSetInteg, 0);
+  fgButtons(['ipV0', 'ipV1'], cpSetView, 0);
+  fgButtons(['ipC0', 'ipC1', 'ipC2', 'ipC3', 'ipC4'], cpSetCam, 0);
+  document.getElementById('ipT').addEventListener('click', cpCompare);
+}
+
+function c12Init() {
+  fgRange('ipP', ipDegFmt, ipDraw);
+  fgRange('ipS', ipScaleFmt, ipDraw);
+  document.getElementById('ipPOut').textContent = ipDegFmt(fgValue('ipP'));
+  document.getElementById('ipSOut').textContent = ipScaleFmt(fgValue('ipS'));
+  fgOnResize(document.getElementById('ipBox'), ipDraw);
+  learnOnThemeChange(ipDraw);
+  cpInit();
+}
+
+learnWhenReady(c12Init);
+</script>
+</body>
+</html>

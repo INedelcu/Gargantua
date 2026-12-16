@@ -129,7 +129,13 @@ export const CHAPTERS = [
         ['HDR', 'tone mapping', 'bloom']],
       ['performance', 'Performance and pitfalls',
         'Where the milliseconds go, optimizations that leave the image identical, the cutoff that cut a lensed ring in half, and the artifacts that remain.',
-        ['profiling', 'artifacts']]
+        ['profiling', 'artifacts']],
+      ['profiling_and_precomputation', 'Measuring by removal, and what precomputing can buy',
+        'Copies of the shader with one piece of work removed bound what optimizing that piece can save, as long as nothing else changes with it. The disk\'s remaining costs, a lookup texture slower than the math it holds, and why baking the noise, the empty space or the light paths into tables does not pay here.',
+        ['upper bounds', 'lookup tables', 'precomputation']],
+      ['orbital_plane', 'Tracing in the orbital plane',
+        'Every light path around a Schwarzschild black hole stays in one plane. Integrating the orbit equation $u\'\' = \\frac32 u^2 - u$ in that plane, with the same steps, traces the same curves with far less math: up to 46% less time per frame, and the planet test drops out for almost every ray.',
+        ['orbit equation', 'RK4 in φ', 'symmetry']]
     ]
   },
   {

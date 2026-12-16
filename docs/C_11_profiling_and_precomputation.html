@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C11 — Measuring by removal, and what precomputing can buy — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+.c11num td, .c11num th { text-align: right; white-space: nowrap; }
+.c11num td:first-child, .c11num th:first-child { text-align: left; white-space: normal; }
+.c11slow { color: var(--red); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_10_performance.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C10 — Performance and pitfalls</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_12_orbital_plane.html" rel="next">C12 — Tracing in the orbital plane <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Measuring by removal, and what precomputing can buy</h1>
+<p class="sub">Copies of the shader with one piece of work removed bound what optimizing that piece can save, as long as nothing else changes with it. The disk's remaining costs, a lookup texture slower than the math it holds, and why baking the noise, the empty space or the light paths into tables does not pay here.</p>
+
+<p class="lead">Lesson C10 took everything that was free: every early exit that skips work whose result is already known is in. What remains is real work, and two ideas compete for it. One is precomputation: do the work once, store the result in a texture or a table, and read it back. The other is an exact shortcut in the math. This lesson builds the tool for choosing between them, a measurement of how much each piece of the frame can save at most, applies it to the disk, and checks every precomputation idea against the numbers. They lose here, and the reason they lose points to the shortcut of lesson C12.</p>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A copy of the shader with one piece of work removed bounds what optimizing that piece can ever save, as long as the copy does the same work everywhere else, which the step and sample counts check: removing the disk made two views slower, and a cheap stand-in for the arctangent moved the billows; measured this way, the disk's remaining costs are small except the detail noise read, whose cost is mostly the read itself rather than cache misses, and a 256 × 1 float texture of the color ramp was slower than computing it; the precomputations on offer cost memory or accuracy for less than they could save, and a table of light paths, possible because every ray starts at the camera's radius, breaks within a pixel of the shadow, but the symmetry behind it can be used directly.
+</div>
+
+<h2 id="1">1. What is left to cut</h2>
+
+<p>After lessons C4 to C7, the work left in a frame is work whose result is not known in advance: integrating each ray, and marching the disk wherever a ray is inside the slab. Lesson C10's profile splits the default view about evenly between the two. To choose what to work on next, a finer split is needed. How much do the two noise reads cost, the disk texture, the color ramp, the arctangent, the brightness profile?</p>
+<p>A GPU timer gives the time of a whole dispatch, not of one line of HLSL. Instruction-level profilers, such as the shader profiler in NVIDIA Nsight Graphics, sample where the shader stalls and why, which is useful but does not directly say what an optimization would save: a stalled instruction may be stalling because of the one before it.</p>
+
+<h2 id="2">2. Upper bounds by removal</h2>
+
+<p>A simpler measurement answers the question that matters. Make a copy of the shader with one piece of work removed, or replaced by a constant, and time it against the original at the same views. Whatever an optimization of that piece achieves, it cannot be faster than not doing the work at all: the copy's speed-up is an <i>upper bound</i> on what optimizing the piece can save. When the bound is small, the piece is not worth any effort; when it is large, it is worth a closer look.</p>
+<p>The copy renders a wrong image, and that is fine: only its time matters. Keeping the copies in the shader behind switches makes sure every copy is compiled from the same source:</p>
+
+<pre><code class="language-hlsl">// Removal switches for measuring. Each removes one piece of work; any of them on breaks the image.
+#define REMOVE_DETAIL_READ  0   // the billow detail becomes the coarse value
+#define REMOVE_DISK_TEXTURE 0   // the disk texture's luminance becomes a constant
+
+// ... in BillowSurfaceDensity (lesson C7), after the coarse read:
+#if REMOVE_DETAIL_READ
+    float detail = billow;
+#else
+    float detail = g_BillowTex.SampleLevel(sampler_g_BillowTex, coord * kBillowDetailScale, 0);
+#endif
+
+// ... in the disk march, for a sample with gas:
+#if REMOVE_DISK_TEXTURE
+    float luminance = 0.8 + 1e-6 * u;    // still uses u, so the code computing u stays
+#else
+    float luminance = g_DiskTex.SampleLevel(sampler_g_DiskTex, float2(u, v), 0);
+#endif</code></pre>
+
+<p>Measured this way on a complete renderer of this chapter, at 1920×1080 on an RTX 5070, in milliseconds per frame, with the saving against the full frame in parentheses:</p>
+
+<table class="c11num">
+<tr><th>work removed</th><th>default camera</th><th>close</th><th>over the disk</th><th>straight down</th><th>from above</th><th>edge-on</th></tr>
+<tr><td>nothing: the full frame</td><td>3.64</td><td>2.28</td><td>1.59</td><td>1.00</td><td>2.54</td><td>2.78</td></tr>
+<tr><td>the disk: integration, planet and sky only</td><td>1.86</td><td>2.14</td><td class="c11slow">1.97 (+0.38)</td><td class="c11slow">1.72 (+0.72)</td><td>1.79</td><td>1.76</td></tr>
+<tr><td>the detail noise read</td><td>3.14 (−0.50)</td><td>2.03 (−0.25)</td><td>1.37 (−0.22)</td><td>0.72 (−0.29)</td><td>2.23 (−0.31)</td><td>2.51 (−0.27)</td></tr>
+<tr><td>the color ramp read from a 256 × 1 texture, computed instead</td><td>3.42 (−0.22)</td><td>2.21 (−0.08)</td><td>1.49 (−0.10)</td><td>0.81 (−0.19)</td><td>2.50 (−0.05)</td><td>2.66 (−0.12)</td></tr>
+<tr><td>the disk texture reads</td><td>3.56 (−0.08)</td><td>2.27 (−0.01)</td><td>1.57 (−0.02)</td><td>0.87 (−0.13)</td><td>2.54 (0.00)</td><td>2.79 (+0.01)</td></tr>
+<tr><td>the arctangent, a linear stand-in</td><td>3.59 (−0.05)</td><td>2.23 (−0.05)</td><td>1.56 (−0.03)</td><td>1.01 (+0.01)</td><td class="c11slow">2.61 (+0.07)</td><td>2.80 (+0.02)</td></tr>
+<tr><td>the brightness profile's <code>pow</code> and <code>sqrt</code></td><td>3.59 (−0.05)</td><td>2.26 (−0.03)</td><td>1.57 (−0.02)</td><td>0.99 (−0.01)</td><td>2.52 (−0.03)</td><td>2.76 (−0.02)</td></tr>
+</table>
+
+<p>Two pieces stand out: the detail noise read, up to half a millisecond, and the color ramp. That renderer read the detail for every slab sample below the highest possible surface; lesson C7's skip, which it did not have yet, saves 0.01 to 0.14 ms of that. And it kept the color ramp in a texture, where lesson C5 computes it (section 4 explains why that matters). Everything else is a few hundredths of a millisecond: not worth a table, and not worth an approximation either. Timings vary by a few hundredths between runs, so treat smaller differences as zero.</p>
+
+<h2 id="3">3. When removal lies</h2>
+
+<p>The bound holds only if the copy does exactly the same work everywhere else. Two things break that, and the table has an example of each (the red entries).</p>
+<p><b>Work moves somewhere else.</b> Without the disk, the views over the disk and straight down got <i>slower</i>, by 0.38 and 0.72 ms. The disk's opaque gas stops most of their rays within a few samples (lesson C6); without it, the same rays trace on through the lensed regions and out to the escape radius. There, "no disk" is not the cost of the integration, and the difference is not the cost of the disk. Figure 1 shows it live: switch the disk off and watch the steps per pixel.</p>
+<p><b>A stand-in that changes the control flow.</b> Replacing the arctangent by a cheap linear expression of the position changes the noise coordinates, so the billows move: samples that were empty get gas and samples with gas become empty, and the march does different work. Seen from above, the copy was 0.07 ms <i>slower</i> than the full frame. Lesson C12 meets a worse case: a stand-in for a sine and a cosine looked like a third of a millisecond of savings, because it moved the rays themselves and they missed much of the disk.</p>
+<p>The guard is cheap: count the steps and gas samples per pixel, as lesson C10 does, in the original and in the copy. If the counts differ, the time difference mixes the removed work with changed work. A good stand-in keeps the data dependence, so that the compiler cannot delete the code feeding it, and keeps the control flow, so that the counts stay the same. The disk texture can become a constant because the luminance decides nothing: it only scales the emission. The detail read cannot become a constant without changing which samples have gas, so its row in the table is approximate.</p>
+
+<figure>
+<div id="lv11" role="img" aria-label="A live render with camera presets, a switch for the disk, and readouts of the steps and gas samples per pixel and the time per frame."></div>
+<div class="ctl">
+  <span class="small">show</span>
+  <button id="rmV0" type="button">image</button>
+  <button id="rmV1" type="button">RK4 steps</button>
+  <span class="small">camera</span>
+  <button id="rmC0" type="button">default</button>
+  <button id="rmC1" type="button">close</button>
+  <button id="rmC2" type="button">over the disk</button>
+  <button id="rmC3" type="button">straight down</button>
+</div>
+<div class="ctl">
+  <label><input id="rmD" type="checkbox" checked> disk</label>
+  <button id="rmT" type="button">time it</button>
+</div>
+<div class="panel" id="rmRead"></div>
+<figcaption>Figure 1. Removing the disk. "RK4 steps" colors each pixel by its number of integration steps (dark 0, white 200). Switch the disk off and the steps per pixel grow in every view, most where the opaque gas used to stop the rays early: here from 39 to 75 close to the disk and from 44 to 83 over it. Whether the time grows too depends on how the march compares with the steps. In this browser the march is the larger part and the time still drops; on the renderer of the table, over the disk and straight down, the extra steps cost more than the march saved. Either way the copy without the disk does different integration work, so its time is not the integration's cost. The readout keeps every timing; they are this browser's WebGPU at the canvas size, about half of 1080p, so compare them with each other, not with the table.</figcaption>
+</figure>
+
+<h2 id="4">4. Reading a texture, or computing</h2>
+
+<p>A lookup texture trades arithmetic for a memory read, and on a GPU a read is not free, even when it hits the cache. It takes hundreds of cycles to return. The GPU hides that time by running other threads while one waits, but a loop that reads at every iteration with little arithmetic in between gives it little to run meanwhile. The renderer measured above kept the color ramp of lesson C5 in a 256 × 1 texture of float4 texels, filled once from C#. Computing the ramp instead, three exponentials and a smoothstep, saved 0.05 to 0.22 ms. The formula is what lesson C5 uses.</p>
+<p>The detail noise read is the opposite case: its texture is real data, too expensive to compute per sample, and it is the largest single cost on the list. Is that cost memory traffic or the read itself? A quick test tells them apart: read from a coarser mip level, which is 8 or 64 times smaller and stays in the cache. That changes the image, but only the time matters here:</p>
+
+<table class="c11num">
+<tr><th>detail noise read from</th><th>default camera</th><th>close</th><th>over the disk</th><th>straight down</th><th>from above</th><th>edge-on</th></tr>
+<tr><td>mip 0, 128³ texels (full frame)</td><td>3.63</td><td>2.28</td><td>1.59</td><td>1.00</td><td>2.54</td><td>2.81</td></tr>
+<tr><td>mip 1, 64³</td><td>3.54 (−0.09)</td><td>2.23 (−0.05)</td><td>1.57 (−0.03)</td><td>0.96 (−0.04)</td><td>2.40 (−0.14)</td><td>2.73 (−0.08)</td></tr>
+<tr><td>mip 2, 32³</td><td>3.49 (−0.14)</td><td>2.19 (−0.09)</td><td>1.55 (−0.05)</td><td>0.92 (−0.08)</td><td>2.35 (−0.19)</td><td>2.70 (−0.10)</td></tr>
+<tr><td>not read at all (section 2)</td><td>3.14 (−0.50)</td><td>2.03 (−0.25)</td><td>1.37 (−0.22)</td><td>0.72 (−0.29)</td><td>2.23 (−0.31)</td><td>2.51 (−0.27)</td></tr>
+</table>
+
+<p>A texture 64 times smaller saves between a quarter and three fifths of what not reading at all saves, about a third in most views. Most of the cost is the read itself, issued about sixty times per pixel, not misses in the cache. Compressing or shrinking the noise would not fix it; reading it less often does, and that is what lesson C7's skip does.</p>
+<p>Two rules of thumb follow. A table pays when one read replaces a lot of arithmetic, and that arithmetic would run inside a loop; a table of something cheap to compute makes the shader slower. And before shrinking or compressing a texture to make it faster, check whether the cost is the memory traffic at all.</p>
+
+<h2 id="5">5. What precomputation could buy here</h2>
+
+<p>With the bounds in hand, every precomputation idea can be weighed before it is written:</p>
+<ul>
+<li><b>Both noise reads in one texture.</b> The detail repeats five times across a noise tile (lesson C7), so a texture of the blended noise needs five times the resolution along each axis: 640 × 640 texels across a tile, and about 220 texels over the slab's height, which covers $2 \times 0.29 / 1.7 = 0.34$ of a tile vertically. That is about 90 MB at one byte per texel, and every read from it would behave like today's detail read, the expensive one. It would save the coarse read at most, and cost 90 MB.</li>
+<li><b>A map of where the gas can be.</b> A 2D texture holding, for each column of the disk, the highest the billows reach would let a sample above it skip the noise. The samples it could skip are the ones that read the noise and find no gas, about 24 per pixel from the default camera, and with lesson C7's skip each costs about one coarse read: about 0.1 ms in all. The map's own read, at every slab sample, would take much of that back.</li>
+<li><b>The brightness profile or the arctangent in a table.</b> Their bounds are 0.05 ms each, before the read is paid for.</li>
+<li><b>The light paths.</b> The integration is half the frame, so this is the one that could matter. The next section takes it seriously.</li>
+</ul>
+
+<h2 id="6">6. A table of light paths</h2>
+
+<p>Every ray of a frame starts at the same radius, the camera's. Lesson B8 showed that a ray around a Schwarzschild black hole stays in a plane through the center and that its shape there, $u(\phi) = 1/r(\phi)$ with $\phi$ measured from the camera's direction, is fixed by its impact parameter $b$ (and by whether it starts inward or outward). So all the paths of a frame form a one-parameter family, and a table $u(\phi; b)$ computed once per frame, a few thousand short integrations instead of two million long ones, could replace the integration of every ray by reads. The camera moving only means recomputing the table, which is cheap.</p>
+<p>The trouble is the photon ring. Near the critical impact parameter $b_c = \frac{3\sqrt3}{2}r_s$ the paths wind around the black hole, as many times as $b$ is close to $b_c$: the bending grows like $-\ln(b - b_c)$ (lessons B8 and C10). A table stores rows at fixed values of $b$, and a ray between two rows is interpolated, which is only accurate while the paths change slowly with $b$. Figure 2 shows it fail. With rows every $0.01$ in $b$, about a thousand rows over the frame, the interpolated ray's final direction is a hundredth of a pixel off at $b - b_c = 1$, 1.4 pixels off at $0.1$, 18 at $0.03$ and 380 at $0.01$. Rows ten times closer still miss by 1.2 pixels at $0.01$ and 11 at $0.003$. From the default camera one pixel spans about $0.01$ in $b$, so the photon ring and the lensed images just outside the shadow sit exactly where the table breaks. Rows packed ever closer toward $b_c$, on a logarithmic scale, would push the problem inward at the price of a bigger table, and every step of every ray would still pay for a read, which section 4 showed is not cheap.</p>
+
+<figure>
+<div class="svgfig" id="ltBox"><svg id="ltFig" role="img" aria-label="Light rays in their plane around a black hole: two rows of a lookup table, the exact ray between them, and the ray interpolated from the table, which goes wrong close to the photon sphere."></svg></div>
+<div class="ctl">
+  <label>distance to the critical impact parameter, $b - b_c$ <input id="ltB" type="range" min="-3" max="0" step="0.01" value="-1"> <b id="ltBOut"></b></label>
+</div>
+<div class="ctl">
+  <span class="small">table rows every</span>
+  <button id="ltR0" type="button">Δb = 0.01</button>
+  <button id="ltR1" type="button">Δb = 0.001</button>
+</div>
+<div class="panel" id="ltRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--muted)"></i> the two table rows around $b$</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> the exact ray</span>
+  <span><i class="swatch dash" style="border-color:var(--blue)"></i> the ray interpolated from the table</span>
+</div>
+<figcaption>Figure 2. A table of light paths, in the plane of the rays ($r_s = 1$, camera at $r = 10.98$ on the right, rays leaving it toward the black hole). Every curve is integrated from the orbit equation. Far from $b_c$ the interpolated ray is the exact one; move toward $b_c$ and it peels away after the first turn around the photon sphere (dashed circle), and the readout's error in the final direction grows to hundreds of pixels. Pixels are those of a 60° view at 1080p.</figcaption>
+</figure>
+
+<p>The idea is still a good one, used differently. What makes the table possible is the symmetry: each ray stays in its own plane, and in that plane its path obeys an equation for one number. A shader can use that per pixel, integrating its own ray's $u(\phi)$ from its own $b$, with no table and no interpolation. Lesson C12 does exactly that, and takes up to 46% off the frame.</p>
+
+<h2 id="7">7. Takeaways</h2>
+<ul>
+<li>A copy of the shader with one piece of work removed bounds what optimizing that piece can save. Time it against the original at fixed views, with the copies behind switches in one source.</li>
+<li>The bound holds only when everything else does the same work: compare the step and sample counts. Removing the disk made two views slower; a stand-in for the arctangent moved the billows.</li>
+<li>A read has latency: a table of something cheap to compute is a slowdown (the ramp texture was 0.05 to 0.22 ms slower than its formula). The detail noise read costs mostly the read itself, not cache misses: a 64 times smaller mip saved about a third of it in most views.</li>
+<li>Precompute where one read replaces a lot of work in a loop. Here nothing qualifies: about 90 MB for the blended noise, about 0.1 ms of skippable samples for a height map, 0.05 ms bounds for the rest.</li>
+<li>A table of light paths is possible, since every ray starts at the camera's radius, but it breaks within a pixel of the shadow. The symmetry behind it can be used per pixel instead: lesson C12.</li>
+</ul>
+
+<p class="small">References: V. Volkov, "Better performance at lower occupancy", <i>GPU Technology Conference</i> (2010), on hiding memory latency. NVIDIA, <i>CUDA C++ Best Practices Guide</i>, chapters on memory optimizations and execution configuration. NVIDIA, <i>Nsight Graphics User Guide</i>, "Shader Profiler". C. Darwin, "The gravity field of a particle", <i>Proc. R. Soc. Lond. A</i> 249, 180 (1959), and V. Bozza, "Gravitational lensing in the strong field limit", <i>Phys. Rev. D</i> 66, 103001 (2002), for the logarithmic growth of the bending near the photon sphere.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_10_performance.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C10 — Performance and pitfalls</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_12_orbital_plane.html" rel="next">C12 — Tracing in the orbital plane <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+function c11Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+var C11_SCENE = { integrator: 2, earlyExit: 1, diskMode: 3, maxSteps: 500, escapeR: 50, tonemap: 3, bloom: 0.6, opaqueT: 1e-4, frameCutoff: 1e-4 };
+
+// ---------------------------------------------------------------- Figure 1: removing the disk
+
+var RM_CAMS = [
+  { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
+  { yaw: 0.35, pitch: 0.1, dist: 5.5 },
+  { yaw: 0.3, pitch: 0.45, dist: 7 },
+  { yaw: 0.2, pitch: 1.5, dist: 14 }
+];
+var RM_CAM_NAMES = ['default', 'close', 'over the disk', 'straight down'];
+var rm = { r: null, view: 0, cam: 0, times: {}, last: null };
+
+function rmDiskOn() {
+  return document.getElementById('rmD').checked;
+}
+
+function rmApply() {
+  rm.r.set({ view: rm.view, heatMax: 200, diskMode: rmDiskOn() ? 3 : 0 });
+}
+
+function rmSetView(k) {
+  rm.view = k;
+  rmApply();
+}
+
+function rmSetCam(k) {
+  rm.cam = k;
+  rm.r.setCamera(RM_CAMS[k]);
+}
+
+function rmKey() {
+  return rm.cam + (rmDiskOn() ? '/disk' : '/nodisk');
+}
+
+function rmTimed(ms, W, H) {
+  rm.times[rmKey()] = ms;
+  rm.size = W + ' × ' + H;
+  rm.r.render();
+}
+
+function rmTime() {
+  rm.r.timeIt(30, rmTimed);
+}
+
+function rmTimeText(cam) {
+  var a = rm.times[cam + '/disk'];
+  var b = rm.times[cam + '/nodisk'];
+  if (a === undefined && b === undefined) {
+    return '';
+  }
+  return 'with the disk ' + (a === undefined ? '…' : fgFmt(a, 2) + ' ms') + ', without ' + (b === undefined ? '…' : fgFmt(b, 2) + ' ms');
+}
+
+function rmOnStats(s) {
+  var html =
+    c11Row('RK4 steps per pixel', 'average ' + fgFmt(s.steps, 1) + ', most ' + s.maxSteps) +
+    c11Row('gas samples per pixel', fgFmt(s.diskSamples, 1)) +
+    c11Row('rays stopped by opaque gas / escaped', fgFmt(100 * s.opaque, 1) + '% / ' + fgFmt(100 * s.escaped, 1) + '%');
+  var k;
+  var any = false;
+  for (k = 0; k < RM_CAMS.length; k++) {
+    var t = rmTimeText(k);
+    if (t) {
+      html += c11Row('time, ' + RM_CAM_NAMES[k], t);
+      any = true;
+    }
+  }
+  if (!any) {
+    html += c11Row('time in this browser', 'press "time it", with and without the disk');
+  } else {
+    html += c11Row('canvas', rm.size);
+  }
+  document.getElementById('rmRead').innerHTML = html;
+}
+
+function rmInit() {
+  rm.r = new BHRender(document.getElementById('lv11'), { noise: true, params: C11_SCENE });
+  rm.r.onStats(rmOnStats);
+  fgButtons(['rmV0', 'rmV1'], rmSetView, 0);
+  fgButtons(['rmC0', 'rmC1', 'rmC2', 'rmC3'], rmSetCam, 0);
+  document.getElementById('rmD').addEventListener('change', rmApply);
+  document.getElementById('rmT').addEventListener('click', rmTime);
+}
+
+// ---------------------------------------------------------------- Figure 2: a table of light paths
+
+var LT_RCAM = 10.98;
+var LT_RESC = 50;
+var LT_BC = 1.5 * Math.sqrt(3);
+var LT_DPHI = 0.002;
+var LT_PIXEL = 60 / 1080;
+var lt = { db: 0.01 };
+
+// An inbound ray of impact parameter b from the camera, integrated from u'' = 1.5 u^2 - u with RK4 in phi.
+// Returns its points (u, w at every step), how it ends, and its final direction angle.
+function ltAccel(u) {
+  return 1.5 * u * u - u;
+}
+
+function ltTrace(b) {
+  var u = 1 / LT_RCAM;
+  var w2 = 1 / (b * b) - u * u + u * u * u;
+  var res = { us: [], ws: [], fell: false, dir: 0, dir0: 0 };
+  if (w2 < 0) {
+    res.fell = true;
+    return res;
+  }
+  var w = Math.sqrt(w2);
+  res.dir0 = Math.atan2(u, -w);
+  var phi = 0;
+  var h = LT_DPHI;
+  var i;
+  for (i = 0; i < 40000; i++) {
+    res.us.push(u);
+    res.ws.push(w);
+    if (u > 1) {
+      res.fell = true;
+      return res;
+    }
+    if (u < 1 / LT_RESC && w < 0) {
+      break;
+    }
+    var k1u = w;
+    var k1w = ltAccel(u);
+    var k2u = w + 0.5 * h * k1w;
+    var k2w = ltAccel(u + 0.5 * h * k1u);
+    var k3u = w + 0.5 * h * k2w;
+    var k3w = ltAccel(u + 0.5 * h * k2u);
+    var k4u = w + h * k3w;
+    var k4w = ltAccel(u + h * k3u);
+    u += (h / 6) * (k1u + 2 * k2u + 2 * k3u + k4u);
+    w += (h / 6) * (k1w + 2 * k2w + 2 * k3w + k4w);
+    phi += h;
+  }
+  // direction of motion: angle phi plus the angle between the path and the outward radial direction
+  res.dir = phi + Math.atan2(u, -w);
+  return res;
+}
+
+function ltSciFmt(v) {
+  return fgSci(Math.pow(10, v), 2);
+}
+
+function ltDraw() {
+  var svg = document.getElementById('ltFig');
+  var s = fgSetup(svg, 2.0, { minH: 320, maxH: 470 });
+  var W = s.W;
+  var H = s.H;
+  var box = { x: 8, y: 8, w: W - 16, h: H - 16 };
+  var scale = Math.min(box.w / 24.5, box.h / 13.5);
+  var cx = box.x + box.w * 0.47;
+  var cy = box.y + box.h / 2;
+  var defs = fgEl('defs', {}, svg);
+  var clip = fgEl('clipPath', { id: 'ltClip' }, defs);
+  fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#ltClip)' }, svg);
+  fgCircle(g, cx, cy, scale, { fill: 'var(--ink)' });
+  fgCircle(g, cx, cy, 1.5 * scale, { fill: 'none', stroke: 'var(--muted)', width: 1, dash: '4 4' });
+
+  var b = LT_BC + Math.pow(10, fgValue('ltB'));
+  var lo = Math.floor(b / lt.db) * lt.db;
+  var hi = lo + lt.db;
+  var t = (b - lo) / lt.db;
+  var rLo = ltTrace(lo);
+  var rHi = ltTrace(hi);
+  var rEx = ltTrace(b);
+
+  function toPts(us, n) {
+    var pts = [];
+    var i;
+    var step = Math.max(1, Math.floor(n / 1500));
+    for (i = 0; i < n; i += step) {
+      var r = 1 / us[i];
+      if (r > 14) {
+        break;
+      }
+      var phi = i * LT_DPHI;
+      pts.push([cx + Math.cos(phi) * r * scale, cy - Math.sin(phi) * r * scale]);
+    }
+    return pts;
+  }
+  fgPath(g, toPts(rLo.us, rLo.us.length), { stroke: 'var(--muted)', width: 1.2, opacity: 0.8 });
+  fgPath(g, toPts(rHi.us, rHi.us.length), { stroke: 'var(--muted)', width: 1.2, opacity: 0.8 });
+  fgPath(g, toPts(rEx.us, rEx.us.length), { stroke: 'var(--orange)', width: 2 });
+
+  var read = c11Row('impact parameter b', fgFmt(b, 5) + ' (b<sub>c</sub> = ' + fgFmt(LT_BC, 5) + ')') +
+    c11Row('table rows around it', fgFmt(lo, 3) + ' and ' + fgFmt(hi, 3));
+  if (rLo.fell || rHi.fell || rEx.fell) {
+    read += c11Row('interpolated ray', 'a row falls into the black hole: nothing to interpolate');
+  } else {
+    var n = Math.min(rLo.us.length, rHi.us.length);
+    var iu = [];
+    var i;
+    for (i = 0; i < n; i++) {
+      iu.push(rLo.us[i] + t * (rHi.us[i] - rLo.us[i]));
+    }
+    fgPath(g, toPts(iu, n), { stroke: 'var(--blue)', width: 2, dash: '7 5' });
+    var dirI = rLo.dir + t * (rHi.dir - rLo.dir);
+    var err = Math.abs(dirI - rEx.dir) * 180 / Math.PI;
+    read += c11Row('bending of the exact ray', fgFmt((rEx.dir - rEx.dir0) * 180 / Math.PI, 1) + '°') +
+      c11Row('error of the interpolated final direction', fgFmt(err, err < 0.01 ? 5 : 3) + '° = ' + fgFmt(err / LT_PIXEL, err / LT_PIXEL < 10 ? 2 : 0) + ' pixels');
+  }
+  fgCircle(g, cx + LT_RCAM * scale, cy, 4, { fill: 'var(--ink)' });
+  fgText(svg, cx + LT_RCAM * scale - 52, cy + 20, 'camera', { size: 13, fill: 'var(--muted)' });
+  document.getElementById('ltRead').innerHTML = read;
+}
+
+function ltSetRows(k) {
+  lt.db = k === 0 ? 0.01 : 0.001;
+  ltDraw();
+}
+
+function c11Init() {
+  rmInit();
+  fgRange('ltB', ltSciFmt, ltDraw);
+  document.getElementById('ltBOut').textContent = ltSciFmt(fgValue('ltB'));
+  fgButtons(['ltR0', 'ltR1'], ltSetRows, 0);
+  fgOnResize(document.getElementById('ltBox'), ltDraw);
+  learnOnThemeChange(ltDraw);
+}
+
+learnWhenReady(c11Init);
+</script>
+</body>
+</html>
