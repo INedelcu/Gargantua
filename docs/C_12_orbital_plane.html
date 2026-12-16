@@ -16,6 +16,7 @@
 .c12canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: #000; margin-top: 10px; }
 .c12num td, .c12num th { text-align: right; white-space: nowrap; }
 .c12num td:first-child, .c12num th:first-child { text-align: left; white-space: normal; }
+.c12num.c12ops td, .c12num.c12ops th { text-align: left; }
 </style>
 </head>
 <body>
@@ -30,7 +31,7 @@
 <h1>Tracing in the orbital plane</h1>
 <p class="sub">Every light path around a Schwarzschild black hole stays in one plane. Integrating the orbit equation $u'' = \frac32 u^2 - u$ in that plane, with the same steps, traces the same curves with far less math: up to 46% less time per frame, and the planet test drops out for almost every ray.</p>
 
-<p class="lead">Lesson B9 turned the orbit equation for light into a 3D acceleration, because a 3D position and velocity fit a ray tracer so naturally. The plane the ray moves in never went away: the 3D integration simply rediscovers it at every stage of every step, with cross products and square roots. This lesson goes back to the orbit equation itself. Each pixel finds its ray's plane once, integrates a single number, $u = 1/r$, against the angle in that plane with the same RK4 and the same step lengths, and hands the disk and the planet the same 3D segments as before. The paths are the same curves, a frame takes up to 46% less time, and one more test drops out for free. Lesson C11 showed why a table of these paths fails near the photon ring; integrating each ray's own equation has no such problem.</p>
+<p class="lead">Lesson B9 turned the orbit equation for light into a 3D acceleration, because a 3D position and velocity fit a ray tracer so naturally. The plane the ray moves in never went away: the 3D integration simply carries three coordinates through it, with a square root and a division at every stage of every step. This lesson goes back to the orbit equation itself. Each pixel finds its ray's plane once, integrates a single number, $u = 1/r$, against the angle in that plane with the same RK4 and the same step lengths, and hands the disk and the planet the same 3D segments as before. The paths are the same curves, a frame takes up to 46% less time, and one more test drops out for free. Lesson C11 showed why a table of these paths fails near the photon ring; integrating each ray's own equation has no such problem.</p>
 
 <div class="callout key">
 <strong>One-sentence summary.</strong> A ray around a Schwarzschild black hole keeps its angular momentum $\vect L = \vect r \times \vect v$, so it stays in the plane through the center perpendicular to $\vect L$; in that plane $u'' = \frac32 r_s u^2 - u$ with $u = 1/r$ and $' = \dd/\dd\phi$, integrated with RK4 from $u_0 = 1/r_\text{cam}$ and $u'_0 = -(\vect e_x\cdot\vect v)/h$ in steps $\Delta\phi = \Delta\lambda\, h u^2$ that keep lesson C3's step lengths; the position $(\cos\phi\,\vect e_x + \sin\phi\,\vect e_y)/u$ feeds the unchanged disk and planet code, and a planet farther from the plane than its radius can never be hit; against a reference with 8 times smaller steps the image is as accurate as before, and a frame takes 11 to 46% less time, except looking straight down, where rays stop in the disk after a few steps.
@@ -43,7 +44,7 @@ $$\dot{\vect L} = \dot{\vect r}\times\vect v + \vect r\times\dot{\vect v} = \vec
 <p>and $\vect r$ and $\vect v$, always perpendicular to a vector that never changes, stay in one plane through the center: the plane perpendicular to $\vect L$ (lesson A11 for conserved quantities, B8 for the ray's plane). For a camera ray, $\vect r$ starts at the camera and $\vect v$ points along the pixel's direction, so its plane is the one through the black hole spanned by the camera position and the ray direction. Every pixel has its own plane, and they all contain the line from the black hole to the camera.</p>
 <p>In the plane, polar coordinates do the bookkeeping. Measure the angle $\phi$ from the direction of the camera and write $u = 1/r$. Lesson B8 derived the shape of the path:</p>
 $$u'' + u = \tfrac32 r_s u^2, \qquad u' = \frac{\dd u}{\dd\phi}.$$
-<p>That is one second-order equation for one number where the 3D form integrates three, and its right side costs two multiplications, where the 3D acceleration needs a cross product, a dot product, an inverse square root and the multiplications around them, four times per RK4 step. The 3D form is not less exact: lesson B9 showed it traces exactly these curves. It just spends more to trace them.</p>
+<p>That is one second-order equation for one number where the 3D form integrates three, and its right side costs two operations, a multiply-add and a multiplication, where lesson C3's 3D acceleration needs a dot product, a square root, a reciprocal and six more multiplications, four times per RK4 step (section 7 counts it all). The 3D form is not less exact: lesson B9 showed it traces exactly these curves. It just spends more to trace them.</p>
 
 <h2 id="2">2. Setting up the plane</h2>
 
@@ -239,7 +240,18 @@ $$|\vect n\cdot\vect r_\text{planet}| &gt; R_\text{planet},$$
 
 <h2 id="7">7. What it saves</h2>
 
-<p>On a complete renderer of this chapter, at 1920×1080 on an RTX 5070, in milliseconds per frame, the in-plane integration with the planet test of section 5:</p>
+<p>Per step first. Two minimal kernels run only the integration loops, lesson C3's and section 4's, each producing the 3D position the disk march reads; compiled with fxc for <code>cs_5_0</code> with <code>/O3</code>, with every component of a vector counted as one operation and register copies left out:</p>
+
+<table class="c12num c12ops">
+<tr><th>per RK4 step</th><th>3D (lesson C3)</th><th>in the plane</th></tr>
+<tr><td>each of the four acceleration evaluations</td><td>9 operations, a square root, a reciprocal</td><td>2 operations</td></tr>
+<tr><td>numbers the four stages combine</td><td>6 ($\vect r$, $\vect v$)</td><td>2 ($u$, $u'$)</td></tr>
+<tr><td>back to a 3D position for the disk</td><td>nothing: $\vect r$ is the state</td><td>a sine, a cosine, a reciprocal, 10 operations</td></tr>
+<tr><td>the whole step, with the step size and the exits</td><td>84 operations, 8 special functions</td><td>48 operations, 4 special functions</td></tr>
+</table>
+
+<p>About 40% fewer operations and half the special functions: square roots, reciprocals, sines and cosines, which run on the GPU's special function units at a fraction of the rate of multiply-adds. Most of it is the acceleration, where 36 operations, four square roots and four reciprocals become 8 operations. Combining the stages shrinks with the state, from six numbers to two. Turning the angle back into a position gives some of it back. The step count stays the same, since the step rule is lesson C3's.</p>
+<p>How much of a frame that is depends on how much of the frame the integration is. On a complete renderer of this chapter, at 1920×1080 on an RTX 5070, in milliseconds per frame, the in-plane integration with the planet test of section 5:</p>
 
 <table class="c12num">
 <tr><th>view</th><th>3D RK4</th><th>in the plane</th><th>saved</th></tr>
@@ -253,6 +265,7 @@ $$|\vect n\cdot\vect r_\text{planet}| &gt; R_\text{planet},$$
 <tr><td>inside the photon sphere, looking sideways</td><td>2.79</td><td>1.50</td><td>46%</td></tr>
 </table>
 
+<p>The 3D step of that renderer computed $h^2 = |\vect r\times\vect v|^2$ inside each of the four evaluations instead of passing it in, about 130 operations per step against lesson C3's 84, so part of its saving would also come from passing $h^2$ in. Figure 2's 3D integrator passes it in, like lesson C3, and against it the plane still saved 8 to 21% of a frame in this browser, depending on the view and the run.</p>
 <p>The more of a frame the integration is, the more it saves. Edge-on, rays skim the disk and travel far; inside the photon sphere they wind around the black hole for hundreds of steps. Looking straight down, the rays enter the dense disk within a few steps and stop there (lesson C6), so the march is nearly the whole frame and the integrator hardly matters.</p>
 <p>One measurement on the way was misleading, a case of lesson C11's warning. With the sine and cosine replaced by a cheap stand-in, a frame from the default camera was a third of a millisecond faster still. But the stand-in put the points in the wrong places, the rays missed much of the disk, and the march did less work. The honest replacement, turning the previous sine and cosine by each step's small angle with a short series, kept the image and was slower than the hardware's sine and cosine.</p>
 
@@ -263,10 +276,11 @@ $$|\vect n\cdot\vect r_\text{planet}| &gt; R_\text{planet},$$
 <h2 id="9">9. Takeaways</h2>
 <ul>
 <li>A central force conserves $\vect L = \vect r\times\vect v$: every ray stays in the plane through the black hole spanned by the camera position and its direction.</li>
-<li>In that plane, $u'' = \frac32 r_s u^2 - u$ with $u = 1/r$: one number, two multiplications per evaluation, the same curve as the 3D acceleration.</li>
+<li>In that plane, $u'' = \frac32 r_s u^2 - u$ with $u = 1/r$: one number, two operations per evaluation, the same curve as the 3D acceleration.</li>
 <li>Start from $u_0 = 1/r_\text{cam}$, $u'_0 = -(\vect e_x\cdot\vect v)/h$; step $\Delta\phi = \Delta\lambda\,h u^2$ to keep lesson C3's step lengths, so the disk and the planet see the same segments.</li>
 <li>Rays aimed straight at the black hole get any plane and a tiny $h$; keep the horizon exit.</li>
 <li>The planet can only be hit if it is within its radius of the plane: one exact test per pixel instead of one per step.</li>
+<li>Per RK4 step, 48 operations and 4 special functions instead of lesson C3's 84 and 8, with the same number of steps.</li>
 <li>As accurate as the 3D integration against a reference with 8 times smaller steps; 11 to 46% less time per frame, except where rays stop in the disk after a few steps.</li>
 <li>It depends on the plane: a spinning black hole breaks it, and chapter D goes back to 3D.</li>
 </ul>
