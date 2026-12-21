@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A4 — Index notation and tensors — explained</title>
+<title>A4 — Index notation: upper and lower components — explained</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
@@ -22,43 +22,132 @@
   <a class="next" href="A_05_christoffel_symbols.html" rel="next">A5 — Christoffel symbols <span class="ico" aria-hidden="true">►</span></a>
 </nav>
 
-<h1>Index notation and tensors</h1>
-<p class="sub">The shorthand every general relativity formula is written in: repeated indices are summed, indices go up or down for a reason, and the metric moves them between the two positions. With it, the Einstein equations fit on one line.</p>
+<h1>Index notation: upper and lower components</h1>
+<p class="sub">Why a vector needs two lists of numbers as soon as the grid is stretched, how the metric turns one list into the other, and the shorthand that lets general relativity write long sums on one line.</p>
 
-<p class="lead">Formulas in general relativity involve sums over four coordinates, often several sums at once. Written out, the Christoffel symbol formula alone would have dozens of terms. Index notation compresses all of it, and its rules double as a spell checker: an equation whose indices do not match is wrong before you evaluate anything. This page explains the notation, what upper and lower indices mean geometrically, and how components change when the coordinates do. The last point is what the word <i>tensor</i> is about.</p>
+<p class="lead">On ordinary graph paper, a vector is one list of numbers. On the grids of general relativity, where a step of one coordinate can be long in one place and short in another, one list is not enough: used alone, it gives wrong lengths. This page starts from that failure, with numbers you can check in your head, and fixes it by adding a second list. The notation comes after that, when there is something to write down.</p>
+
+<p>You need three things from earlier lessons: the dot product and matrix times vector (<a href="A_01_vectors_and_derivatives.html#2">A1</a>), basis vectors that are not one unit long (<a href="A_02_coordinates_and_bases.html#2">A2</a>), and the metric as a table of dot products (<a href="A_03_metric_tensor.html#2">A3</a>).</p>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> An index repeated once up and once down is summed over ($g_{ij}\,\dd x^i\dd x^j$ means $\sum_{ij}$); upper-index components $V^i$ say how many of each basis vector build a vector, lower-index components $V_i = \vect V\cdot\vect e_i = g_{ij}V^j$ are its projections onto them, and in polar coordinates the lower $\phi$ component of a velocity is the angular momentum.
+<strong>One-sentence summary.</strong> The upper components $V^i$ count how many steps of each basis vector build the arrow, the lower components $V_i = \vect V\cdot\vect e_i$ are its dot products with them, the metric converts one into the other, and multiplying an upper list by a lower list gives answers that do not depend on the grid.
 </div>
 
-<h2 id="1">1. The summation convention</h2>
+<h2 id="1">1. One arrow, a stretched grid, and a wrong answer</h2>
 
-<p>Einstein noticed that in his formulas, an index that appears twice in a term is always summed over. So he stopped writing the $\sum$. The rule:</p>
-<div class="callout math">
-<b>Summation convention.</b> An index that appears twice in one term, once as a superscript and once as a subscript, is summed over all its values. An index that appears once is <b>free</b>: the equation holds for each of its values separately.
-</div>
-<p>Examples, in two dimensions with indices taking the values 1 and 2:</p>
-$$\dd s^2 = g_{ij}\,\dd x^i\,\dd x^j = g_{11}\dd x^1\dd x^1 + g_{12}\dd x^1\dd x^2 + g_{21}\dd x^2\dd x^1 + g_{22}\dd x^2\dd x^2,$$
-$$W_i = g_{ij}V^j \quad\text{means}\quad W_1 = g_{11}V^1 + g_{12}V^2 \;\text{ and }\; W_2 = g_{21}V^1 + g_{22}V^2.$$
-<p>The name of a summed ("dummy") index does not matter: $g_{ij}V^j = g_{ik}V^k$. A free index must appear on both sides of an equation in the same position. These two rules catch most algebra mistakes.</p>
-<p>Conventions for the letters: Latin indices $i, j, k$ run over space (1 to 3, or 1 to 2 in the plane examples); Greek indices $\mu, \nu, \alpha, \beta$ run over spacetime, 0 to 3, with $x^0 = t$. The <b>Kronecker delta</b> $\delta^i_j$ is 1 when $i = j$ and 0 otherwise: the identity matrix in index form.</p>
-
-<h2 id="2">2. Two kinds of components</h2>
-
-<p>When the basis vectors are perpendicular unit vectors, there is only one sensible way to give the components of a vector. When they are not (lesson A2's $\vect e_\phi$ has length $r$; the coordinate grids of Kerr spacetime are not even perpendicular), a single arrow $\vect V$ has two natural sets of numbers, and both are useful.</p>
+<p>An arrow goes 6 m to the right and 3 m up. By Pythagoras, its squared length is $6^2 + 3^2 = 45$ m².</p>
+<p>Now lay a grid over it whose steps are not all the same size. The step to the right, $\vect e_1$, is 2 m long. The step up, $\vect e_2$, is 1 m long. Describe the arrow by counting steps:</p>
 <ul>
-<li><b>Contravariant components</b> $V^i$, index up — <i>the recipe</i>: how many steps along each basis vector add up to $\vect V$, so $\vect V = V^i\vect e_i$. Geometrically, the parallelogram rule: draw lines parallel to the basis vectors. If you stretch a basis vector $\vect e_1$ to twice its length, you need half as many steps to reach the same arrow, so $V^1$ halves.</li>
-<li><b>Covariant components</b> $V_i$, index down — <i>the measurement</i>: the dot products with the basis vectors, $V_i = \vect V\cdot\vect e_i$. Geometrically, drop a perpendicular shadow onto each axis and multiply that shadow length by $|\vect e_i|$. If you double $\vect e_1$, the physical shadow does not move, so $V_1 = (\text{shadow}) \times |\vect e_1|$ doubles.</li>
+<li>6 m to the right is 3 steps of $\vect e_1$;</li>
+<li>3 m up is 3 steps of $\vect e_2$.</li>
 </ul>
-<p>Substituting the recipe into the measurement shows how the two are related, and why the metric is the converter between them:</p>
-$$V_i = \vect V\cdot\vect e_i = V^j\,\vect e_j\cdot\vect e_i = g_{ij}\,V^j, \qquad V^i = g^{ij}\,V_j.$$
-<p>This is called <b>lowering</b> and <b>raising</b> an index. Because $V^i$ scales opposite to the basis while $V_i$ scales with it, those factors cancel in their product: $V^iV_i = g_{ij}V^iV^j = |\vect V|^2$ stays fixed no matter how you stretch or skew the grid. Drag the basis vectors and the vector:</p>
+<p>So the arrow is $(3, 3)$ on this grid. Try to get its squared length from those numbers the usual way: $3\cdot3 + 3\cdot3 = 18$. Wrong, it should be 45. The step counts are correct, but they do not know how long a step is.</p>
+<p>Make a second list that does know. Take the dot product of the arrow with each basis vector:</p>
+<ul>
+<li>$\vect V\cdot\vect e_1 = 6\cdot2 = 12$;</li>
+<li>$\vect V\cdot\vect e_2 = 3\cdot1 = 3$.</li>
+</ul>
+<p>Multiply the first list by the second, pair by pair, and add: $3\cdot12 + 3\cdot3 = 36 + 9 = 45$. Correct. Look at the first pair to see why:</p>
+$$3\cdot12 = \frac{6}{2}\cdot(6\cdot2) = 6\cdot6.$$
+<p>The step length 2 divides in one list and multiplies in the other, so it cancels. That happens for any step length. The two lists have names, and the position of the index tells them apart:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>Upper components $V^i$</th><th>Lower components $V_i$</th></tr>
+<tr><td>What they are</td><td><b>The recipe:</b> how many steps of each basis vector add up to the arrow, $\vect V = V^1\vect e_1 + V^2\vect e_2$</td><td><b>The measurement:</b> the dot product with each basis vector, $V_i = \vect V\cdot\vect e_i$</td></tr>
+<tr><td>Here</td><td>$(V^1, V^2) = (3, 3)$</td><td>$(V_1, V_2) = (12, 3)$</td></tr>
+<tr><td>If $\vect e_1$ gets twice as long</td><td>$V^1$ halves: fewer steps are needed</td><td>$V_1$ doubles: the dot product has a longer partner</td></tr>
+<tr><td>Older name</td><td>contravariant (changes <i>against</i> the basis)</td><td>covariant (changes <i>with</i> the basis)</td></tr>
+</table></div>
+<p>The raised number is a label, not a power: $V^2$ is the second component. If a square is needed, it is written $(V^1)^2$.</p>
 
 <figure>
-<div class="svgfig dragfig" id="covBox"><svg id="covFig" role="img" aria-label="A vector V in a skewed basis e1, e2, with its contravariant components from the parallelogram rule and its covariant components from perpendicular projections."></svg></div>
+<div class="svgfig" id="stBox"><svg id="stFig" role="img" aria-label="An arrow 6 meters right and 3 meters up on a grid whose horizontal step has an adjustable length."></svg></div>
 <div class="ctl">
-  <button id="covShowUp" type="button">upper: parallelogram</button>
-  <button id="covShowDown" type="button">lower: projections</button>
+  <label>length of $\vect e_1$ <input id="stL" type="range" min="1" max="6" step="0.5" value="2"> <b id="stLOut"></b></label>
+</div>
+<div class="panel" id="stRead"></div>
+<figcaption>Figure 1. The arrow never changes; only the grid does. Move the slider: $V^1$ and $V_1$ go in opposite directions, "upper times upper" gives a different wrong answer for almost every grid, and "upper times lower" always gives 45. At 1 m the two lists are equal, which is why you never needed this on ordinary graph paper.</figcaption>
+</figure>
+
+<h2 id="2">2. The metric turns one list into the other</h2>
+
+<p>You do not have to go back to the arrow to find the lower list. Start from the recipe $\vect V = V^1\vect e_1 + V^2\vect e_2$ and take its dot product with $\vect e_1$:</p>
+$$V_1 = \vect V\cdot\vect e_1 = V^1\,(\vect e_1\cdot\vect e_1) + V^2\,(\vect e_2\cdot\vect e_1).$$
+<p>The brackets are dot products of basis vectors. Those are the entries of the metric from lesson A3, $g_{ij} = \vect e_i\cdot\vect e_j$. So</p>
+$$V_1 = g_{11}V^1 + g_{12}V^2, \qquad V_2 = g_{21}V^1 + g_{22}V^2,$$
+<p>which is a matrix times a vector. For the grid of section 1, $\vect e_1$ is 2 m long, $\vect e_2$ is 1 m long and they are perpendicular, so $g = \operatorname{diag}(4, 1)$:</p>
+$$\begin{pmatrix}4 & 0\\ 0 & 1\end{pmatrix}\begin{pmatrix}3\\ 3\end{pmatrix} = \begin{pmatrix}12\\ 3\end{pmatrix}.$$
+<p>That is the list we found by hand. Going from upper to lower is called <b>lowering the index</b>. Going back is <b>raising</b> it, and uses the inverse matrix, whose entries are written with the indices up, $g^{ij}$. Here it is $\operatorname{diag}(\tfrac14, 1)$: $\tfrac14\cdot12 = 3$ and $1\cdot3 = 3$.</p>
+<div class="callout">
+<b>Nothing about the arrow changes</b> when you raise or lower an index. It is the same arrow, written in the other list. The metric is the dictionary.
+</div>
+
+<h2 id="3">3. The shorthand: drop the sum sign</h2>
+
+<p>We have used three sums so far:</p>
+$$V_i = \sum_j g_{ij}V^j, \qquad V^i = \sum_j g^{ij}V_j, \qquad |\vect V|^2 = \sum_i V^iV_i.$$
+<p>In each of them, the index being summed appears twice, once up and once down. Einstein noticed that this is always so, and stopped writing the $\sum$:</p>
+<div class="callout math">
+<b>Summation convention.</b> An index that appears twice in one term, once up and once down, is added up over all its values. An index that appears once is <b>free</b>: the equation holds for each of its values separately.
+</div>
+<p>If you write code, there is an easy way to read it. <b>A free index is the outer loop</b>, one result per value. <b>A repeated index is the inner loop</b>, the one that accumulates. For $W_i = g_{ij}V^j$:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// W_i = g_ij V^j
+float2 LowerIndexLoops(float2x2 g, float2 V)
+{
+    float2 W = 0.0;
+    for (int i = 0; i &lt; 2; i++)          // i appears once: one result for each i
+    {
+        for (int j = 0; j &lt; 2; j++)      // j appears twice: add up over j
+        {
+            W[i] += g[i][j] * V[j];
+        }
+    }
+    return W;                            // the same as mul(g, V)
+}</code></pre>
+
+<p>To expand a formula by hand, write one equation for each value of the free index, and in each of them one term for each value of the repeated index. Four expressions cover most of what you will meet:</p>
+<div class="tablewrap"><table>
+<tr><th>Shorthand</th><th>Free indices</th><th>Written out in two dimensions</th><th>In code</th></tr>
+<tr><td>$V^iW_i$</td><td>none: one number</td><td>$V^1W_1 + V^2W_2$</td><td><code>dot(V, W)</code></td></tr>
+<tr><td>$g_{ij}V^j$</td><td>$i$: a list</td><td>$g_{11}V^1 + g_{12}V^2$ for $i = 1$<br>$g_{21}V^1 + g_{22}V^2$ for $i = 2$</td><td><code>mul(g, V)</code></td></tr>
+<tr><td>$g_{ij}V^iV^j$</td><td>none: one number</td><td>$g_{11}V^1V^1 + g_{12}V^1V^2$<br>$\quad{}+ g_{21}V^2V^1 + g_{22}V^2V^2$</td><td><code>dot(V, mul(g, V))</code></td></tr>
+<tr><td>$g^{ik}g_{kj}$</td><td>$i$ and $j$: a table</td><td>four numbers, with $k$ summed in each</td><td><code>mul(gInv, g)</code></td></tr>
+</table></div>
+<p>The last one is a matrix times its inverse, so it is the identity matrix. In index form the identity is written $\delta^i_j$, the <b>Kronecker delta</b>: 1 when $i = j$, 0 otherwise. The third one is the squared length again, and with $\dd x$ in place of $V$ it is the line element of lesson A3: $\dd s^2 = g_{ij}\,\dd x^i\,\dd x^j$.</p>
+
+<h3>The notation as a spell checker</h3>
+<p>Two checks catch many mistakes before you compute anything: the free indices must be the same, in the same position, in every term on both sides; and a repeated index must appear exactly twice, once up and once down.</p>
+<div class="tablewrap"><table>
+<tr><th>Equation</th><th></th><th>Why</th></tr>
+<tr><td>$W_i = g_{ij}V^j$</td><td>right</td><td>$j$ is summed; $i$ is free and down on both sides.</td></tr>
+<tr><td>$V^iV_i = V^kV_k$</td><td>right</td><td>A summed index is only a loop variable. Its name does not matter.</td></tr>
+<tr><td>$W^i = g_{ij}V^j$</td><td><b>wrong</b></td><td>$i$ is up on the left and down on the right: a step count on one side, a dot product on the other.</td></tr>
+<tr><td>$W_i = g_{ij}V^i$</td><td><b>wrong</b></td><td>On the right $i$ is summed and $j$ is left over. On the left $i$ is free.</td></tr>
+<tr><td>$|\vect V|^2 = V^iV^i$</td><td><b>wrong</b></td><td>Both are up. This is the 18 of section 1.</td></tr>
+<tr><td>$S_i = A_i + B^i$</td><td><b>wrong</b></td><td>It adds a dot product to a step count.</td></tr>
+</table></div>
+<p>One more convention, about the letters. Latin indices $i, j, k$ run over space: 1 to 2 on this page, 1 to 3 in general. Greek indices $\mu, \nu, \alpha, \beta$ run over the four coordinates of spacetime, 0 to 3, with $x^0 = t$. The rules are the same.</p>
+
+<h2 id="4">4. A skewed grid</h2>
+
+<p>So far the basis vectors were perpendicular, and each lower component came from a single upper one. Now tilt the second one. Take</p>
+$$\vect e_1 = (2, 0), \qquad \vect e_2 = (1, 1), \qquad \vect V = (4, 2),$$
+<p>all in meters on ordinary graph paper.</p>
+<ul>
+<li><b>Upper, by counting steps.</b> Only $\vect e_2$ goes up, 1 m per step, so reaching a height of 2 m takes 2 steps of it. Those also carry us 2 m to the right. The missing 2 m are 1 step of $\vect e_1$. So $(V^1, V^2) = (1, 2)$.</li>
+<li><b>Lower, by dot products.</b> $\vect V\cdot\vect e_1 = 4\cdot2 + 2\cdot0 = 8$ and $\vect V\cdot\vect e_2 = 4\cdot1 + 2\cdot1 = 6$. So $(V_1, V_2) = (8, 6)$.</li>
+<li><b>The metric</b> has $g_{11} = 4$, $g_{22} = 1 + 1 = 2$ and $g_{12} = g_{21} = 2\cdot1 + 0\cdot1 = 2$. It agrees with the dot products:
+$$\begin{pmatrix}4 & 2\\ 2 & 2\end{pmatrix}\begin{pmatrix}1\\ 2\end{pmatrix} = \begin{pmatrix}4 + 4\\ 2 + 4\end{pmatrix} = \begin{pmatrix}8\\ 6\end{pmatrix}.$$</li>
+<li><b>The squared length:</b> $V^iV_i = 1\cdot8 + 2\cdot6 = 20$, and Pythagoras gives $4^2 + 2^2 = 20$.</li>
+</ul>
+<p>The new part is $g_{12}$. Since $\vect e_2$ leans to the right, every step along it also moves you along $\vect e_1$, and that adds to the dot product with $\vect e_1$. An off-diagonal entry of the metric says how much two grid directions lean toward each other. This is not a rare case: the metric of a spinning black hole has such an entry, between time and the angle around the hole (lesson D2).</p>
+<p>On a skewed grid the two lists also look different when you draw them. For the upper components, follow the grid lines from the tip of $\vect V$: that makes a parallelogram. For the lower ones, drop a perpendicular onto each axis. Start with one of them at a time:</p>
+
+<figure>
+<div class="svgfig dragfig" id="covBox"><svg id="covFig" role="img" aria-label="A vector V in a skewed basis e1, e2, with its upper components from the parallelogram rule and its lower components from perpendicular shadows."></svg></div>
+<div class="ctl">
+  <button id="covShowUp" type="button">upper: count steps</button>
+  <button id="covShowDown" type="button">lower: drop shadows</button>
   <button id="covShowBoth" type="button">both</button>
 </div>
 <div class="panel" id="covRead"></div>
@@ -66,63 +155,110 @@ $$V_i = \vect V\cdot\vect e_i = V^j\,\vect e_j\cdot\vect e_i = g_{ij}\,V^j, \qqu
   <span><i class="swatch" style="border-color:var(--ink)"></i> $\vect V$</span>
   <span><i class="swatch" style="border-color:var(--blue)"></i> $\vect e_1$</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> $\vect e_2$</span>
-  <span><i class="swatch dash" style="border-color:var(--green)"></i> parallelogram ($V^i$)</span>
-  <span><i class="swatch dash" style="border-color:var(--purple)"></i> projections ($V_i$)</span>
+  <span><i class="swatch dash" style="border-color:var(--green)"></i> steps along the grid ($V^i$)</span>
+  <span><i class="swatch dash" style="border-color:var(--purple)"></i> perpendicular shadows ($V_i$)</span>
 </div>
-<figcaption>Figure 1. Drag the tips of $\vect e_1$, $\vect e_2$ and $\vect V$. The purple dot sits at the physical perpendicular shadow, distance $V_1/|\vect e_1|$ from the origin (because $V_1 = \vect V\cdot\vect e_1$ includes an extra factor of $|\vect e_1|$). Try stretching $\vect e_1$ along its own line while leaving $\vect V$ fixed: the purple dot stays put, $V_1$ grows, $V^1$ shrinks by the same factor, and $V^iV_i$ stays locked to $|\vect V|^2$.</figcaption>
+<figcaption>Figure 2. It opens on the numbers above. Drag the tips of $\vect e_1$, $\vect e_2$ and $\vect V$. The purple dot marks the shadow of $\vect V$ on an axis; the lower component is the length of that shadow times the length of the basis vector. Things to try: make the basis vectors perpendicular and watch $g_{12}$ go to 0; then stretch $\vect e_1$ along its own line: its shadow dot stays put while $V_1$ grows and $V^1$ shrinks.</figcaption>
 </figure>
 
-<h2 id="3">3. Changing coordinates: the Jacobian</h2>
+<h2 id="5">5. Polar coordinates: speed of turning and angular momentum</h2>
 
-<p>Before going to multiple dimensions, picture a 1D unit change from meters ($x$) to centimeters ($x' = 100\,x$). A car moving at $v^x = 2\text{ m/s}$ moves at $v^{x'} = 200\text{ cm/s}$ — its velocity multiplies by $100$. A temperature gradient of $5^\circ\text{C/m}$ becomes $0.05^\circ\text{C/cm}$ — the gradient divides by $100$. Ask how fast the temperature changes along the car's path: $2 \times 5 = 200 \times 0.05 = 10^\circ\text{C/s}$. The two factors cancel.</p>
-
-<p>In higher dimensions, the same conversion is a matrix of partial derivatives. For a curve with coordinate velocity $\dd x^j/\dd\lambda$, the chain rule gives</p>
-$$\frac{\dd x'^i}{\dd\lambda} = \pd{x'^i}{x^j}\,\frac{\dd x^j}{\dd\lambda}.$$
-<p>The matrix $\partial x'^i/\partial x^j$ is the <b>Jacobian</b> of the coordinate change: it stretches and rotates coordinate rates just as the factor of $100$ did above. Upper-index components transform with it. Lower-index components, like a gradient $\partial f/\partial x^i$, transform with the inverse Jacobian, again by the chain rule:</p>
-$$\pd{f}{x'^i} = \pd{x^j}{x'^i}\,\pd{f}{x^j}.$$
-<p>A quick way to keep the two straight is to read an index in a denominator as having the opposite position: in the first formula the lower $x^j$ cancels the upper $\dd x^j$, leaving $i$ upstairs; in the second, the upper $x^j$ cancels the lower $x^j$, leaving $i$ downstairs. Those opposite rules are where the old names come from: contravariant components vary "against" the basis vectors, covariant ones "with" them. Their product $V^iW_i$ picks up a Jacobian and its inverse, which cancel, so it is the same number in every coordinate system: a <b>scalar</b>, or invariant.</p>
-
-<details class="worked"><summary>Worked example: from Cartesian to polar components</summary>
-<p>First look at the geometry directly. With position $\vect r = (r\cos\phi, r\sin\phi)$, the $\phi$ basis vector from lesson A2 is</p>
-$$\vect e_\phi = \pd{\vect r}{\phi} = (-r\sin\phi,\, r\cos\phi) = (-y,\, x),$$
-<p>which points sideways with length $r$. Taking the dot product of any velocity $\vect v = (v^x, v^y)$ with $\vect e_\phi$ gives the lower $\phi$ component in one line:</p>
-$$v_\phi = \vect v\cdot\vect e_\phi = -y\,v^x + x\,v^y = x\,v^y - y\,v^x.$$
-<p>That expression is the $z$ component of $\vect r\times\vect v$: lever arm $r$ times sideways speed. <b>The lower $\phi$ component of the velocity is the angular momentum</b>, directly because $\vect e_\phi$ already has the lever arm $r$ built into its length.</p>
-<p>Now check the same result through the Jacobian. From $r = \sqrt{x^2+y^2}$ and $\phi = \operatorname{atan2}(y, x)$, the partial derivatives are $\partial r/\partial x = \cos\phi$, $\partial r/\partial y = \sin\phi$, $\partial\phi/\partial x = -\sin\phi/r$ and $\partial\phi/\partial y = \cos\phi/r$. So a vector with Cartesian components $(V^x, V^y)$ has upper polar components</p>
-$$V^r = \cos\phi\,V^x + \sin\phi\,V^y, \qquad V^\phi = \frac{-\sin\phi\,V^x + \cos\phi\,V^y}{r}.$$
-<p>Lowering with $g = \operatorname{diag}(1, r^2)$ recovers the exact same formula:</p>
-$$V_r = V^r, \qquad V_\phi = r^2V^\phi = r(-\sin\phi\,V^x + \cos\phi\,V^y) = x\,V^y - y\,V^x.$$
-<p>Picture a particle coasting in a straight line past the origin: as it passes closest to the center, $r$ shrinks and its angular speed $v^\phi = \dot\phi$ spikes, while its angular momentum $v_\phi = r^2\dot\phi$ stays constant. That is not a coincidence, and lesson A11 shows why: whenever the metric does not depend on a coordinate, the lower component of the velocity along it is conserved.</p>
-</details>
+<p>This is the case the renderer uses. From lesson A2, at the point $(x, y)$ the polar basis vectors are</p>
+$$\vect e_r = \frac{1}{r}\,(x,\, y), \qquad \vect e_\phi = (-y,\, x).$$
+<p>They are perpendicular. $\vect e_r$ is 1 long and $\vect e_\phi$ is $r$ long, so the grid is stretched by a different amount at every distance, and $g = \operatorname{diag}(1, r^2)$.</p>
+<p>Put a point on the $x$ axis at $(2, 0)$, moving with velocity $\vect v = (3, 4)$ m/s. There $\vect e_r = (1, 0)$ and $\vect e_\phi = (0, 2)$.</p>
+<div class="tablewrap"><table>
+<tr><th>Component</th><th>Computed</th><th>What it means</th></tr>
+<tr><td>$v^r$</td><td>3 steps of $\vect e_r$ per second</td><td>$\dot r = 3$ m/s, the outward speed</td></tr>
+<tr><td>$v^\phi$</td><td>4 m/s sideways, 2 m per step: 2 steps per second</td><td>$\dot\phi = 2$ radians per second, the <b>speed of turning</b></td></tr>
+<tr><td>$v_r$</td><td>$\vect v\cdot\vect e_r = 3$</td><td>the same as $v^r$, because $\vect e_r$ is 1 long</td></tr>
+<tr><td>$v_\phi$</td><td>$\vect v\cdot\vect e_\phi = 4\cdot2 = 8$</td><td>$r^2\dot\phi = 4\cdot2 = 8$, the <b>angular momentum</b></td></tr>
+</table></div>
+<p>Check the speed: upper times lower gives $3\cdot3 + 2\cdot8 = 25$, and $3^2 + 4^2 = 25$. Upper times upper would give 13.</p>
+<p>The last line of the table is true everywhere, not only on the $x$ axis:</p>
+$$v_\phi = \vect v\cdot\vect e_\phi = x\,v^y - y\,v^x,$$
+<p>which is the $z$ component of $\vect r\times\vect v$ from lesson A1. The basis vector $\vect e_\phi$ already contains the lever arm $r$, so a dot product with it <i>is</i> an angular momentum.</p>
+<p>Now let a particle coast past the origin in a straight line. Near the closest point $\vect e_\phi$ is short, so many steps of it fit in each second, and $v^\phi$ spikes. The dot product $v_\phi$ does not change at all.</p>
 
 <figure>
-<div class="svgfig dragfig" id="polBox"><svg id="polFig" role="img" aria-label="A point with a velocity vector in the plane, with its Cartesian and polar components."></svg></div>
+<div class="svgfig" id="polBox"><svg id="polFig" role="img" aria-label="A particle coasting in a straight line past the origin with its polar basis vector e phi, and plots of the upper and lower phi components of its velocity over time."></svg></div>
+<div class="ctl">
+  <button id="polPlay" type="button">play</button>
+  <label>time $t$ <input id="polT" type="range" min="-3" max="3" step="0.01" value="-2.2"> <b id="polTOut"></b></label>
+  <label>closest distance <input id="polB" type="range" min="0.6" max="2" step="0.05" value="0.7"> <b id="polBOut"></b></label>
+</div>
 <div class="panel" id="polRead"></div>
 <div class="legend">
-  <span><i class="swatch" style="border-color:var(--ink)"></i> velocity $\vect v$</span>
-  <span><i class="swatch" style="border-color:var(--blue)"></i> outward part, $v^r\,\vect e_r$</span>
-  <span><i class="swatch" style="border-color:var(--orange)"></i> sideways part, $v^\phi\,\vect e_\phi$</span>
+  <span><i class="swatch" style="border-color:var(--ink)"></i> velocity $\vect v$, constant</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> $\vect e_\phi$, one radian of turning (thick: the part covered in one second)</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> outward part $v^r\vect e_r$</span>
 </div>
-<figcaption>Figure 2. Drag the point and the tip of its velocity. Try dragging the point forward along the line of $\vect v$ (a particle moving in a straight line): $v^\phi = \dot\phi$ changes as $r$ changes, while $v_\phi = x v^y - y v^x$ stays constant, and $v^iv_i$ always matches $|\vect v|^2$ in Cartesian components.</figcaption>
+<figcaption>Figure 3. A particle moving at 1 m/s along a straight line. Left: $\vect e_\phi$ shrinks and grows with the distance. Right: the upper component $v^\phi = \dot\phi$ (green) spikes at the closest point, the lower one $v_\phi = r^2\dot\phi$ (purple) is flat.</figcaption>
 </figure>
 
-<h2 id="4">4. What makes something a tensor</h2>
+<p>Lesson A11 shows that this is a rule: when the metric does not depend on a coordinate, the lower component of the velocity along that coordinate is conserved. That is why the Kerr tracer of chapter D stores a position with its index up, $x^\mu$, and a momentum with its index down, $p_\mu$.</p>
 
-<p>A <b>tensor</b> is an object whose components transform between coordinate systems purely by multiplying by one Jacobian factor per index — the Jacobian for each upper index, its inverse for each lower one — with nothing added on the side.</p>
+<details class="worked"><summary>Worked example: the same arrow everywhere, in polar components</summary>
+<p>Lesson A5 starts from this one. Take the arrow $\uvec x = (1, 0)$ at every point of the plane, like a steady wind. In polar coordinates at the angle $\phi$, with $\vect e_r = (\cos\phi, \sin\phi)$ and $\vect e_\phi = (-r\sin\phi, r\cos\phi)$, the lower components are dot products:</p>
+$$V_r = \uvec x\cdot\vect e_r = \cos\phi, \qquad V_\phi = \uvec x\cdot\vect e_\phi = -r\sin\phi.$$
+<p>Raise the index with the inverse metric $\operatorname{diag}(1, 1/r^2)$:</p>
+$$V^r = \cos\phi, \qquad V^\phi = \frac{V_\phi}{r^2} = -\frac{\sin\phi}{r}.$$
+<p>The wind is the same everywhere, yet its polar components change from point to point, because the basis vectors do. Check the length: $V^rV_r + V^\phi V_\phi = \cos^2\phi + \sin^2\phi = 1$.</p>
+</details>
 
-<p>You can derive the rule for the metric directly from the fact that the squared step length $\dd s^2$ is a physical number that cannot depend on coordinates:</p>
-$$\dd s^2 = g_{kl}\,\dd x^k\,\dd x^l = g'_{ij}\,\dd x'^i\,\dd x'^j.$$
-<p>Substituting $\dd x^k = (\partial x^k/\partial x'^i)\,\dd x'^i$ and $\dd x^l = (\partial x^l/\partial x'^j)\,\dd x'^j$ into the left-hand side and matching the coefficients of $\dd x'^i\,\dd x'^j$ gives one inverse Jacobian for each lower index:</p>
-$$g'_{ij} = \pd{x^k}{x'^i}\,\pd{x^l}{x'^j}\,g_{kl}.$$
-<p>Applied to the Cartesian metric $\delta_{kl}$ with $x' = (r, \phi)$, this reproduces $g'_{rr} = (\partial x/\partial r)^2 + (\partial y/\partial r)^2 = 1$ and $g'_{\phi\phi} = (\partial x/\partial\phi)^2 + (\partial y/\partial\phi)^2 = r^2$: the polar metric of lesson A3, now derived algebraically rather than read off a picture.</p>
+<h2 id="6">6. Gradients: lower from the start</h2>
 
-<p>Why does the "purely multiplicative" rule matter so much? Because <b>zero stays zero</b>. If two tensors are equal in one coordinate system, their difference $T_{ij} = A_{ij} - B_{ij}$ is zero there; multiplying zero by any Jacobian matrices still gives zero, so $A'_{ij} = B'_{ij}$ holds in every coordinate system. This is how general relativity guarantees that physical laws do not depend on the labels we draw on spacetime.</p>
+<p>The arrow of section 1 started as an upper list, and we computed the lower one. Some quantities are the other way around.</p>
+<p>Suppose the temperature rises by 0.5 °C per meter to the right and by 1 °C per meter up. On the grid of section 1, one step of $\vect e_1$ is 2 m, so the temperature rises by $0.5\cdot2 = 1$ °C <i>per step</i>. One step of $\vect e_2$ is 1 m: 1 °C per step. These are the partial derivatives with respect to the grid's own coordinates:</p>
+$$\partial_1 T = \pd{T}{x^1} = 1, \qquad \partial_2 T = \pd{T}{x^2} = 1.$$
+<p>If $\vect e_1$ gets twice as long, $\partial_1 T$ doubles, because each step covers twice the distance. That is how a lower component behaves, so the gradient's index goes down: $\partial_i T$. (An "up" index in the denominator of $\partial/\partial x^i$ counts as down.) No dot product and no metric were needed.</p>
+<p>The units tell the two kinds apart:</p>
+<ul>
+<li>a displacement has a number of <b>steps</b>: index up;</li>
+<li>a gradient has degrees <b>per step</b>: index down.</li>
+</ul>
+<p>Multiply them and "per step" cancels. Walk along the arrow of section 1, 3 steps by 3 steps:</p>
+$$V^i\,\partial_i T = 3\cdot1 + 3\cdot1 = 6\ \text{°C}.$$
+<p>This is the chain rule with several variables of lesson A1, in index form. In plain meters it gives the same answer: $6\cdot0.5 + 3\cdot1 = 6$ °C.</p>
+<p>There is a picture for it. Draw the vector as an arrow and the gradient as the contour lines of the temperature, one line per degree. Then $V^i\,\partial_i T$ is <b>the number of contour lines the arrow crosses</b>. You can count them without knowing any length or angle, and without a grid.</p>
 
-<p>Not everything with indices obeys that rule. The Christoffel symbols $\Gamma^i_{jk}$ of lesson A5 measure how the basis vectors themselves twist from point to point, so their transformation picks up an extra <i>additive</i> term involving second derivatives $\partial^2 x^k/(\partial x'^i\partial x'^j)$. Because of that added piece, zero does not stay zero — which is exactly why $\Gamma^i_{jk}$ can vanish everywhere on a flat Cartesian grid and still be nonzero on the same flat plane in polar coordinates.</p>
+<figure>
+<div class="svgfig dragfig" id="grBox"><svg id="grFig" role="img" aria-label="An arrow crossing the contour lines of a temperature field, over a grid with an adjustable horizontal step."></svg></div>
+<div class="ctl">
+  <label>length of $\vect e_1$ <input id="grL" type="range" min="1" max="4" step="0.5" value="2"> <b id="grLOut"></b></label>
+</div>
+<div class="panel" id="grRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--ink)"></i> displacement $\vect V$</span>
+  <span><i class="swatch" style="border-color:var(--teal)"></i> contour lines of $T$, 1 °C apart</span>
+  <span><i class="swatch" style="border-color:var(--faint)"></i> grid</span>
+</div>
+<figcaption>Figure 4. Drag the tip of the arrow, and count the dots. Then stretch the grid: the step counts go down, the degrees per step go up, and the number of lines crossed stays the same. Drag the arrow along a contour line and the sum is zero.</figcaption>
+</figure>
 
-<h2 id="5">5. In code</h2>
+<p>Something that is naturally "per step", like a gradient, is called a <b>covector</b>. You have met another one in every shader: a surface normal. Lesson A18 starts from there.</p>
 
-<p>A shader stores components in a <code>float4</code>, and the type system does not know whether they are upper or lower. The Kerr tracer of chapter D integrates a position $x^\mu$ (upper) and a momentum $p_\mu$ (lower, because that is the form in which conserved quantities appear), and mixing them up is the most common bug in such code. Naming helps:</p>
+<h2 id="7">7. The word "tensor"</h2>
+
+<p>Go back to the grid of section 1 and make $\vect e_1$ twice as long, from 2 m to 4 m. Here is what happens to everything that has been on this page:</p>
+<div class="tablewrap"><table>
+<tr><th>Object</th><th>Indices</th><th class="num">Before</th><th class="num">After</th><th>Changed by</th></tr>
+<tr><td>$|\vect V|^2 = V^iV_i$</td><td>none</td><td class="num">45</td><td class="num">45</td><td>nothing</td></tr>
+<tr><td>$V^1$</td><td>one up</td><td class="num">3</td><td class="num">1.5</td><td>÷ 2</td></tr>
+<tr><td>$V_1$</td><td>one down</td><td class="num">12</td><td class="num">24</td><td>× 2</td></tr>
+<tr><td>$g_{11}$</td><td>two down</td><td class="num">4</td><td class="num">16</td><td>× 2 × 2</td></tr>
+<tr><td>$g^{11}$</td><td>two up</td><td class="num">1/4</td><td class="num">1/16</td><td>÷ 2 ÷ 2</td></tr>
+</table></div>
+<p>There is one factor for each index: divide for an index up, multiply for an index down. An object that follows this pattern is a <b>tensor</b>. An object with no index, which does not change at all, is a <b>scalar</b>.</p>
+<p>The useful part is what the pattern leaves out: nothing is ever <i>added</i>. So <b>zero stays zero</b>. If every component of a tensor is zero on one grid, it is zero on all of them. If two tensors are equal on one grid, their difference is zero there, so they are equal on every grid. This is how general relativity writes laws that do not depend on the coordinates: as equations between tensors.</p>
+<p>Not everything with indices is a tensor. The Christoffel symbols of the next lesson are all zero on graph paper and not zero in polar coordinates, on the same flat plane.</p>
+<div class="callout">
+<b>You can go on to lesson A5 from here.</b> Changing to a grid that turns and stretches differently at every point, like polar coordinates, needs a matrix of factors instead of a single 2. That matrix is the <b>Jacobian</b>, and it has its own page, lesson <a href="A_18_jacobian_and_tensors.html">A18</a>. Nothing before chapter B depends on it.
+</div>
+
+<h2 id="8">8. In code</h2>
+
+<p>A shader stores components in a <code>float2</code> or <code>float4</code>, and the compiler does not know which kind they are. It will happily take the dot product of two upper lists and return the 18 of section 1. Put the index position in the name:</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">// Index position in the name: pUp = p^mu, pDown = p_mu.
 float4 LowerIndex(float4x4 g, float4 pUp)
@@ -135,22 +271,40 @@ float4 RaiseIndex(float4x4 gInv, float4 pDown)
     return mul(gInv, pDown);   // p^mu = g^{mu nu} p_nu
 }
 
-// The invariant p^mu p_mu: zero for light, whatever the coordinates.
+// The squared length p^mu p_mu: always one upper and one lower. For light it is zero.
 float Norm2(float4 pUp, float4 pDown)
 {
     return dot(pUp, pDown);
 }</code></pre>
 
-<h2 id="6">6. Takeaways</h2>
+<h2 id="9">9. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>In polar coordinates at $r = 10$, a point has the upper velocity components $(v^r, v^\phi) = (0, 0.5)$. What are the lower components, and how fast is it moving?</summary>
+<p>The metric is $\operatorname{diag}(1, 100)$, so $(v_r, v_\phi) = (0, 50)$. The squared speed is $0\cdot0 + 0.5\cdot50 = 25$, so the speed is 5. Another way to see it: half a radian per second on a circle of radius 10 is 5 units per second.</p>
+</details>
+<details class="worked"><summary>In spacetime, how many equations is $p_\mu = g_{\mu\nu}\,p^\nu$, and how many terms does each one have?</summary>
+<p>$\mu$ is free, so there are 4 equations. $\nu$ is summed, so each has 4 terms. If the metric is diagonal, only one term survives in each: $p_0 = g_{00}\,p^0$, $p_1 = g_{11}\,p^1$, and so on.</p>
+</details>
+<details class="worked"><summary>Which of these cannot be right? (a) $A_i = B_{ij}C^jD^j$ &nbsp; (b) $A^i = B^{ij}C_j$ &nbsp; (c) $s = A^iB_i\,C^jD_j$ &nbsp; (d) $T_{ij} = A_iB^j$</summary>
+<p>(a) is wrong: $j$ appears three times. (b) is fine. (c) is fine: two separate sums, multiplied. (d) is wrong: $j$ is down on the left and up on the right.</p>
+</details>
+<details class="worked"><summary>You change the coordinate $x^1$ from meters to kilometers, so $\vect e_1$ becomes 1000 times longer. What happens to $V^1$, $V_1$ and $g_{11}$?</summary>
+<p>$V^1$ is divided by 1000 (fewer steps), $V_1$ is multiplied by 1000, and $g_{11}$, with two lower indices, is multiplied by 1000 twice: a million. The length of the arrow does not change.</p>
+</details>
+
+<h2 id="10">10. Takeaways</h2>
 <ul>
-<li><b>Summation convention:</b> an index repeated up and down is summed; a free index must match on both sides.</li>
-<li><b>Upper components</b> $V^i$ build the vector from basis vectors; <b>lower components</b> $V_i = \vect V\cdot\vect e_i$ are projections. $V_i = g_{ij}V^j$ and $V^i = g^{ij}V_j$.</li>
-<li><b>Under a change of coordinates,</b> upper components transform with the Jacobian and lower ones with its inverse, so $V^iW_i$ is invariant.</li>
-<li><b>Tensors</b> are objects that transform with one Jacobian factor per index; tensor equations hold in all coordinates.</li>
-<li>In polar coordinates, <b>$v_\phi = x v^y - y v^x$ is the angular momentum</b>: conserved quantities appear as lower components.</li>
+<li><b>Upper components</b> $V^i$ count steps. <b>Lower components</b> $V_i = \vect V\cdot\vect e_i$ are dot products with the basis vectors. They are equal only when the basis vectors are perpendicular and one unit long.</li>
+<li><b>The metric converts them:</b> $V_i = g_{ij}V^j$ and $V^i = g^{ij}V_j$.</li>
+<li><b>Upper times lower</b> does not depend on the grid: $V^iV_i = |\vect V|^2$.</li>
+<li><b>Summation convention:</b> an index repeated up and down is the inner loop, a free index is the outer loop and must match on both sides.</li>
+<li><b>In polar coordinates,</b> $v^\phi$ is the speed of turning and $v_\phi = r^2\dot\phi$ is the angular momentum. Conserved quantities appear as lower components.</li>
+<li><b>Gradients</b> are "per step", so their index is naturally down. $V^i\,\partial_iT$ counts the contour lines an arrow crosses.</li>
+<li><b>Tensors</b> change by one factor per index, with nothing added, so zero stays zero on every grid.</li>
 </ul>
 
-<p class="small">References: B. Schutz, <i>A First Course in General Relativity</i>, 2nd edition, Cambridge University Press (2009), chapter 3 (tensors, one-forms, raising and lowering) and section 5.2 (polar coordinates). D. Fleisch, <i>A Student's Guide to Vectors and Tensors</i>, Cambridge University Press (2011), chapters 4 and 5 (contravariant and covariant components, with drawings like figure 1).</p>
+<p class="small">References: D. Fleisch, <i>A Student's Guide to Vectors and Tensors</i>, Cambridge University Press (2011), chapters 4 and 5 (upper and lower components, with drawings like figure 2). B. Schutz, <i>A First Course in General Relativity</i>, 2nd edition, Cambridge University Press (2009), chapter 3 (one-forms as contour lines, raising and lowering) and section 5.2 (polar coordinates).</p>
 
 <nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
   <a class="prev" href="A_03_metric_tensor.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A3 — The metric tensor</a>
@@ -169,9 +323,89 @@ float Norm2(float4 pUp, float4 pDown)
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
 <script>
-// ---------------------------------------------------------------- Figure 1: upper and lower components in a skewed basis
+// ---------------------------------------------------------------- shared formatting
 
-var cov = { e1: [2.2, 0], e2: [0.9, 1.6], V: [3.2, 2.4], show: 2, view: null, drag: null };
+function a4Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function a4Pair(a, b, digits) {
+  return '(' + fgFmt(a, digits) + ', ' + fgFmt(b, digits) + ')';
+}
+
+function a4FmtMeters(v) {
+  return v.toFixed(1) + ' m';
+}
+
+function a4Fmt2(v) {
+  return v.toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 1: step counts and dot products on a stretched grid
+
+var ST_VX = 6;
+var ST_VY = 3;
+
+function stDraw() {
+  var svg = document.getElementById('stFig');
+  var sz = fgSetup(svg, 2.5, { minH: 250 });
+  var W = sz.W;
+  var H = sz.H;
+  var L = fgValue('stL');
+  var unit = Math.min(W / 11, H / 5.2);
+  var ox = W / 2 - 3 * unit;
+  var oy = H - 1.05 * unit;
+  function X(x) { return ox + x * unit; }
+  function Y(y) { return oy - y * unit; }
+  var i;
+  var x;
+  for (i = -8; i <= 16; i++) {
+    x = X(i * L);
+    if (x >= 0 && x <= W) {
+      fgLine(svg, x, 0, x, H, 'var(--faint)', 1, { opacity: 0.55 });
+    }
+  }
+  for (i = -1; i <= 5; i++) {
+    fgLine(svg, 0, Y(i), W, Y(i), 'var(--faint)', 1, { opacity: 0.55 });
+  }
+  fgLine(svg, X(ST_VX), Y(0), X(ST_VX), Y(ST_VY), 'var(--muted)', 1.3, { dash: '4 4' });
+  fgLine(svg, X(0), Y(ST_VY), X(ST_VX), Y(ST_VY), 'var(--muted)', 1.3, { dash: '4 4' });
+  fgText(svg, X(ST_VX) + 8, Y(ST_VY / 2) + 4, '3 m', { fill: 'var(--muted)', size: 13, halo: true });
+  fgText(svg, X(ST_VX / 2), Y(ST_VY) - 8, '6 m', { fill: 'var(--muted)', size: 13, anchor: 'middle', halo: true });
+  // copies of e1 laid end to end, the last one cut off where the arrow ends
+  var up1 = ST_VX / L;
+  var n = Math.ceil(up1 - 1e-9);
+  for (i = 0; i < n; i++) {
+    var full = (i + 1) * L <= ST_VX + 1e-9;
+    var x1 = full ? (i + 1) * L : ST_VX;
+    if (full) {
+      fgArrow(svg, X(i * L), Y(0), X(x1) - 1, Y(0), 'var(--blue)', 3.4, 12);
+    } else {
+      fgLine(svg, X(i * L), Y(0), X(x1), Y(0), 'var(--blue)', 3.4, { cap: 'butt', opacity: 0.55 });
+    }
+  }
+  for (i = 0; i < ST_VY; i++) {
+    fgArrow(svg, X(0), Y(i), X(0), Y(i + 1) + 1, 'var(--orange)', 3.4, 12);
+  }
+  fgArrow(svg, X(0), Y(0), X(ST_VX), Y(ST_VY), 'var(--ink)', 2.8);
+  fgText(svg, X(L / 2), Y(0) - 9, '*e*_{1}', { fill: 'var(--blue)', size: 15, weight: 700, anchor: 'middle', halo: true });
+  fgText(svg, X(0) - 10, Y(0.5) + 4, '*e*_{2}', { fill: 'var(--orange)', size: 15, weight: 700, anchor: 'end', halo: true });
+  fgText(svg, X(ST_VX) + 8, Y(ST_VY) - 4, '*V*', { fill: 'var(--ink)', size: 16, weight: 700, halo: true });
+  fgText(svg, X(ST_VX / 2), Y(0) + 24, fgFmt(up1, 2) + (up1 === 1 ? ' step' : ' steps'), { fill: 'var(--blue)', size: 13.5, anchor: 'middle', halo: true });
+  fgText(svg, X(0) - 10, Y(2.5) + 4, '3 steps', { fill: 'var(--orange)', size: 13.5, anchor: 'end', halo: true });
+  var down1 = ST_VX * L;
+  document.getElementById('stRead').innerHTML =
+    a4Row('upper V<sup>1</sup> = 6 / ' + fgFmt(L, 1), fgFmt(up1, 2)) +
+    a4Row('upper V<sup>2</sup> = 3 / 1', '3.00') +
+    a4Row('lower V<sub>1</sub> = 6 · ' + fgFmt(L, 1), fgFmt(down1, 2)) +
+    a4Row('lower V<sub>2</sub> = 3 · 1', '3.00') +
+    a4Row('upper × upper', fgFmt(up1, 2) + '² + 3² = ' + fgFmt(up1 * up1 + 9, 2)) +
+    a4Row('upper × lower', fgFmt(up1, 2) + ' · ' + fgFmt(down1, 0) + ' + 3 · 3 = ' + fgFmt(up1 * down1 + 9, 2));
+}
+
+// ---------------------------------------------------------------- Figure 2: upper and lower components in a skewed basis
+
+var cov = { e1: [2, 0], e2: [1, 1], V: [4, 2], show: 0, view: null, drag: null };
 
 function covComponents() {
   var e1 = cov.e1;
@@ -189,14 +423,18 @@ function covComponents() {
   return { up: [a, b], down: [l1, l2], g: [g11, g12, g22], det: det };
 }
 
+function covCombine(e1, e2, a, b) {
+  return [e1[0] * a + e2[0] * b, e1[1] * a + e2[1] * b];
+}
+
 function covDraw() {
   var svg = document.getElementById('covFig');
-  var sz = fgSetup(svg, 1.9, { minH: 260 });
+  var sz = fgSetup(svg, 2.0, { minH: 260 });
   var W = sz.W;
   var H = sz.H;
-  var unit = Math.min(W / 10, H / 5.6);
-  var ox = W * 0.3;
-  var oy = H * 0.8;
+  var unit = Math.min(W / 9, H / 4.8);
+  var ox = W * 0.27;
+  var oy = H * 0.76;
   cov.view = { unit: unit, ox: ox, oy: oy };
   function X(x) { return ox + x * unit; }
   function Y(y) { return oy - y * unit; }
@@ -205,66 +443,62 @@ function covDraw() {
   var e2 = cov.e2;
   var V = cov.V;
   var i;
-  // skewed grid of the basis
-  for (i = -6; i <= 8; i++) {
-    var p0 = v2(e1, e2, i, -6);
-    var p1 = v2(e1, e2, i, 8);
-    fgLine(svg, X(p0[0]), Y(p0[1]), X(p1[0]), Y(p1[1]), 'var(--grid)', 1);
-    var q0 = v2(e1, e2, -6, i);
-    var q1 = v2(e1, e2, 8, i);
-    fgLine(svg, X(q0[0]), Y(q0[1]), X(q1[0]), Y(q1[1]), 'var(--grid)', 1);
+  // the skewed grid of the basis
+  for (i = -8; i <= 10; i++) {
+    var p0 = covCombine(e1, e2, i, -10);
+    var p1 = covCombine(e1, e2, i, 12);
+    fgLine(svg, X(p0[0]), Y(p0[1]), X(p1[0]), Y(p1[1]), 'var(--faint)', 1, { opacity: 0.5 });
+    var q0 = covCombine(e1, e2, -10, i);
+    var q1 = covCombine(e1, e2, 12, i);
+    fgLine(svg, X(q0[0]), Y(q0[1]), X(q1[0]), Y(q1[1]), 'var(--faint)', 1, { opacity: 0.5 });
   }
-  // lines along e1 and e2 through the origin
-  var L = 12;
+  // the axes: the lines along e1 and e2 through the origin
+  var far = 14;
   var n1 = Math.hypot(e1[0], e1[1]);
   var n2 = Math.hypot(e2[0], e2[1]);
-  fgLine(svg, X(-e1[0] / n1 * L), Y(-e1[1] / n1 * L), X(e1[0] / n1 * L), Y(e1[1] / n1 * L), 'var(--blue)', 1, { opacity: 0.35 });
-  fgLine(svg, X(-e2[0] / n2 * L), Y(-e2[1] / n2 * L), X(e2[0] / n2 * L), Y(e2[1] / n2 * L), 'var(--orange)', 1, { opacity: 0.35 });
+  fgLine(svg, X(-e1[0] / n1 * far), Y(-e1[1] / n1 * far), X(e1[0] / n1 * far), Y(e1[1] / n1 * far), 'var(--blue)', 1.2, { opacity: 0.45 });
+  fgLine(svg, X(-e2[0] / n2 * far), Y(-e2[1] / n2 * far), X(e2[0] / n2 * far), Y(e2[1] / n2 * far), 'var(--orange)', 1.2, { opacity: 0.45 });
   if (cov.show !== 1) {
-    // parallelogram rule
+    // parallelogram: follow the grid lines from the tip of V
     var A = [e1[0] * c.up[0], e1[1] * c.up[0]];
     var B = [e2[0] * c.up[1], e2[1] * c.up[1]];
-    fgLine(svg, X(A[0]), Y(A[1]), X(V[0]), Y(V[1]), 'var(--green)', 1.6, { dash: '5 4' });
-    fgLine(svg, X(B[0]), Y(B[1]), X(V[0]), Y(V[1]), 'var(--green)', 1.6, { dash: '5 4' });
-    fgLine(svg, X(0), Y(0), X(A[0]), Y(A[1]), 'var(--green)', 5, { opacity: 0.45 });
-    fgLine(svg, X(0), Y(0), X(B[0]), Y(B[1]), 'var(--green)', 5, { opacity: 0.45 });
-    fgText(svg, X(A[0]) - 4, Y(A[1]) + 20, '*V*^{1}*e*_{1}', { fill: 'var(--green)', size: 13, halo: true });
-    fgText(svg, X(B[0]) - 8, Y(B[1]) - 6, '*V*^{2}*e*_{2}', { fill: 'var(--green)', size: 13, anchor: 'end', halo: true });
+    fgLine(svg, X(A[0]), Y(A[1]), X(V[0]), Y(V[1]), 'var(--green)', 1.8, { dash: '5 4' });
+    fgLine(svg, X(B[0]), Y(B[1]), X(V[0]), Y(V[1]), 'var(--green)', 1.8, { dash: '5 4' });
+    fgLine(svg, X(0), Y(0), X(A[0]), Y(A[1]), 'var(--green)', 9, { opacity: 0.35 });
+    fgLine(svg, X(0), Y(0), X(B[0]), Y(B[1]), 'var(--green)', 9, { opacity: 0.35 });
+    fgText(svg, X(A[0] / 2), Y(A[1] / 2) + 24, fgFmt(c.up[0], 2) + ' × *e*_{1}', { fill: 'var(--green)', size: 13.5, anchor: 'middle', halo: true });
+    fgText(svg, X(B[0]) - 10, Y(B[1]) - 4, fgFmt(c.up[1], 2) + ' × *e*_{2}', { fill: 'var(--green)', size: 13.5, anchor: 'end', halo: true });
   }
   if (cov.show !== 0) {
-    // perpendicular projections
+    // perpendicular shadows on the two axes
     var f1 = [e1[0] / n1 * (c.down[0] / n1), e1[1] / n1 * (c.down[0] / n1)];
     var f2 = [e2[0] / n2 * (c.down[1] / n2), e2[1] / n2 * (c.down[1] / n2)];
-    fgLine(svg, X(V[0]), Y(V[1]), X(f1[0]), Y(f1[1]), 'var(--purple)', 1.6, { dash: '2 4' });
-    fgLine(svg, X(V[0]), Y(V[1]), X(f2[0]), Y(f2[1]), 'var(--purple)', 1.6, { dash: '2 4' });
-    fgCircle(svg, X(f1[0]), Y(f1[1]), 4, { fill: 'var(--purple)' });
-    fgCircle(svg, X(f2[0]), Y(f2[1]), 4, { fill: 'var(--purple)' });
-    fgText(svg, X(f1[0]) + 6, Y(f1[1]) + 30, 'foot: *V*_{1} / |*e*_{1}|', { fill: 'var(--purple)', size: 12, halo: true });
-    fgText(svg, X(f2[0]) + 8, Y(f2[1]) - 4, '*V*_{2} / |*e*_{2}|', { fill: 'var(--purple)', size: 12, halo: true });
+    fgLine(svg, X(V[0]), Y(V[1]), X(f1[0]), Y(f1[1]), 'var(--purple)', 1.8, { dash: '2 4' });
+    fgLine(svg, X(V[0]), Y(V[1]), X(f2[0]), Y(f2[1]), 'var(--purple)', 1.8, { dash: '2 4' });
+    fgCircle(svg, X(f1[0]), Y(f1[1]), 5, { fill: 'var(--purple)' });
+    fgCircle(svg, X(f2[0]), Y(f2[1]), 5, { fill: 'var(--purple)' });
+    fgText(svg, X(f1[0]) + 4, Y(f1[1]) + 24, 'shadow ' + fgFmt(c.down[0] / n1, 2), { fill: 'var(--purple)', size: 13, halo: true });
+    fgText(svg, X(f2[0]) - 10, Y(f2[1]) - 6, 'shadow ' + fgFmt(c.down[1] / n2, 2), { fill: 'var(--purple)', size: 13, anchor: 'end', halo: true });
   }
-  fgArrow(svg, X(0), Y(0), X(e1[0]), Y(e1[1]), 'var(--blue)', 3);
-  fgArrow(svg, X(0), Y(0), X(e2[0]), Y(e2[1]), 'var(--orange)', 3);
-  fgArrow(svg, X(0), Y(0), X(V[0]), Y(V[1]), 'var(--ink)', 2.6);
-  fgText(svg, X(e1[0]) + 4, Y(e1[1]) - 8, '*e*_{1}', { fill: 'var(--blue)', size: 15, weight: 700, halo: true });
-  fgText(svg, X(e2[0]) - 6, Y(e2[1]) - 8, '*e*_{2}', { fill: 'var(--orange)', size: 15, weight: 700, anchor: 'end', halo: true });
-  fgText(svg, X(V[0]) + 8, Y(V[1]) - 6, '*V*', { fill: 'var(--ink)', size: 15, weight: 700, halo: true });
+  fgArrow(svg, X(0), Y(0), X(e1[0]), Y(e1[1]), 'var(--blue)', 3.2);
+  fgArrow(svg, X(0), Y(0), X(e2[0]), Y(e2[1]), 'var(--orange)', 3.2);
+  fgArrow(svg, X(0), Y(0), X(V[0]), Y(V[1]), 'var(--ink)', 2.8);
+  fgText(svg, X(e1[0] * 0.68), Y(e1[1] * 0.68) - 9, '*e*_{1}', { fill: 'var(--blue)', size: 16, weight: 700, halo: true });
+  fgText(svg, X(e2[0]) - 12, Y(e2[1]) - 5, '*e*_{2}', { fill: 'var(--orange)', size: 16, weight: 700, anchor: 'end', halo: true });
+  fgText(svg, X(V[0]) + 9, Y(V[1]) - 6, '*V*', { fill: 'var(--ink)', size: 16, weight: 700, halo: true });
   var pts = [e1, e2, V];
   for (i = 0; i < 3; i++) {
-    fgCircle(svg, X(pts[i][0]), Y(pts[i][1]), 12, { fill: 'var(--ink)', opacity: 0.06, cls: 'drag' });
+    fgCircle(svg, X(pts[i][0]), Y(pts[i][1]), 13, { fill: 'var(--ink)', opacity: 0.08, cls: 'drag' });
   }
   var g = c.g;
-  var lowFromUp = [g[0] * c.up[0] + g[1] * c.up[1], g[1] * c.up[0] + g[2] * c.up[1]];
+  var low = [g[0] * c.up[0] + g[1] * c.up[1], g[1] * c.up[0] + g[2] * c.up[1]];
   document.getElementById('covRead').innerHTML =
-    '<div class="row"><span>metric g<sub>ij</sub> = e<sub>i</sub> · e<sub>j</sub></span><b>[[' + fgFmt(g[0], 2) + ', ' + fgFmt(g[1], 2) + '], [' + fgFmt(g[1], 2) + ', ' + fgFmt(g[2], 2) + ']]</b></div>' +
-    '<div class="row"><span>upper (V<sup>1</sup>, V<sup>2</sup>)</span><b>(' + fgFmt(c.up[0], 3) + ', ' + fgFmt(c.up[1], 3) + ')</b></div>' +
-    '<div class="row"><span>lower (V<sub>1</sub>, V<sub>2</sub>) = (V·e<sub>1</sub>, V·e<sub>2</sub>)</span><b>(' + fgFmt(c.down[0], 3) + ', ' + fgFmt(c.down[1], 3) + ')</b></div>' +
-    '<div class="row"><span>g<sub>ij</sub> V<sup>j</sup></span><b>(' + fgFmt(lowFromUp[0], 3) + ', ' + fgFmt(lowFromUp[1], 3) + ')</b></div>' +
-    '<div class="row"><span>V<sup>i</sup> V<sub>i</sub></span><b>' + fgFmt(c.up[0] * c.down[0] + c.up[1] * c.down[1], 3) + '</b></div>' +
-    '<div class="row"><span>|V|² in Cartesian</span><b>' + fgFmt(V[0] * V[0] + V[1] * V[1], 3) + '</b></div>';
-}
-
-function v2(e1, e2, a, b) {
-  return [e1[0] * a + e2[0] * b, e1[1] * a + e2[1] * b];
+    a4Row('metric (g<sub>11</sub>, g<sub>12</sub>, g<sub>22</sub>)', '(' + fgFmt(g[0], 2) + ', ' + fgFmt(g[1], 2) + ', ' + fgFmt(g[2], 2) + ')') +
+    a4Row('upper V<sup>i</sup>, counted', a4Pair(c.up[0], c.up[1], 2)) +
+    a4Row('lower V<sub>i</sub> = V · e<sub>i</sub>', a4Pair(c.down[0], c.down[1], 2)) +
+    a4Row('lower from the metric, g<sub>ij</sub>V<sup>j</sup>', a4Pair(low[0], low[1], 2)) +
+    a4Row('V<sup>i</sup>V<sub>i</sub>', fgFmt(c.up[0] * c.down[0] + c.up[1] * c.down[1], 2)) +
+    a4Row('|V|² by Pythagoras', fgFmt(V[0] * V[0] + V[1] * V[1], 2));
 }
 
 function covOnDrag(x, y, phase) {
@@ -288,9 +522,8 @@ function covOnDrag(x, y, phase) {
     cov.drag = null;
     return;
   }
-  var np = [Math.round(px * 10) / 10, Math.round(py * 10) / 10];
   var old = cov[cov.drag];
-  cov[cov.drag] = np;
+  cov[cov.drag] = [Math.round(px * 10) / 10, Math.round(py * 10) / 10];
   var c = covComponents();
   // keep the basis from degenerating
   var n1 = Math.hypot(cov.e1[0], cov.e1[1]);
@@ -307,95 +540,209 @@ function covSetShow(k) {
   covDraw();
 }
 
-// ---------------------------------------------------------------- Figure 2: Cartesian and polar components of a velocity
+// ---------------------------------------------------------------- Figure 3: a coasting particle, v^phi and v_phi
 
-var pol = { P: [2.4, 1.2], T: [3.6, 2.7], view: null, drag: null };
+var polPlaying = false;
+var polLast = 0;
 
 function polDraw() {
   var svg = document.getElementById('polFig');
-  var sz = fgSetup(svg, 2.0, { minH: 250 });
+  var sz = fgSetup(svg, 2.45, { minH: 270 });
   var W = sz.W;
   var H = sz.H;
-  var unit = Math.min(W / 11, H / 6.4);
-  var ox = W * 0.38;
-  var oy = H * 0.62;
-  pol.view = { unit: unit, ox: ox, oy: oy };
+  var t = fgValue('polT');
+  var b = fgValue('polB');
+  // left: the plane. The particle moves to the right, below the origin, so phi grows.
+  var pw = W * 0.47;
+  var unit = Math.min(pw / 9.2, H / 8.2);
+  var ox = pw * 0.42;
+  var oy = H * 0.35;
   function X(x) { return ox + x * unit; }
   function Y(y) { return oy - y * unit; }
   var i;
-  for (i = 1; i <= 6; i++) {
-    fgCircle(svg, ox, oy, i * unit, { fill: 'none', stroke: 'var(--grid)', width: 1 });
+  for (i = 1; i <= 3; i++) {
+    fgCircle(svg, ox, oy, i * unit, { fill: 'none', stroke: 'var(--faint)', width: 1, opacity: 0.6 });
   }
-  for (i = 0; i < 12; i++) {
-    var t = Math.PI * i / 6;
-    fgLine(svg, ox, oy, ox + 6.5 * unit * Math.cos(t), oy - 6.5 * unit * Math.sin(t), 'var(--grid)', 1);
-  }
-  fgLine(svg, 0, oy, W, oy, 'var(--axis)', 1);
-  fgLine(svg, ox, 0, ox, H, 'var(--axis)', 1);
-  var P = pol.P;
-  var v = [pol.T[0] - P[0], pol.T[1] - P[1]];
+  fgLine(svg, X(-3.7), Y(-b), X(4.6), Y(-b), 'var(--muted)', 1.3, { dash: '5 4' });
+  var P = [t, -b];
   var r = Math.hypot(P[0], P[1]);
-  var ph = Math.atan2(P[1], P[0]);
-  var er = [Math.cos(ph), Math.sin(ph)];
-  var ep = [-Math.sin(ph), Math.cos(ph)];
-  var vr = er[0] * v[0] + er[1] * v[1];
-  var vphiUnit = ep[0] * v[0] + ep[1] * v[1];
-  // decomposition along the unit polar directions
-  fgLine(svg, X(P[0]), Y(P[1]), X(P[0] + er[0] * vr), Y(P[1] + er[1] * vr), 'var(--blue)', 5, { opacity: 0.4 });
-  fgLine(svg, X(P[0] + er[0] * vr), Y(P[1] + er[1] * vr), X(pol.T[0]), Y(pol.T[1]), 'var(--orange)', 5, { opacity: 0.4 });
-  fgLine(svg, X(0), Y(0), X(P[0]), Y(P[1]), 'var(--muted)', 1.4, { dash: '4 4' });
-  fgArrow(svg, X(P[0]), Y(P[1]), X(pol.T[0]), Y(pol.T[1]), 'var(--ink)', 2.6);
-  fgCircle(svg, X(P[0]), Y(P[1]), 6, { fill: 'var(--ink)' });
-  fgCircle(svg, X(P[0]), Y(P[1]), 15, { fill: 'var(--ink)', opacity: 0.07, cls: 'drag' });
-  fgCircle(svg, X(pol.T[0]), Y(pol.T[1]), 13, { fill: 'var(--ink)', opacity: 0.07, cls: 'drag' });
-  fgText(svg, X(pol.T[0]) + 8, Y(pol.T[1]) - 6, '*v*', { fill: 'var(--ink)', size: 15, weight: 700, halo: true });
-  fgText(svg, ox - 6, oy + 15, 'O', { anchor: 'end', fill: 'var(--muted)', size: 12 });
-  var vUpR = vr;
-  var vUpPhi = vphiUnit / r;
-  var vDownR = vUpR;
+  var ePhi = [-P[1], P[0]];
+  var vUpR = P[0] / r;
+  var vUpPhi = b / (r * r);
   var vDownPhi = r * r * vUpPhi;
-  var Lz = P[0] * v[1] - P[1] * v[0];
+  fgLine(svg, X(0), Y(0), X(P[0]), Y(P[1]), 'var(--muted)', 1.3, { dash: '3 4' });
+  fgArrow(svg, X(P[0]), Y(P[1]), X(P[0] + ePhi[0]), Y(P[1] + ePhi[1]), 'var(--orange)', 1.8);
+  // the velocity is v^phi steps of e_phi plus the outward part
+  var side = [P[0] + ePhi[0] * vUpPhi, P[1] + ePhi[1] * vUpPhi];
+  fgLine(svg, X(P[0]), Y(P[1]), X(side[0]), Y(side[1]), 'var(--orange)', 6, { cap: 'butt', opacity: 0.55 });
+  fgLine(svg, X(side[0]), Y(side[1]), X(P[0] + 1), Y(P[1]), 'var(--blue)', 5, { cap: 'butt', opacity: 0.45 });
+  fgArrow(svg, X(P[0]), Y(P[1]), X(P[0] + 1), Y(P[1]), 'var(--ink)', 2.6);
+  fgCircle(svg, X(P[0]), Y(P[1]), 5.5, { fill: 'var(--ink)' });
+  fgCircle(svg, ox, oy, 3, { fill: 'var(--muted)' });
+  fgText(svg, ox - 6, oy - 7, 'O', { anchor: 'end', fill: 'var(--muted)', size: 12 });
+  fgText(svg, X(P[0] + ePhi[0]) + 7, Y(P[1] + ePhi[1]) + 4, '*e*_{*φ*}', { fill: 'var(--orange)', size: 15, weight: 700, halo: true });
+  // right: the two phi components over time
+  var box = { x: W * 0.54, y: 26, w: W * 0.44, h: H - 74 };
+  var sx = fgScale(-3, 3, box.x, box.x + box.w);
+  var sy = fgScale(0, 3, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [-3, -2, -1, 0, 1, 2, 3], yTicks: [0, 1, 2, 3], xLabel: 'time *t*' });
+  var up = [];
+  var down = [];
+  for (i = 0; i <= 240; i++) {
+    var tt = -3 + 6 * i / 240;
+    up.push([sx(tt), sy(b / (tt * tt + b * b))]);
+    down.push([sx(tt), sy(b)]);
+  }
+  fgPath(svg, down, { stroke: 'var(--purple)', width: 2.6 });
+  fgPath(svg, up, { stroke: 'var(--green)', width: 2.6 });
+  fgCircle(svg, sx(t), sy(vDownPhi), 5, { fill: 'var(--purple)' });
+  fgCircle(svg, sx(t), sy(vUpPhi), 5, { fill: 'var(--green)' });
+  fgText(svg, sx(-2.9), box.y + 14, 'lower *v*_{*φ*}: angular momentum', { fill: 'var(--purple)', size: 13.5, halo: true });
+  fgText(svg, sx(-2.9), box.y + 33, 'upper *v*^{*φ*}: speed of turning', { fill: 'var(--green)', size: 13.5, halo: true });
   document.getElementById('polRead').innerHTML =
-    '<div class="row"><span>position (x, y), (r, φ)</span><b>(' + fgFmt(P[0], 2) + ', ' + fgFmt(P[1], 2) + '), (' + r.toFixed(2) + ', ' + fgFmt(ph * 180 / Math.PI, 1) + '°)</b></div>' +
-    '<div class="row"><span>velocity (v<sup>x</sup>, v<sup>y</sup>)</span><b>(' + fgFmt(v[0], 2) + ', ' + fgFmt(v[1], 2) + ')</b></div>' +
-    '<div class="row"><span>upper (v<sup>r</sup>, v<sup>φ</sup>) = (ṙ, φ̇)</span><b>(' + fgFmt(vUpR, 3) + ', ' + fgFmt(vUpPhi, 3) + ')</b></div>' +
-    '<div class="row"><span>lower (v<sub>r</sub>, v<sub>φ</sub>) = (ṙ, r² φ̇)</span><b>(' + fgFmt(vDownR, 3) + ', ' + fgFmt(vDownPhi, 3) + ')</b></div>' +
-    '<div class="row"><span>x v<sup>y</sup> − y v<sup>x</sup> (angular momentum)</span><b>' + fgFmt(Lz, 3) + '</b></div>' +
-    '<div class="row"><span>v<sup>i</sup> v<sub>i</sub> vs (v<sup>x</sup>)² + (v<sup>y</sup>)²</span><b>' + fgFmt(vUpR * vDownR + vUpPhi * vDownPhi, 3) + ' vs ' + fgFmt(v[0] * v[0] + v[1] * v[1], 3) + '</b></div>';
+    a4Row('distance r = |e<sub>φ</sub>|', fgFmt(r, 3)) +
+    a4Row('metric g<sub>φφ</sub> = r²', fgFmt(r * r, 3)) +
+    a4Row('upper (v<sup>r</sup>, v<sup>φ</sup>)', a4Pair(vUpR, vUpPhi, 3)) +
+    a4Row('lower (v<sub>r</sub>, v<sub>φ</sub>)', a4Pair(vUpR, vDownPhi, 3)) +
+    a4Row('x v<sup>y</sup> − y v<sup>x</sup>', fgFmt(P[0] * 0 - P[1] * 1, 3)) +
+    a4Row('v<sup>i</sup>v<sub>i</sub> (speed squared)', fgFmt(vUpR * vUpR + vUpPhi * vDownPhi, 3));
 }
 
-function polOnDrag(x, y, phase) {
-  var v = pol.view;
-  var px = (x - v.ox) / v.unit;
-  var py = (v.oy - y) / v.unit;
-  if (phase === 'down') {
-    var dp = Math.hypot(px - pol.P[0], py - pol.P[1]);
-    var dt = Math.hypot(px - pol.T[0], py - pol.T[1]);
-    pol.drag = dp < dt ? 'P' : 'T';
-  }
-  if (phase === 'up') {
-    pol.drag = null;
+function polFrame(now) {
+  if (!polPlaying) {
     return;
   }
-  if (pol.drag === 'P') {
-    if (Math.hypot(px, py) < 0.3) {
-      return;
-    }
-    var d = [pol.T[0] - pol.P[0], pol.T[1] - pol.P[1]];
-    pol.P = [px, py];
-    pol.T = [px + d[0], py + d[1]];
-  } else {
-    pol.T = [px, py];
+  var dt = polLast ? (now - polLast) / 1000 : 0;
+  polLast = now;
+  var el = document.getElementById('polT');
+  var t = parseFloat(el.value) + dt;
+  if (t > 3) {
+    t = -3;
   }
+  el.value = t;
+  document.getElementById('polTOut').textContent = fgFmt(t, 2);
   polDraw();
+  requestAnimationFrame(polFrame);
 }
 
+function polTogglePlay() {
+  polPlaying = !polPlaying;
+  document.getElementById('polPlay').textContent = polPlaying ? 'pause' : 'play';
+  polLast = 0;
+  if (polPlaying) {
+    requestAnimationFrame(polFrame);
+  }
+}
+
+function polFmtT(v) {
+  return fgFmt(v, 2);
+}
+
+// ---------------------------------------------------------------- Figure 4: an arrow crossing contour lines
+
+var gr = { V: [6, 3], view: null };
+var GR_SX = 0.5;   // degrees per meter to the right
+var GR_SY = 1;     // degrees per meter up
+
+function grDraw() {
+  var svg = document.getElementById('grFig');
+  var sz = fgSetup(svg, 2.4, { minH: 260 });
+  var W = sz.W;
+  var H = sz.H;
+  var L = fgValue('grL');
+  var unit = Math.min(W / 11, H / 5.4);
+  var ox = W / 2 - 3.6 * unit;
+  var oy = H - 1.0 * unit;
+  gr.view = { unit: unit, ox: ox, oy: oy };
+  function X(x) { return ox + x * unit; }
+  function Y(y) { return oy - y * unit; }
+  var left = -ox / unit;
+  var right = (W - ox) / unit;
+  var top = oy / unit;
+  var bottom = (oy - H) / unit;
+  var i;
+  var x;
+  for (i = -10; i <= 16; i++) {
+    x = X(i * L);
+    if (x >= 0 && x <= W) {
+      fgLine(svg, x, 0, x, H, 'var(--faint)', 1, { opacity: 0.55 });
+    }
+  }
+  for (i = -1; i <= 6; i++) {
+    fgLine(svg, 0, Y(i), W, Y(i), 'var(--faint)', 1, { opacity: 0.55 });
+  }
+  // contour lines T = c, that is y = c - GR_SX x
+  var c;
+  for (c = -4; c <= 12; c++) {
+    fgLine(svg, X(left), Y(c - GR_SX * left), X(right), Y(c - GR_SX * right), 'var(--teal)', c === 0 ? 2 : 1.4, { opacity: c === 0 ? 0.9 : 0.6 });
+    // the label sits on the line near the left edge, or near the top edge when the line leaves there
+    var lx = left + 0.35;
+    var ly = c - GR_SX * lx;
+    if (ly > top - 0.3) {
+      ly = top - 0.3;
+      lx = (c - ly) / GR_SX;
+    }
+    if (ly > bottom + 0.2 && lx < right - 0.4) {
+      fgText(svg, X(lx), Y(ly) + 4, fgFmt(c, 0) + '°', { fill: 'var(--teal)', size: 12, anchor: 'middle', halo: true });
+    }
+  }
+  fgArrow(svg, X(0), Y(0), X(L), Y(0), 'var(--blue)', 3);
+  fgArrow(svg, X(0), Y(0), X(0), Y(1), 'var(--orange)', 3);
+  fgText(svg, X(L / 2), Y(0) + 20, '*e*_{1}', { fill: 'var(--blue)', size: 15, weight: 700, anchor: 'middle', halo: true });
+  fgText(svg, X(0) - 9, Y(0.5) + 4, '*e*_{2}', { fill: 'var(--orange)', size: 15, weight: 700, anchor: 'end', halo: true });
+  var V = gr.V;
+  fgArrow(svg, X(0), Y(0), X(V[0]), Y(V[1]), 'var(--ink)', 2.8);
+  var dT = GR_SX * V[0] + GR_SY * V[1];
+  // one dot for each contour line crossed after leaving the tail
+  var n = Math.floor(Math.abs(dT) + 1e-9);
+  for (i = 1; i <= n; i++) {
+    var f = i / Math.abs(dT);
+    fgCircle(svg, X(V[0] * f), Y(V[1] * f), 5, { fill: 'var(--teal)', stroke: 'var(--card)', width: 1.5 });
+  }
+  fgCircle(svg, X(V[0]), Y(V[1]), 15, { fill: 'var(--ink)', opacity: 0.08, cls: 'drag' });
+  fgText(svg, X(V[0]) + 17, Y(V[1]) + 5, '*V*', { fill: 'var(--ink)', size: 16, weight: 700, halo: true });
+  var u1 = V[0] / L;
+  var u2 = V[1];
+  var d1 = GR_SX * L;
+  var d2 = GR_SY;
+  document.getElementById('grRead').innerHTML =
+    a4Row('steps V<sup>i</sup>', a4Pair(u1, u2, 2)) +
+    a4Row('degrees per step ∂<sub>i</sub>T', a4Pair(d1, d2, 2)) +
+    a4Row('V<sup>i</sup> ∂<sub>i</sub>T', fgFmt(u1, 2) + ' · ' + fgFmt(d1, 2) + ' + ' + fgFmt(u2, 2) + ' · ' + fgFmt(d2, 2) + ' = ' + fgFmt(u1 * d1 + u2 * d2, 2) + ' °C') +
+    a4Row('temperature at the tip minus at the tail', fgFmt(dT, 2) + ' °C');
+}
+
+function grOnDrag(x, y, phase) {
+  if (phase === 'up') {
+    return;
+  }
+  var v = gr.view;
+  var px = Math.round((x - v.ox) / v.unit * 2) / 2;
+  var py = Math.round((v.oy - y) / v.unit * 2) / 2;
+  px = fgClamp(px, -2, 7);
+  py = fgClamp(py, -0.5, 4);
+  if (Math.abs(px) + Math.abs(py) < 0.4) {
+    return;
+  }
+  gr.V = [px, py];
+  grDraw();
+}
+
+// ---------------------------------------------------------------- start
+
 function a4Init() {
+  fgOnResize(document.getElementById('stBox'), stDraw);
+  fgRange('stL', a4FmtMeters, stDraw);
   fgOnResize(document.getElementById('covBox'), covDraw);
   fgDrag(document.getElementById('covFig'), covOnDrag);
-  fgButtons(['covShowUp', 'covShowDown', 'covShowBoth'], covSetShow, 2);
+  fgButtons(['covShowUp', 'covShowDown', 'covShowBoth'], covSetShow, 0);
   fgOnResize(document.getElementById('polBox'), polDraw);
-  fgDrag(document.getElementById('polFig'), polOnDrag);
+  fgRange('polT', polFmtT, polDraw);
+  fgRange('polB', a4Fmt2, polDraw);
+  document.getElementById('polPlay').addEventListener('click', polTogglePlay);
+  fgOnResize(document.getElementById('grBox'), grDraw);
+  fgDrag(document.getElementById('grFig'), grOnDrag);
+  fgRange('grL', a4FmtMeters, grDraw);
 }
 
 learnWhenReady(a4Init);

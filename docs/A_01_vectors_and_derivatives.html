@@ -24,7 +24,7 @@
 <h1>Vectors, derivatives and Taylor series</h1>
 <p class="sub">The calculus every later page leans on. Nothing here is about black holes yet, but each tool reappears in the shader: the dot product decides whether a ray is heading inward, the cross product is the ray's angular momentum, and Taylor series decide how accurate an integrator is.</p>
 
-<p class="lead">A black hole renderer pushes millions of light rays through a few hundred small steps each. To understand how the next position of a ray is computed, why one integration method beats another, and where the shader's formulas come from, we need three things: vectors and their two products, derivatives (including partial derivatives and the chain rule), and Taylor series. This page builds all three from scratch, with an eye on how they are used later.</p>
+<p class="lead">A black hole renderer pushes millions of light rays through a few hundred small steps each. To understand how the next position of a ray is computed, why one integration method beats another, and where the shader's formulas come from, we need three things: vectors (with their two products, and the matrices that act on them), derivatives (including partial derivatives and the chain rule), and Taylor series. This page builds all three from scratch, with an eye on how they are used later.</p>
 
 <div class="callout key">
 <strong>One-sentence summary.</strong> The dot product measures how much two vectors point the same way, the cross product measures the area they span (and, for position and velocity, the angular momentum), derivatives measure rates of change, and a Taylor series predicts a function a small step away, with an error whose size tells you how good the prediction is.
@@ -65,6 +65,21 @@ $$\vect a\cdot\vect b = a_x b_x + a_y b_y + a_z b_z = |\vect a|\,|\vect b|\cos\t
 </div>
 <figcaption>Figure 1. Drag the tips of $\vect a$ and $\vect b$. The dot product is the length of $\vect a$ times the signed length of the green projection; the cross product (section 3) is the shaded area.</figcaption>
 </figure>
+
+<h3>A matrix times a vector: one dot product per row</h3>
+<p>A <b>matrix</b> is a table of numbers. Multiplying it by a vector gives a new vector, and the recipe is one dot product per row: lay the vector over the row, multiply the pairs, add them up.</p>
+$$\begin{pmatrix}2 & 1\\ 0 & 3\end{pmatrix}\begin{pmatrix}4\\ 5\end{pmatrix} = \begin{pmatrix}2\cdot4 + 1\cdot5\\ 0\cdot4 + 3\cdot5\end{pmatrix} = \begin{pmatrix}13\\ 15\end{pmatrix}.$$
+<p>Write $M_{ij}$ for the number in row $i$ and column $j$. Then number $i$ of the result is $\sum_j M_{ij}\,v_j$: stay on row $i$, run through its columns $j$, and add. In HLSL it is <code>mul(M, v)</code>.</p>
+<p>The same product can be read by columns, which shows what a matrix <i>does</i>:</p>
+$$4\begin{pmatrix}2\\ 0\end{pmatrix} + 5\begin{pmatrix}1\\ 3\end{pmatrix} = \begin{pmatrix}13\\ 15\end{pmatrix}.$$
+<p>The columns are the places where $\uvec x$ and $\uvec y$ end up, and the vector says how much of each to take. So a matrix stretches, tilts and turns the whole plane, and its columns tell you where the axes land.</p>
+<p>Four terms come back in the next lessons:</p>
+<ul>
+<li>A <b>diagonal</b> matrix has zeros everywhere off its diagonal. $\operatorname{diag}(4, 1)$ multiplies the first component by 4 and the second by 1, and nothing mixes.</li>
+<li>The <b>identity</b> matrix is $\operatorname{diag}(1, 1)$. It changes nothing.</li>
+<li>The <b>inverse</b> $M^{-1}$ undoes $M$. For a diagonal matrix you invert each entry: the inverse of $\operatorname{diag}(4, 1)$ is $\operatorname{diag}(\tfrac14, 1)$.</li>
+<li>The <b>transpose</b> $M^{\mathsf T}$ swaps rows and columns.</li>
+</ul>
 
 <h2 id="3">3. The cross product: area, perpendicularity and angular momentum</h2>
 
@@ -134,6 +149,28 @@ $$\frac{\dd}{\dd\lambda}(\vect r\times\vect v) = \dot{\vect r}\times\vect v + \v
 $$\nabla f = \left(\pd{f}{x}, \pd{f}{y}, \pd{f}{z}\right).$$
 <p>It points in the direction in which $f$ grows fastest, and the rate of change along any unit direction $\uvec u$ is $\nabla f\cdot\uvec u$. The most useful gradient in this series is that of the distance: $\nabla r = \vect r/r$, the unit vector pointing away from the origin. Combined with the chain rule, any function of the distance alone has the gradient $\nabla f(r) = f'(r)\,\vect r/r$: it always points radially. Gravity derived from such a function is a central force, which is why $h$ is conserved around a non-rotating black hole.</p>
 
+<h3>The chain rule with several variables</h3>
+<p>The chain rule above has a single link: $\lambda$ changes $r$, and $r$ changes $f$. Now move a point across a plane where the temperature is $T(x, y)$. As $\lambda$ grows, $x$ and $y$ both change, and each of them changes $T$. The two effects add up:</p>
+$$\tder{T}{\lambda} = \pd{T}{x}\,\tder{x}{\lambda} + \pd{T}{y}\,\tder{y}{\lambda}.$$
+<p>Read each product as "degrees per meter in this direction" times "meters per second in this direction". Suppose $T$ rises by 2 °C per meter to the east and by 3 °C per meter to the north, and you move at 4 m/s east and 1 m/s south. Going east warms you by $2\cdot4 = 8$ °C every second, going south cools you by $3\cdot1 = 3$ °C, so</p>
+$$\tder{T}{\lambda} = 2\cdot4 + 3\cdot(-1) = 5\ \text{°C per second}.$$
+<p>With more variables there are more terms, one per variable. For small steps the same rule is written without $\lambda$:</p>
+$$\dd f = \pd{f}{x}\,\dd x + \pd{f}{y}\,\dd y.$$
+<p>This "one term per coordinate, then add" pattern comes up all the time in general relativity. Lesson A4 introduces a shorthand for it.</p>
+
+<details class="worked"><summary>Worked example: checking the rule on a formula</summary>
+<p>Take $f = x^2 + 3xy$ from above and move along the path $x = \lambda$, $y = \lambda^2$. Substituting first gives $f = \lambda^2 + 3\lambda^3$, so $\dd f/\dd\lambda = 2\lambda + 9\lambda^2$.</p>
+<p>With the chain rule, $\partial f/\partial x = 2x + 3y$, $\partial f/\partial y = 3x$, $\dot x = 1$ and $\dot y = 2\lambda$:</p>
+$$(2x + 3y)\cdot 1 + 3x\cdot 2\lambda = 2\lambda + 3\lambda^2 + 6\lambda^2 = 2\lambda + 9\lambda^2.$$
+<p>The same answer, without substituting anything into $f$.</p>
+</details>
+
+<details class="worked"><summary>Worked example: is the ray getting closer?</summary>
+<p>The distance from the origin is $r = \sqrt{x^2 + y^2}$, with $\partial r/\partial x = x/r$ and $\partial r/\partial y = y/r$. For a moving point, the chain rule gives</p>
+$$\dot r = \frac{x}{r}\,\dot x + \frac{y}{r}\,\dot y = \frac{\vect r\cdot\vect v}{r}.$$
+<p>Since $r$ is positive, the distance shrinks exactly when $\vect r\cdot\vect v \lt 0$. That is the shader's "heading inward" test from section 2, now with a proof.</p>
+</details>
+
 <h2 id="5">5. Taylor series: predicting a function one step away</h2>
 
 <p>If you know a function and its derivatives at one point $x_0$, you can predict its value a step $\Delta$ away. The <b>Taylor series</b> is</p>
@@ -170,12 +207,14 @@ $$\frac{f(x+\Delta) - f(x)}{\Delta} = f'(x) + \frac{f''(x)}{2}\,\Delta + O(\Delt
 <h2 id="7">7. Takeaways</h2>
 <ul>
 <li><b>Dot product:</b> $\vect a\cdot\vect b = |\vect a||\vect b|\cos\theta$. Its sign tells whether two vectors agree; $\vect r\cdot\vect v \lt 0$ means a ray is heading inward; $\vect r\cdot\vect r = r^2$.</li>
+<li><b>Matrix times vector:</b> one dot product per row, $\sum_j M_{ij}v_j$. The columns of the matrix show where the axes land.</li>
 <li><b>Cross product:</b> perpendicular to both vectors, with length equal to the area they span. $h = |\vect r\times\vect v|$ is the angular momentum, constant for straight lines and for any central force.</li>
 <li><b>Derivatives:</b> the product rule, the chain rule $\frac{\dd}{\dd\lambda}f(r) = f'(r)\dot r$, and the gradient $\nabla f(r) = f'(r)\,\vect r/r$ of a function of the distance.</li>
+<li><b>Chain rule with several variables:</b> one term per variable, then add: $\dd f = \pd{f}{x}\,\dd x + \pd{f}{y}\,\dd y$.</li>
 <li><b>Taylor series:</b> a polynomial of order $n$ predicts a function a step $\Delta$ away with an error of order $\Delta^{n+1}$. Comparing integrators with Taylor series is how their accuracy is judged.</li>
 </ul>
 
-<p class="small">References: M. L. Boas, <i>Mathematical Methods in the Physical Sciences</i>, 3rd edition, Wiley (2006): chapter 1 (series and Taylor expansions), chapter 3 (vectors, dot and cross products), chapter 4 (partial differentiation, chain rule) and chapter 6 (gradient). Kepler's second law as conservation of angular momentum: any classical mechanics text, for example H. Goldstein, C. Poole and J. Safko, <i>Classical Mechanics</i>, 3rd edition, Addison-Wesley (2002), section 3.2.</p>
+<p class="small">References: M. L. Boas, <i>Mathematical Methods in the Physical Sciences</i>, 3rd edition, Wiley (2006): chapter 1 (series and Taylor expansions), chapter 3 (vectors, matrices, dot and cross products), chapter 4 (partial differentiation, chain rule) and chapter 6 (gradient). Kepler's second law as conservation of angular momentum: any classical mechanics text, for example H. Goldstein, C. Poole and J. Safko, <i>Classical Mechanics</i>, 3rd edition, Addison-Wesley (2002), section 3.2.</p>
 
 <nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
   <a class="toc" href="index.html#ch-A">Table of contents</a>
