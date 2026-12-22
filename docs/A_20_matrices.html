@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A20 — Matrices: products, inverses and rotations — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_19_integrals_and_logarithm.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A19 — Integrals, e and the logarithm</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="B_01_spacetime.html" rel="next">B1 — Spacetime and special relativity <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Matrices: products, inverses and rotations</h1>
+<p class="sub">What happens when two matrices act one after the other, how to undo a matrix, and why the matrix of a camera can be undone by simply flipping it.</p>
+
+<p class="lead">Lesson A1 multiplied a matrix by a vector, and for a while that was all we needed. Later lessons went further. A4 multiplied the metric by its inverse, A18 multiplied three matrices in a row, and D2 will need the inverse of a matrix that is not diagonal. The camera of chapter C turns every ray with a rotation matrix. This page explains all of that with 2×2 matrices that you can work out on paper. At the end the same ideas fill the matrix of a camera in 3D.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Matrix times vector</b> (<a href="A_01_vectors_and_derivatives.html#matrix">A1</a>): one dot product per row of the matrix. The columns of the matrix are the places where the arrows $\uvec x = (1, 0)$ and $\uvec y = (0, 1)$ land.</li>
+<li><b>Vector times matrix</b> (<a href="A_01_vectors_and_derivatives.html#rowvector">A1</a>): one dot product per column.</li>
+<li><b>Identity, inverse, transpose</b> (<a href="A_01_vectors_and_derivatives.html#matrix">A1</a>): the matrix that changes nothing, the matrix that undoes another one, and the matrix with rows and columns swapped.</li>
+<li><b>Dot product</b> (<a href="A_01_vectors_and_derivatives.html#2">A1</a>): it is zero if two arrows are perpendicular, and an arrow dotted with itself is its squared length.</li>
+<li><b>Determinant</b> (<a href="A_13_odes_and_euler.html#5">A13</a>): $ad - bc$, the factor by which a 2×2 matrix changes every area.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The product $AB$ is the single matrix that does "first $B$, then $A$", each of its entries is a row of $A$ dotted with a column of $B$; the inverse of a 2×2 matrix swaps the diagonal, flips the other two signs and divides by the determinant; and for a rotation the inverse is just the transpose, because its columns are perpendicular arrows of length 1.
+</div>
+
+<h2 id="1">1. Two matrices, one after the other</h2>
+
+<p>We use two matrices with simple meanings. The first one stretches everything to twice the size in the $x$ direction. The second one turns everything by 90° to the left:</p>
+$$S = \begin{pmatrix}2 & 0\\ 0 & 1\end{pmatrix}, \qquad R = \begin{pmatrix}0 & -1\\ 1 & 0\end{pmatrix}.$$
+<p>Check $R$ with its columns. The arrow $(1, 0)$ to the right lands at the first column, $(0, 1)$, which points up. The arrow $(0, 1)$ up lands at the second column, $(-1, 0)$, which points left. That is a turn by 90° to the left.</p>
+<p>Take the vector $\vect v = (1, 2)$. First turn it, then stretch it:</p>
+$$R\,\vect v = \begin{pmatrix}0\cdot1 - 1\cdot2\\ 1\cdot1 + 0\cdot2\end{pmatrix} = \begin{pmatrix}-2\\ 1\end{pmatrix}, \qquad S\begin{pmatrix}-2\\ 1\end{pmatrix} = \begin{pmatrix}-4\\ 1\end{pmatrix}.$$
+<p>If you have a million vectors, two multiplications for each is a waste. Is there one matrix that does both steps at once? The columns of a matrix are the places where $\uvec x$ and $\uvec y$ land. So follow these two arrows through both steps:</p>
+<ul>
+<li>$\uvec x = (1, 0)$ is turned into $(0, 1)$, the first column of $R$. Then $S$ stretches this to $(0, 1)$. It has no $x$ part, so nothing happens to it.</li>
+<li>$\uvec y = (0, 1)$ is turned into $(-1, 0)$, the second column of $R$. Then $S$ stretches this to $(-2, 0)$.</li>
+</ul>
+<p>Write the two results into the columns of a new matrix. It is called the <b>product</b> $S\,R$:</p>
+$$S\,R = \begin{pmatrix}0 & -2\\ 1 & 0\end{pmatrix}, \qquad \begin{pmatrix}0 & -2\\ 1 & 0\end{pmatrix}\begin{pmatrix}1\\ 2\end{pmatrix} = \begin{pmatrix}-4\\ 1\end{pmatrix}.$$
+<p>One multiplication, the same result. Notice how the product is written. The matrix that acts <b>first</b> stands on the <b>right</b>, next to the vector: $S\,R\,\vect v$ means $S\,(R\,\vect v)$. Read it from right to left.</p>
+
+<h2 id="2">2. The rule: row times column</h2>
+
+<p>We found each column of $S\,R$ by multiplying $S$ with a column of $R$. And lesson A1 said that a matrix times a vector is one dot product per row. Put the two together, and you have the rule for any two matrices:</p>
+<div class="eqbox">
+$$\text{entry in row } i\text{, column } j \text{ of } AB \;=\; (\text{row } i \text{ of } A)\cdot(\text{column } j \text{ of } B) \;=\; \sum_k A_{ik}\,B_{kj}.$$
+</div>
+<p>An example with four different numbers in each matrix. The orange row and the orange column make the orange entry:</p>
+$$\begin{pmatrix}1 & 2\\ \textcolor{#d2601a}{3} & \textcolor{#d2601a}{4}\end{pmatrix}\begin{pmatrix}\textcolor{#d2601a}{5} & 6\\ \textcolor{#d2601a}{7} & 8\end{pmatrix} = \begin{pmatrix}1\cdot5 + 2\cdot7 & 1\cdot6 + 2\cdot8\\ \textcolor{#d2601a}{3\cdot5 + 4\cdot7} & 3\cdot6 + 4\cdot8\end{pmatrix} = \begin{pmatrix}19 & 22\\ \textcolor{#d2601a}{43} & 50\end{pmatrix}.$$
+<p>The matrix times a vector of lesson A1 is the case in which the right matrix has only one column. The vector times a matrix is the case in which the left matrix has only one row. It has been the same rule all the time.</p>
+<p>In the index notation of lesson A4, the sum runs over the index in the middle, the one that both matrices share. That is why $g^{ik}g_{kj} = \delta^i_j$ in that lesson is a matrix product: the inverse metric times the metric gives the identity.</p>
+
+<h3 id="order">The order matters</h3>
+<p>Now stretch first and turn afterwards. That is $R\,S$:</p>
+$$R\,S = \begin{pmatrix}0 & -1\\ 1 & 0\end{pmatrix}\begin{pmatrix}2 & 0\\ 0 & 1\end{pmatrix} = \begin{pmatrix}0 & -1\\ 2 & 0\end{pmatrix}, \qquad\text{not}\qquad S\,R = \begin{pmatrix}0 & -2\\ 1 & 0\end{pmatrix}.$$
+<p>It is easy to see why with a picture on a wall. Make it wider and then turn it by 90°: it is tall. Turn it first and then make it wider: it is wide. So in general $AB \neq BA$.</p>
+
+<figure>
+<div class="svgfig" id="prBox"><svg id="prFig" role="img" aria-label="A letter F is transformed by two matrices, one after the other, in both orders."></svg></div>
+<div class="ctl">
+  <label>turn by <input id="prAng" type="range" min="-180" max="180" step="5" value="90"> <b id="prAngOut"></b></label>
+  <label>stretch along x by <input id="prStr" type="range" min="0.25" max="2" step="0.25" value="2"> <b id="prStrOut"></b></label>
+</div>
+<div class="panel" id="prRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--muted)"></i> start</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> after the first step</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> after the second step</span>
+</div>
+<figcaption>Figure 1. Left: first turn, then stretch ($S\,R$). Right: first stretch, then turn ($R\,S$). The orange shapes are different unless you turn by 0° or 180°, or stretch by 1.</figcaption>
+</figure>
+
+<p>What you <i>may</i> change is the brackets. $(AB)C$ and $A(BC)$ are the same matrix, because both mean "first $C$, then $B$, then $A$". So a long chain of matrices can be multiplied into one before the first pixel is drawn. Engines do this with the matrices for the object, the view and the projection.</p>
+<div class="callout warn">
+<b>In HLSL</b>, the product is <code>mul(A, B)</code>. The star <code>A * B</code> also compiles, but it multiplies entry by entry: the top left with the top left, and so on. That is almost never what you want.
+</div>
+
+<h2 id="3">3. The way back: the inverse</h2>
+
+<p>The <b>identity matrix</b> $I$ has 1 on the diagonal and 0 elsewhere, and it changes nothing. The <b>inverse</b> $A^{-1}$ is the matrix that undoes $A$. One after the other they change nothing: $A^{-1}A = I$ and $A\,A^{-1} = I$.</p>
+<p>What is it good for? Suppose you know the result and look for the start. Two coffees and one cake cost 5 euros. One coffee and three cakes cost 10. What does each cost? With $x$ for a coffee and $y$ for a cake:</p>
+$$\begin{aligned}2x + y &= 5\\ x + 3y &= 10\end{aligned} \qquad\text{is}\qquad \begin{pmatrix}2 & 1\\ 1 & 3\end{pmatrix}\begin{pmatrix}x\\ y\end{pmatrix} = \begin{pmatrix}5\\ 10\end{pmatrix}.$$
+<p>The inverse of the matrix turns $(5, 10)$ back into $(x, y)$. For a 2×2 matrix there is a short recipe: <b>swap</b> the two numbers on the diagonal, <b>change the sign</b> of the other two, and <b>divide</b> everything by the determinant.</p>
+<div class="eqbox">
+$$\begin{pmatrix}a & b\\ c & d\end{pmatrix}^{-1} = \frac{1}{ad - bc}\begin{pmatrix}d & -b\\ -c & a\end{pmatrix}.$$
+</div>
+<p>In our example the determinant is $2\cdot3 - 1\cdot1 = 5$, so</p>
+$$\begin{pmatrix}x\\ y\end{pmatrix} = \frac15\begin{pmatrix}3 & -1\\ -1 & 2\end{pmatrix}\begin{pmatrix}5\\ 10\end{pmatrix} = \frac15\begin{pmatrix}15 - 10\\ -5 + 20\end{pmatrix} = \begin{pmatrix}1\\ 3\end{pmatrix}.$$
+<p>A coffee costs 1 euro and a cake 3. Check: $2\cdot1 + 3 = 5$ and $1 + 3\cdot3 = 10$.</p>
+
+<details class="worked"><summary>Why the recipe works</summary>
+<p>Multiply the matrix by the swapped one, without the division, and use the rule "row times column" four times:</p>
+$$\begin{pmatrix}a & b\\ c & d\end{pmatrix}\begin{pmatrix}d & -b\\ -c & a\end{pmatrix} = \begin{pmatrix}a\,d + b\,(-c) & a\,(-b) + b\,a\\ c\,d + d\,(-c) & c\,(-b) + d\,a\end{pmatrix} = \begin{pmatrix}ad - bc & 0\\ 0 & ad - bc\end{pmatrix}.$$
+<p>The two other entries cancel, which is the purpose of the changed signs. What is left is the determinant times the identity. Divide by the determinant, and you have the identity itself.</p>
+</details>
+
+<h3 id="nodeterminant">When there is no way back</h3>
+<p>The recipe divides by the determinant, so it fails if that is zero. Take $\begin{pmatrix}1 & 2\\ 2 & 4\end{pmatrix}$ with the determinant $1\cdot4 - 2\cdot2 = 0$. Its two columns, $(1, 2)$ and $(2, 4)$, point in the same direction. So every vector lands on the same line, and the whole plane is flattened. $(2, 0)$ and $(0, 1)$ both land at $(2, 4)$. If you only see $(2, 4)$, you cannot tell which one it was. The determinant is the factor by which areas change, and here every area becomes zero.</p>
+<p>This happens in polar coordinates at $r = 0$, where all angles are the same point, and in the first coordinates for a black hole at its horizon. In both cases the point itself is fine. Only the coordinates are flattened there.</p>
+
+<h3 id="shoes">The inverse of a product: shoes and socks</h3>
+<p>In the morning you put on socks first and then shoes. In the evening you take off the shoes first. To undo two steps, undo the <b>last</b> one first:</p>
+$$(AB)^{-1} = B^{-1}A^{-1}.$$
+<p>Check it by multiplying: $B^{-1}A^{-1}\,A\,B = B^{-1}\,I\,B = B^{-1}B = I$. The two matrices in the middle cancel first.</p>
+
+<h2 id="4">4. The transpose</h2>
+
+<p>The transpose $A^{\mathsf T}$ swaps rows and columns. Lesson A1 used it to move a vector from one side of a matrix to the other. It has two more properties that later lessons need.</p>
+<p><b>It also reverses a product:</b> $(AB)^{\mathsf T} = B^{\mathsf T}A^{\mathsf T}$. With the numbers from section 2, the transposes are $\begin{pmatrix}5 & 7\\ 6 & 8\end{pmatrix}$ and $\begin{pmatrix}1 & 3\\ 2 & 4\end{pmatrix}$, and</p>
+$$\begin{pmatrix}5 & 7\\ 6 & 8\end{pmatrix}\begin{pmatrix}1 & 3\\ 2 & 4\end{pmatrix} = \begin{pmatrix}5 + 14 & 15 + 28\\ 6 + 16 & 18 + 32\end{pmatrix} = \begin{pmatrix}19 & 43\\ 22 & 50\end{pmatrix},$$
+<p>which is the transpose of $\begin{pmatrix}19 & 22\\ 43 & 50\end{pmatrix}$. The reason is simple: "row of $A$ times column of $B$" becomes "row of $B^{\mathsf T}$ times column of $A^{\mathsf T}$", because rows and columns have changed their roles.</p>
+<p><b>It writes a dot product as a matrix product.</b> If $\vect a$ and $\vect b$ are upright vectors, then $\vect a^{\mathsf T}$ lies flat, and $\vect a^{\mathsf T}\vect b$ is one row times one column, which is $\vect a\cdot\vect b$. So the squared length that a metric $g$ measures (lesson A3) can be written in one line:</p>
+$$\dd s^2 = \dd\vect x^{\mathsf T}\,g\;\dd\vect x.$$
+<p>With this, the formula for a new metric in lesson A18 takes one line too. If the old steps are $\dd\vect x = K\,\dd\vect x'$, where $K$ is the table of exchange rates, put this in twice: $\dd s^2 = (K\,\dd\vect x')^{\mathsf T}\,g\,(K\,\dd\vect x') = \dd\vect x'^{\mathsf T}\,(K^{\mathsf T}g\,K)\,\dd\vect x'$. The bracket is the new metric, one factor of $K$ for each of its two indices.</p>
+
+<h2 id="5">5. Rotations</h2>
+
+<p>Turn everything by an angle $\alpha$ (the Greek letter alpha) to the left. Where does the arrow $(1, 0)$ land? On the circle of radius 1, at the angle $\alpha$: that is the point $(\cos\alpha, \sin\alpha)$. The arrow $(0, 1)$ is 90° ahead, so it lands 90° ahead of that: at $(-\sin\alpha, \cos\alpha)$. These are the two columns:</p>
+<div class="eqbox">
+$$R(\alpha) = \begin{pmatrix}\cos\alpha & -\sin\alpha\\ \sin\alpha & \cos\alpha\end{pmatrix}.$$
+</div>
+<p>For 90°, $\cos\alpha = 0$ and $\sin\alpha = 1$, and this is the matrix $R$ of section 1. For 30°, $\cos\alpha = 0.866$ and $\sin\alpha = 0.5$. The vector $(2, 1)$ goes to</p>
+$$\begin{pmatrix}0.866 & -0.5\\ 0.5 & 0.866\end{pmatrix}\begin{pmatrix}2\\ 1\end{pmatrix} = \begin{pmatrix}1.732 - 0.5\\ 1 + 0.866\end{pmatrix} = \begin{pmatrix}1.232\\ 1.866\end{pmatrix}.$$
+<p>A rotation must not change lengths. Before, the squared length was $2^2 + 1^2 = 5$. After, it is $1.518 + 3.482 = 5.000$. Good.</p>
+
+<h3 id="orthogonal">Its inverse is its transpose</h3>
+<p>To undo a turn by $\alpha$, turn by $-\alpha$. The cosine stays the same and the sine changes its sign, so</p>
+$$R(\alpha)^{-1} = R(-\alpha) = \begin{pmatrix}\cos\alpha & \sin\alpha\\ -\sin\alpha & \cos\alpha\end{pmatrix} = R(\alpha)^{\mathsf T}.$$
+<p>No determinant and no division. This is not luck, and it does not only work in 2D. Compute $R^{\mathsf T}R$ with the rule "row times column". The rows of $R^{\mathsf T}$ are the columns of $R$, so every entry of the result is <b>a column of $R$ dotted with a column of $R$</b>:</p>
+<ul>
+<li>A column with itself is its squared length. A rotation does not change the length of $\uvec x$, so this is 1.</li>
+<li>Two different columns are perpendicular, because $\uvec x$ and $\uvec y$ were perpendicular and a rotation does not change angles. So this is 0.</li>
+</ul>
+<p>1 on the diagonal, 0 elsewhere: $R^{\mathsf T}R = I$. So $R^{\mathsf T}$ undoes $R$. A matrix like this is called <b>orthogonal</b>. The rule also works backward: if somebody gives you a matrix whose columns are perpendicular arrows of length 1, its transpose is its inverse, and you can use it without any doubt.</p>
+<p>The determinant of a rotation is $\cos^2\alpha + \sin^2\alpha = 1$, because it does not change areas. A mirror also has perpendicular columns of length 1, for example $\operatorname{diag}(-1, 1)$, but its determinant is $-1$. The minus sign says that left and right are swapped.</p>
+
+<details class="worked"><summary>Two turns in a row, and a formula you may have had to learn by heart</summary>
+<p>First turn by $\beta$ (beta), then by $\alpha$. The product must be the turn by $\alpha + \beta$. Multiply, row times column:</p>
+$$R(\alpha)\,R(\beta) = \begin{pmatrix}\cos\alpha\cos\beta - \sin\alpha\sin\beta & -\cos\alpha\sin\beta - \sin\alpha\cos\beta\\ \sin\alpha\cos\beta + \cos\alpha\sin\beta & -\sin\alpha\sin\beta + \cos\alpha\cos\beta\end{pmatrix}.$$
+<p>Compare it with $R(\alpha + \beta)$. The entry at the top left has to be $\cos(\alpha + \beta)$, and the one below it $\sin(\alpha + \beta)$. So</p>
+$$\cos(\alpha + \beta) = \cos\alpha\cos\beta - \sin\alpha\sin\beta, \qquad \sin(\alpha + \beta) = \sin\alpha\cos\beta + \cos\alpha\sin\beta.$$
+<p>In 2D the order of two rotations does not matter, because $\alpha + \beta = \beta + \alpha$. In 3D it does. Turn a book by 90° around two different axes, and then try the other order.</p>
+</details>
+
+<h2 id="6">6. The matrix of a camera</h2>
+
+<p>In lesson C1 you will meet this line. It turns the direction of a pixel, measured from the camera, into a direction in the world:</p>
+<pre class="language-hlsl"><code class="language-hlsl">float3 direction = mul((float3x3)g_CameraToWorld, viewDir);</code></pre>
+<p>What is in this matrix? The camera has three arrows of its own: <b>right</b>, <b>up</b> and <b>forward</b>. A pixel says "0.5 to my right, 0 up and 1 forward". In the camera's own coordinates, "right" is $(1, 0, 0)$. In the world, it is some other arrow. The matrix has to send the first one to the second one. And where $(1, 0, 0)$ lands is the first column. So the columns are the camera's three arrows, written in world coordinates:</p>
+$$C = \begin{pmatrix}\text{right}_x & \text{up}_x & \text{forward}_x\\ \text{right}_y & \text{up}_y & \text{forward}_y\\ \text{right}_z & \text{up}_z & \text{forward}_z\end{pmatrix}.$$
+<p>In Unity, $x$ points to the right, $y$ up and $z$ forward. A camera that is not turned has right $= (1, 0, 0)$, up $= (0, 1, 0)$, forward $= (0, 0, 1)$, and its matrix is the identity. Now turn it by 90° to the right. It looks along the world's $x$ axis, so forward $= (1, 0, 0)$. Up is still $(0, 1, 0)$. What was ahead of it, $+z$, is now to its left, so right $= (0, 0, -1)$. For the pixel $(0.5, 0, 1)$ we get</p>
+$$\begin{pmatrix}0 & 0 & 1\\ 0 & 1 & 0\\ -1 & 0 & 0\end{pmatrix}\begin{pmatrix}0.5\\ 0\\ 1\end{pmatrix} = \begin{pmatrix}1\\ 0\\ -0.5\end{pmatrix}.$$
+<p>That is 1 step forward and half a step to the right of the camera, as the pixel asked for.</p>
+<p><b>The way back.</b> A shader sometimes has a direction in the world and needs the pixel. The three arrows are perpendicular and have the length 1, so the inverse is the transpose. Its rows are right, up and forward, and "one dot product per row" means: dot the direction with each of the camera's arrows. For $(1, 0, -0.5)$:</p>
+$$\text{right}\cdot\vect d = 0.5, \qquad \text{up}\cdot\vect d = 0, \qquad \text{forward}\cdot\vect d = 1.$$
+<p>We are back at $(0.5, 0, 1)$. In code, <code>mul(direction, (float3x3)g_CameraToWorld)</code> does it. The vector on the left gives one dot product per column, so not even the transpose has to be written.</p>
+
+<figure>
+<div id="cam3d" role="img" aria-label="A camera with its right, up and forward arrows in the world, and the direction of one pixel."></div>
+<div class="ctl">
+  <label>turn right (yaw) <input id="camYaw" type="range" min="-180" max="180" step="5" value="90"> <b id="camYawOut"></b></label>
+  <label>look up (pitch) <input id="camPitch" type="range" min="-80" max="80" step="5" value="0"> <b id="camPitchOut"></b></label>
+</div>
+<div class="panel" id="camRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--red)"></i> right</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> up</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> forward</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> the pixel (0.5, 0, 1)</span>
+</div>
+<figcaption>Figure 2. The camera's three arrows in Unity's world ($y$ up, drag to rotate the view). The columns of its matrix in the readout are the red, green and blue arrow. The orange arrow is always half a red arrow plus one blue arrow.</figcaption>
+</figure>
+
+<h3 id="fourbyfour">Why Unity's matrix is 4×4</h3>
+<p>A 3×3 matrix can turn and stretch, but it cannot move anything: whatever the entries are, $(0, 0, 0)$ stays at $(0, 0, 0)$. To place an object somewhere, one also has to add its position. The trick is a fourth number. Write a point as $(x, y, z, 1)$ and put the position $(p_x, p_y, p_z)$ into a fourth column. "One dot product per row" then adds $p_x\cdot1$ to the first component, and so on. A direction is written as $(x, y, z, 0)$. The zero removes the position again, because a direction has no place. That is why the shader cuts the matrix down to its first three rows and columns with <code>(float3x3)</code> before it turns a direction.</p>
+
+<h2 id="7">7. Inverses in a shader</h2>
+
+<p>HLSL has <code>determinant(M)</code> and <code>transpose(M)</code>, but no function for the inverse. For 2×2 it is the recipe of section 3. For 3×3, cross products do the work. Call the columns of the matrix $\vect a$, $\vect b$ and $\vect c$. The first row of the inverse must give 1 with $\vect a$ and 0 with $\vect b$ and $\vect c$. So it has to be perpendicular to $\vect b$ and $\vect c$, and lesson A1 has a tool for that: $\vect b\times\vect c$. Divide it by $\vect a\cdot(\vect b\times\vect c)$, and its dot product with $\vect a$ is 1. This number is the determinant of a 3×3 matrix. It is the volume of the box with the edges $\vect a$, $\vect b$ and $\vect c$, up to its sign.</p>
+<div class="codefile">Inverse.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">float2x2 Inverse2(float2x2 m)
+{
+    // m._12 is the entry in row 1, column 2.
+    float2x2 swapped = float2x2(m._22, -m._12, -m._21, m._11);
+    return swapped / determinant(m);
+}
+
+float3x3 Inverse3(float3x3 m)
+{
+    float3 a = float3(m._11, m._21, m._31);   // the columns
+    float3 b = float3(m._12, m._22, m._32);
+    float3 c = float3(m._13, m._23, m._33);
+    float3 r0 = cross(b, c);
+    float volume = dot(a, r0);
+    // float3x3(...) fills the matrix row by row
+    return float3x3(r0, cross(c, a), cross(a, b)) / volume;
+}</code></pre>
+<p>Try it by hand with $\vect a = (1, 0, 0)$, $\vect b = (1, 2, 0)$ and $\vect c = (0, 1, 1)$. Then $\vect b\times\vect c = (2, -1, 1)$, and the volume is $\vect a\cdot(2, -1, 1) = 2$. So the first row of the inverse is $(1, -0.5, 0.5)$. Its dot products with the three columns are $1$, then $1 - 1 = 0$, then $-0.5 + 0.5 = 0$. That is what we wanted.</p>
+<p>If you know that a matrix is a rotation, do not use any of this. Use the transpose. It is faster, and it cannot divide by zero.</p>
+
+<h2 id="8">8. Check yourself</h2>
+<details class="worked"><summary>Compute $AB$ and $BA$ for $A = \begin{pmatrix}1 & 1\\ 0 & 1\end{pmatrix}$ and $B = \begin{pmatrix}1 & 0\\ 1 & 1\end{pmatrix}$.</summary>
+<p>$AB = \begin{pmatrix}1 + 1 & 0 + 1\\ 0 + 1 & 0 + 1\end{pmatrix} = \begin{pmatrix}2 & 1\\ 1 & 1\end{pmatrix}$ and $BA = \begin{pmatrix}1 + 0 & 1 + 0\\ 1 + 0 & 1 + 1\end{pmatrix} = \begin{pmatrix}1 & 1\\ 1 & 2\end{pmatrix}$. They are different.</p>
+</details>
+<details class="worked"><summary>What is the inverse of $\begin{pmatrix}3 & 1\\ 5 & 2\end{pmatrix}$? Check your answer.</summary>
+<p>The determinant is $3\cdot2 - 1\cdot5 = 1$. Swap and change signs: $\begin{pmatrix}2 & -1\\ -5 & 3\end{pmatrix}$. Check the first row times the columns of the original: $2\cdot3 - 1\cdot5 = 1$ and $2\cdot1 - 1\cdot2 = 0$. The second row: $-15 + 15 = 0$ and $-5 + 6 = 1$.</p>
+</details>
+<details class="worked"><summary>Is $\begin{pmatrix}0.6 & -0.8\\ 0.8 & 0.6\end{pmatrix}$ a rotation? By which angle, and what is its inverse?</summary>
+<p>The first column has the squared length $0.36 + 0.64 = 1$, and so does the second. Their dot product is $0.6\cdot(-0.8) + 0.8\cdot0.6 = 0$. The determinant is $0.36 + 0.64 = 1$. So yes. $\cos\alpha = 0.6$ and $\sin\alpha = 0.8$ is an angle of 53.1°. The inverse is the transpose, $\begin{pmatrix}0.6 & 0.8\\ -0.8 & 0.6\end{pmatrix}$.</p>
+</details>
+<details class="worked"><summary>An object is first scaled with $S$, then turned with $R$, then turned with the camera's matrix $C$. Which product is that, and what undoes it?</summary>
+<p>The first step stands on the right: $C\,R\,S$. To undo it, start with the last step: $S^{-1}R^{-1}C^{-1} = S^{-1}R^{\mathsf T}C^{\mathsf T}$. Only the scaling needs a real inverse.</p>
+</details>
+<details class="worked"><summary>What is wrong with undoing a camera matrix by its transpose if the camera's object is scaled by 2 in the scene?</summary>
+<p>Then the columns have the length 2, not 1, and $C^{\mathsf T}C = 4\,I$ instead of $I$. The transpose gives a vector that is 4 times too long. Only its length is wrong, not its direction, so with a <code>normalize</code> it still works. With a different scale on each axis the direction is wrong too.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li>$AB$ means "first $B$, then $A$". Each entry is a row of $A$ times a column of $B$. In general $AB \neq BA$.</li>
+<li>The inverse of $\begin{pmatrix}a & b\\ c & d\end{pmatrix}$ is $\frac{1}{ad - bc}\begin{pmatrix}d & -b\\ -c & a\end{pmatrix}$. If the determinant is zero, there is no inverse.</li>
+<li>Undoing two steps starts with the last one: $(AB)^{-1} = B^{-1}A^{-1}$. The transpose reverses the order in the same way.</li>
+<li>A rotation has perpendicular columns of length 1. Its inverse is its transpose.</li>
+<li>The columns of a camera's matrix are its right, up and forward arrows in the world. The way back is a dot product with each of them.</li>
+</ul>
+
+<p class="small">References: G. Strang, <i>Introduction to Linear Algebra</i>, 5th ed., Wellesley-Cambridge Press (2016), chapters 1, 2, 4 and 5 (products, inverses, orthogonal matrices, determinants). E. Lengyel, <i>Foundations of Game Engine Development, Volume 1: Mathematics</i>, Terathon Software (2016), chapters 1 and 2 (the inverse with cross products, transforms, 4×4 matrices). Microsoft, <i>HLSL reference</i>, <code>mul</code> and per-component operators.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_19_integrals_and_logarithm.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A19 — Integrals, e and the logarithm</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="B_01_spacetime.html" rel="next">B1 — Spacetime and special relativity <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script>
+// ---------------------------------------------------------------- small helpers
+
+function a20Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function a20Num(v, d) {
+  var s = (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toFixed(d);
+  return s.replace('-', '−');
+}
+
+function a20Mul2(a, b) {
+  return [
+    a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3],
+    a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3]
+  ];
+}
+
+function a20Tex2(m) {
+  return '$\\begin{pmatrix}' + a20Num(m[0], 2).replace('−', '-') + ' & ' + a20Num(m[1], 2).replace('−', '-') + '\\\\ ' +
+    a20Num(m[2], 2).replace('−', '-') + ' & ' + a20Num(m[3], 2).replace('−', '-') + '\\end{pmatrix}$';
+}
+
+// ---------------------------------------------------------------- Figure 1: the order of two matrices
+
+var PR_F = [[0, 0], [0.35, 0], [0.35, 0.75], [0.9, 0.75], [0.9, 1.05], [0.35, 1.05], [0.35, 1.45], [1.1, 1.45], [1.1, 1.8], [0, 1.8]];
+
+function prShape(svg, m, ox, oy, k, color, op, width) {
+  var pts = [];
+  var i;
+  for (i = 0; i < PR_F.length; i++) {
+    var p = PR_F[i];
+    pts.push([ox + k * (m[0] * p[0] + m[1] * p[1]), oy - k * (m[2] * p[0] + m[3] * p[1])]);
+  }
+  fgPath(svg, pts, { stroke: color, width: width, fill: color, fillOpacity: op, close: true });
+}
+
+function prPanel(svg, x0, w, H, first, second, title) {
+  var k = Math.min(w / 8.6, H / 5.4);
+  var ox = x0 + w / 2;
+  var oy = H / 2 + 14;
+  var i;
+  for (i = -4; i <= 4; i++) {
+    fgLine(svg, ox + i * k, oy - 2.45 * k, ox + i * k, oy + 2.45 * k, i === 0 ? 'var(--axis)' : 'var(--grid)', 1);
+  }
+  for (i = -2; i <= 2; i++) {
+    fgLine(svg, ox - 4.1 * k, oy - i * k, ox + 4.1 * k, oy - i * k, i === 0 ? 'var(--axis)' : 'var(--grid)', 1);
+  }
+  fgText(svg, ox, 18, title, { anchor: 'middle', fill: 'var(--ink)', size: 14 });
+  prShape(svg, [1, 0, 0, 1], ox, oy, k, 'var(--muted)', 0.12, 1.6);
+  prShape(svg, first, ox, oy, k, 'var(--blue)', 0.14, 1.8);
+  prShape(svg, a20Mul2(second, first), ox, oy, k, 'var(--orange)', 0.24, 2.4);
+}
+
+function prDraw() {
+  var svg = document.getElementById('prFig');
+  var sz = fgSetup(svg, 2.5, { minH: 260 });
+  var a = fgValue('prAng') * Math.PI / 180;
+  var s = fgValue('prStr');
+  var R = [Math.cos(a), -Math.sin(a), Math.sin(a), Math.cos(a)];
+  var S = [s, 0, 0, 1];
+  prPanel(svg, 0, sz.W / 2, sz.H, R, S, 'first turn, then stretch: S R');
+  prPanel(svg, sz.W / 2, sz.W / 2, sz.H, S, R, 'first stretch, then turn: R S');
+  var read = document.getElementById('prRead');
+  read.innerHTML = a20Row('$S\\,R$', a20Tex2(a20Mul2(S, R))) + a20Row('$R\\,S$', a20Tex2(a20Mul2(R, S)));
+  learnRenderMath(read);
+}
+
+function prDeg(v) {
+  return a20Num(Number(v), 0) + '°';
+}
+
+function prFac(v) {
+  return Number(v).toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 2: the arrows of a camera
+
+var cam = {};
+
+// Unity's world (x right, y up, z forward, left-handed) to the scene (z up, right-handed).
+function camPos(v, s) {
+  return [v[0] * s, v[2] * s, v[1] * s];
+}
+
+function camBasis() {
+  var y = fgValue('camYaw') * Math.PI / 180;
+  var p = fgValue('camPitch') * Math.PI / 180;
+  var f = [Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)];
+  var r = [Math.cos(y), 0, -Math.sin(y)];
+  var u = [-Math.sin(y) * Math.sin(p), Math.cos(p), -Math.cos(y) * Math.sin(p)];
+  return { r: r, u: u, f: f };
+}
+
+function camUpdate() {
+  if (!cam.scene) {
+    return;
+  }
+  var b = camBasis();
+  var o = [0, 0, 0];
+  var d = [];
+  var i;
+  for (i = 0; i < 3; i++) {
+    d.push(0.5 * b.r[i] + b.f[i]);
+  }
+  cam.r.set(o, camPos(b.r, 1));
+  cam.u.set(o, camPos(b.u, 1));
+  cam.f.set(o, camPos(b.f, 1));
+  cam.d.set(o, camPos(d, 1));
+  cam.half.set([camPos(b.f, 1), camPos(d, 1)]);
+  cam.lr.set(camPos(b.r, 1.08));
+  cam.lu.set(camPos(b.u, 1.08));
+  cam.lf.set(camPos(b.f, 1.08));
+  cam.scene.requestDraw();
+  var n = '';
+  for (i = 0; i < 3; i++) {
+    n += a20Num(b.r[i], 2).replace('−', '-') + ' & ' + a20Num(b.u[i], 2).replace('−', '-') + ' & ' + a20Num(b.f[i], 2).replace('−', '-') + (i < 2 ? '\\\\ ' : '');
+  }
+  var read = document.getElementById('camRead');
+  read.innerHTML = a20Row('camera matrix (right, up, forward)', '$\\begin{pmatrix}' + n + '\\end{pmatrix}$') +
+    a20Row('pixel (0.5, 0, 1) in the world', '(' + a20Num(d[0], 2) + ', ' + a20Num(d[1], 2) + ', ' + a20Num(d[2], 2) + ')') +
+    a20Row('back: dot with right, up, forward', '(' + a20Num(d[0] * b.r[0] + d[1] * b.r[1] + d[2] * b.r[2], 2) + ', ' +
+      a20Num(d[0] * b.u[0] + d[1] * b.u[1] + d[2] * b.u[2], 2) + ', ' + a20Num(d[0] * b.f[0] + d[1] * b.f[1] + d[2] * b.f[2], 2) + ')');
+  learnRenderMath(read);
+}
+
+function camInit() {
+  var s = new Scene3D(document.getElementById('cam3d'), { aspect: 1.9, up: 'z', dist: 4.6, yaw: -1.15, pitch: 0.42, key: '<b>drag</b> to rotate' });
+  var i;
+  for (i = -2; i <= 2; i++) {
+    s.lines([[i * 0.6, -1.2, 0], [i * 0.6, 1.2, 0]], { color: 'grid', width: 1 });
+    s.lines([[-1.2, i * 0.6, 0], [1.2, i * 0.6, 0]], { color: 'grid', width: 1 });
+  }
+  s.lines([[0, 0, 0], camPos([1.55, 0, 0], 1)], { color: 'axis', width: 1.5 });
+  s.lines([[0, 0, 0], camPos([0, 1.4, 0], 1)], { color: 'axis', width: 1.5 });
+  s.lines([[0, 0, 0], camPos([0, 0, 1.55], 1)], { color: 'axis', width: 1.5 });
+  s.label(camPos([1.62, 0, 0], 1), 'world x', { color: 'muted' });
+  s.label(camPos([0, 1.47, 0], 1), 'world y', { color: 'muted' });
+  s.label(camPos([0, 0, 1.62], 1), 'world z', { color: 'muted' });
+  cam.r = s.arrow([0, 0, 0], [1, 0, 0], { color: 'red', width: 4 });
+  cam.u = s.arrow([0, 0, 0], [0, 0, 1], { color: 'green', width: 4 });
+  cam.f = s.arrow([0, 0, 0], [0, 1, 0], { color: 'blue', width: 4 });
+  cam.d = s.arrow([0, 0, 0], [0.5, 1, 0], { color: 'orange', width: 3 });
+  cam.half = s.lines([[0, 1, 0], [0.5, 1, 0]], { color: 'orange', width: 1.5 });
+  cam.lr = s.label([1, 0, 0], 'right', { color: 'red' });
+  cam.lu = s.label([0, 0, 1], 'up', { color: 'green' });
+  cam.lf = s.label([0, 1, 0], 'forward', { color: 'blue' });
+  cam.scene = s;
+  camUpdate();
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgRange('prAng', prDeg, prDraw);
+  fgRange('prStr', prFac, prDraw);
+  fgOnResize(document.getElementById('prBox'), prDraw);
+  fgRange('camYaw', prDeg, camUpdate);
+  fgRange('camPitch', prDeg, camUpdate);
+  camInit();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

@@ -25,7 +25,7 @@
 <nav class="pagenav pagenav-top" aria-label="Lesson navigation">
   <a class="prev" href="C_11_profiling_and_precomputation.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C11 — Measuring by removal, and what precomputing can buy</a>
   <a class="toc" href="index.html#ch-C">Table of contents</a>
-  <a class="next" href="D_01_why_black_holes_spin.html" rel="next">D1 — Why black holes spin <span class="ico" aria-hidden="true">►</span></a>
+  <a class="next" href="C_13_smooth_edges.html" rel="next">C13 — Smooth edges: several rays per pixel <span class="ico" aria-hidden="true">►</span></a>
 </nav>
 
 <h1>Tracing in the orbital plane</h1>
@@ -38,10 +38,10 @@
 <ul>
 <li><b>Shape of a light ray</b> (<a href="B_08_light_around_black_hole.html#1">B8</a>): with $u = 1/r$ and the angle $\phi$ around the black hole, $u'' + u = \frac32r_su^2$. A prime means "per angle", so $u' = \frac{\dd u}{\dd\phi}$, and $u''$ is the slope of $u'$.</li>
 <li><b>Angular momentum</b> (<a href="A_01_vectors_and_derivatives.html#3">A1</a>): $\vect L = \vect r\times\vect v$, with the length $h$. It is perpendicular to both $\vect r$ and $\vect v$. In polar coordinates $h = r^2\dot\phi$.</li>
-<li><b>Step rule</b> (<a href="C_03_rk4_in_hlsl.html#1">C3</a>): the step $\Delta\lambda$ grows from 0.02 at $r = 1.5$ to 0.5 at $r = 10$.</li>
+<li><b>Step rule</b> (<a href="C_03_rk4_in_hlsl.html#1">C3</a>): the step $\Delta\lambda$ grows from 0.02 at $r = 1.5$ to 0.5 at $r = 10$. The rule uses the larger one of $r$ and $h$, but at most $1.5\,r$.</li>
 <li><b>RK4</b> (<a href="C_03_rk4_in_hlsl.html#2">C3</a>): four looks at the slope per step.</li>
 </ul>
-<p>This is the last lesson of chapter C, and an extra. Chapter D does not need it.</p>
+<p>This lesson is an extra. Chapter D does not need it.</p>
 </div>
 
 <div class="callout key">
@@ -117,6 +117,8 @@ $$\vect r = \frac{\cos\phi\;\vect e_x + \sin\phi\;\vect e_y}{u}.$$
 <figcaption>Figure 1. One ray, calculated in both ways: dots for the old one, rings for the new one. They lie on top of each other, and on the exact path. Now make the steps 8 times longer: both become wrong, but the old one much more.</figcaption>
 </figure>
 
+<p>There is one more advantage. Near the shadow, most of the error in the shader is not from the steps, but from the rounding of 32-bit numbers (lesson <a href="C_03_rk4_in_hlsl.html#limit">C3</a>). With two numbers instead of six, there is less to round. In Unity, a typical ray with $b = 2.60$ was 0.15 pixels off, and 0.66 pixels with the 3D version.</p>
+
 <h2 id="5">5. The code</h2>
 
 <p>First three small functions: the equation, the step rule, and the direction of flight, which we need for the sky at the end.</p>
@@ -127,14 +129,14 @@ float OrbitAcceleration(float u)
     return u * (1.5 * kRs * u - 1.0);
 }
 
-// Lesson C3's step rule, from the radius r and h instead of the position and h.
+// Lesson C3's step rule with its limit of 1.5 r, from the radius r and h.
 float GetStepSizeInPlane(float r, float h)
 {
     if (r > kFarFieldRadius)
     {
         return kStepFar;
     }
-    float rEff = max(r, h);
+    float rEff = min(max(r, h), 1.5 * r);
     float t = saturate((rEff - 1.5 * kRs) / (kStepMaxRadius - 1.5 * kRs));
     return lerp(kStepMin, kStepMax, t);
 }
@@ -307,9 +309,9 @@ $$|\vect n\cdot\vect r_\text{planet}| \gt R_\text{planet} \;\Rightarrow\; \text{
 <tr><td>The acceleration, four times</td><td>36 operations, 8 special functions</td><td>8 operations</td></tr>
 <tr><td>Numbers to add up in RK4</td><td>6</td><td>2</td></tr>
 <tr><td>Back to three coordinates</td><td>nothing to do</td><td>10 operations, sine, cosine, division</td></tr>
-<tr><td>Everything together, with step size and exits</td><td>84 operations, 8 special functions</td><td>48 operations, 4 special functions</td></tr>
+<tr><td>Everything together, with step size and exits</td><td>86 operations, 8 special functions</td><td>50 operations, 4 special functions</td></tr>
 </table>
-<p>The 3D version in the table of times did a little more work than the one in lesson C3: it calculated $h^2$ again in each of the four parts. Compared with lesson C3's version, figure 2 saves 8 to 21%, depending on the view.</p>
+<p>The 3D version in the table of times did a little more work than the one in lesson C3: it calculated $h^2$ again in each of the four parts. Compared with lesson C3's version, figure 2 saves about 10 to 30%, depending on the view. In Unity, the listings of this lesson saved 10 to 22% in eight views. (The times also change a bit from one measurement to the next.)</p>
 </details>
 
 <h2 id="8">8. When does it not work?</h2>
@@ -336,17 +338,17 @@ $$|\vect n\cdot\vect r_\text{planet}| \gt R_\text{planet} \;\Rightarrow\; \text{
 <li><b>In the plane:</b> $u = 1/r$ and $u'' = \frac32u^2 - u$. Two operations.</li>
 <li><b>Start:</b> $u = 1/r_\text{camera}$ and $u' = -\dot r/h$. <b>Step:</b> $\Delta\phi = \Delta\lambda\,h\,u^2$.</li>
 <li><b>The disk and the planet</b> still get points in space. The planet needs only one test per pixel for most rays.</li>
-<li><b>The same quality</b>, in up to 46% less time.</li>
+<li><b>At least the same quality</b>, in up to 46% less time.</li>
 <li><b>Not for rotating black holes.</b></li>
 </ul>
-<p>This is the end of chapter C. You have built a complete renderer for a black hole, from an empty Unity project to a picture as in the film. Congratulations!</p>
+<p>The renderer of chapter C is now complete. You have built a complete renderer for a black hole, from an empty Unity project to a picture as in the film. Congratulations! (One more extra follows. Lesson <a href="C_13_smooth_edges.html">C13</a> makes the thin ring smooth.)</p>
 
 <p class="small">References: J. P. M. Binet's form of the orbit equation, in H. Goldstein, C. Poole and J. Safko, <i>Classical Mechanics</i>, 3rd ed., Addison-Wesley (2002), section 3.7. S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford University Press (1983), chapter 3, for the null geodesics of the Schwarzschild metric in this form. J. B. Hartle, <i>Gravity</i>, Addison-Wesley (2003), chapter 9. E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I</i>, Springer (1993), chapter II.1, for changing the independent variable of an integration.</p>
 
 <nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
   <a class="prev" href="C_11_profiling_and_precomputation.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C11 — Measuring by removal, and what precomputing can buy</a>
   <a class="toc" href="index.html#ch-C">Table of contents</a>
-  <a class="next" href="D_01_why_black_holes_spin.html" rel="next">D1 — Why black holes spin <span class="ico" aria-hidden="true">►</span></a>
+  <a class="next" href="C_13_smooth_edges.html" rel="next">C13 — Smooth edges: several rays per pixel <span class="ico" aria-hidden="true">►</span></a>
 </nav>
 
 </div>
@@ -373,15 +375,12 @@ var IP_RCAM = 10.98;
 var IP_RESC = 50;
 var IP_PIXEL = 60 / 1080;
 
-// The step rule of the live renderer (lesson C3 with the disk's cap), times a scale.
+// The step rule of the live renderer (lesson C3), times a scale.
 function ipStep(r, h, scale) {
   if (r > 15) {
     return 3 * scale;
   }
-  var rEff = Math.max(r, h);
-  if (r < 10) {
-    rEff = Math.min(rEff, 1.5 * r);
-  }
+  var rEff = Math.min(Math.max(r, h), 1.5 * r);
   var t = fgClamp((rEff - 1.5) / (10 - 1.5), 0, 1);
   return (0.02 + 0.48 * t) * scale;
 }

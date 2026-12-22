@@ -25,7 +25,7 @@
 <h1>Which rays fall in: an early exit</h1>
 <p class="sub">We know already at the camera which rays will be black. So why follow them all the way down? One test per pixel saves the work, and the picture does not change by a single bit.</p>
 
-<p class="lead">Count the steps in the live picture of lesson C3, and you find something odd. The black pixels are expensive. Each of them follows its ray for 80 to 110 steps toward the horizon, in smaller and smaller steps, and the result is always the same: black. Lesson B9 gave us a test that tells the end of a ray before it starts. In this lesson we put it into the shader. There is one trap: later there will be a glowing disk in front of the black hole, and a ray that falls in can still pass through it.</p>
+<p class="lead">Count the steps in the live picture of lesson C3, and you find something odd. The black pixels are expensive. Each of them follows its ray for 80 to 120 steps toward the horizon, in smaller and smaller steps, and the result is always the same: black. Lesson B9 gave us a test that tells the end of a ray before it starts. In this lesson we put it into the shader. There is one trap: later there will be a glowing disk in front of the black hole, and a ray that falls in can still pass through it.</p>
 
 <div class="callout recall">
 <b>From earlier lessons</b>
@@ -147,10 +147,10 @@ bool IsCaptured(float3 pos, float3 vel, float h2)
 <p>It depends on how much of the picture is black. Here is the average number of steps per pixel, for a camera that looks at the black hole:</p>
 <div class="tablewrap"><table>
 <tr><th>Camera at</th><th>Black pixels</th><th>No early exit</th><th>Stop at $r = 2$</th><th>Stop at once</th></tr>
-<tr><td class="num">10.98</td><td class="num">8%</td><td class="num">85.9</td><td class="num">83.0 (−3%)</td><td class="num">79.3 (−8%)</td></tr>
-<tr><td class="num">6</td><td class="num">29%</td><td class="num">100.8</td><td class="num">89.9 (−11%)</td><td class="num">79.3 (−21%)</td></tr>
-<tr><td class="num">4</td><td class="num">69%</td><td class="num">88.8</td><td class="num">61.9 (−30%)</td><td class="num">43.6 (−51%)</td></tr>
-<tr><td class="num">3</td><td class="num">100%</td><td class="num">59.9</td><td class="num">17.8 (−70%)</td><td class="num">0</td></tr>
+<tr><td class="num">10.98</td><td class="num">8%</td><td class="num">86.2</td><td class="num">83.0 (−4%)</td><td class="num">79.3 (−8%)</td></tr>
+<tr><td class="num">6</td><td class="num">29.5%</td><td class="num">102.0</td><td class="num">89.8 (−12%)</td><td class="num">79.2 (−22%)</td></tr>
+<tr><td class="num">4</td><td class="num">69%</td><td class="num">91.3</td><td class="num">62.0 (−32%)</td><td class="num">43.6 (−52%)</td></tr>
+<tr><td class="num">3</td><td class="num">100%</td><td class="num">61.7</td><td class="num">17.8 (−71%)</td><td class="num">0</td></tr>
 </table></div>
 <p>From far away it is a small gain. Close up, it is a large one, and close up is where we need it most.</p>
 <p>Does the GPU really save this time? It runs pixels in groups, and a group is finished only when its last pixel is finished. The shadow is one compact black area, so most groups lie completely inside it and finish early. Only the groups at the edge gain nothing, because they contain the rays that circle the longest.</p>
@@ -204,7 +204,7 @@ bool IsCaptured(float3 pos, float3 vel, float h2)
 <ul>
 <li><b>The end is known at the start:</b> a ray falls in if it moves inward and $4h^2r^3 \lt 27(|\vect v|^2r^3 - h^2)$.</li>
 <li><b>Stop when nothing is left to hit:</b> at once with an empty scene, at the inner edge of the disk otherwise. Choose the radius once, before the loop.</li>
-<li><b>The gain</b> is small from far away and up to 70% of the steps close up. The picture is identical.</li>
+<li><b>The gain</b> is small from far away and about 70% of the steps close up. The picture is identical.</li>
 <li><b>If you add an object further in,</b> move the exit radius.</li>
 </ul>
 
@@ -246,7 +246,8 @@ function c4Step(x, y, h) {
   if (r > 15) {
     return 3;
   }
-  var t = Math.min(1, Math.max(0, (Math.max(r, h) - 1.5) / 8.5));
+  var re = Math.min(Math.max(r, h), 1.5 * r);
+  var t = Math.min(1, Math.max(0, (re - 1.5) / 8.5));
   return 0.02 + 0.48 * t;
 }
 

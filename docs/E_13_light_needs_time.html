@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E13 — Light needs time — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="E_12_falling_camera.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E12 — Falling in with the camera</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_14_polarization.html" rel="next">E14 — Polarization <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Light needs time</h1>
+<p class="sub">Light from the back of the disk is older than light from the front. As long as nothing changes, nobody notices. But a bright spot that races around the hole appears at the wrong place.</p>
+
+<p class="lead">Until now, each pixel asked the disk: "How do you look right now?" That is not how pictures work. A picture shows the light that arrives together, and it did not start together. For a black hole the difference is large, because the gas moves almost as fast as the light. We build a clock into our rays, and then we watch a hot spot on its way around the hole.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Time of light on the map</b> (<a href="B_10_local_measurements.html#1">B10</a>, <a href="B_06_horizon_and_infall.html#4">B6</a>): seen from far away, light that runs straight in or out needs $\frac{1}{1 - r_s/r}$ units of time for each unit of $r$. At $r = 3$ this is 1.5.</li>
+<li><b>Unit of time</b> $r_s/c$ (<a href="B_07_orbits_of_matter.html#6">B7</a>): the time in which light travels $r_s$ in empty space. For the hole in the center of our galaxy, Sagittarius A*, it is 42.4 seconds.</li>
+<li><b>One turn of the gas</b> (<a href="B_07_orbits_of_matter.html#6">B7</a>): on the innermost stable orbit, $r = 3$, it takes 46.2 $r_s/c$.</li>
+<li><b>Orbit equation</b> (<a href="C_12_orbital_plane.html#2">C12</a>): the ray on its sheet, with $u = \frac1r$, the angle $\varphi$ (phi), and RK4 steps in $\varphi$. $h$ is the angular momentum of the ray, and for a camera far away it is the impact parameter $b$.</li>
+<li><b>Images of the disk</b> (<a href="D_15_rings_within_rings.html#1">D15</a>): image 0 is the direct one, and image 1 is the first thin ring.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Add up $\dd t = \frac{\dd\varphi}{b\,u^2(1 - r_s u)}$ along each ray, and ask the disk how it looked that much earlier; a spot on the innermost stable orbit then seems to need twice as long for the way from the front to the back as for the way home.
+</div>
+
+<h2 id="1">1. Which light is late?</h2>
+
+<p>Look at a ring of gas from the side. Its radius is $r = 3$, and we use $r_s = 1$ and $c = 1$ again. The front of the ring is 3 closer to us than the center, and the back is 3 farther away. In empty space, the light from the back would arrive 6 units of time after the light from the front.</p>
+<p>And how fast is the gas? It needs 46.2 units for one turn. In 6 units, it moves by $\frac{6}{46.2} = 13\%$ of a turn. That is 47 degrees! While the light crosses the ring, the gas has moved on by one eighth of its way.</p>
+<p>Compare this with the Earth and the Sun. The light needs 8 minutes from the Sun to us, and in this time the Earth moves by 0.006 degrees. In our daily life, we can forget the delay. Near a black hole we cannot.</p>
+<p>There are two names for the two ways to draw the picture:</p>
+<ul>
+<li><b>Fast light:</b> we pretend that light is infinitely fast. All pixels show the disk at the same moment. This is what our renderer did.</li>
+<li><b>Slow light:</b> each pixel shows the disk at the moment when its light left. This is what a real camera sees.</li>
+</ul>
+
+<h2 id="2">2. A clock on the ray</h2>
+
+<p>Near the hole, the light needs more time than in empty space. First by hand, for a ray that runs straight out, from $r = 3$ to $r = 10$. For each small piece $\dd r$ it needs</p>
+$$\dd t = \frac{\dd r}{1 - \frac1r} = \frac{r}{r - 1}\,\dd r = \left(1 + \frac{1}{r - 1}\right)\dd r.$$
+<p>For the last step, write $r = (r - 1) + 1$ and divide by $r - 1$. Now add up all pieces. The integral of 1 is $r$, and the integral of $\frac{1}{r - 1}$ is $\ln(r - 1)$ (lesson <a href="A_19_integrals_and_logarithm.html#oneoverx">A19</a>):</p>
+$$t = (10 - 3) + \ln\frac{10 - 1}{3 - 1} = 7 + \ln4.5 = 7 + 1.50 = 8.50.$$
+<p>So the hole delays this light by 1.5. This is called the <b>Shapiro delay</b>. Irwin Shapiro measured it in the 1960s near the Sun: he sent radar waves past the Sun to Venus and Mercury, and the echo came back about 200 millionths of a second late.</p>
+<p>For a ray that goes around the hole, we need the time per angle. In lesson D15 we divided the two conserved numbers, and we got $\frac{\dd\varphi}{\dd t} = \frac{b}{r^2}\left(1 - \frac{r_s}{r}\right)$. Turn the fraction over and put in $u = \frac1r$:</p>
+<div class="eqbox">
+$$\frac{\dd t}{\dd\varphi} = \frac{1}{b\,u^2\,(1 - r_s u)}.$$
+</div>
+<p>On the photon sphere, $u = \frac23$ and $b = 2.598$, this is $\frac{1}{2.598\cdot0.444\cdot0.333} = 2.598$ for one radian. (In lesson D15 it was $5.196\,M$. That is the same, because $r_s = 2M$.)</p>
+<p>The table shows the result for real rays. The camera is far away and looks almost from the side, 10° above the disk. A delay of 0 would be light from the center, in empty space:</p>
+<div class="tablewrap"><table>
+<tr><th>Where the light starts</th><th>empty space</th><th>direct image</th><th>first ring (image 1)</th></tr>
+<tr><td>$r = 3$, front</td><td class="num">−2.95</td><td class="num">−3.65</td><td class="num">13.40</td></tr>
+<tr><td>$r = 3$, back</td><td class="num">2.95</td><td class="num">4.48</td><td class="num">5.61</td></tr>
+<tr><td>$r = 10$, front</td><td class="num">−9.85</td><td class="num">−12.04</td><td class="num">21.01</td></tr>
+<tr><td>$r = 10$, back</td><td class="num">9.85</td><td class="num">10.41</td><td class="num">12.24</td></tr>
+</table></div>
+<p>For the ring at $r = 3$, front and back are now $4.48 + 3.65 = 8.1$ units apart, and not 6. And look at the last column: the light in the first ring that comes from the <i>front</i> of the disk had to go all the way around the hole. It is $13.40 + 3.65 = 17$ units older than the direct light from the same place. For Sagittarius A* this is 12 minutes.</p>
+<details class="worked"><summary>What does "a delay of 0" mean exactly?</summary>
+<p>Even in the direct image, the light needs a very long time to our telescope. This large number is the same for all pixels, and it is not interesting. So we subtract it. For a camera at the distance $R$ we subtract $R + \ln(R - 1)$, the time from the calculation above without its lower end. The minus sign for the front means: this light is younger than that.</p>
+</details>
+
+<h2 id="3">3. The spot at the wrong place</h2>
+
+<p>Now a bright spot rides on the gas at $r = 3$. At the time $t$ it is at the angle $\varphi_\text{spot} = \Omega\,t$, with $\Omega$ (omega) the angle per time. A pixel that sees the disk at the angle $\varphi$, with the delay $d(\varphi)$, asks: was the spot here, at the time $t - d$? So we see the spot at the angle for which</p>
+$$\varphi = \Omega\,\big(t - d(\varphi)\big).$$
+<p>Follow it around. When it passes the front, its light needs little time. When it passes the back, its light needs 8.1 units more. So the trip from the front to the back <i>seems</i> to take longer, and the way home seems shorter:</p>
+<ul>
+<li>front to back: $\frac{46.2}{2} + 8.1 = 31.2$ units, for Sagittarius A* 22 minutes,</li>
+<li>back to front: $\frac{46.2}{2} - 8.1 = 15.0$ units, for Sagittarius A* 11 minutes.</li>
+</ul>
+<p>The spot itself moves evenly. But on its way home it runs after its own light, so the light of the whole trip arrives in a short time. It is the same reason why the light of approaching gas is blue: everything that happens there arrives faster (lesson B2).</p>
+
+<figure>
+<div class="svgfig" id="hsBox"><svg id="hsFig" role="img" aria-label="Left: the orbit from above, with the true and the seen position. Right: the angle of the spot against the time."></svg></div>
+<div class="ctl">
+  <label>time <input id="hsT" type="range" min="0" max="1" step="0.002" value="0.25"> <b id="hsTOut"></b></label>
+  <label>radius of the orbit <input id="hsR" type="range" min="3" max="10" step="0.5" value="3"> <b id="hsROut"></b></label>
+  <label>we look from <input id="hsI" type="range" min="5" max="90" step="5" value="10"> <b id="hsIOut"></b></label>
+</div>
+<div class="panel" id="hsRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> where the spot is</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> where we see it</span>
+</div>
+<figcaption>Figure 1. Left: the orbit from above. The camera is at the bottom, far away. Right: the angle, from the front (0°) over the back (180°) to the front again. The orange line is steep where the spot seems to rush. "90° above" means that we look straight down. Then all delays are equal, and the lines have the same shape.</figcaption>
+</figure>
+
+<h2 id="4">4. Watch it</h2>
+
+<figure>
+<div id="slHost" role="img" aria-label="A hot spot that orbits the black hole, drawn with or without the travel time of the light."></div>
+<div class="ctl">
+  <button id="slGo" type="button">stop</button>
+  <label>time <input id="slT" type="range" min="0" max="1" step="0.001" value="0"> <b id="slTOut"></b></label>
+  <button id="slF" type="button">fast light</button>
+  <button id="slS" type="button">slow light</button>
+</div>
+<div class="ctl">
+  <span>show:</span>
+  <button id="slV0" type="button">picture</button>
+  <button id="slV1" type="button">picture, and the spot of the other light in green</button>
+  <button id="slV2" type="button">age of the light</button>
+</div>
+<div class="panel" id="slRead"></div>
+<figcaption>Figure 2. Live. A hot spot on the innermost stable orbit, seen from 10° above the disk. The disk itself looks the same all around, so for the disk alone it makes no difference. In the last view, blue light is younger and red light is older than average. A dark line is drawn for every 5 units of $r_s/c$. Drag to turn, scroll to zoom.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Choose "slow light" and watch the spot. On the way to the back it is slow, on the way home it is fast. At the same time it gets bright, because it comes toward us.</li>
+<li>Switch to the view with the green circle (it is where the spot would be with the other kind of light), and stop the time at different places. Once the real one is ahead, and once it is behind, by up to 35°.</li>
+<li>Look at the thin ring around the shadow. The spot appears there again, later.</li>
+<li>Look at the age of the light. In the direct image, the lines run from the front to the back. In the ring, the light is old everywhere.</li>
+</ol>
+<p>Astronomers have seen such spots. In 2018, the telescope GRAVITY in Chile followed three bright flares of Sagittarius A*. The point of light moved on a small circle, once in about 45 minutes. That fits to gas between 3 and 5 $r_s$. To understand these measurements, people calculate pictures like the one above, with slow light.</p>
+
+<h2 id="5">5. When do you need it?</h2>
+<ul>
+<li><b>Never for a disk that does not change.</b> If the gas flows, but the picture of the disk stays the same, the age of the light does not matter. All pictures of chapter C and D were correct in this sense.</li>
+<li><b>For streaks and clouds that turn</b> it changes the pattern a bit: it shears it, toward the back and toward the front. In a still picture nobody can tell. In a film, the pattern runs faster on the side that comes toward us, and slower on the other side.</li>
+<li><b>For spots, flares and explosions</b> it is important. Also if the picture has to match a real measurement.</li>
+</ul>
+<p>There is one more condition. The speed of the disk and the speed of light must fit together. If your disk turns once in 10 seconds at the inner edge, then 46.2 $r_s/c$ are 10 seconds. So light needs $\frac{10}{46.2} = 0.22$ seconds for $r_s$. If you make the disk faster than that because it looks better, slow light will bend the pattern too much, and it does not mean anything anymore.</p>
+
+<h2 id="6">6. The code</h2>
+<p>We extend the loop of lesson C12. The time per angle changes a lot during one step, because far away $u$ is small. So we use Simpson's rule: the value at the start, 4 times the value in the middle, and the value at the end, divided by 6. It is the same weighting as in RK4 (lesson <a href="A_15_runge_kutta.html">A15</a>). RK4 has already calculated the middle.</p>
+<div class="codefile">SlowLight.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">#define kTurnsPerTime (1.0 / 46.17)   // the disk turns once in 46.17 rs/c, as at r = 3 rs
+
+// Time (far away, in rs/c for kRs = 1) that the light needs while its ray turns by one radian.
+// b: impact parameter of the ray.
+float TimePerAngle(float u, float b)
+{
+    return 1.0 / (b * u * u * (1.0 - kRs * u));
+}
+
+// One step of the ray turned it by stepPhi, and u went from u0 over uMiddle to u1.
+float StepDelay(float u0, float uMiddle, float u1, float b, float stepPhi)
+{
+    return (stepPhi / 6.0) * (TimePerAngle(u0, b) + 4.0 * TimePerAngle(uMiddle, b)
+                            + TimePerAngle(u1, b));
+}</code></pre>
+<p>The formula needs $b$, and the shader of lesson C12 has $h$. The two are equal only for a camera far away. For a ray that starts with the length 1, lesson <a href="B_09_acceleration_3d.html#6">B9</a> has the conversion, $b^2 = \frac{h^2r^3}{r^3 - r_sh^2}$. Divide the top and the bottom by $r^3$ and take the root. These two lines come before the loop, after the line with <code>camR</code>:</p>
+<pre class="language-hlsl"><code class="language-hlsl">    float b = h / sqrt(1.0 - kRs * h * h / (camR * camR * camR));
+    float delay = 0.0;</code></pre>
+<p>An example: the camera is at $r = 5$, and a ray starts sideways, so $h = 5$. Then $b = \frac{5}{\sqrt{1 - \frac{25}{125}}} = 5.59$. With $h$ instead of $b$, all delays of this ray would be 12% too long.</p>
+<p>In the loop, these four lines take the place of the line that changes <code>u</code>:</p>
+<pre class="language-hlsl"><code class="language-hlsl">        float uMiddle = u + 0.5 * stepPhi * k2u;
+        float uNext = u + (stepPhi / 6.0) * (k1u + 2.0 * k2u + 2.0 * k3u + k4u);
+        delay += StepDelay(u, uMiddle, uNext, b, stepPhi);
+        u = uNext;</code></pre>
+<p>The disk code gets <code>delay</code> as a parameter. It looks up the texture where the gas was earlier. In lesson C5, the texture coordinate around the disk was the angle plus <code>g_DiskRotation</code>. We take back the turn that has happened since the light left:</p>
+<pre class="language-hlsl"><code class="language-hlsl">    float around = atan2(p.z, p.x) / (2.0 * PI) + 0.5 + g_DiskRotation - delay * kTurnsPerTime;</code></pre>
+<p>The camera may be anywhere. Its own distance adds the same number to all pixels, and this only shifts the start of the film.</p>
+<details class="worked"><summary>And in the tracer with spin?</summary>
+<p>There we follow $\lambda$, and we need $\frac{\dd t}{\dd\lambda}$. In lesson D10, the velocity came from raising the index of the momentum with the inverse metric, $\eta^{\mu\nu} - f\,k^\mu k^\nu$. For the time component this gives</p>
+$$\frac{\dd t}{\dd\lambda} = 1 + f\,s, \qquad s = 1 + \vect k\cdot\vect p.$$
+<p><code>KerrDerivatives</code> already calculates $f$ and $s$. Return the product, and add <code>dl * (1.0 + f * s)</code> in every step. Without a hole, $f = 0$, and time and $\lambda$ are the same.</p>
+<p>This is the time of the coordinates of lesson D9. It differs from the time of a far clock by an amount that depends only on $r$. For a spot on a circle this is only a different start of the film. The period and the difference between front and back stay the same.</p>
+</details>
+
+<h2 id="7">7. Check yourself</h2>
+<details class="worked"><summary>How long does light need from $r = 2$ straight out to $r = 9$?</summary>
+<p>$7 + \ln\frac{8}{1} = 7 + 2.08 = 9.08$. The last piece close to the hole costs the most.</p>
+</details>
+<details class="worked"><summary>M87* has $r_s/c = 17.8$ hours. How much older is the light from the back of its disk at $r = 3$ than the light from the front, if we look from the side?</summary>
+<p>$8.1\cdot17.8 = 144$ hours, or 6 days. One turn of the gas takes 34 days. So one night is enough for a sharp photo of M87*. The gas around Sagittarius A* turns in half an hour, and the telescope needs a whole night. That is why its picture was so much harder to make.</p>
+</details>
+<details class="worked"><summary>We look at the disk from straight above. Does the spot still seem to change its speed?</summary>
+<p>No. All points of the orbit have the same distance to us, so the delay is the same everywhere. We see the spot late, but it moves evenly.</p>
+</details>
+<details class="worked"><summary>Can the seen spot ever go backward?</summary>
+<p>For this, the light from a later moment would have to arrive before the light from an earlier moment. The spot would have to overtake its own light. That is impossible, because nothing with mass is faster than light.</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
+<ul>
+<li>A picture shows light that arrives together. The light from the back of the disk left earlier.</li>
+<li>The clock on the ray: $\frac{\dd t}{\dd\varphi} = \frac{1}{b\,u^2(1 - r_s u)}$. It includes the longer way around the hole and the Shapiro delay.</li>
+<li>A spot at $r = 3$ seems to need 31 units from the front to the back, and 15 for the way home.</li>
+<li>The rings show the oldest light.</li>
+<li>In the shader it is one more number per ray. The disk is asked at the time $t - \text{delay}$.</li>
+</ul>
+
+<p class="small">References: I. I. Shapiro, "Fourth test of general relativity", <i>Physical Review Letters</i> 13, 789 (1964). A. E. Broderick and A. Loeb, "Imaging optically-thin hotspots near the black hole horizon of Sgr A* at radio and near-infrared wavelengths", <i>Monthly Notices of the Royal Astronomical Society</i> 367, 905 (2006). J. Dexter, E. Agol and P. C. Fragile, "Millimeter flares and VLBI visibilities from relativistic simulations of magnetized accretion onto the galactic center black hole", <i>The Astrophysical Journal Letters</i> 703, L142 (2009), which compares fast and slow light. GRAVITY Collaboration, "Detection of orbital motions near the last stable circular orbit of the massive black hole SgrA*", <i>Astronomy and Astrophysics</i> 618, L10 (2018).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="E_12_falling_camera.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E12 — Falling in with the camera</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_14_polarization.html" rel="next">E14 — Polarization <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/fragview.js"></script>
+<script>
+// ---------------------------------------------------------------- small helpers (r_s = 1, c = 1)
+
+var E13_FAR = 1000;                    // distance of the camera for figure 1
+var E13_CLOCK = 42.36;                 // r_s / c in seconds for Sagittarius A*
+var E13_N = 48;                        // points of the delay table around the orbit
+
+function e13Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function e13Accel(u) {
+  return u * (1.5 * u - 1);
+}
+
+function e13Step(u, w, h) {
+  var k1u = w;
+  var k1w = e13Accel(u);
+  var k2u = w + 0.5 * h * k1w;
+  var k2w = e13Accel(u + 0.5 * h * k1u);
+  var k3u = w + 0.5 * h * k2w;
+  var k3w = e13Accel(u + 0.5 * h * k2u);
+  var k4u = w + h * k3w;
+  var k4w = e13Accel(u + h * k3u);
+  return [u + h / 6 * (k1u + 2 * k2u + 2 * k3u + k4u), w + h / 6 * (k1w + 2 * k2w + 2 * k3w + k4w), u + 0.5 * h * k2u];
+}
+
+function e13Rate(u, b) {
+  return 1 / (b * u * u * (1 - u));
+}
+
+// Follows a ray from the distance R inward, until the angle phi. Returns [r, time], r = 0: fell in, 1e9: left.
+function e13Trace(R, b, phi) {
+  var u = 1 / R;
+  var w = Math.sqrt(1 / (b * b) - u * u + u * u * u);
+  var a = 0;
+  var t = 0;
+  while (a < phi - 1e-9) {
+    var h = Math.min(0.04, phi - a, 0.06 * u / Math.max(Math.abs(w), 1e-9));
+    var s = e13Step(u, w, h);
+    if (s[0] >= 1) {
+      return [0, 0];
+    }
+    if (s[0] <= 1e-6) {
+      return [1e9, 0];
+    }
+    t += h / 6 * (e13Rate(u, b) + 4 * e13Rate(s[2], b) + e13Rate(s[0], b));
+    u = s[0];
+    w = s[1];
+    a += h;
+  }
+  return [1 / u, t];
+}
+
+// Delay of the light from the radius r at the angle phi from the direction of the camera (direct image).
+function e13Delay(r, phi) {
+  var lo = 0.001;
+  var hi = 60;
+  var i;
+  for (i = 0; i < 44; i++) {
+    var m = 0.5 * (lo + hi);
+    if (e13Trace(E13_FAR, m, phi)[0] < r) {
+      lo = m;
+    } else {
+      hi = m;
+    }
+  }
+  return e13Trace(E13_FAR, hi, phi)[1] - E13_FAR - Math.log(E13_FAR - 1);
+}
+
+var e13Cache = { key: '', d: null };
+
+// Delays around the orbit; entry i belongs to the angle 2 pi i / N from the front. el: height of the camera, radians.
+function e13Table(r, el) {
+  var key = r.toFixed(3) + ' ' + el.toFixed(4);
+  if (e13Cache.key === key) {
+    return e13Cache.d;
+  }
+  var d = [];
+  var i;
+  for (i = 0; i <= E13_N / 2; i++) {
+    var a = 2 * Math.PI * i / E13_N;
+    d[i] = e13Delay(r, Math.acos(Math.max(-1, Math.min(1, Math.cos(el) * Math.cos(a)))));
+    d[(E13_N - i) % E13_N] = d[i];
+  }
+  e13Cache.key = key;
+  e13Cache.d = d;
+  return d;
+}
+
+function e13Lookup(d, a) {
+  var x = a / (2 * Math.PI);
+  x = (x - Math.floor(x)) * E13_N;
+  var i = Math.floor(x) % E13_N;
+  var f = x - Math.floor(x);
+  return d[i] * (1 - f) + d[(i + 1) % E13_N] * f;
+}
+
+function e13Omega(r) {
+  return Math.sqrt(0.5 / (r * r * r));
+}
+
+// The angle where the spot is seen at the time t: a = omega (t - d(a)), by bisection (a + omega d(a) grows with a).
+function e13Seen(r, d, t) {
+  var om = e13Omega(r);
+  var lo = om * t - 4;
+  var hi = om * t + 4;
+  var i;
+  for (i = 0; i < 40; i++) {
+    var m = 0.5 * (lo + hi);
+    if (m + om * e13Lookup(d, m) < om * t) {
+      lo = m;
+    } else {
+      hi = m;
+    }
+  }
+  return 0.5 * (lo + hi);
+}
+
+function e13Turn(a) {
+  var x = a * 180 / Math.PI;
+  x -= 360 * Math.floor(x / 360);
+  return x;
+}
+
+function e13Minutes(t) {
+  return (t * E13_CLOCK / 60).toFixed(1) + ' min';
+}
+
+// ---------------------------------------------------------------- Figure 1: the orbit from above, and angle against time
+
+function hsOrbit(svg, cx, cy, R, r, el, d, t) {
+  var om = e13Omega(r);
+  var k = R / r;
+  fgCircle(svg, cx, cy, R, { fill: 'none', stroke: 'var(--axis)', width: 1.5 });
+  fgCircle(svg, cx, cy, k, { fill: '#0b0b0d', stroke: 'none' });
+  var a = om * t;
+  var b = e13Seen(r, d, t);
+  fgPath(svg, [[cx, cy], [cx + R * Math.sin(a), cy + R * Math.cos(a)]], { stroke: 'var(--blue)', width: 1.2, dash: '4 4' });
+  fgPath(svg, [[cx, cy], [cx + R * Math.sin(b), cy + R * Math.cos(b)]], { stroke: 'var(--orange)', width: 1.2, dash: '4 4' });
+  fgCircle(svg, cx, cy, k, { fill: '#0b0b0d', stroke: 'none' });
+  fgCircle(svg, cx + R * Math.sin(a), cy + R * Math.cos(a), 7, { fill: 'var(--blue)', stroke: 'var(--card)', width: 1.5 });
+  fgCircle(svg, cx + R * Math.sin(b), cy + R * Math.cos(b), 7, { fill: 'var(--orange)', stroke: 'var(--card)', width: 1.5 });
+  fgText(svg, cx, cy - R - 12, 'back', { anchor: 'middle', size: 13 });
+  fgText(svg, cx, cy + R + 22, 'front', { anchor: 'middle', size: 13 });
+}
+
+function hsTick(v) {
+  return String(v);
+}
+
+function hsDraw() {
+  var svg = document.getElementById('hsFig');
+  var sz = fgSetup(svg, 2.2, { minH: 300 });
+  var r = fgValue('hsR');
+  var el = fgValue('hsI') * Math.PI / 180;
+  var d = e13Table(r, el);
+  var om = e13Omega(r);
+  var period = 2 * Math.PI / om;
+  var t = fgValue('hsT') * period;
+  var R = Math.min(sz.H * 0.5 - 40, sz.W * 0.18);
+  hsOrbit(svg, R + 30, sz.H * 0.5, R, r, el, d, t);
+  var box = { x: 2 * R + 110, y: 26, w: sz.W - 2 * R - 140, h: sz.H - 76 };
+  function sx(v) {
+    return box.x + box.w * v / period;
+  }
+  function sy(v) {
+    return box.y + box.h * (1 - v / 360);
+  }
+  var step = period < 60 ? 10 : (period < 150 ? 20 : 50);
+  var ticks = [];
+  var i;
+  for (i = 0; i * step < period; i++) {
+    ticks.push(i * step);
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: ticks, yTicks: [0, 90, 180, 270, 360], xFmt: hsTick, yFmt: hsTick, xLabel: 'time in rs/c', yLabel: 'angle of the spot in degrees, 180 = back' });
+  fgLine(svg, sx(0), sy(0), sx(period), sy(360), 'var(--blue)', 2.2);
+  var pts = [];
+  var last = null;
+  for (i = 0; i <= 240; i++) {
+    var ti = period * i / 240;
+    var y = e13Turn(e13Seen(r, d, ti));
+    if (last !== null && Math.abs(y - last) > 180) {
+      pts.push(null);
+    }
+    pts.push([sx(ti), sy(y)]);
+    last = y;
+  }
+  fgPath(svg, pts, { stroke: 'var(--orange)', width: 2.6 });
+  fgCircle(svg, sx(t), sy(e13Turn(om * t)), 6, { fill: 'var(--blue)', stroke: 'var(--card)', width: 1.5 });
+  fgCircle(svg, sx(t), sy(e13Turn(e13Seen(r, d, t))), 6, { fill: 'var(--orange)', stroke: 'var(--card)', width: 1.5 });
+  var diff = d[E13_N / 2] - d[0];
+  var read = document.getElementById('hsRead');
+  read.innerHTML =
+    e13Row('one turn', period.toFixed(1) + ' $r_s/c$ = ' + e13Minutes(period) + ' (Sgr A*)') +
+    e13Row('back minus front', diff.toFixed(1) + ' $r_s/c$') +
+    e13Row('front to back, as seen', (period / 2 + diff).toFixed(1) + ' $r_s/c$ = ' + e13Minutes(period / 2 + diff)) +
+    e13Row('back to front, as seen', (period / 2 - diff).toFixed(1) + ' $r_s/c$ = ' + e13Minutes(period / 2 - diff));
+  learnRenderMath(read);
+}
+
+function hsFmtT(v) {
+  return Number(v).toFixed(2) + ' turns';
+}
+
+function hsFmtR(v) {
+  return Number(v).toFixed(1);
+}
+
+function hsFmtI(v) {
+  return Number(v).toFixed(0) + '° above';
+}
+
+// ---------------------------------------------------------------- Figure 2: the hot spot
+
+var SL_CODE = [
+  'const SPOT_R = 3.0;',
+  'const OMEGA = 0.136083;',
+  '',
+  'fn timeRate(q: f32, b: f32) -> f32 {',
+  '  return 1.0 / (b * q * q * (1.0 - q));',
+  '}',
+  '',
+  '// orbitCross of the library, with a clock.',
+  'fn crossTimed(o: ptr<function, Orbit>, delay: ptr<function, f32>) -> vec4f {',
+  '  for (var i = 0; i < 700; i++) {',
+  '    var h = min(0.04, 0.06 * (*o).q.x / max(abs((*o).q.y), 1e-5));',
+  '    var at = false;',
+  '    if ((*o).phi + h >= (*o).next) {',
+  '      h = (*o).next - (*o).phi;',
+  '      at = true;',
+  '    }',
+  '    let qm = binetStep((*o).q, 0.5 * h);',
+  '    let q1 = binetStep((*o).q, h);',
+  '    if (q1.x > 1.0) {',
+  '      return vec4f(0.0);',
+  '    }',
+  '    if (q1.x <= 0.004) {',
+  '      let a = (*o).phi + select(0.0, h, q1.x > 0.0) + max(q1.x, 0.0) * (*o).b;',
+  '      return vec4f(cos(a) * (*o).X + sin(a) * (*o).Y, 2.0);',
+  '    }',
+  '    *delay += (h / 6.0) * (timeRate((*o).q.x, (*o).b) + 4.0 * timeRate(qm.x, (*o).b) + timeRate(q1.x, (*o).b));',
+  '    (*o).q = q1;',
+  '    (*o).phi += h;',
+  '    if (at) {',
+  '      (*o).next += PI;',
+  '      let p = cos((*o).phi) * (*o).X + sin((*o).phi) * (*o).Y;',
+  '      return vec4f(1.0 / q1.x, atan2(p.x, p.z), (*o).phi, 1.0);',
+  '    }',
+  '  }',
+  '  return vec4f(0.0);',
+  '}',
+  '',
+  'fn tint(c: vec3f, g: f32) -> vec3f {',
+  '  let warm = vec3f(1.0, 0.62, 0.34);',
+  '  let cold = vec3f(0.62, 0.8, 1.25);',
+  '  let t = clamp(log2(max(g, 1e-3)) * 0.8, -1.0, 1.0);',
+  '  let k = select(mix(vec3f(1.0), warm, -t), mix(vec3f(1.0), cold, t), t > 0.0);',
+  '  return c * k * pow(g, 4.0);',
+  '}',
+  '',
+  'fn spotDistance(r: f32, a: f32, spotAngle: f32) -> f32 {',
+  '  return length(r * vec2f(sin(a), cos(a)) - SPOT_R * vec2f(sin(spotAngle), cos(spotAngle)));',
+  '}',
+  '',
+  'fn ray(ndc: vec2f) -> vec3f {',
+  '  let n = normalize(u.camFwd + ndc.x * u.aspect * u.tanHalf * u.camRight + ndc.y * u.tanHalf * u.camUp);',
+  '  var o = orbitBegin(u.camPos, n, 1.0);',
+  '  let R = length(u.camPos);',
+  '  let axis = cross(o.X, o.Y);',
+  '  var delay = -(R + log(R - 1.0));',
+  '  var color = vec3f(0.0);',
+  '  var T = 1.0;',
+  '  for (var i = 0; i < 6; i++) {',
+  '    let hit = crossTimed(&o, &delay);',
+  '    if (hit.w < 0.5) {',
+  '      return color;',
+  '    }',
+  '    if (hit.w > 1.5) {',
+  '      return color + T * skyDefault(hit.xyz, 0.0) * select(0.6, 0.1, u.mode > 1.5);',
+  '    }',
+  '    let r = hit.x;',
+  '    if (r > 10.0 || r < 2.0) {',
+  '      continue;',
+  '    }',
+  '    if (u.mode > 1.5) {',
+  '      if (r < 3.0) {',
+  '        continue;',
+  '      }',
+  '      let line = abs(fract(delay / 5.0 + 0.5) - 0.5) * 5.0;',
+  '      return color + shiftColor(exp2(-delay / 12.0), 1.0) * mix(0.25, 0.9, smoothstep(0.05, 0.22, line));',
+  '    }',
+  '    let w = sqrt(0.5 / (r * r * r));',
+  '    let g = sqrt(max(1.0 - 1.5 / r, 0.0)) / (1.0 + w * o.b * axis.y) / sqrt(1.0 - 1.0 / R);',
+  '    let slowAngle = OMEGA * (u.t - delay);',
+  '    let fastAngle = OMEGA * u.t;',
+  '    let mine = select(fastAngle, slowAngle, u.slow > 0.5);',
+  '    let other = select(slowAngle, fastAngle, u.slow > 0.5);',
+  '    let ds = spotDistance(r, hit.y, mine);',
+  '    let spot = exp(-ds * ds / 0.22);',
+  '    if (u.mode > 0.5 && i == 0) {',
+  '      let dm = abs(spotDistance(r, hit.y, other) - 0.55);',
+  '      let mark = 1.0 - smoothstep(0.04, 0.09, dm);',
+  '      color += T * mark * vec3f(0.05, 1.2, 0.35);',
+  '      T *= 1.0 - mark;',
+  '    }',
+  '    color += T * spot * tint(vec3f(16.0, 14.0, 11.0), g);',
+  '    T *= 1.0 - spot;',
+  '    let a = diskAlpha(r, 3.0, 10.0);',
+  '    color += T * a * tint(diskLight(r, 1.0, 3.0, 10.0, 1.6) * 0.05, g);',
+  '    T *= 1.0 - a;',
+  '  }',
+  '  return color;',
+  '}',
+  '',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let e = 0.25 / vec2f(u.resX, u.resY);',
+  '  return 0.25 * (ray(ndc + e * vec2f(1.0, 3.0)) + ray(ndc + e * vec2f(-3.0, 1.0)) + ray(ndc + e * vec2f(-1.0, -3.0)) + ray(ndc + e * vec2f(3.0, -1.0)));',
+  '}'
+].join('\n');
+
+var SL_PERIOD = 2 * Math.PI * Math.sqrt(54);
+// x: the time in turns, 0 to 1. The slider only shows it, because it rounds to its step.
+var sl = { v: null, slow: 1, mode: 0, playing: true, last: null, x: 0 };
+
+function slUpdate() {
+  if (!sl.v) {
+    return;
+  }
+  var t = sl.x * SL_PERIOD;
+  sl.v.tone = sl.mode === 2 ? 0 : 1;
+  sl.v.set({ t: t, slow: sl.slow, mode: sl.mode });
+  var el = Math.max(0.02, Math.min(1.54, Math.abs(sl.v.cam.pitch)));
+  var d = e13Table(3, el);
+  // The film's angle is counted from the first direction of the camera.
+  var a = e13Omega(3) * t - sl.v.cam.yaw;
+  var seen = e13Seen(3, d, a / e13Omega(3));
+  var lead = (seen - a) * 180 / Math.PI;
+  var read = document.getElementById('slRead');
+  read.innerHTML =
+    e13Row('time', t.toFixed(1) + ' $r_s/c$ = ' + e13Minutes(t) + ' (Sgr A*)') +
+    e13Row('the spot is at (180° = back)', e13Turn(a).toFixed(0) + '°') +
+    e13Row('its light shows it at', e13Turn(seen).toFixed(0) + '°') +
+    e13Row('difference', (lead < 0 ? '−' : '+') + Math.abs(lead).toFixed(0) + '°');
+  learnRenderMath(read);
+}
+
+function slFmt(v) {
+  return Number(v).toFixed(2) + ' turns';
+}
+
+function slSlide() {
+  sl.x = fgValue('slT');
+  slUpdate();
+}
+
+function slTick(t) {
+  if (!sl.playing) {
+    return false;
+  }
+  if (sl.last === null) {
+    sl.last = t;
+  }
+  var x = sl.x + Math.min(0.1, t - sl.last) / 12;
+  sl.last = t;
+  x -= Math.floor(x);
+  sl.x = x;
+  document.getElementById('slT').value = String(x);
+  document.getElementById('slTOut').textContent = slFmt(x);
+  slUpdate();
+  return true;
+}
+
+function slGo() {
+  sl.playing = !sl.playing;
+  document.getElementById('slGo').textContent = sl.playing ? 'stop' : 'play';
+  if (sl.playing) {
+    sl.last = null;
+    sl.v.animate(slTick);
+  }
+}
+
+function slLight(i) {
+  sl.slow = i;
+  slUpdate();
+}
+
+function slMode(i) {
+  sl.mode = i;
+  slUpdate();
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgRange('hsT', hsFmtT, hsDraw);
+  fgRange('hsR', hsFmtR, hsDraw);
+  fgRange('hsI', hsFmtI, hsDraw);
+  fgOnResize(document.getElementById('hsBox'), hsDraw);
+  sl.v = new FragView(document.getElementById('slHost'), { code: SL_CODE, uniforms: ['t', 'slow', 'mode'], values: { t: 0, slow: 1, mode: 0 }, camera: { yaw: 0, pitch: 0.1745, dist: 22, fov: 36, minDist: 12, maxDist: 40 }, exposure: 1.1 });
+  fgRange('slT', slFmt, slSlide);
+  document.getElementById('slGo').addEventListener('click', slGo);
+  fgButtons(['slF', 'slS'], slLight, 1);
+  fgButtons(['slV0', 'slV1', 'slV2'], slMode, 0);
+  slUpdate();
+  sl.v.animate(slTick);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

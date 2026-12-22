@@ -43,7 +43,8 @@ function chapterHtml(ch, lessons) {
   s += '<h2 class="ch-h2"><button class="ch-head" type="button" aria-expanded="true" aria-controls="chb-' + ch.letter + '">\n';
   s += '  <span class="ch-badge">' + ch.letter + '</span>\n';
   s += '  <span class="ch-head-main"><span class="ch-title">' + esc(ch.title) + '</span><span class="ch-sub">' + esc(ch.sub) + '</span></span>\n';
-  s += '  <span class="ch-meta"><span class="ch-range">' + ch.letter + '1–' + ch.letter + n + '</span><span class="ch-count">' + n + ' lessons</span></span>\n';
+  const range = n === 1 ? ch.letter + '1' : ch.letter + '1–' + ch.letter + n;
+  s += '  <span class="ch-meta"><span class="ch-range">' + range + '</span><span class="ch-count">' + n + (n === 1 ? ' lesson' : ' lessons') + '</span></span>\n';
   s += '  ' + CHEVRON + '\n';
   s += '</button></h2>\n';
   s += '<div class="ch-wrap"><div class="ch-body" id="chb-' + ch.letter + '">\n';
@@ -83,7 +84,7 @@ function buildIndex(lessons) {
 
 <div class="hero"><img src="images/hero.jpg" width="1600" height="757" alt="A rendered black hole: a glowing accretion disk crosses in front of a dark shadow, and the far side of the disk is lensed into an arc above and below it. A small planet sits at the right edge of the disk."></div>
 
-<p class="lead">Each page explains one idea, with the math typeset, the shader code annotated, and figures you can play with in the browser: 2D diagrams and 3D scenes drawn with WebGPU. Chapter A builds the math from scratch and chapter B the physics, so no general relativity is assumed. Chapters C to E build the renderer in Unity: first a non-rotating black hole, then a spinning one, then the spinning one shaded the way it would really look.</p>
+<p class="lead">Each page explains one idea, with the math typeset, the shader code annotated, and figures you can play with in the browser: 2D diagrams and 3D scenes drawn with WebGPU. Chapter A builds the math from scratch and chapter B the physics, so no general relativity is assumed. Chapters C to E build the renderer in Unity: first a non-rotating black hole, then a spinning one, then the spinning one shaded the way it would really look. Chapter F uses the same tools for something else, a wormhole.</p>
 
 <div class="callout">
 The whole series rests on one idea: light follows the straightest possible path through curved spacetime. Trace that path backward from the camera, one ray per pixel, and see what it reaches: the sky, the glowing gas around the hole, or nothing at all.

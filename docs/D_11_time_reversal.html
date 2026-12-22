@@ -333,9 +333,9 @@ function tsCurve(a, thetaO, n) {
   var top = [];
   var bottom = [];
   var aa = Math.abs(a) < 1e-4 ? 1e-4 : a;
-  var ph = kerrPhotonCircular(aa, 1);
-  var r0 = Math.min(ph.pro, ph.retro);
-  var r1 = Math.max(ph.pro, ph.retro);
+  var range = kerrCurveRange(aa, 1, thetaO);
+  var r0 = range[0];
+  var r1 = range[1];
   var so = Math.sin(thetaO);
   var co = Math.cos(thetaO);
   var i;
@@ -343,11 +343,9 @@ function tsCurve(a, thetaO, n) {
     var t = i / n;
     var r = r0 + (r1 - r0) * (0.5 - 0.5 * Math.cos(Math.PI * t));
     var k = kerrSpherical(r, aa, 1);
-    var b2 = k.eta + aa * aa * co * co - k.xi * k.xi * co * co / (so * so);
-    if (b2 >= 0) {
-      top.push([-k.xi / so, Math.sqrt(b2)]);
-      bottom.push([-k.xi / so, -Math.sqrt(b2)]);
-    }
+    var b2 = Math.max(0, k.eta + aa * aa * co * co - k.xi * k.xi * co * co / (so * so));
+    top.push([-k.xi / so, Math.sqrt(b2)]);
+    bottom.push([-k.xi / so, -Math.sqrt(b2)]);
   }
   bottom.reverse();
   return top.concat(bottom);

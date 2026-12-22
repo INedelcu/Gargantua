@@ -61,7 +61,13 @@ export const CHAPTERS = [
         ['float32', 'ULP', 'cancellation']],
       ['jacobian_and_tensors', 'Changing coordinates: the Jacobian and tensors',
         'Why a scaled mesh needs the inverse transpose for its normals, and how the same rule changes upper and lower components between coordinate systems. The Jacobian as a table of exchange rates, what makes something a tensor, and a Lorentz boost as a first example in spacetime.',
-        ['Jacobian', 'tensors', 'normals']]
+        ['Jacobian', 'tensors', 'normals']],
+      ['integrals_and_logarithm', 'Integrals, e and the logarithm',
+        'Adding up many small pieces, from the distance a car drives to the light that gets through fog: areas, the fundamental theorem, substitution, the number $e$ and $\\ln$.',
+        ['integral', 'logarithm', 'fog']],
+      ['matrices', 'Matrices: products, inverses and rotations',
+        'Multiplying two matrices, why the order matters, the inverse and the transpose, rotations, and the 4×4 matrix of a camera, by hand and in HLSL.',
+        ['matrix', 'rotation', 'HLSL']]
     ]
   },
   {
@@ -95,7 +101,13 @@ export const CHAPTERS = [
         ['photon sphere', 'shadow', 'light bending']],
       ['acceleration_3d', 'From the orbit equation to a 3D acceleration',
         'The derivation behind the shader: from the effective potential to $\\vect a = -\\frac32 r_s h^2\\,\\vect r / r^5$, why it is exact, what position and velocity mean along a light ray, and a per-pixel test for rays that will fall in.',
-        ['equation of motion', 'capture test']]
+        ['equation of motion', 'capture test']],
+      ['local_measurements', 'What an observer measures',
+        'Coordinates are a map, not a measurement. Anna hovers, Dora falls: their clocks and rulers as four arrows, and what each of them says about the same ray of light.',
+        ['tetrad', 'observers']],
+      ['brightness_and_magnification', 'Brightness and magnification',
+        'Solid angle, flux and radiance: why a star behind a black hole gets brighter while a glowing surface does not, Einstein rings, and stars in a renderer.',
+        ['lensing', 'solid angle', 'magnification']]
     ]
   },
   {
@@ -138,7 +150,10 @@ export const CHAPTERS = [
         ['upper bounds', 'lookup tables', 'precomputation']],
       ['orbital_plane', 'Tracing in the orbital plane',
         'Every light ray around a Schwarzschild black hole stays on a flat sheet. On it, one short equation, $u\'\' = \\frac32 u^2 - u$, gives the same picture with far less math: up to 46% less time per frame.',
-        ['orbit equation', 'RK4 in φ', 'symmetry']]
+        ['orbit equation', 'RK4 in φ', 'symmetry']],
+      ['smooth_edges', 'Smooth edges: several rays per pixel',
+        'Why the thin ring around the shadow flickers, how many rays per pixel it takes, spending them only where they are needed, and one jittered ray per frame.',
+        ['anti-aliasing', 'sampling', 'HLSL']]
     ]
   },
   {
@@ -184,7 +199,13 @@ export const CHAPTERS = [
         ['comparison', 'renders']],
       ['validation', 'Checking it\'s right',
         'How to know the picture is right: the spin-0 limit against Schwarzschild, the shadow\'s edges against the analytic formula, every pixel\'s fate against Carter\'s constant, and conservation laws with fourth-order convergence.',
-        ['validation', 'conservation']]
+        ['validation', 'conservation']],
+      ['origin_of_kerr', 'Where the Kerr metric comes from',
+        'The potential of a point mass, moved into the imaginary direction by $a$, gives the ring, the twisted light rays and the whole metric of a spinning black hole.',
+        ['Kerr–Schild', 'complex shift', 'history']],
+      ['rings_within_rings', 'Rings within rings',
+        'Every ring around the shadow is one more image of the whole disk, $e^\\pi = 23.14$ times thinner than the one before, and older.',
+        ['photon rings', 'Lyapunov exponent']]
     ]
   },
   {
@@ -221,7 +242,29 @@ export const CHAPTERS = [
         ['time dilation', 'Miller\'s planet']],
       ['natural_kerr_hlsl', 'Putting it together in HLSL',
         'The shader changes for redshift, beaming, temperature color and the inner edge, controls that blend the physical and the cinematic look, the cost, and side-by-side results.',
-        ['HLSL', 'results']]
+        ['HLSL', 'results']],
+      ['moving_gas', 'Light through moving gas',
+        'Light that runs with the gas passes fewer atoms, by exactly $1/g$. What this does to the transparency, and why thin gas brightens with $g^3$ and thick gas with $g^4$.',
+        ['radiative transfer', 'optical depth', 'HLSL']],
+      ['falling_camera', 'Falling in with the camera',
+        'A live camera that falls through the horizon: the shadow has a radius of only 42° there, nothing jumps, and the last light gathers in a ring.',
+        ['infall', 'horizon', 'HLSL']],
+      ['light_needs_time', 'Light needs time',
+        'A clock on every ray. A hot spot on the innermost stable orbit appears where it was some time ago, and seems to rush on its way home.',
+        ['slow light', 'Shapiro delay', 'hot spot']],
+      ['polarization', 'Polarization',
+        'The direction in which light swings, carried along a bent ray, synchrotron light from a magnetic field, and a picture like the one of M87* from 2021.',
+        ['parallel transport', 'magnetic field', 'EHT']]
+    ]
+  },
+  {
+    letter: 'F',
+    title: 'Beyond black holes',
+    sub: 'Other metrics, with the same tools from the first page to the shader.',
+    lessons: [
+      ['wormhole', 'A wormhole',
+        'The Ellis wormhole $\\dd s^2 = -\\dd t^2 + \\dd l^2 + (l^2 + b_0^2)\\,\\dd\\Omega^2$ from the metric to the shader: its shape, its rays, the matter it would need, and a live flight from one sky to another.',
+        ['wormhole', 'embedding', 'HLSL']]
     ]
   }
 ];

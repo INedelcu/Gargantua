@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C13 — Smooth edges: several rays per pixel — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>#aaHost canvas{image-rendering:pixelated;pointer-events:none}</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_12_orbital_plane.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C12 — Tracing in the orbital plane</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="D_01_why_black_holes_spin.html" rel="next">D1 — Why black holes spin <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Smooth edges: several rays per pixel</h1>
+<p class="sub">The thin ring around the shadow looks like a string of beads, and it flickers when the camera moves. This page finds out why, how many rays it takes to fix it, and how to pay for them.</p>
+
+<p class="lead">Lesson C10 ended with a few errors that were left in the picture. The most visible one is the thin ring. It is thinner than a pixel, and with one ray per pixel we either hit it or miss it. Now we have a fast renderer (lesson C12), so we can afford to repair this. We first understand the problem with a pencil, then measure how good each remedy is, and finally build two of them: more rays where they are needed, and one ray per frame, averaged over time.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The flickering ring</b> (<a href="C_10_performance.html#4">C10</a>): the ring next to the shadow is narrower than one pixel, and one ray through the middle of the pixel is not enough. This error is called aliasing.</li>
+<li><b>Ray of a pixel</b> (<a href="C_01_unity_setup.html#5">C1</a>): the middle of the pixel is mapped to $-1 \dots 1$, and the camera's matrix turns it into a direction.</li>
+<li><b>Impact parameter</b> $b$ (<a href="C_04_early_exit.html#1">C4</a>): one number per ray that decides everything about its path. Below $b_c = 2.598$ the ray falls in. We know it before the first step.</li>
+<li><b>Images of the disk</b> (<a href="B_08_light_around_black_hole.html#5">B8</a>): the disk appears again and again at the edge of the shadow, each time about 23 times thinner.</li>
+<li><b>Tone curve</b> (<a href="C_09_color_and_hdr.html#3">C9</a>): it presses the large brightness values of the picture into the range from 0 to 1 of the screen.</li>
+<li><b>Radiance</b> (<a href="B_11_brightness_and_magnification.html#2">B11</a>): the light per direction. A pixel should show its average over the small cone of directions that the pixel sees.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The correct value of a pixel is the average of the light over its whole area, and several rays per pixel estimate it; on the thin ring the error falls from 70 to 32 (of 255) with 3 × 3 rays and to 10 with 64, only 0.4% of all pixels need this, and we find them by their impact parameter; if the camera stands still, one ray per frame at a changing place inside the pixel gives the same for free.
+</div>
+
+<h2 id="1">1. A line that is thinner than a pixel</h2>
+
+<p>Let a pixel be 1 wide. A bright line, 0.4 wide, runs through the picture from top to bottom, but it is not quite vertical. In each row it is 0.15 farther to the right. The line has the brightness 10, and everything else is 0. We look at one column of pixels:</p>
+<div class="tablewrap"><table>
+<tr><th>Row</th><th>The line covers</th><th>One ray, at 0.5</th><th>Four rays, at 0.125, 0.375, 0.625, 0.875</th><th>Correct</th></tr>
+<tr><td class="num">1</td><td class="num">0 to 0.40</td><td class="num">0</td><td class="num">2 of 4 hit: 5</td><td class="num">4</td></tr>
+<tr><td class="num">2</td><td class="num">0.15 to 0.55</td><td class="num">10</td><td class="num">1 of 4: 2.5</td><td class="num">4</td></tr>
+<tr><td class="num">3</td><td class="num">0.30 to 0.70</td><td class="num">10</td><td class="num">2 of 4: 5</td><td class="num">4</td></tr>
+<tr><td class="num">4</td><td class="num">0.45 to 0.85</td><td class="num">10</td><td class="num">1 of 4: 2.5</td><td class="num">4</td></tr>
+<tr><td class="num">5</td><td class="num">0.60 to 1.00</td><td class="num">0</td><td class="num">2 of 4: 5</td><td class="num">4</td></tr>
+</table></div>
+<p>The line covers 40% of every one of these pixels. So each of them should get 40% of the brightness, which is 4, and the line should be an even gray. With one ray we see 0, 10, 10, 10, 0: a bead. If the line moves by a quarter of a pixel, the bead jumps to other rows. With four rays the values go up and down between 2.5 and 5. That is not perfect, but the beads are gone.</p>
+<p>The correct value is the <b>average of the light over the area of the pixel</b>. We cannot compute it exactly, because we only know the light where we send a ray. So we do what lesson <a href="A_19_integrals_and_logarithm.html#1">A19</a> does with every sum: take a few points, and use their average.</p>
+$$\text{pixel} \approx \frac1n\left(L_1 + L_2 + \dots + L_n\right).$$
+
+<figure>
+<div class="svgfig" id="cvBox"><svg id="cvFig" role="img" aria-label="A thin slanted line on a grid of pixels, colored by the number of rays that hit it, compared to the exact coverage."></svg></div>
+<div class="ctl">
+  <button id="cvA" type="button">1 ray</button>
+  <button id="cvB" type="button">2 × 2</button>
+  <button id="cvC" type="button">3 × 3</button>
+  <button id="cvD" type="button">4 × 4</button>
+  <label>slope <input id="cvS" type="range" min="0" max="1" step="0.02" value="0.14"> <b id="cvSOut"></b></label>
+  <label>shift <input id="cvT" type="range" min="0" max="1" step="0.02" value="0.1"> <b id="cvTOut"></b></label>
+</div>
+<div class="panel" id="cvRead"></div>
+<figcaption>Figure 1. A line of 0.4 pixels crosses a grid of pixels. Top: the pixels as the rays (dots) see them. Bottom: the correct values. Move the shift slowly. With one ray, bright pixels jump on and off. With more rays, they change in small steps.</figcaption>
+</figure>
+
+<h2 id="2">2. How many rays does our ring need?</h2>
+
+<p>Now the real ring. For this measurement, the camera is at its usual place ($r = 10.98$, 1920 × 1080 pixels), and the disk is the thin one of lesson C5. We go upward from the center of the shadow, along the middle column of the picture, and write down which image of the disk each ray sees:</p>
+<div class="tablewrap"><table>
+<tr><th>Pixels from the center</th><th>Impact parameter $b$</th><th>What the ray sees</th><th>Width in pixels</th></tr>
+<tr><td class="num">up to 227.17</td><td class="num">below 2.5981</td><td>the shadow</td><td class="num"></td></tr>
+<tr><td class="num">227.17 to 227.18</td><td class="num">2.5981</td><td>fourth image of the disk</td><td class="num">0.01</td></tr>
+<tr><td class="num">227.21 to 227.36</td><td class="num">2.5985 to 2.6001</td><td>third image</td><td class="num">0.15</td></tr>
+<tr><td class="num">228.13 to 231.62</td><td class="num">2.609 to 2.646</td><td>second image</td><td class="num">3.5</td></tr>
+<tr><td class="num">243.8 and more</td><td class="num">above 2.777</td><td>first image: the disk itself</td><td class="num"></td></tr>
+</table></div>
+<p>The third image is 0.15 pixels wide here, and 0.67 pixels at the left side of the shadow. The second one is wider, but its light is very uneven. Its bright inner edge is much thinner than a pixel too.</p>
+<p>So how well do $n$ rays work? We take 1500 random pixels between $b = 2.59$ and $b = 2.65$, where these images are. For the correct value we use $32\times32$ rays. The number is the typical error on the screen, after a tone curve, on the scale from 0 to 255:</p>
+<div class="tablewrap"><table>
+<tr><th>Rays per pixel</th><th>1</th><th>4 (2 × 2)</th><th>9 (3 × 3)</th><th>16 (4 × 4)</th><th>64</th><th>256</th></tr>
+<tr><th>Typical error on the ring</th><td class="num">70</td><td class="num">47</td><td class="num">32</td><td class="num">25</td><td class="num">10</td><td class="num">3</td></tr>
+</table></div>
+<p>Every time we take four times as many rays, the error is about 2 to 3 times smaller. So the first few rays help the most. Nine rays remove more than half of the error. To get rid of all of it, one needs more than a hundred.</p>
+<details class="worked"><summary>Where inside the pixel?</summary>
+<p>The table uses a regular grid: divide the pixel into 3 × 3 squares, and send one ray through the middle of each. There are other patterns. A regular grid of 2 × 2 has a weakness: if an edge is almost vertical, the two rays above each other always give the same answer, so there are only two different places from left to right. Turn the grid by about 27°, and all four rays have different places from left to right and from top to bottom. Graphics cards use this "rotated grid" for ordinary triangle edges.</p>
+<p>For our ring it makes almost no difference (46 instead of 47), because the ring is a circle, and its edge runs in all directions. A random pattern is worse than the grid: rays that happen to fall close together tell us the same thing twice.</p>
+</details>
+
+<h2 id="3">3. The kernel with several rays</h2>
+
+<p>Until now, the kernel <code>CSMain</code> did everything for the middle of the pixel. We need the same work for any point. So move the whole content of the kernel of lesson C12 into a function <code>TracePoint</code>. Only three lines change: the function receives a point <code>p</code> in pixels, it passes <code>p</code> to <code>CameraRayDirection</code>, and at the end it returns the color instead of writing it. <code>CameraRayDirection</code> receives the point as well. The middle of the first pixel is $(0.5, 0.5)$, so the "+ 0.5" is no longer needed there:</p>
+<div class="codefile">SeveralRays.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// Lesson C1, but for any point of the picture instead of the middle of a pixel.
+float3 CameraRayDirection(float2 p)
+{
+    float2 ndc = p / float2(g_Resolution) * 2.0 - 1.0;
+    float3 viewDir = float3(ndc.x * g_TanHalfFov * g_Aspect, ndc.y * g_TanHalfFov, 1.0);
+    return normalize(mul((float3x3)g_CameraToWorld, viewDir));
+}
+
+// The whole kernel of lesson C12: sets up the orbital plane, follows the ray, returns its color.
+float3 TracePoint(float2 p);
+
+// Point number i of a regular grid of n x n points in a pixel, from 0 to 1.
+float2 GridPoint(uint i, uint n)
+{
+    return (float2(i % n, i / n) + 0.5) / n;
+}
+
+float3 AverageOfRays(uint2 pixel, uint n)
+{
+    float3 sum = 0.0;
+    for (uint i = 0; i &lt; n * n; i++)
+    {
+        sum += TracePoint(pixel + GridPoint(i, n));
+    }
+    return sum / (n * n);
+}</code></pre>
+<p>With $n = 3$ for all pixels, the picture is fine and nine times as slow. That is not an option. But most pixels do not need it: the sky is smooth, and so is most of the disk.</p>
+
+<h3 id="band">Only where it is needed</h3>
+<p>The table of section 2 has the answer. All the thin images are between $b = 2.598$ and $b = 2.65$, and $b$ is known before the first step (lesson C4). So ask for $b$ first. With $\vect v$ of length 1, lesson C4 gives</p>
+$$b^2 = \frac{h^2\,r^3}{r^3 - r_s\,h^2}, \qquad h = |\vect r\times\vect v|.$$
+<pre class="language-hlsl"><code class="language-hlsl">#define kRingInner (2.59 * kRs)
+#define kRingOuter (2.65 * kRs)
+
+// How many rays per direction does this pixel need? Decided by its middle.
+uint RaysPerSide(uint2 pixel)
+{
+    float3 dir = CameraRayDirection(pixel + 0.5);
+    float3 L = cross(g_CameraPos, dir);
+    float h2 = dot(L, L);
+    float r = length(g_CameraPos);
+    float r3 = r * r * r;
+    float b = sqrt(h2 * r3 / (r3 - kRs * h2));
+    bool inward = dot(g_CameraPos, dir) &lt; 0.0;
+    return (inward &amp;&amp; b &gt; kRingInner &amp;&amp; b &lt; kRingOuter) ? 3 : 1;
+}
+
+[numthreads(8, 8, 1)]
+void CSMain(uint3 id : SV_DispatchThreadID)
+{
+    if (any(int2(id.xy) &gt;= g_Resolution))
+    {
+        return;
+    }
+    g_Output[id.xy] = float4(AverageOfRays(id.xy, RaysPerSide(id.xy)), 1.0);
+}</code></pre>
+<p>How many pixels are that? A ring around the shadow, 5.5 pixels wide, with a radius of 230 pixels. The camera of lesson C1 has 8048 such pixels, 0.4% of the picture. With 9 rays each instead of 1, that is $8\cdot0.4\% = 3.1\%$ more rays.</p>
+<p>The time grows much more than that. We measured the listing in Unity, at 1920 × 1080 on an RTX 5070:</p>
+<div class="tablewrap"><table>
+<tr><th>Camera</th><th>Pixels in the ring</th><th>1 ray</th><th>9 rays in the ring</th></tr>
+<tr><td>the camera of lesson C1</td><td class="num">0.4%</td><td class="num">2.9 ms</td><td class="num">6.9 ms</td></tr>
+<tr><td>close to the disk</td><td class="num">2.1%</td><td class="num">2.2 ms</td><td class="num">5.2 ms</td></tr>
+<tr><td>the shadow fills the picture</td><td class="num">4.1%</td><td class="num">1.5 ms</td><td class="num">5.3 ms</td></tr>
+</table></div>
+<p>Why so much, for 0.4% of the pixels? The graphics card works on thousands of pixels at the same time, but the picture is finished only when its <b>last</b> pixel is finished. These rays are the longest ones of all, because they go around the hole. The nine rays of a pixel wait for each other, one after the other. In the end, almost the whole card has nothing to do and waits for them. We checked it: with only every 16th block of the ring, the nine rays took 4.4 ms instead of 4.7.</p>
+<p>So the way out is not to have fewer pixels, but shorter chains. If each of the nine rays gets a thread of its own, they run at the same time. In our test the picture was exactly the same, and the first camera needed 3.9 ms instead of 6.9.</p>
+<div class="callout warn">
+<strong>All rays of a pixel must do the same work.</strong> It is tempting to give the extra rays a cheaper version of the disk, for example without the small puffs of lesson C7. Do not do it. The band is a full circle, and in front of the shadow it runs across the near side of the disk. If the disk looks even a little different there, you see a bright or dark circle on it.
+</div>
+<p>One detail for the disk of lesson C6: each of its rays starts the march at a random offset from a blue-noise texture. All rays of a pixel read the same texel, so they would all start with the same offset. Give each ray its own, by adding $0.618\,i$ to the noise value and keeping only the part after the decimal point.</p>
+
+<figure>
+<div id="aaHost" role="img" aria-label="A small part of the ring around the shadow, magnified so that single pixels are visible."></div>
+<div class="ctl">
+  <button id="aaA" type="button">1 ray</button>
+  <button id="aaB" type="button">2 × 2</button>
+  <button id="aaC" type="button">3 × 3</button>
+  <button id="aaD" type="button">4 × 4</button>
+  <button id="aaE" type="button">one ray per frame, averaged</button>
+</div>
+<div class="ctl">
+  <label><input type="checkbox" id="aaBand"> only near $b = 2.6$</label>
+  <label><input type="checkbox" id="aaShow"> show where</label>
+  <label><input type="checkbox" id="aaMove" checked> move the camera slowly</label>
+</div>
+<div class="panel" id="aaRead"></div>
+<figcaption>Figure 2. Live. A part of the picture, 160 × 90 pixels of 1920 × 1080, so large that you can see each pixel: the edge of the shadow (black, at the bottom), the thin images of the disk, and the disk itself. Look at the thin line while the camera moves, first with one ray and then with more. "Only near b = 2.6" gives all other pixels one ray, and you should not see a difference.</figcaption>
+</figure>
+
+<h2 id="4">4. The average of very bright things</h2>
+
+<p>Try 4 × 4 rays in the figure. The line is much better, but some of its edges still look like stairs. The number of rays is not the reason. It is the brightness.</p>
+<p>Take a pixel at the edge of a very bright piece of the ring, with the light 28 (lesson C6: the brightest gas is about that bright). Of its four rays, 0, 1, 2, 3 or 4 hit. The average is 0, 7, 14, 21 or 28. That is the correct amount of light. But the screen shows it after the tone curve, and there everything above 5 or so is white. So the five steps on the screen are black, white, white, white, white. That is a hard edge, as with one ray.</p>
+<p>A trick helps, if you are willing to cheat. Give each ray a <b>weight</b> that is small for bright rays, $w = \frac{1}{1 + L}$, and take the weighted average:</p>
+<div class="eqbox">
+$$\text{pixel} = \frac{\sum w_i\,L_i}{\sum w_i}, \qquad w_i = \frac{1}{1 + L_i}.$$
+</div>
+<p>One ray hits (28, with the weight $\frac{1}{29} = 0.0345$) and three miss (0, with the weight 1). The sum of $w\,L$ is $0.966$, and the sum of the weights is $3.0345$. The result is 0.318 instead of 7. All five cases:</p>
+<div class="tablewrap"><table>
+<tr><th>Rays that hit</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+<tr><th>True average</th><td class="num">0</td><td class="num">7</td><td class="num">14</td><td class="num">21</td><td class="num">28</td></tr>
+<tr><th>on the screen, with the curve $\frac{x}{1 + x}$</th><td class="num">0</td><td class="num">0.88</td><td class="num">0.93</td><td class="num">0.95</td><td class="num">0.97</td></tr>
+<tr><th>Weighted average</th><td class="num">0</td><td class="num">0.32</td><td class="num">0.93</td><td class="num">2.62</td><td class="num">28</td></tr>
+<tr><th>on the screen</th><td class="num">0</td><td class="num">0.24</td><td class="num">0.48</td><td class="num">0.72</td><td class="num">0.97</td></tr>
+</table></div>
+<p>The last row has five even steps. This is no accident. The weighted average is the same as "send each ray through the curve $\frac{x}{1 + x}$, average on the screen, and go back". So the average is taken where the eye sees it.</p>
+<p>The price: the total light is wrong. The pixel with one hit has 0.32 instead of 7. A thin bright line loses most of its light, and the bloom of lesson C9, which lives from bright pixels, becomes weaker. For the outer edge of a bright object, the trick is good. For our ring, which is a thin line everywhere, the true average is the more honest choice. Then the ring keeps its light, and the bloom covers the stairs.</p>
+<details class="worked"><summary>Why the two descriptions are the same</summary>
+<p>The curve sends $L$ to $s = \frac{L}{1 + L}$, and the way back is $L = \frac{s}{1 - s}$. Note that $1 - s = \frac{1}{1 + L} = w$, and $s = w\,L$. The average on the screen is $\bar s = \frac1n\sum w_iL_i$. Then $1 - \bar s = \frac1n\sum(1 - s_i) = \frac1n\sum w_i$. Going back gives</p>
+$$\frac{\bar s}{1 - \bar s} = \frac{\frac1n\sum w_iL_i}{\frac1n\sum w_i} = \frac{\sum w_iL_i}{\sum w_i}.$$
+</details>
+
+<h2 id="5">5. One ray per frame</h2>
+
+<p>If the camera stands still, there is a way to get hundreds of rays per pixel for the price of one. Send only one ray per frame, but each time through another point of the pixel, and keep the average of all frames so far.</p>
+<p>The average can be updated without storing the old rays. After $n$ rays the average is $A_n$, so their sum is $n\,A_n$. Now comes one more ray with the light $L$:</p>
+$$A_{n+1} = \frac{n\,A_n + L}{n + 1} = A_n + \frac{L - A_n}{n + 1}.$$
+<p>Move a part $\frac{1}{n + 1}$ of the way from the old average to the new ray. With $A_2 = 5$ and $L = 8$: $5 + \frac{3}{3} = 6$. Check: the first two rays have the sum 10, with the third it is 18, and $\frac{18}{3} = 6$.</p>
+<p>Which points? A grid is not good now, because we do not know in advance how many frames we will get. We need a sequence of points that covers the pixel evenly at any time. This one does: start at the middle, and in each frame go 0.7549 to the right and 0.5698 up. When you leave the pixel on one side, come in again on the other. In code that is <code>frac</code>, the part after the decimal point. The two numbers are chosen so that the points never fall close to old ones (Martin Roberts, 2018).</p>
+<div class="codefile">Accumulate.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">RWTexture2D&lt;float4&gt; g_Average;     // a float texture that keeps its content between frames
+uint g_FrameIndex;                 // 0 in the first frame after a change
+
+[numthreads(8, 8, 1)]
+void CSAccumulate(uint3 id : SV_DispatchThreadID)
+{
+    if (any(int2(id.xy) &gt;= g_Resolution))
+    {
+        return;
+    }
+    float2 offset = frac(0.5 + g_FrameIndex * float2(0.7548777, 0.5698403));
+    float3 light = TracePoint(id.xy + offset);
+    float3 average = g_Average[id.xy].rgb;
+    g_Average[id.xy] = float4(lerp(average, light, 1.0 / (g_FrameIndex + 1.0)), 1.0);
+}</code></pre>
+<p>In the first frame, $\frac{1}{0 + 1} = 1$, and <code>lerp</code> takes only the new light. So whatever was in the texture before does not matter. The script counts the frames, and starts again when something changes:</p>
+<pre class="language-csharp"><code class="language-csharp">Matrix4x4 lastCamera;
+float lastFieldOfView;
+int frameIndex;
+
+// Call this before the dispatch. Returns the number of frames that the average already contains.
+int NextFrameIndex(Camera cam)
+{
+    Matrix4x4 camera = cam.transform.localToWorldMatrix;
+    if (camera != lastCamera || cam.fieldOfView != lastFieldOfView)
+    {
+        lastCamera = camera;
+        lastFieldOfView = cam.fieldOfView;
+        frameIndex = 0;                 // the old average belongs to another picture
+    }
+    return frameIndex++;
+}</code></pre>
+<p>Also start again when the size of the window changes, or any slider of the shader.</p>
+<p>Three things connect the new kernel with the script of lesson C1:</p>
+<ul>
+<li>The shader file needs a line for each kernel. Add <code>#pragma kernel CSAccumulate</code> at the top.</li>
+<li>The script looks for this name, <code>shader.FindKernel("CSAccumulate")</code>, and sets the frame number: <code>shader.SetInt("g_FrameIndex", NextFrameIndex(cam));</code></li>
+<li>It connects its texture <code>output</code> with <code>g_Average</code> instead of <code>g_Output</code>. This texture has the right format, it keeps its content between frames, and at the end it is copied to the screen as before.</li>
+</ul>
+
+<h3 id="moving">What if the camera moves?</h3>
+<p>Then the old average belongs to a different direction. Games solve this by looking up where the same point of a surface was in the last frame. That works for walls. It does not work for a black hole: when the camera moves to the side, the ring moves with the hole, the stars near it move in the opposite direction, and there is no single surface to follow.</p>
+<p>What you can do is to keep a short memory. Use a fixed weight of 0.1 instead of $\frac{1}{n + 1}$. Then each frame counts for 10%, the frame before for 9%, the one before that for 8.1%, and so on. It is an average over roughly the last ten frames. The ring no longer flickers, but everything that moves is a little smeared. For a slow camera this is a good deal. For a fast one it is not, and there the extra rays of section 3 are the better way. The rotating disk is smeared as well. So for a perfect still picture, stop its clock.</p>
+
+<h2 id="6">6. Which one should you use?</h2>
+<div class="tablewrap"><table>
+<tr><th></th><th>Cost</th><th>Good for</th><th>Weakness</th></tr>
+<tr><td>9 rays near the ring</td><td>1 to 4 ms more per frame; 0.4 to 2.3 ms with a thread for each ray</td><td>a moving camera</td><td>only the ring gets better</td></tr>
+<tr><td>9 rays everywhere</td><td>9 times</td><td>single pictures</td><td>too slow for a game</td></tr>
+<tr><td>average over all frames</td><td>nothing</td><td>a camera and a disk that stand still</td><td>starts again after each change</td></tr>
+<tr><td>weight 0.1</td><td>nothing</td><td>slow motion</td><td>smears moving things</td></tr>
+</table></div>
+<p>There is one more tool, and you already have it if you use Unity's post-processing: FXAA. It looks for hard edges in the finished picture and blurs them a little. It costs almost nothing and helps with the edge of the shadow. But it cannot bring back a line that no ray has hit.</p>
+
+<h2 id="7">7. Check yourself</h2>
+<details class="worked"><summary>A line of 0.2 pixels and the brightness 30 crosses a pixel. What is the correct value? What can one ray give? And 3 × 3 rays, if the line is exactly vertical?</summary>
+<p>Correct: $0.2\cdot30 = 6$. One ray gives 0 or 30. The 3 × 3 rays stand in three columns, at $\frac16$, $\frac12$ and $\frac56$. A vertical line of the width 0.2 hits one whole column or none, because the columns are 0.333 apart. So the result is $\frac39\cdot30 = 10$ or 0.</p>
+</details>
+<details class="worked"><summary>The average of 9 frames is 4. The tenth ray brings 14. What is the new average?</summary>
+<p>$4 + \frac{14 - 4}{10} = 5$. Check: $\frac{9\cdot4 + 14}{10} = \frac{50}{10} = 5$.</p>
+</details>
+<details class="worked"><summary>Why do we choose the pixels by $b$, and not by looking for large differences between neighbors?</summary>
+<p>Looking at neighbors also works, and it finds other edges too, such as the edge of the planet. But it needs a finished picture first, so a second pass. And it can miss the thinnest lines: if no ray has hit the line in a whole region, all neighbors are dark, and nothing looks suspicious. $b$ tells us where the ring must be, without a single step.</p>
+</details>
+<details class="worked"><summary>Does the ring disappear if you render at twice the resolution?</summary>
+<p>No, it gets better. The third image is then 0.3 pixels wide at the top instead of 0.15, so more pixels hit it. It is the same number of rays as 2 × 2 per pixel, and the same improvement. In the picture of twice the size, the next image (0.02 pixels) still has the same problem.</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
+<ul>
+<li>A pixel should show the average of the light over its area. One ray in the middle is a guess, and a bad one for lines that are thinner than a pixel.</li>
+<li>More rays make the guess better: typical errors of 70, 47, 32 and 25 with 1, 4, 9 and 16 rays on our ring.</li>
+<li>The ring sits between $b = 2.598$ and $b = 2.65$. Only 0.4% of the pixels need extra rays, and $b$ finds them before tracing.</li>
+<li>The average of very bright light still looks like stairs after the tone curve. Weights of $\frac{1}{1 + L}$ remove the stairs, but they also remove light.</li>
+<li>For a still camera, one ray per frame and a running average, $A + \frac{L - A}{n + 1}$, gives a perfect picture for free.</li>
+</ul>
+
+<p class="small">References: M. Pharr, W. Jakob and G. Humphreys, <i>Physically Based Rendering</i>, 4th ed., MIT Press (2023), chapter 8 (sampling and reconstruction). M. Roberts, "The unreasonable effectiveness of quasirandom sequences", extremelearning.com.au (2018). B. Karis, "Tone mapping", graphicrants.blogspot.com (2013), and "High-quality temporal supersampling", SIGGRAPH course <i>Advances in Real-Time Rendering in Games</i> (2014) (weights of $1/(1 + L)$ and averages over frames). T. Lottes, "FXAA", NVIDIA white paper (2009).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_12_orbital_plane.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C12 — Tracing in the orbital plane</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="D_01_why_black_holes_spin.html" rel="next">D1 — Why black holes spin <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/fragview.js"></script>
+<script>
+// ---------------------------------------------------------------- small helpers
+
+function c13Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+// ---------------------------------------------------------------- Figure 1: a thin line on a grid of pixels
+
+var cv = { n: 1 };
+var CV_NX = 20;
+var CV_NY = 6;
+var CV_WIDTH = 0.4;
+
+// Is the point (x, y) on the line? The line runs from left to right and climbs with the slope.
+function cvOn(x, y) {
+  var s = fgValue('cvS');
+  var c = 1.6 + fgValue('cvT') + s * x;
+  return Math.abs(y - c) * Math.cos(Math.atan(s)) < CV_WIDTH / 2;
+}
+
+function cvShare(i, j, n) {
+  var hits = 0;
+  var a;
+  var b;
+  for (a = 0; a < n; a++) {
+    for (b = 0; b < n; b++) {
+      if (cvOn(i + (a + 0.5) / n, j + (b + 0.5) / n)) {
+        hits++;
+      }
+    }
+  }
+  return hits / (n * n);
+}
+
+function cvGrid(svg, x0, y0, k, n, dots) {
+  var i;
+  var j;
+  for (j = 0; j < CV_NY; j++) {
+    for (i = 0; i < CV_NX; i++) {
+      var v = Math.round(255 * Math.pow(0.02 + 0.98 * cvShare(i, j, n), 1 / 2.2));
+      fgEl('rect', { x: x0 + i * k, y: y0 + (CV_NY - 1 - j) * k, width: k, height: k, fill: 'rgb(' + v + ',' + Math.round(v * 0.93) + ',' + Math.round(v * 0.8) + ')', stroke: 'var(--muted)', 'stroke-width': 0.4 }, svg);
+    }
+  }
+  if (!dots) {
+    return;
+  }
+  var a;
+  var b;
+  for (j = 0; j < CV_NY; j++) {
+    for (i = 0; i < CV_NX; i++) {
+      for (a = 0; a < n; a++) {
+        for (b = 0; b < n; b++) {
+          var x = i + (a + 0.5) / n;
+          var y = j + (b + 0.5) / n;
+          fgCircle(svg, x0 + x * k, y0 + (CV_NY - y) * k, n < 3 ? 2 : 1.3, { fill: cvOn(x, y) ? 'var(--orange)' : 'var(--blue)' });
+        }
+      }
+    }
+  }
+  var s = fgValue('cvS');
+  var h = CV_WIDTH / 2 / Math.cos(Math.atan(s));
+  var c = 1.6 + fgValue('cvT');
+  var id = 'cvClip';
+  var clip = fgEl('clipPath', { id: id }, svg);
+  fgEl('rect', { x: x0, y: y0, width: CV_NX * k, height: CV_NY * k }, clip);
+  var g = fgEl('g', { 'clip-path': 'url(#' + id + ')' }, svg);
+  fgLine(g, x0, y0 + (CV_NY - c - h) * k, x0 + CV_NX * k, y0 + (CV_NY - c - h - s * CV_NX) * k, 'var(--orange)', 1.4);
+  fgLine(g, x0, y0 + (CV_NY - c + h) * k, x0 + CV_NX * k, y0 + (CV_NY - c + h - s * CV_NX) * k, 'var(--orange)', 1.4);
+}
+
+function cvDraw() {
+  var svg = document.getElementById('cvFig');
+  var sz = fgSetup(svg, 1.5, { minH: 300 });
+  var k = Math.min((sz.W - 20) / CV_NX, (sz.H - 62) / (2 * CV_NY));
+  var x0 = (sz.W - k * CV_NX) / 2;
+  fgText(svg, x0, 16, 'what the rays see', { anchor: 'start', size: 13, fill: 'var(--muted)' });
+  cvGrid(svg, x0, 22, k, cv.n, true);
+  var y1 = 22 + k * CV_NY + 30;
+  fgText(svg, x0, y1 - 7, 'correct', { anchor: 'start', size: 13, fill: 'var(--muted)' });
+  cvGrid(svg, x0, y1, k, 24, false);
+  var i;
+  var j;
+  var e = 0;
+  var c = 0;
+  for (j = 0; j < CV_NY; j++) {
+    for (i = 0; i < CV_NX; i++) {
+      var t = cvShare(i, j, 24);
+      if (t > 0) {
+        var d = cvShare(i, j, cv.n) - t;
+        e += d * d;
+        c++;
+      }
+    }
+  }
+  document.getElementById('cvRead').innerHTML =
+    c13Row('rays per pixel', String(cv.n * cv.n)) +
+    c13Row('possible brightness values of a pixel', String(cv.n * cv.n + 1)) +
+    c13Row('typical error of the pixels on the line', (100 * Math.sqrt(e / Math.max(1, c))).toFixed(0) + '%');
+}
+
+function cvPick(i) {
+  cv.n = i + 1;
+  cvDraw();
+}
+
+function cvFmt(v) {
+  return Number(v).toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 2: a window of the real picture
+
+var aa = { v: null, mode: 0, t0: null, off: 0 };
+var AA_N = [1, 2, 3, 4, 1];
+var AA_ERR = ['70', '47', '32', '25', 'falls with every frame'];
+
+var AA_CODE = [
+  '// p: a point of the picture of 1920 x 1080 pixels, y up. Returns the light and the impact parameter in w.',
+  'fn tracePoint(p: vec2f) -> vec4f {',
+  '  let ndc = p / vec2f(1920.0, 1080.0) * 2.0 - 1.0;',
+  '  let n = normalize(u.camFwd + ndc.x * 1.7777778 * 0.57735 * u.camRight + ndc.y * 0.57735 * u.camUp);',
+  '  var o = orbitBegin(u.camPos, n, 0.0);',
+  '  var c = vec3f(0.0);',
+  '  var t = 1.0;',
+  '  for (var k = 0; k < 6; k++) {',
+  '    let hit = orbitCross(&o);',
+  '    if (hit.w > 1.5) {',
+  '      c += t * skyNebula(hit.xyz, vec3f(0.10, 0.05, 0.10), vec3f(0.04, 0.08, 0.15), 0.0) * 0.6;',
+  '      break;',
+  '    }',
+  '    if (hit.w < 0.5) {',
+  '      break;',
+  '    }',
+  '    let a = diskAlpha(hit.x, 2.0, 10.0);',
+  '    c += t * a * 8.0 * diskLight(hit.x, hit.y, 2.0, 10.0, 3.0);',
+  '    t *= 1.0 - a;',
+  '    if (t < 0.0001) {',
+  '      break;',
+  '    }',
+  '  }',
+  '  return vec4f(c, o.b);',
+  '}',
+  '',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let corner = vec2f(u.x0 + u.shift, u.y0 + 0.37 * u.shift);',
+  '  let pixel = corner + vec2f(floor(px.x), u.resY - 1.0 - floor(px.y));',
+  '  if (u.over > 0.5) {',
+  '    return tracePoint(pixel + fract(vec2f(0.5) + u.frame * vec2f(0.7548777, 0.5698403))).rgb;',
+  '  }',
+  '  var n = i32(u.n);',
+  '  let first = tracePoint(pixel + 0.5);',
+  '  let near = first.w > 2.59 && first.w < 2.65;',
+  '  if (u.band > 0.5 && !near) {',
+  '    n = 1;',
+  '  }',
+  '  var c = first.rgb;',
+  '  if (n > 1) {',
+  '    c = vec3f(0.0);',
+  '    for (var i = 0; i < n * n; i++) {',
+  '      c += tracePoint(pixel + (vec2f(f32(i % n), f32(i / n)) + 0.5) / f32(n)).rgb;',
+  '    }',
+  '    c /= f32(n * n);',
+  '  }',
+  '  if (u.show > 0.5 && near) {',
+  '    c += vec3f(0.0, 0.25, 0.12);',
+  '  }',
+  '  return c;',
+  '}'
+].join('\n');
+
+function aaTick(t) {
+  if (!document.getElementById('aaMove').checked) {
+    aa.t0 = null;
+    return false;
+  }
+  if (aa.t0 === null) {
+    aa.t0 = t - aa.off;
+  }
+  aa.off = t - aa.t0;
+  aa.v.setValues({ shift: 6 * Math.sin(aa.off * 0.16) });
+  return true;
+}
+
+function aaUpdate() {
+  var band = document.getElementById('aaBand').checked;
+  var show = document.getElementById('aaShow').checked;
+  var move = document.getElementById('aaMove').checked;
+  var over = aa.mode === 4;
+  var n = AA_N[aa.mode];
+  aa.v.accumulate = over ? 400 : 0;
+  aa.v.blendFloor = move ? 0.1 : 0;
+  aa.v.set({ n: n, over: over ? 1 : 0, band: band ? 1 : 0, show: show ? 1 : 0 });
+  if (move) {
+    aa.v.animate(aaTick);
+  }
+  var share = 0.00388;
+  document.getElementById('aaRead').innerHTML =
+    c13Row('rays per pixel, on the ring', over ? '1 per frame' : String(n * n)) +
+    c13Row('typical error on the ring (section 2, of 255)', AA_ERR[aa.mode]) +
+    c13Row('rays for the whole picture, compared to one per pixel', over ? '1.00 ×' : (band ? (1 + share * (n * n - 1)).toFixed(2) : (n * n).toFixed(2)) + ' ×');
+}
+
+function aaPick(i) {
+  aa.mode = i;
+  aaUpdate();
+}
+
+function aaInit() {
+  aa.v = new FragView(document.getElementById('aaHost'), {
+    aspect: 16 / 9, code: AA_CODE, uniforms: ['x0', 'y0', 'shift', 'n', 'over', 'band', 'show'],
+    values: { x0: 800, y0: 695, shift: 0, n: 1 }, camera: { dist: 10.98, yaw: 0.012, pitch: 0.0368, fov: 60 },
+    maxWidth: 160, exposure: 0.55, key: false
+  });
+  var i;
+  var ids = ['aaBand', 'aaShow', 'aaMove'];
+  for (i = 0; i < ids.length; i++) {
+    document.getElementById(ids[i]).addEventListener('change', aaUpdate);
+  }
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgButtons(['cvA', 'cvB', 'cvC', 'cvD'], cvPick, 0);
+  fgRange('cvS', cvFmt, cvDraw);
+  fgRange('cvT', cvFmt, cvDraw);
+  fgOnResize(document.getElementById('cvBox'), cvDraw);
+  aaInit();
+  fgButtons(['aaA', 'aaB', 'aaC', 'aaD', 'aaE'], aaPick, 0);
+  aaUpdate();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

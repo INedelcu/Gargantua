@@ -40,7 +40,7 @@ table.sizes th{color:var(--muted); font-weight:600}
 <li><b>Inner edge</b> (<a href="E_06_inner_edge.html#1">E6</a>): the disk ends at the innermost stable orbit, the ISCO. We call its radius $r_\text{in}$.</li>
 <li><b>Glowing gas</b> (<a href="E_03_brightness_under_shift.html#3">E3</a>): its light depends only on its temperature $T$. If it arrives with the redshift factor $g$, it looks like gas with the temperature $gT$.</li>
 <li><b>Linear color</b> (<a href="C_09_color_and_hdr.html#1">C9</a>): the shader calculates with amounts of light, and the numbers may be larger than 1.</li>
-<li><b>Integral sign</b> (<a href="A_10_embedding_diagrams.html#3">A10</a>): $\int$ means "cut into small pieces and add them up".</li>
+<li><b>Integral sign</b> (<a href="A_10_embedding_diagrams.html#3">A10</a>; more in <a href="A_19_integrals_and_logarithm.html">A19</a>): $\int$ means "cut into small pieces and add them up".</li>
 </ul>
 </div>
 
@@ -156,10 +156,10 @@ $$-1 = u^t\,u_t + u^\phi\,u_\phi = u^t\,(-E + \Omega L) \quad\Rightarrow\quad E 
 
 <table class="sizes">
 <tr><th>spin</th><th>inner edge</th><th>hottest ring</th><th>temperature at $20M$</th></tr>
-<tr><td>0</td><td>$6M$</td><td>$9.5M$</td><td>77% of the highest</td></tr>
-<tr><td>0.6</td><td>$3.83M$</td><td>$5.9M$</td><td>57%</td></tr>
-<tr><td>0.9</td><td>$2.32M$</td><td>$3.4M$</td><td>39%</td></tr>
-<tr><td>0.998</td><td>$1.24M$</td><td>$1.6M$</td><td>21%</td></tr>
+<tr><td>0</td><td>$6M$</td><td>$9.55M$</td><td>77% of the highest</td></tr>
+<tr><td>0.6</td><td>$3.83M$</td><td>$5.95M$</td><td>57%</td></tr>
+<tr><td>0.9</td><td>$2.32M$</td><td>$3.44M$</td><td>39%</td></tr>
+<tr><td>0.998</td><td>$1.24M$</td><td>$1.58M$</td><td>21%</td></tr>
 </table>
 
 <p>So a disk around a fast hole has a small, very hot middle, and the rest is much cooler.</p>
@@ -287,13 +287,13 @@ $$\text{color} = \frac{\text{RGB}(g\,T)}{Y(T_\text{hottest})}\cdot\text{emission
 
 <p>$\ell$ is the brightness of the disk texture from chapter C, squared as there. The texture now makes only the streaks, not the color.</p>
 
-<p>Here is the hottest ring for a spin of 0.9, at $3.4M$ and with 5000 K:</p>
+<p>Here is the hottest ring for a spin of 0.9, at $3.44M$ and with 5000 K:</p>
 
 <table class="sizes">
 <tr><th>you look …</th><th>$g$</th><th>it looks like</th><th>color</th><th>visible brightness</th></tr>
 <tr><td>from above</td><td>0.56</td><td>2810 K</td><td>orange</td><td>1.8%</td></tr>
 <tr><td>from the side, gas comes toward you</td><td>1.46</td><td>7310 K</td><td>bluish white</td><td>530%</td></tr>
-<tr><td>from the side, gas goes away</td><td>0.29</td><td>1430 K</td><td>deep red</td><td>0.0004%</td></tr>
+<tr><td>from the side, gas goes away</td><td>0.29</td><td>1450 K</td><td>deep red</td><td>0.0005%</td></tr>
 </table>
 
 <p>One side is a million times brighter than the other. For gas with 100 000 K the same two sides differ only by a factor of 8. Remember lesson E3: hot gas hardly notices the shift in visible light.</p>
@@ -593,17 +593,18 @@ function e7FluxAt(t, r) {
   return t.flux[i] * (1 - f) + t.flux[i + 1] * f;
 }
 
+// The table has 256 radii. A parabola through the largest value and its two neighbors gives the place in between.
 function e7PeakRadius(t) {
-  var best = 0;
-  var br = t.rIn;
+  var k = 1;
   var i;
-  for (i = 0; i < 256; i++) {
-    if (t.flux[i] > best) {
-      best = t.flux[i];
-      br = t.rIn * Math.pow(20 / t.rIn, i / 255);
+  for (i = 1; i < 255; i++) {
+    if (t.flux[i] > t.flux[k]) {
+      k = i;
     }
   }
-  return br;
+  var bend = t.flux[k - 1] - 2 * t.flux[k] + t.flux[k + 1];
+  var shift = bend < 0 ? 0.5 * (t.flux[k - 1] - t.flux[k + 1]) / bend : 0;
+  return t.rIn * Math.pow(20 / t.rIn, (k + shift) / 255);
 }
 
 // Linear sRGB and luminance of a blackbody at T from the renderer's table (Y = 1 at 6500 K).

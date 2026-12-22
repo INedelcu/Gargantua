@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A19 — Integrals, e and the logarithm — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_18_jacobian_and_tensors.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A18 — Changing coordinates: the Jacobian and tensors</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_20_matrices.html" rel="next">A20 — Matrices: products, inverses and rotations <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Integrals, e and the logarithm</h1>
+<p class="sub">How to add up something that keeps changing, why that is the opposite of taking a slope, and the two functions that appear again and again around a black hole: $e^x$ and $\ln x$.</p>
+
+<p class="lead">Several lessons of this chapter had to add up tiny pieces: the length of a curve in A3, the total of a path in A7, the distance to the horizon in A10. Two special functions came along with them, $e^{-t}$ for the cooling coffee in A13 and $\ln$ in the exact distance of A10. Each time we explained only as much as we needed. This page does it properly, with numbers that you can check on paper. Nothing here is specific to black holes, but every chapter after this one uses it.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Derivative</b> (<a href="A_01_vectors_and_derivatives.html#4">A1</a>): the slope of a function at a point, or how fast it changes there. The derivative of $x^n$ is $n\,x^{n-1}$.</li>
+<li><b>Chain rule</b> (<a href="A_01_vectors_and_derivatives.html#chain1">A1</a>): if $f$ depends on $x$ and $x$ depends on $t$, the rates multiply: $\frac{\dd f}{\dd t} = \frac{\dd f}{\dd x}\cdot\frac{\dd x}{\dd t}$.</li>
+<li><b>Product rule</b> (<a href="A_01_vectors_and_derivatives.html#4">A1</a>): the slope of $f\cdot g$ is (slope of $f$) times $g$, plus $f$ times (slope of $g$).</li>
+<li><b>The sign $\int$</b> (<a href="A_03_metric_tensor.html#4">A3</a>): "add up all the tiny pieces".</li>
+<li><b>Euler's method</b> (<a href="A_13_odes_and_euler.html#1">A13</a>): follow a rate of change in small steps, new value = old value + step × rate.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> An integral $\int_a^b f\,\dd x$ is the area under the curve $f$, and because this area grows at the rate $f$, you can find it by searching for a function $F$ whose slope is $f$ and taking $F(b) - F(a)$; the function that is its own slope is $e^x$, and the area under $1/x$ is the logarithm.
+</div>
+
+<h2 id="1">1. How far does the car go?</h2>
+
+<p>A car drives at 20 meters per second for 3 seconds. It goes $20\cdot3 = 60$ meters. Speed times time, as long as the speed stays the same.</p>
+<p>Now the car starts from rest and gets faster all the time. After $t$ seconds its speed is $v = 2t$ meters per second: 0 at the start, 2 after one second, 4 after two, 6 after three. How far does it go in the 3 seconds? "Speed times time" does not work, because there is no single speed.</p>
+<p>So cut the time into pieces of 1 second, and pretend that the speed stays the same during each piece.</p>
+<ul>
+<li>With the speed from the <b>start</b> of each piece: $0\cdot1 + 2\cdot1 + 4\cdot1 = 6$ meters. That is too little, because the car is always faster than we pretend.</li>
+<li>With the speed from the <b>end</b> of each piece: $2\cdot1 + 4\cdot1 + 6\cdot1 = 12$ meters. That is too much.</li>
+</ul>
+<p>The truth is somewhere between 6 and 12. Use shorter pieces and the two answers move toward each other:</p>
+<div class="tablewrap"><table>
+<tr><th>Length of a piece</th><th>Number of pieces</th><th>Speed from the start</th><th>Speed from the end</th></tr>
+<tr><td class="num">1</td><td class="num">3</td><td class="num">6</td><td class="num">12</td></tr>
+<tr><td class="num">0.5</td><td class="num">6</td><td class="num">7.5</td><td class="num">10.5</td></tr>
+<tr><td class="num">0.1</td><td class="num">30</td><td class="num">8.7</td><td class="num">9.3</td></tr>
+<tr><td class="num">0.01</td><td class="num">300</td><td class="num">8.97</td><td class="num">9.03</td></tr>
+</table></div>
+<p>Both columns settle at the same number, 9. That number is the distance. It is called the <b>integral</b> of the speed from $t = 0$ to $t = 3$, and it is written</p>
+<div class="eqbox">
+$$\int_0^3 2t\;\dd t = 9.$$
+</div>
+<p>Read it from left to right. $\int$ is a stretched S, for "sum". The small numbers say where to start and where to stop. $2t$ is the speed, $\dd t$ is the length of one tiny piece of time, and $2t\,\dd t$ is the distance driven in that piece. Then add up all the pieces, for pieces that become shorter and shorter.</p>
+
+<h2 id="2">2. The area under a curve</h2>
+
+<p>There is a picture for this sum. Draw the speed as a curve over the time. A piece of time is a strip, the speed is its height, and speed times time is the <b>area</b> of the strip. So the integral is the area between the curve and the axis.</p>
+<p>For our car the curve is a straight line from 0 to 6, and the area under it is a triangle, 3 wide and 6 high. Its area is $\frac12\cdot3\cdot6 = 9$. That confirms the table.</p>
+<p>The strips of the table have flat tops, so they do not fit under a sloped line. Taking the speed from the start leaves a small triangle empty in each strip. Taking it from the end adds a small triangle that does not belong there. There is a better choice: take the speed from the <b>middle</b> of the piece. Then the part that is missing on one side of the strip is about as large as the part that is too much on the other side. For our car, the speeds in the middle of the three seconds are 1, 3 and 5, and</p>
+$$1\cdot1 + 3\cdot1 + 5\cdot1 = 9,$$
+<p>exactly right with only three pieces. For a curve that bends it is not exact, but it is much better than the other two. This is called the <b>midpoint rule</b>, and it is the way most sums in this tutorial's shaders are done. If the curve is below the axis, the height is negative and the area counts as negative: a car that drives backward loses distance.</p>
+
+<figure>
+<div class="svgfig" id="riBox"><svg id="riFig" role="img" aria-label="The area under a curve approximated by strips whose height is taken at the start, the middle or the end of each strip."></svg></div>
+<div class="ctl">
+  <label>number of strips <input id="riN" type="range" min="1" max="40" step="1" value="3"> <b id="riNOut"></b></label>
+  <button id="riCar" type="button">f = 2x</button>
+  <button id="riSq" type="button">f = x²</button>
+  <button id="riHyp" type="button">f = 6/(1 + x)</button>
+  <button id="riL" type="button">start</button>
+  <button id="riM" type="button">middle</button>
+  <button id="riR" type="button">end</button>
+</div>
+<div class="panel" id="riRead"></div>
+<figcaption>Figure 1. The integral from 0 to 3 is the area under the blue curve. The orange strips are what a computer adds up. Choose $f = x^2$ and compare the errors of the three choices for the same number of strips. With twice as many strips, the error with "start" or "end" becomes about half as large, the error with "middle" a quarter.</figcaption>
+</figure>
+
+<h2 id="3">3. Going back from the slope to the function</h2>
+
+<p>Adding thousands of strips is fine for a computer. On paper there is a much faster way. Look at the distance itself, as it grows while the car drives. Call it $F(t)$, the distance after $t$ seconds. In the next tiny moment $\dd t$, the car goes a little farther, by speed times time:</p>
+$$\dd F = v\;\dd t \qquad\text{so}\qquad \frac{\dd F}{\dd t} = v.$$
+<p>The slope of the distance is the speed. We knew that. But read it in the other direction: <b>the distance is a function whose slope is the speed</b>. So to find the distance, look for a function whose slope is $2t$. Lesson A1 has one: the derivative of $t^2$ is $2t$. After 3 seconds, $t^2 = 9$. Done, without any strips.</p>
+<p>Such a function is called an <b>antiderivative</b> of $f$. There is one small detail. $t^2 + 5$ also has the slope $2t$, because a constant does not change. But that does not matter if we take the difference between the end and the start: $(3^2 + 5) - (0^2 + 5)$ is also 9. The rule for any function is</p>
+<div class="eqbox">
+$$\int_a^b f(x)\;\dd x = F(b) - F(a), \qquad\text{where } F \text{ is any function with the slope } f.$$
+</div>
+<p>This is the <b>fundamental theorem of calculus</b>. Finding slopes and adding up pieces are opposites. A common short form for the right side is $\big[F(x)\big]_a^b$. For example, from second 1 to second 3 our car goes $\big[t^2\big]_1^3 = 9 - 1 = 8$ meters.</p>
+
+<details class="worked"><summary>Why it is true for any curve, not just for a car</summary>
+<p>Let $A(x)$ be the area under the curve $f$, from a fixed start $a$ up to $x$. Move the right end a tiny bit farther, by $\dd x$. The area grows by one thin strip. Its width is $\dd x$. Its height is $f(x)$ on the left side and $f(x + \dd x)$ on the right side, and for a smooth curve these two are almost the same. So</p>
+$$\dd A = f(x)\;\dd x, \qquad\text{and}\qquad \frac{\dd A}{\dd x} = f(x).$$
+<p>The area is a function with the slope $f$. Now let $F$ be any other function with the slope $f$. The difference $A - F$ has the slope $f - f = 0$ everywhere. A function whose slope is zero everywhere never changes, so $A(x) - F(x)$ is a constant $C$, which means $A(x) = F(x) + C$.</p>
+<p>At the start, the area is zero: $0 = F(a) + C$, so $C = -F(a)$. At the end, $A(b) = F(b) + C = F(b) - F(a)$.</p>
+</details>
+
+<p>Every rule for slopes, read backward, is a rule for integrals. These are the ones this tutorial uses. Check each by taking the slope of the right column:</p>
+<div class="tablewrap"><table>
+<tr><th>To add up</th><th>Use</th><th>Example</th></tr>
+<tr><td>$x^n$ (not for $n = -1$)</td><td>$\dfrac{x^{n+1}}{n+1}$</td><td>$\int_0^3 x^2\,\dd x = \frac{27}{3} - 0 = 9$</td></tr>
+<tr><td>$\dfrac{1}{x^2}$, which is $x^{-2}$</td><td>$-\dfrac1x$</td><td>$\int_1^2\frac{\dd x}{x^2} = -\frac12 + 1 = \frac12$</td></tr>
+<tr><td>$\dfrac{1}{\sqrt x}$, which is $x^{-1/2}$</td><td>$2\sqrt x$</td><td>$\int_0^4\frac{\dd x}{\sqrt x} = 4 - 0 = 4$</td></tr>
+<tr><td>$\cos x$</td><td>$\sin x$</td><td>$\int_0^{\pi/2}\cos x\,\dd x = 1 - 0 = 1$</td></tr>
+<tr><td>$\sin x$</td><td>$-\cos x$</td><td>$\int_0^{\pi}\sin x\,\dd x = 1 + 1 = 2$</td></tr>
+</table></div>
+<p>The first row has a hole in it. For $n = -1$, that is for $\frac1x$, it would divide by zero. No power of $x$ has the slope $\frac1x$. Section 6 finds the function that does.</p>
+
+<h2 id="4">4. Two tricks for harder sums</h2>
+
+<h3 id="substitution">Substitution: the chain rule backward</h3>
+<p>Add up $2x\,(x^2 + 1)^3$ from $x = 0$ to $x = 1$. It looks hard, but notice that $2x$ is the slope of the bracket. Give the bracket a name, $u = x^2 + 1$. A small step $\dd x$ changes $u$ by $\dd u = 2x\,\dd x$, and that is exactly the rest of the formula:</p>
+$$\int_{x=0}^{x=1}\underbrace{(x^2 + 1)^3}_{u^3}\;\underbrace{2x\,\dd x}_{\dd u} = \int_{u=1}^{u=2}u^3\;\dd u = \left[\frac{u^4}{4}\right]_1^2 = \frac{16}{4} - \frac14 = 3.75.$$
+<p>Three things have to change together: the function, the size of a piece ($\dd x$ into $\dd u$), and the start and the end. At $x = 0$ the new variable is $u = 0 + 1 = 1$, and at $x = 1$ it is $u = 1 + 1 = 2$. Forgetting the start and the end is the usual mistake.</p>
+<p>This trick is common in later lessons. In E3 the frequency of light is stretched by a factor $g$, and every small piece $\dd\nu$ of the spectrum is stretched along with it.</p>
+
+<h3 id="parts">Integration by parts: the product rule backward</h3>
+<p>The product rule says $(f g)' = f' g + f g'$, where the dash means "slope of". Add up both sides from $a$ to $b$. On the left side we add up a slope, so the result is the product at the end minus the product at the start. Then move one term to the other side:</p>
+<div class="eqbox">
+$$\int_a^b f'\,g\;\dd x = \Big[f\,g\Big]_a^b - \int_a^b f\,g'\;\dd x.$$
+</div>
+<p>In words: you may move the dash from one function to the other, if you change the sign and take care of the edges. Try it with $f = x^2$ and $g = 3 - x$ from 0 to 3. Then $f' = 2x$ and $g' = -1$.</p>
+<ul>
+<li><b>Left side, directly:</b> $\int_0^3 2x\,(3 - x)\,\dd x = \int_0^3(6x - 2x^2)\,\dd x = \left[3x^2 - \frac{2x^3}{3}\right]_0^3 = 27 - 18 = 9$.</li>
+<li><b>Edges:</b> $x^2(3 - x)$ is $0$ at $x = 0$, and $9\cdot0 = 0$ at $x = 3$. Nothing is left of them.</li>
+<li><b>Right side:</b> $0 - \int_0^3 x^2\cdot(-1)\,\dd x = \int_0^3 x^2\,\dd x = 9$. The same.</li>
+</ul>
+<p>Lesson A7 uses it exactly like this. There, one of the two functions is the nudge of the path, which is zero at both ends, so the edges vanish in the same way.</p>
+
+<h2 id="5">5. Growth that feeds itself: the number e</h2>
+
+<p>You put 1 euro into a very generous bank that pays 100% interest per year. After one year you have 2 euros.</p>
+<p>Ask the bank to pay twice a year, 50% each time. After half a year you have 1.50. The second payment is 50% of 1.50, not of 1, so you end with $1.5\cdot1.5 = 2.25$. The interest earns interest. With $n$ payments, each one multiplies your money by $1 + \frac1n$:</p>
+<div class="tablewrap"><table>
+<tr><th>Payments per year, $n$</th><th>Each one multiplies by</th><th>After one year, $\left(1 + \frac1n\right)^n$</th></tr>
+<tr><td class="num">1</td><td class="num">2</td><td class="num">2</td></tr>
+<tr><td class="num">2</td><td class="num">1.5</td><td class="num">2.25</td></tr>
+<tr><td class="num">4</td><td class="num">1.25</td><td class="num">2.4414</td></tr>
+<tr><td class="num">12</td><td class="num">1.0833</td><td class="num">2.6130</td></tr>
+<tr><td class="num">365</td><td class="num">1.00274</td><td class="num">2.7146</td></tr>
+<tr><td class="num">1 000 000</td><td class="num">1.000001</td><td class="num">2.71828</td></tr>
+</table></div>
+<p>More payments help less and less. The limit is a number with its own name, $e = 2.71828\ldots$ It is what you get if the interest is paid at every moment.</p>
+<p>What rule does such an account follow? At each moment it grows at a rate equal to what is in it. Two euros grow twice as fast as one. Write $y$ for the money:</p>
+$$\dot y = y, \qquad y(0) = 1.$$
+<p>The bank with $n$ payments is nothing else than Euler's method for this rule, with the step $\frac1n$: new value = old value + step × rate = $y + \frac1n\,y$. The exact solution is the function $e^t$. After one year it is $e$, after two years $e\cdot e = 7.39$, after three $e^3 = 20.1$. And because the rule says that the slope equals the value,</p>
+<div class="eqbox">
+$$\frac{\dd}{\dd t}e^t = e^t, \qquad \frac{\dd}{\dd t}e^{kt} = k\,e^{kt}.$$
+</div>
+<p>The second formula is the chain rule: the slope of $e^{kt}$ is $e^{kt}$ times the slope of $kt$, which is $k$. A positive $k$ is growth. For $k = -1$ the slope is $-e^{-t}$, and that is the coffee of lesson A13, which loses at a rate equal to what is left.</p>
+
+<figure>
+<div class="svgfig" id="grBox"><svg id="grFig" role="img" aria-label="Money growing in n payments per year compared with the exponential function."></svg></div>
+<div class="ctl">
+  <label>payments per year <input id="grN" type="range" min="0" max="6" step="1" value="1"> <b id="grNOut"></b></label>
+  <label>time <input id="grT" type="range" min="0" max="2" step="0.05" value="1"> <b id="grTOut"></b></label>
+</div>
+<div class="panel" id="grRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> paid at every moment, $e^t$</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> $n$ payments per year</span>
+  <span><i class="swatch dash" style="border-color:var(--green)"></i> slope of $e^t$ at the chosen time</span>
+</div>
+<figcaption>Figure 2. Interest that earns interest. The orange line changes its slope only when a payment arrives. Move the time and compare the green slope with the height of the blue curve in the readout: they are always the same number.</figcaption>
+</figure>
+
+<h3 id="erules">How to calculate with it</h3>
+<ul>
+<li><b>Waiting twice multiplies.</b> $e^{a+b} = e^a\cdot e^b$. Growing for 3 years is growing for 1 year and then for 2 more: $2.718\cdot7.39 = 20.1$.</li>
+<li><b>Backward in time divides.</b> $e^{-a} = \frac{1}{e^a}$. So $e^{-1} = \frac{1}{2.718} = 0.368$, and $e^0 = 1$.</li>
+<li><b>For small numbers it is almost a straight line.</b> $e^x \approx 1 + x$. For example, $e^{0.01} = 1.01005$. This is the start of its Taylor series (lesson A1). All derivatives of $e^x$ are $e^x$, and at $x = 0$ they are all 1, so the series is</li>
+</ul>
+$$e^x = 1 + x + \frac{x^2}{2} + \frac{x^3}{6} + \frac{x^4}{24} + \dots$$
+<p>With $x = 1$ the first five terms give $1 + 1 + 0.5 + 0.1667 + 0.0417 = 2.708$, already close to $e$.</p>
+
+<h2 id="6">6. The logarithm asks the question backward</h2>
+
+<p>How long do you have to wait until 1 euro has become 2? We look for the time $t$ with $e^t = 2$. Try: $e^{0.5} = 1.65$ is too little, $e^{0.7} = 2.01$ is a bit too much. The answer is 0.693. This number is called the <b>natural logarithm</b> of 2, written $\ln2$.</p>
+<div class="eqbox">
+$$t = \ln y \quad\text{means}\quad e^t = y.$$
+</div>
+<p>So $\ln$ undoes $e$ to the power of: $\ln(e^t) = t$ and $e^{\ln y} = y$. Some values: $\ln1 = 0$ (no waiting), $\ln e = 1$ (one year), $\ln2 = 0.693$, $\ln10 = 2.303$. Below 1 it is negative: $\ln\frac12 = -0.693$, because you have to go back in time.</p>
+<p>From 1 to 2 euros takes 0.693 years. From 2 to 4 euros takes 0.693 years again, because it is also one doubling. So 1 to 4 takes $0.693 + 0.693 = 1.386 = \ln4$. In general, a product becomes a sum:</p>
+$$\ln(a\cdot b) = \ln a + \ln b, \qquad \ln\frac ab = \ln a - \ln b, \qquad \ln(a^n) = n\ln a.$$
+<p>This makes the logarithm the right tool for anything that spans many sizes. $\ln1000$ is $3\cdot2.303 = 6.91$, and $\ln$ of a million is just twice as much, 13.8.</p>
+
+<h3 id="oneoverx">Its slope is 1/x</h3>
+<p>Start from $e^{\ln x} = x$, which is true for every $x > 0$, and take the slope of both sides. The right side gives 1. The left side needs the chain rule: the slope of $e^{(\ldots)}$ is $e^{(\ldots)}$ itself, times the slope of what is in the bracket:</p>
+$$\underbrace{e^{\ln x}}_{x}\cdot\frac{\dd}{\dd x}\ln x = 1 \qquad\text{so}\qquad \frac{\dd}{\dd x}\ln x = \frac1x.$$
+<p>That is the function we were missing in section 3. By the fundamental theorem, the area under $\frac1x$ is a logarithm:</p>
+<div class="eqbox">
+$$\int_a^b\frac{\dd x}{x} = \ln b - \ln a = \ln\frac ba.$$
+</div>
+<p>Check it by hand from 1 to 2 with four strips, each 0.25 wide. In the middle of the strips, $\frac1x$ is $\frac{1}{1.125} = 0.889$, $\frac{1}{1.375} = 0.727$, $\frac{1}{1.625} = 0.615$ and $\frac{1}{1.875} = 0.533$. Their sum is 2.765, and $0.25\cdot2.765 = 0.691$. The exact value is $\ln2 = 0.693$.</p>
+<p>The result depends only on the <b>factor</b> $\frac ba$. From 1 to 2 there is as much area as from 2 to 4, or from 100 to 200. In the second case the strips are twice as wide, but only half as high.</p>
+
+<figure>
+<div class="svgfig dragfig" id="lnBox"><svg id="lnFig" role="img" aria-label="The area under one over x between two draggable limits."></svg></div>
+<div class="ctl">
+  <button id="lnA" type="button">1 to 2</button>
+  <button id="lnB" type="button">2 to 4</button>
+  <button id="lnC" type="button">4 to 8</button>
+  <button id="lnD" type="button">1 to e</button>
+</div>
+<div class="panel" id="lnRead"></div>
+<figcaption>Figure 3. The area under $1/x$. Drag the two limits. Areas with the same factor between their limits are equal: the buttons for 1 to 2, 2 to 4 and 4 to 8 show the same number.</figcaption>
+</figure>
+
+<h3 id="infinite">A sum that never ends, and one that does</h3>
+<p>Go outward from 1 in doublings: 1 to 2, 2 to 4, 4 to 8, and so on. Under $\frac1x$, every doubling adds the same 0.693. So the area out to infinity is <b>infinite</b>, although the curve comes closer and closer to zero. Under $\frac{1}{x^2}$ it is different. $\left[-\frac1x\right]_1^b = 1 - \frac1b$, which gets closer to 1 but never passes it. This area is <b>finite</b>.</p>
+<p>The same happens at the other end, near zero. From 1 down to 0.1, $\frac1x$ has the area $\ln10 = 2.303$. From 0.1 to 0.01 there is another 2.303, and so on without end. But $\frac{1}{\sqrt x}$, which also shoots up to infinity, has the finite area $\big[2\sqrt x\big]_0^1 = 2$.</p>
+<p>This small difference decides what a black hole looks like. With $r_s = 1$, close to the horizon, $1 - \frac1r$ is about $r - 1$, the distance to go. Two different sums appear there:</p>
+<ul>
+<li><b>The distance to the horizon</b> (lesson A10) adds up $\frac{1}{\sqrt{1 - 1/r}}$. That is the $\frac{1}{\sqrt x}$ kind, so the horizon is a finite distance away: 2.30 from $r = 2$.</li>
+<li><b>The time that light needs</b>, on the clock of somebody far away (lesson B6), adds up $\frac{1}{1 - 1/r}$. That is the $\frac1x$ kind, so it is infinite. From far away, nothing is ever seen to cross the horizon.</li>
+</ul>
+
+<h2 id="7">7. Where this appears later</h2>
+
+<h3 id="fog">Light in fog</h3>
+<p>Light passes through 1 meter of fog and loses 20% of its brightness. The next meter takes 20% of what is left, and so on. What is lost is proportional to what is there, so it is the coffee rule again, with the way $s$ in place of the time. Let $T$ be the fraction of light that is left (the <b>transmittance</b>) and $\kappa$ (the Greek letter kappa) the fraction that is lost per unit of length:</p>
+$$\frac{\dd T}{\dd s} = -\kappa\,T \qquad\text{so}\qquad T = e^{-\kappa s}.$$
+<p>If the fog gets thicker and thinner along the way, each piece multiplies the light by its own factor. Take three pieces of length 1 with $\kappa = 0.5$, $0.2$ and $0.1$:</p>
+$$T = e^{-0.5}\cdot e^{-0.2}\cdot e^{-0.1} = e^{-(0.5 + 0.2 + 0.1)} = e^{-0.8} = 0.449.$$
+<p>The product of many small factors has become a sum in the exponent. For fog that changes smoothly, this sum is an integral, $T = e^{-\int\kappa\,\dd s}$. The accretion disk of chapter C is drawn with this formula.</p>
+
+<h3 id="hlsl">An integral in HLSL</h3>
+<p>In code, an integral is a loop with the midpoint rule. This one computes the distance between two circles around a black hole, the integral of lesson A10:</p>
+<div class="codefile">Distance.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// Distance along the radius between r1 and r2, in units of r_s (both larger than 1).
+float ProperDistance(float r1, float r2)
+{
+    const int kSteps = 64;
+    float dr = (r2 - r1) / kSteps;      // width of one strip
+    float sum = 0.0;
+    for (int i = 0; i &lt; kSteps; i++)
+    {
+        float r = r1 + (i + 0.5) * dr;  // the middle of the strip
+        sum += dr / sqrt(1.0 - 1.0 / r);
+    }
+    return sum;
+}</code></pre>
+<p>For $r_1 = 2$ and $r_2 = 3$ it returns 1.3001, the value from lesson A10. Very close to the horizon it is less exact, because the function climbs steeply there, and 64 strips are too wide for that. From 1.001 to 5, the result is 1.7% too small.</p>
+
+<h3>And the rest</h3>
+<div class="tablewrap"><table>
+<tr><th>Lesson</th><th>What is added up</th></tr>
+<tr><td><a href="B_01_spacetime.html">B1</a></td><td>the ticks of a moving clock: $\int\sqrt{1 - v^2}\,\dd t$</td></tr>
+<tr><td><a href="B_06_horizon_and_infall.html">B6</a></td><td>the time of a fall, and the time of light, with a logarithm</td></tr>
+<tr><td><a href="B_08_light_around_black_hole.html">B8</a></td><td>how much a light ray turns; near the photon sphere, errors grow like $e^\phi$</td></tr>
+<tr><td><a href="C_06_volumetric_disk.html">C6</a></td><td>the light that a cloud of gas gives off and swallows along a ray</td></tr>
+<tr><td><a href="E_07_temperature_color.html">E7</a></td><td>the energy that the gas releases on its way inward, and the colors of a spectrum</td></tr>
+</table></div>
+
+<h2 id="8">8. Check yourself</h2>
+<details class="worked"><summary>A car has the speed $v = 3t^2$. How far does it go from $t = 1$ to $t = 3$?</summary>
+<p>A function with the slope $3t^2$ is $t^3$. So the distance is $\big[t^3\big]_1^3 = 27 - 1 = 26$.</p>
+</details>
+<details class="worked"><summary>Compute $\int_0^2 x\,\sqrt{x^2 + 1}\;\dd x$ with a substitution.</summary>
+<p>Use $u = x^2 + 1$, so $\dd u = 2x\,\dd x$ and $x\,\dd x = \frac12\dd u$. The limits become 1 and 5. A function with the slope $\sqrt u = u^{1/2}$ is $\frac23u^{3/2}$. So the result is $\frac12\cdot\frac23\left(5^{3/2} - 1\right) = \frac13(11.18 - 1) = 3.39$.</p>
+</details>
+<details class="worked"><summary>You know $\ln2 = 0.693$ and $\ln10 = 2.303$. What are $\ln8$ and $\ln5$?</summary>
+<p>$8 = 2^3$, so $\ln8 = 3\cdot0.693 = 2.079$. And $5 = \frac{10}{2}$, so $\ln5 = 2.303 - 0.693 = 1.610$ (more precisely 1.609).</p>
+</details>
+<details class="worked"><summary>A cloud lets half of the light through. How much gets through two such clouds, one behind the other? And what is $\int\kappa\,\dd s$ for one cloud?</summary>
+<p>The second cloud lets half of the half through, a quarter. For one cloud, $e^{-\int\kappa\,\dd s} = \frac12$. Take the logarithm of both sides: $-\int\kappa\,\dd s = \ln\frac12 = -0.693$. So the integral is 0.693, and for two clouds it is twice that, 1.386, with $e^{-1.386} = 0.25$.</p>
+</details>
+<details class="worked"><summary>Is the area under $\frac{1}{x}$ from 1 to 1000 larger than 10?</summary>
+<p>No. It is $\ln1000 = 3\cdot2.303 = 6.9$. It would be 10 at $x = e^{10} = 22026$. The area does grow without a limit, but very slowly.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li>An integral is a sum of many tiny pieces, the area under a curve. In code it is a loop, best with the value from the middle of each piece.</li>
+<li>Adding up a slope gives back the function: $\int_a^b f\,\dd x = F(b) - F(a)$ if $F$ has the slope $f$.</li>
+<li>The chain rule backward is substitution (change the function, the piece and the limits together). The product rule backward is integration by parts.</li>
+<li>$e^t$ grows at a rate equal to its own value. $e^{-\kappa s}$ is what is left after losing the same fraction again and again.</li>
+<li>$\ln y$ is the time $e^t$ needs to reach $y$. Its slope is $\frac1x$. It turns products into sums.</li>
+<li>Under $\frac1x$ the area is infinite, under $\frac{1}{\sqrt x}$ near zero it is finite. That is why the horizon is a finite distance away, but light needs an infinite time to get there on a far clock.</li>
+</ul>
+
+<p class="small">References: G. Strang, <i>Calculus</i>, Wellesley-Cambridge Press (1991), chapters 5 to 7 (integrals, substitution, integration by parts, exponentials and logarithms). M. Spivak, <i>Calculus</i>, 4th ed., Publish or Perish (2008), chapters 13, 14, 18 and 19 (the fundamental theorem and the exact definitions of $e^x$ and $\ln x$). E. Maor, <i>e: The Story of a Number</i>, Princeton University Press (1994).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_18_jacobian_and_tensors.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A18 — Changing coordinates: the Jacobian and tensors</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_20_matrices.html" rel="next">A20 — Matrices: products, inverses and rotations <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: strips under a curve
+
+var ri = { kind: 0, where: 1 };
+var RI_NAMES = ['2x', 'x²', '6/(1 + x)'];
+var RI_EXACT = [9, 9, 6 * Math.log(4)];
+var RI_WHERE = [0, 0.5, 1];
+
+function riF(x) {
+  switch (ri.kind) {
+    case 0: {
+      return 2 * x;
+    }
+    case 1: {
+      return x * x;
+    }
+    default: {
+      return 6 / (1 + x);
+    }
+  }
+}
+
+function riSum(n, where) {
+  var dx = 3 / n;
+  var s = 0;
+  var i;
+  for (i = 0; i < n; i++) {
+    s += riF((i + where) * dx) * dx;
+  }
+  return s;
+}
+
+function riDraw() {
+  var svg = document.getElementById('riFig');
+  var sz = fgSetup(svg, 1.9, { minH: 290 });
+  var top = ri.kind === 1 ? 10 : 7;
+  var box = { x: 46, y: 18, w: sz.W - 64, h: sz.H - 56 };
+  var sx = fgScale(0, 3.2, box.x, box.x + box.w);
+  var sy = fgScale(0, top, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 1, 2, 3], yTicks: ri.kind === 1 ? [0, 2, 4, 6, 8, 10] : [0, 2, 4, 6], xLabel: 'x', yLabel: 'f' });
+  var n = Math.round(fgValue('riN'));
+  var dx = 3 / n;
+  var where = RI_WHERE[ri.where];
+  var i;
+  for (i = 0; i < n; i++) {
+    var a = i * dx;
+    var y = riF(a + where * dx);
+    fgPath(svg, [[sx(a), sy(0)], [sx(a), sy(y)], [sx(a + dx), sy(y)], [sx(a + dx), sy(0)]],
+      { stroke: 'var(--orange)', width: 1.3, fill: 'var(--orange)', fillOpacity: 0.2, close: true });
+    if (n <= 12) {
+      fgCircle(svg, sx(a + where * dx), sy(y), 4, { fill: 'var(--orange)' });
+    }
+  }
+  var pts = [];
+  for (i = 0; i <= 160; i++) {
+    var x = 3.2 * i / 160;
+    if (riF(x) <= top) {
+      pts.push([sx(x), sy(riF(x))]);
+    }
+  }
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2.8 });
+  var exact = RI_EXACT[ri.kind];
+  var s = riSum(n, where);
+  var s2 = riSum(2 * n, where);
+  document.getElementById('riRead').innerHTML =
+    '<div class="row"><span>sum of ' + n + (n === 1 ? ' strip' : ' strips') + '</span><b>' + fgFmt(s, 4) + '</b></div>' +
+    '<div class="row"><span>exact area under ' + RI_NAMES[ri.kind] + '</span><b>' + fgFmt(exact, 4) + '</b></div>' +
+    '<div class="row"><span>error</span><b>' + fgFmt(s - exact, 4) + '</b></div>' +
+    '<div class="row"><span>error with twice as many strips</span><b>' + fgFmt(s2 - exact, 4) + '</b></div>';
+}
+
+function riInt(v) {
+  return String(Math.round(v));
+}
+
+function riPick(i) {
+  ri.kind = i;
+  riDraw();
+}
+
+function riPickWhere(i) {
+  ri.where = i;
+  riDraw();
+}
+
+// ---------------------------------------------------------------- Figure 2: interest and e^t
+
+var GR_N = [1, 2, 4, 12, 52, 365, 100000];
+
+function grBank(n, t) {
+  var k = Math.floor(t * n + 1e-9);
+  var y = Math.pow(1 + 1 / n, k);
+  return y * (1 + (t - k / n));
+}
+
+function grDraw() {
+  var svg = document.getElementById('grFig');
+  var sz = fgSetup(svg, 1.9, { minH: 290 });
+  var box = { x: 46, y: 18, w: sz.W - 64, h: sz.H - 56 };
+  var sx = fgScale(0, 2.1, box.x, box.x + box.w);
+  var sy = fgScale(0, 8, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 0.5, 1, 1.5, 2], yTicks: [0, 1, 2, 3, 4, 5, 6, 7, 8], xLabel: 'time in years', yLabel: 'euros' });
+  var n = GR_N[Math.round(fgValue('grN'))];
+  var t = fgValue('grT');
+  var pts = [];
+  var i;
+  for (i = 0; i <= 120; i++) {
+    pts.push([sx(i / 60), sy(Math.exp(i / 60))]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2.8 });
+  pts = [];
+  var m = Math.min(2 * n, 400);
+  for (i = 0; i <= m; i++) {
+    pts.push([sx(2 * i / m), sy(grBank(n, 2 * i / m))]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--orange)', width: 2.2 });
+  if (n <= 12) {
+    for (i = 0; i <= 2 * n; i++) {
+      fgCircle(svg, sx(i / n), sy(grBank(n, i / n)), 3.4, { fill: 'var(--orange)' });
+    }
+  }
+  var y = Math.exp(t);
+  var lo = Math.max(0, t - 0.45);
+  var hi = Math.min(2.1, t + 0.45);
+  hi = Math.min(hi, t + (8 - y) / y);
+  fgLine(svg, sx(lo), sy(y + y * (lo - t)), sx(hi), sy(y + y * (hi - t)), 'var(--green)', 2.2, { dash: '6 5' });
+  fgLine(svg, sx(t), sy(0), sx(t), sy(y), 'var(--muted)', 1.2, { dash: '3 4' });
+  fgCircle(svg, sx(t), sy(y), 5, { fill: 'var(--blue)' });
+  document.getElementById('grRead').innerHTML =
+    '<div class="row"><span>$e^t$ at $t$ = ' + t.toFixed(2) + '</span><b>' + y.toFixed(4) + '</b></div>' +
+    '<div class="row"><span>slope of $e^t$ there, measured over $\\pm$0.001</span><b>' + ((Math.exp(t + 0.001) - Math.exp(t - 0.001)) / 0.002).toFixed(4) + '</b></div>' +
+    '<div class="row"><span>with ' + (n === 100000 ? '100 000' : n) + (n === 1 ? ' payment' : ' payments') + ' per year</span><b>' + grBank(n, t).toFixed(4) + '</b></div>';
+  learnRenderMath(document.getElementById('grRead'));
+}
+
+function grFmtN(v) {
+  var n = GR_N[Math.round(v)];
+  return n === 100000 ? '100 000' : String(n);
+}
+
+function grFmtT(v) {
+  return Number(v).toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 3: the area under 1/x
+
+var ln = { a: 1, b: 2, sx: null, which: 0 };
+
+function lnDraw() {
+  var svg = document.getElementById('lnFig');
+  var sz = fgSetup(svg, 2.1, { minH: 270 });
+  var box = { x: 46, y: 18, w: sz.W - 64, h: sz.H - 56 };
+  var sx = fgScale(0, 9, box.x, box.x + box.w);
+  var sy = fgScale(0, 1.6, box.y + box.h, box.y);
+  ln.sx = sx;
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], yTicks: [0, 0.5, 1, 1.5], xLabel: 'x', yLabel: '1/x' });
+  var i;
+  var pts = [[sx(ln.a), sy(0)]];
+  for (i = 0; i <= 100; i++) {
+    var x = ln.a + (ln.b - ln.a) * i / 100;
+    pts.push([sx(x), sy(1 / x)]);
+  }
+  pts.push([sx(ln.b), sy(0)]);
+  fgPath(svg, pts, { stroke: 'none', width: 0, fill: 'var(--orange)', fillOpacity: 0.28, close: true });
+  pts = [];
+  for (i = 0; i <= 200; i++) {
+    var q = 0.63 + (9 - 0.63) * i / 200;
+    pts.push([sx(q), sy(1 / q)]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2.8 });
+  var ends = [ln.a, ln.b];
+  for (i = 0; i < 2; i++) {
+    fgLine(svg, sx(ends[i]), sy(0), sx(ends[i]), sy(1 / ends[i]), 'var(--orange)', 2.4);
+    fgCircle(svg, sx(ends[i]), sy(0), 8, { fill: 'var(--orange)', stroke: 'var(--card)', width: 2 });
+  }
+  document.getElementById('lnRead').innerHTML =
+    '<div class="row"><span>from $a$ = ' + ln.a.toFixed(2) + ' to $b$ = ' + ln.b.toFixed(2) + ', factor $b/a$</span><b>' + (ln.b / ln.a).toFixed(3) + '</b></div>' +
+    '<div class="row"><span>area $\\ln(b/a)$</span><b>' + Math.log(ln.b / ln.a).toFixed(3) + '</b></div>' +
+    '<div class="row"><span>$\\ln b - \\ln a$</span><b>' + Math.log(ln.b).toFixed(3) + ' − ' + (Math.log(ln.a) < 0 ? '(' + Math.log(ln.a).toFixed(3).replace('-', '−') + ')' : Math.log(ln.a).toFixed(3)) + '</b></div>';
+  learnRenderMath(document.getElementById('lnRead'));
+}
+
+function lnHit(x, y) {
+  var da = Math.abs(x - ln.sx(ln.a));
+  var db = Math.abs(x - ln.sx(ln.b));
+  ln.which = da < db ? 0 : 1;
+  return Math.min(da, db) < 40;
+}
+
+function lnOnDrag(x, y) {
+  var v = ln.sx.invert(x);
+  if (ln.which === 0) {
+    ln.a = fgClamp(v, 0.65, ln.b - 0.1);
+  } else {
+    ln.b = fgClamp(v, ln.a + 0.1, 9);
+  }
+  lnDraw();
+}
+
+var LN_PRESETS = [[1, 2], [2, 4], [4, 8], [1, Math.E]];
+
+function lnPick(i) {
+  ln.a = LN_PRESETS[i][0];
+  ln.b = LN_PRESETS[i][1];
+  lnDraw();
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgRange('riN', riInt, riDraw);
+  fgButtons(['riCar', 'riSq', 'riHyp'], riPick, 0);
+  fgButtons(['riL', 'riM', 'riR'], riPickWhere, 1);
+  fgOnResize(document.getElementById('riBox'), riDraw);
+  fgRange('grN', grFmtN, grDraw);
+  fgRange('grT', grFmtT, grDraw);
+  fgOnResize(document.getElementById('grBox'), grDraw);
+  fgButtons(['lnA', 'lnB', 'lnC', 'lnD'], lnPick, 0);
+  fgDrag(document.getElementById('lnFig'), lnOnDrag, lnHit);
+  fgOnResize(document.getElementById('lnBox'), lnDraw);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

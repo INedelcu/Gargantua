@@ -29,6 +29,7 @@ table.sizes th{color:var(--muted); font-weight:600}
 <nav class="pagenav pagenav-top" aria-label="Lesson navigation">
   <a class="prev" href="E_09_time_dilation.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E9 — Time dilation and Miller's planet</a>
   <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_11_moving_gas.html" rel="next">E11 — Light through moving gas <span class="ico" aria-hidden="true">►</span></a>
 </nav>
 
 <h1>Putting it together in HLSL</h1>
@@ -200,6 +201,37 @@ void SetCameraFrame(ComputeShader shader, Transform cam, float spin, Observer ob
     shader.SetVectorArray("g_CameraFrame", frame);
 }</code></pre>
 
+<p>Now we connect everything with the camera script of lesson <a href="C_01_unity_setup.html#3">C1</a>. All C# functions of this chapter go into its class. The class also gets these settings:</p>
+
+<pre class="language-csharp"><code class="language-csharp">[Header("Scene")]
+public Texture2D diskTexture;                               // gray streaks, lesson C5
+public Texture3D billowNoise;                               // lesson C7
+public Texture2D planetTexture;                             // lesson C8
+public Transform planet;
+[Range(-0.998f, 0.998f)] public float spin = 0.6f;
+public float diskSpeed = 0.1f;                              // turns per second
+public Observer observer = Observer.Static;
+[Range(-0.9f, 0.9f)] public float cameraSpeed = 0f;         // forward, as a part of c</code></pre>
+
+<p>For the gray image, set the wrap mode to Repeat and switch off sRGB, because its values are brightness and not color. The planet is an empty object, for example at $(0, 0.3, 8.9)$.</p>
+
+<p>And in <code>OnRenderImage</code>, these lines come just before the shader is started with <code>Dispatch</code>:</p>
+
+<pre class="language-csharp"><code class="language-csharp">shader.SetFloat("g_KerrSpin", spin);
+shader.SetFloat("g_DiskRotation", Application.isPlaying ? Time.time * diskSpeed : 0f);
+shader.SetTexture(kernel, "g_DiskTex", diskTexture);
+shader.SetTexture(kernel, "g_BillowTex", billowNoise);
+shader.SetTexture(kernel, "g_PlanetTex", planetTexture);
+
+Vector3 center = planet.position;
+KerrSchild(new Vector3(center.z, center.x, center.y), spin * kMass, kMass,
+           out double planetRadius, out _, out _);
+shader.SetVector("g_PlanetPos", center);
+shader.SetFloat("g_PlanetOrbitRadius", (float)planetRadius);
+
+SetPhysicalLook(shader, kernel, spin);
+SetCameraFrame(shader, transform, spin, observer, cameraSpeed);</code></pre>
+
 <h2 id="4">4. In the shader: once per pixel</h2>
 
 <p>Three numbers describe the photon of a pixel. They stay the same along the whole ray, so we put them into one small package:</p>
@@ -257,7 +289,8 @@ float GasRedshift(float r, float cosTheta, float outward, PhotonConstants photon
         g = PlungeRedshiftFactor(r, a, g_IscoEnergy, g_IscoAngularMomentum,
                                  photon.lambda, photon.Q, outward);
     }
-    return pow(max(photon.cameraEnergy * g, 0.0), g_ShiftAmount);
+    // Never exactly 0: if a knob is at 0, pow(0, 0) would be "not a number".
+    return pow(max(photon.cameraEnergy * g, 1e-6), g_ShiftAmount);
 }</code></pre>
 
 <p>Then the light. There are two ways to color the gas, painted (chapter C) and glowing (lesson E7). We calculate both and mix them:</p>
@@ -560,7 +593,9 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 
 <h2 id="9">9. When something looks wrong</h2>
 <ul>
-<li><b>The wrong side is bright.</b> A minus is missing. There are three places: the spin of the tracer is $-a$, $\lambda$ has a minus, and the speed of the camera has a minus. The bright side must be where the gas comes toward you.</li>
+<li><b>The bright side is on the right.</b> In Unity this is correct. The pictures of Unity are mirrored compared with the figures here (lesson <a href="D_10_hamiltonian_tracer.html#6">D10</a>).</li>
+<li><b>The wrong side is bright,</b> the one where the gas goes away from you. A minus is missing. There are three places: the spin of the tracer is $-a$, $\lambda$ has a minus, and the speed of the camera has a minus. The bright side must be where the gas comes toward you.</li>
+<li><b>Black spots, and with bloom large black squares.</b> Some pixels are "not a number" (NaN). Look for a division by 0, the root of a negative number, or <code>pow(0, 0)</code>. This is why <code>GasRedshift</code> never returns exactly 0.</li>
 <li><b>There is a gap or extra gas at the inner edge.</b> Use the radius from <code>KerrRadius</code>, not the distance to the center (lesson E6).</li>
 <li><b>The brightness jumps when you change the temperature.</b> You forgot to divide by the brightness of the hottest gas, <code>g_BlackbodyNorm</code> (lesson E7).</li>
 <li><b>The hottest ring is at the wrong place.</b> Check how you read the table. The first and the last value are at the <i>centers</i> of the first and the last pixel (lesson E3).</li>
@@ -585,13 +620,14 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 
 <h2 id="11">11. Where to go from here</h2>
 
-<p>You started with an arrow on a sheet of paper, and now you can draw a spinning black hole with a glowing disk. If you want to go on, here are some ideas:</p>
+<p>You started with an arrow on a sheet of paper, and now you can draw a spinning black hole with a glowing disk. If you want to go on, here are some ideas. The next lessons follow most of them:</p>
 <ul>
-<li><b>Real pictures.</b> The Event Horizon Telescope took pictures of M87* and Sagittarius A*. The gas there is a thick, thin and very hot cloud, seen with radio waves. To draw it, people simulate the gas on a computer and send rays through it, exactly like ours.</li>
-<li><b>Rings within rings.</b> Light that goes around the hole once more makes one more image, much thinner than the last one (lesson B8). To see them, you need several rays per pixel close to the edge of the shadow.</li>
-<li><b>Time.</b> Light from the back of the disk needs longer to reach us than light from the front. If the gas has a bright spot, you see it at the wrong place, where it was some time ago. Follow the time along each ray, and you can draw this.</li>
-<li><b>Polarization.</b> Light also has a direction in which it swings. It is carried along the ray as in lesson A8.</li>
-<li><b>Fall in.</b> The coordinates of our tracer work at the horizon and inside it. Give the camera to somebody who falls, and you can look around in there.</li>
+<li><b>Real pictures.</b> The Event Horizon Telescope took pictures of M87* and Sagittarius A*. The gas there is not a flat disk. It is a wide, thin and very hot cloud, seen with radio waves. To draw it, people simulate the gas on a computer and send rays through it, exactly like ours. The gas moves fast. Lesson <a href="E_11_moving_gas.html">E11</a> shows what this does to the transparency.</li>
+<li><b>Rings within rings.</b> Light that goes around the hole once more makes one more image, much thinner than the last one (lesson B8). Lesson <a href="D_15_rings_within_rings.html">D15</a> zooms into them, and lesson <a href="C_13_smooth_edges.html">C13</a> shows how to draw them without flicker.</li>
+<li><b>Time.</b> Light from the back of the disk needs longer to reach us than light from the front. If the gas has a bright spot, you see it at the wrong place, where it was some time ago. Follow the time along each ray, and you can draw this (lesson <a href="E_13_light_needs_time.html">E13</a>).</li>
+<li><b>Polarization.</b> Light also has a direction in which it swings. It is carried along the ray as in lesson A8. It shows the magnetic field of the gas (lesson <a href="E_14_polarization.html">E14</a>).</li>
+<li><b>Fall in.</b> Give the camera to Dora, who falls, and look around inside the horizon (lesson <a href="E_12_falling_camera.html">E12</a>).</li>
+<li><b>Something else.</b> Nothing in our tools is special for black holes. Lesson <a href="F_01_wormhole.html">F1</a> uses them for a wormhole.</li>
 </ul>
 
 <h2 id="12">12. Takeaways</h2>
@@ -608,6 +644,7 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 <nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
   <a class="prev" href="E_09_time_dilation.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E9 — Time dilation and Miller's planet</a>
   <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_11_moving_gas.html" rel="next">E11 — Light through moving gas <span class="ico" aria-hidden="true">►</span></a>
 </nav>
 
 </div>

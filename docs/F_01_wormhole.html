@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F1 — A wormhole — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="E_14_polarization.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E14 — Polarization</a>
+  <a class="toc" href="index.html#ch-F">Table of contents</a>
+</nav>
+
+<h1>A wormhole</h1>
+<p class="sub">A tunnel from one universe to another. Its metric is simpler than the one of a black hole, and we already have every tool to draw it.</p>
+
+<p class="lead">This lesson is a bit of play, and also a test. We take a new metric that we have never seen, and we go through the whole course with it: read the metric, draw its shape, find the Christoffel symbols, find what is conserved, calculate the curvature, ask Einstein which matter it needs, and write the shader. At the end you see two skies at once, and you can fly from one to the other. If you can follow this page, you can do the same with any metric that you find in a book.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Metric</b> (<a href="A_03_metric_tensor.html#2">A3</a>, <a href="B_01_spacetime.html#3">B1</a>): the rule that turns steps in the coordinates into real lengths and times.</li>
+<li><b>Embedding diagram</b> (<a href="A_10_embedding_diagrams.html#2">A10</a>): a curved surface that shows how much room there is. If the squared length of a step $\dd r$ is $f\,\dd r^2$, the slope of the surface is $\sqrt{f - 1}$.</li>
+<li><b>Geodesics from the best path</b> (<a href="A_07_calculus_of_variations.html#3">A7</a>): write down $L$, half the squared speed, and use the Euler–Lagrange equation.</li>
+<li><b>The vase with a narrow neck</b> (<a href="A_11_symmetries_conserved.html#3">A11</a>): on a surface that looks the same all around, the number $r^2\frac{\dd\phi}{\dd\lambda}$ stays constant, and it decides who gets through the neck.</li>
+<li><b>Gaussian curvature</b> (<a href="A_09_riemann_tensor.html#3">A9</a>): for a metric $\dd u^2 + f(u)^2\,\dd v^2$ it is $K = -\frac{f''}{f}$.</li>
+<li><b>Einstein's equations</b> (<a href="B_04_einstein_equations.html">B4</a>): curvature on the left, energy and pressure on the right.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> In the metric $\dd s^2 = -\dd t^2 + \dd l^2 + (l^2 + b_0^2)\,\dd\Omega^2$ the circles shrink to the size $b_0$ and then grow again, on the other side; light with an impact parameter below $b_0$ goes through and shows the other sky, all other light is bent and comes back; and the matter that could hold such a tunnel open would need a negative energy.
+</div>
+
+<h2 id="1">1. A center that is not there</h2>
+
+<p>Walk toward the center of a normal room, and measure the length of the circle around the center on your way. It gets shorter and shorter: $2\pi\cdot3$, $2\pi\cdot2$, $2\pi\cdot1$. At the center it is zero.</p>
+<p>In a wormhole this is different. You start on a circle with the length $2\pi\cdot5$. You walk 4 meters, and the circle has the length $2\pi\cdot3$. You go on in the same direction, 4 more meters, and now the circle has the length $2\pi\cdot5$ again. You have never turned around, and you have not passed a center. You are somewhere else.</p>
+<p>Let $l$ be the distance that you have to walk to the narrowest place, the <b>throat</b>. On the other side we count it as negative. $r$ is the size of the circles, so that a circle is $2\pi r$ long. The simplest rule that does this is the theorem of Pythagoras:</p>
+<div class="eqbox">
+$$r = \sqrt{l^2 + b_0^2}.$$
+</div>
+<div class="tablewrap"><table>
+<tr><th>Walked distance to the throat, $l$</th><td class="num">12</td><td class="num">4</td><td class="num">1</td><td class="num"><b>0</b></td><td class="num">−1</td><td class="num">−4</td><td class="num">−12</td></tr>
+<tr><th>Size of the circle, $r$ (for $b_0 = 3$)</th><td class="num">12.37</td><td class="num">5</td><td class="num">3.16</td><td class="num"><b>3</b></td><td class="num">3.16</td><td class="num">5</td><td class="num">12.37</td></tr>
+</table></div>
+<p>$b_0$ is the size of the throat. Far away, for a large $l$, $r$ is almost the same as $l$ or $-l$. So there we have normal, flat space, on both sides.</p>
+
+<h2 id="2">2. The metric and its shape</h2>
+
+<p>Now write down the metric. A step along $l$ has the length $\dd l$. Steps around have the length $r\,\dd\theta$ and $r\sin\theta\,\dd\phi$, as on a sphere of the size $r$ (lesson A3). And time is as simple as possible: all clocks run at the same rate.</p>
+<div class="eqbox">
+$$\dd s^2 = -\dd t^2 + \dd l^2 + (l^2 + b_0^2)\left(\dd\theta^2 + \sin^2\theta\,\dd\phi^2\right).$$
+</div>
+<p>The bracket at the end is often written as $\dd\Omega^2$ ("d omega squared"), the metric of the unit sphere. Homer Ellis found this metric in 1973, and it is called the <b>Ellis wormhole</b>.</p>
+<p>Because the number in front of $\dd t^2$ is $-1$ everywhere, two things follow that make it much more friendly than a black hole:</p>
+<ul>
+<li>There is no horizon. Nothing stops a clock.</li>
+<li>There is no redshift. The energy of light is conserved, and everybody at rest measures the same energy. All stars keep their color.</li>
+</ul>
+<p>Let us draw the shape with lesson A10. We need the squared length of a step $\dd r$. From $r^2 = l^2 + b_0^2$ we get $2r\,\dd r = 2l\,\dd l$, so $\dd l = \frac rl\,\dd r$ and</p>
+$$\dd l^2 = \frac{r^2}{l^2}\,\dd r^2 = \frac{r^2}{r^2 - b_0^2}\,\dd r^2, \qquad f = \frac{r^2}{r^2 - b_0^2}.$$
+<p>The slope is $\sqrt{f - 1} = \sqrt{\frac{r^2 - (r^2 - b_0^2)}{r^2 - b_0^2}} = \frac{b_0}{\sqrt{r^2 - b_0^2}}$. At $r = 5$ this is $\frac34$. At the throat, $r = 3$, the surface is vertical. The height is</p>
+$$z = b_0\,\ln\frac{r + \sqrt{r^2 - b_0^2}}{b_0}.$$
+<p>At $r = 5$ this is $3\cdot\ln\frac{5 + 4}{3} = 3\cdot\ln3 = 3.30$. The other side of the wormhole is the same surface downward, with $-z$. The curve has a famous form. A chain that hangs between two nails looks like this. It is called a catenary.</p>
+<details class="worked"><summary>Check the height</summary>
+<p>Differentiate $z$ (lesson <a href="A_19_integrals_and_logarithm.html#oneoverx">A19</a>: the slope of $\ln x$ is $\frac1x$, and the chain rule). With $w = \sqrt{r^2 - b_0^2}$, the slope of $w$ is $\frac rw$. So</p>
+$$\frac{\dd z}{\dd r} = b_0\cdot\frac{1}{r + w}\cdot\left(1 + \frac rw\right) = b_0\cdot\frac{1}{r + w}\cdot\frac{w + r}{w} = \frac{b_0}{w}.$$
+<p>That is the slope that we need. At the throat, $w = 0$ and $z = b_0\ln1 = 0$.</p>
+</details>
+
+<figure>
+<div id="wh3d" role="img" aria-label="The shape of the wormhole: two flat sheets connected by a tunnel, with light rays on it."></div>
+<div class="ctl">
+  <label>impact parameter $b$ <input id="whB" type="range" min="0" max="8" step="0.01" value="2.5"> <b id="whBOut"></b></label>
+  <button id="whT" type="button">$b = 2.99$</button>
+  <button id="whR" type="button">$b = 3.01$</button>
+</div>
+<div class="panel" id="whRead"></div>
+<figcaption>Figure 1. The space of a wormhole with $b_0 = 3$, in the plane of the equator. The upper sheet is our universe, and the lower one is the other universe. The orange line is a light ray that comes from the left, on our side. Thin: a ray from the same start with $b = b_0$, which circles the throat. Drag to rotate, scroll to zoom.</figcaption>
+</figure>
+<p>In lesson A10 we had to be careful: light does not follow the straight lines of the funnel of a black hole, because there the clocks run differently at each place. Here all clocks run at the same rate. So this time the picture tells the full truth. <b>The light rays are the geodesics of this surface.</b> You could stretch a thread on it.</p>
+
+<h2 id="3">3. The rays</h2>
+
+<p>We use the recipe of lesson A7. A ray can be turned into the equator, $\theta = 90°$, as before. A dot means the derivative with respect to $\lambda$. Half the squared speed is</p>
+$$L = \tfrac12\left(\dot l^2 + (l^2 + b_0^2)\,\dot\phi^2\right).$$
+<p>The Euler–Lagrange equation has a velocity slot and a position slot: the rate of change of $\pd{L}{\dot x}$ is $\pd Lx$. We do it for both coordinates:</p>
+<ul>
+<li>For $\phi$: $L$ does not contain $\phi$ itself, so the position slot is 0. The velocity slot does not change: $h = (l^2 + b_0^2)\,\dot\phi = r^2\dot\phi$. It is the angular momentum.</li>
+<li>For $l$: the velocity slot is $\dot l$, and its rate of change is $\ddot l$. The position slot is $l\,\dot\phi^2$. So $\ddot l = l\,\dot\phi^2$.</li>
+</ul>
+<p>Put $\dot\phi = \frac{h}{r^2}$ into the second line:</p>
+<div class="eqbox">
+$$\ddot l = \frac{h^2\,l}{r^4}, \qquad \dot\phi = \frac{h}{r^2}, \qquad r^2 = l^2 + b_0^2.$$
+</div>
+<p>This is all that the shader has to know. (If you compare with $\ddot l + \Gamma^l{}_{\phi\phi}\dot\phi^2 = 0$, you can read off the Christoffel symbol $\Gamma^l{}_{\phi\phi} = -l$.) Something at rest has $\dot\phi = 0$ and so $\ddot l = 0$. It stays at rest. This wormhole does not pull you in. Even so, it bends light, because space itself is curved.</p>
+<h3>Who gets through?</h3>
+<p>Light has the speed 1. Its speed around is $r\dot\phi = \frac hr$. So Pythagoras gives $\dot l^2 = 1 - \frac{h^2}{r^2}$. Far away, $h$ is the impact parameter $b$ of the ray, as in lesson B8. The ray turns around where $\dot l = 0$, which is at $r = b$.</p>
+<p>But $r$ is never smaller than $b_0$. So if $b$ is below $b_0$, there is no place to turn around, and the ray goes through:</p>
+<div class="eqbox">
+$$b \lt b_0: \text{ through to the other side}, \qquad b \gt b_0: \text{ back to our side}.$$
+</div>
+<p>This is the vase of lesson A11. And as with the photon sphere of a black hole, the light at the limit $b = b_0$ circles around the throat, and the smallest disturbance decides on which side it leaves. The table shows the angle by which a ray goes around the throat in total, for $b_0 = 3$. In flat space it is always 180°:</p>
+<div class="tablewrap"><table>
+<tr><th>$b$</th><td class="num">0.6</td><td class="num">1.8</td><td class="num">2.7</td><td class="num">2.97</td><td class="num">3.03</td><td class="num">3.3</td><td class="num">4</td><td class="num">5</td><td class="num">10</td></tr>
+<tr><th>goes around by</th><td class="num">36°</td><td class="num">120°</td><td class="num">235°</td><td class="num">381°</td><td class="num">385°</td><td class="num">266°</td><td class="num">219°</td><td class="num">201°</td><td class="num">184°</td></tr>
+<tr><th>side</th><td>other</td><td>other</td><td>other</td><td>other</td><td>ours</td><td>ours</td><td>ours</td><td>ours</td><td>ours</td></tr>
+</table></div>
+
+<h2 id="4">4. What does it cost?</h2>
+
+<p>Nobody has ever seen a wormhole. Einstein's equations can tell us what we would need to build one. First the curvature. Cut the space along the equator. Its metric is $\dd l^2 + r(l)^2\,\dd\phi^2$, so lesson A9 gives $K = -\frac{r''}{r}$. The derivatives of $r = \sqrt{l^2 + b_0^2}$ are</p>
+$$r' = \frac lr, \qquad r'' = \frac{1\cdot r - l\cdot r'}{r^2} = \frac{r - l^2/r}{r^2} = \frac{r^2 - l^2}{r^3} = \frac{b_0^2}{r^3}.$$
+<p>So the curvature is negative, like on a saddle:</p>
+$$K = -\frac{b_0^2}{r^4}.$$
+<p>At the throat of our example it is $-\frac19$. At $r = 5$ it is $-\frac{9}{625}$, almost nothing.</p>
+<p>There are three such cuts through each point: two that contain the direction $l$, both with this $K$, and one along the sphere. The one along the sphere has the curvature $\frac{1 - r'^2}{r^2} = \frac{1 - l^2/r^2}{r^2} = +\frac{b_0^2}{r^4}$. (In flat space $r' = 1$ and it is zero.) If the clocks run at the same rate everywhere, the time part of Einstein's equations is simply the sum of the three:</p>
+$$8\pi G\,\rho = -\frac{b_0^2}{r^4} - \frac{b_0^2}{r^4} + \frac{b_0^2}{r^4} = -\frac{b_0^2}{r^4}.$$
+<p>Here $\rho$ (rho) is the density of the energy, with $c = 1$. <b>It is negative.</b> Normal matter has a positive energy. It pulls light rays together. Here the rays come together on one side and spread out again on the other side, so something must push them apart.</p>
+<p>How much is it? For a throat of $b_0 = 1$ km we need, at the throat, minus $5\times10^{19}$ kilograms in each cubic meter. This is about 100 times the density of a neutron star, with the wrong sign. Quantum physics knows tiny amounts of negative energy, but nobody knows a way to get so much, or to hold it in place. So for now, a wormhole is a solution of the equations, and not a thing in the sky.</p>
+
+<h2 id="5">5. What do you see?</h2>
+
+<p>You are at the distance $l = 4$ from the throat of size $b_0 = 3$, so $r = 5$. A pixel looks at the angle $\alpha$ (alpha) from the direction to the throat. Its ray has $b = r\sin\alpha$. (No clock and no redshift, so this is simple.) It goes through if</p>
+$$\sin\alpha \lt \frac{b_0}{r} = \frac35, \qquad \alpha \lt 36.9°.$$
+<p>So the wormhole looks like a <b>round window</b>, or like a glass ball. Inside, you see the whole sky of the other universe. All of it! Rays close to the edge of the window go around the throat by any angle, so every direction appears there, and in thin rings it appears again and again. Outside the window you see your own sky, bent around the edge.</p>
+<p>At the throat itself, $r = b_0$, the window fills one half of your view, and the other half is home.</p>
+
+<figure>
+<div id="wvHost" role="img" aria-label="The view of a wormhole with two different skies, and a flight through it."></div>
+<div class="ctl">
+  <button id="wvGo" type="button">fly through</button>
+  <label>place $l$ <input id="wvL" type="range" min="-8" max="8" step="0.01" value="4"> <b id="wvLOut"></b></label>
+  <label>length of the tunnel <input id="wvA" type="range" min="0" max="3" step="0.05" value="0"> <b id="wvAOut"></b></label>
+</div>
+<div class="ctl">
+  <span>look:</span>
+  <button id="wvF" type="button">forward</button>
+  <button id="wvK" type="button">to the side</button>
+  <button id="wvB" type="button">back</button>
+  <span>show:</span>
+  <button id="wvS" type="button">two skies</button>
+  <button id="wvG" type="button">with lines</button>
+</div>
+<div class="panel" id="wvRead"></div>
+<figcaption>Figure 2. Live, with $b_0 = 1$. Our sky is violet and blue, and the sky of the other universe is orange and green. Press "fly through". The camera always moves in the same direction. (The example of the text, with $l = 4$ and $b_0 = 3$, is $l = \frac43$ here.) Drag to look around. The second slider makes the tunnel longer: a tube of constant size between the two mouths.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Fly through slowly, looking forward. The window opens, fills everything, and you are in the other universe. There is no moment in which something happens.</li>
+<li>Then look back. There is a round window again, and home is inside.</li>
+<li>Switch on the lines, and look at the edge of the window from $l = 4$. The lines crowd together on both sides of the edge.</li>
+<li>Make the tunnel longer. Now the light can wind around the tube before it leaves. You see rings inside the window, and each ring is one more picture of the whole other sky.</li>
+</ol>
+<p>For the film <i>Interstellar</i>, Kip Thorne and the company Double Negative made such pictures in 2014. They used one more knob, which makes the change from the tube to the outside softer. They chose a very short tunnel, because the many images in a long one were confusing.</p>
+
+<h2 id="6">6. The code</h2>
+
+<p>The structure is the one of lesson C12: find the plane of the ray, follow two numbers in it, and go back to 3D at the end. Only three things are different. The distance $l$ can be negative. There is no captured ray. And at the end we have to look on which side we are.</p>
+<p>With a tube of the length $2a$ in the middle, $r$ stays at $b_0$ while $l$ is between $-a$ and $a$, and outside we use $|l| - a$ instead of $|l|$. The equation for $\ddot l$ becomes $\frac{h^2}{r^3}\,r'$, and $r' = \frac{|l| - a}{r}$ with the sign of $l$. In the tube $r' = 0$, so the light moves evenly.</p>
+<div class="codefile">Wormhole.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">#define kThroat      1.0      // b0
+#define kHalfTunnel  0.0      // a
+#define kEscape      60.0
+#define kMaxSteps    300
+
+// The size r of the circles at l. s: how far we are outside the tube, with the sign of l.
+float ThroatRadius(float l, out float s)
+{
+    s = sign(l) * max(abs(l) - kHalfTunnel, 0.0);
+    return sqrt(s * s + kThroat * kThroat);
+}
+
+// Section 3: the acceleration of l (x) and the speed of the angle phi (y).
+float2 WormholeRates(float l, float h)
+{
+    float s;
+    float r = ThroatRadius(l, s);
+    float w = h / (r * r);
+    return float2(w * w * s, w);
+}
+
+// l: place of the camera, outward: unit vector away from our mouth, n: direction of the pixel.
+// Returns the direction of the ray at the end. side: +1 = our sky, -1 = the other one.
+float3 TraceWormhole(float l, float3 outward, float3 n, out float side)
+{
+    float vl = dot(n, outward);                          // speed along l
+    float3 across = n - vl * outward;
+    float sinA = max(length(across), 1e-6);
+    across /= sinA;
+    float s;
+    float r = ThroatRadius(l, s);
+    float h = r * sinA;
+    float phi = 0.0;
+    [loop]
+    for (int i = 0; i &lt; kMaxSteps; i++)
+    {
+        r = ThroatRadius(l, s);
+        if (abs(l) &gt; kEscape &amp;&amp; l * vl &gt; 0.0)
+        {
+            break;
+        }
+        float d = 0.1 * r;                               // small steps near the throat
+        float2 k1 = WormholeRates(l, h);
+        float2 k2 = WormholeRates(l + 0.5 * d * vl, h);
+        float2 k3 = WormholeRates(l + 0.5 * d * (vl + 0.5 * d * k1.x), h);
+        float2 k4 = WormholeRates(l + d * (vl + 0.5 * d * k2.x), h);
+        l += d * (vl + (d / 6.0) * (k1.x + k2.x + k3.x));
+        vl += (d / 6.0) * (k1.x + 2.0 * k2.x + 2.0 * k3.x + k4.x);
+        phi += (d / 6.0) * (k1.y + 2.0 * k2.y + 2.0 * k3.y + k4.y);
+    }
+    side = l &gt; 0.0 ? 1.0 : -1.0;
+    float3 radial = cos(phi) * outward + sin(phi) * across;
+    float3 around = cos(phi) * across - sin(phi) * outward;
+    return normalize(vl * radial + side * (h / r) * around);
+}</code></pre>
+<p>Why is there a <code>side</code> in the last line? On our side, away from the mouth means that $l$ grows, and the direction of the ray is $\dot l$ times the radial direction plus $\frac hr$ times the direction around. On the other side, away from the mouth means that $l$ shrinks, so the radial part gets a minus. But one reversed direction out of three is a mirror. You would see the stars of the other sky mirrored, and a constellation would look wrong. We may choose freely how we attach the other sky. So we reverse all of its directions once more, $(x, y, z)$ becomes $(-x, -y, -z)$. A mirror image of a mirror image is a normal picture. Together: the radial part has a plus again, and the part around has the minus.</p>
+<p>The four lines with <code>k1</code> to <code>k4</code> are RK4 (lesson A15), written for an acceleration that depends only on the place. The position uses the first three, and the speed uses all four. In the main function you need two sky textures:</p>
+<pre class="language-hlsl"><code class="language-hlsl">    float side;
+    float3 dir = TraceWormhole(g_CameraL, g_Outward, CameraRayDirection(id.xy), side);
+    float3 color = side &gt; 0.0 ? g_Sky.SampleLevel(sampler_g_Sky, dir, 0).rgb
+                              : g_OtherSky.SampleLevel(sampler_g_Sky, dir, 0).rgb;</code></pre>
+<p>In Unity, the camera must not move with its position in the scene, because the scene has no place for the other side. Keep $l$ and the unit vector <code>g_Outward</code> as your own variables, and change $l$ when the player flies forward.</p>
+<details class="worked"><summary>Where do the four RK4 lines come from?</summary>
+<p>The state is the pair $(l, \dot l)$. Its rates are $(\dot l, \ddot l)$. Lesson A15 takes four looks:</p>
+<ol>
+<li>at the start: the speed is $v$, and the acceleration $k_1$,</li>
+<li>half a step ahead, with the speed $v$: the place is $l + \frac d2v$, and the speed there $v + \frac d2k_1$,</li>
+<li>half a step ahead, with this new speed: the place is $l + \frac d2\left(v + \frac d2k_1\right)$, and the speed there $v + \frac d2k_2$,</li>
+<li>a full step ahead, with that speed: the place is $l + d\left(v + \frac d2k_2\right)$, and the speed there $v + d\,k_3$.</li>
+</ol>
+<p>The new place is $l$ plus $\frac d6$ times the first speed, twice the second, twice the third and the fourth: $v + 2\left(v + \frac d2k_1\right) + 2\left(v + \frac d2k_2\right) + v + d\,k_3 = 6v + d\,(k_1 + k_2 + k_3)$. That is the line with the first three.</p>
+</details>
+
+<h2 id="7">7. What we have used</h2>
+<div class="tablewrap"><table>
+<tr><th>Step</th><th>Lesson</th></tr>
+<tr><td>read the metric</td><td>A3, B1</td></tr>
+<tr><td>draw the shape</td><td>A10, A19</td></tr>
+<tr><td>equations of the rays</td><td>A6, A7</td></tr>
+<tr><td>what is conserved, who gets through</td><td>A11, B8</td></tr>
+<tr><td>curvature</td><td>A9</td></tr>
+<tr><td>which matter</td><td>B4</td></tr>
+<tr><td>small steps</td><td>A15, A16</td></tr>
+<tr><td>the plane of the ray, the shader</td><td>C1, C12</td></tr>
+</table></div>
+<p>This is the recipe for every metric. If a metric has fewer symmetries, take the tracer of lesson D10 instead. It needs only the inverse metric and its slopes.</p>
+
+<h2 id="8">8. Check yourself</h2>
+<details class="worked"><summary>A wormhole has $b_0 = 5$. You are 12 meters from the throat. How large is the circle through your place, and how large is the window that you see?</summary>
+<p>$r = \sqrt{144 + 25} = 13$, so the circle is $2\pi\cdot13$ long. The edge of the window is at $\sin\alpha = \frac{5}{13} = 0.385$, so $\alpha = 22.6°$. The window is 45° wide.</p>
+</details>
+<details class="worked"><summary>Why is the window not black, like the shadow of a black hole?</summary>
+<p>The rays in it do not end anywhere. They come out on the other side and reach a sky. In a black hole they end at the horizon, from which no light comes.</p>
+</details>
+<details class="worked"><summary>How long does light need for the way from $l = 4$ on our side to $l = -4$ on the other side, straight through?</summary>
+<p>All clocks run at the same rate, and $l$ is the walked distance. So it is $\frac{8\text{ m}}{c}$, 27 nanoseconds. There is no delay as in lesson E13.</p>
+</details>
+<details class="worked"><summary>Set $b_0 = 0$. What is left?</summary>
+<p>$r = |l|$, and the metric is $-\dd t^2 + \dd r^2 + r^2\,\dd\Omega^2$, flat spacetime in polar coordinates. The curvature and the energy are zero. There are two flat universes that touch in one point.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li>In a wormhole the circles shrink to $b_0$ and grow again. There is no center and no horizon.</li>
+<li>The rays follow $\ddot l = \frac{h^2l}{r^4}$. Below $b = b_0$ they go through.</li>
+<li>It looks like a round window with the angle $\sin\alpha = \frac{b_0}{r}$, and it shows the whole sky of the other side.</li>
+<li>It would need negative energy, so do not wait for one.</li>
+<li>Metric, shape, conserved numbers, equations, shader: the same path works for every metric.</li>
+</ul>
+
+<p class="small">References: H. G. Ellis, "Ether flow through a drainhole: a particle model in general relativity", <i>Journal of Mathematical Physics</i> 14, 104 (1973). M. S. Morris and K. S. Thorne, "Wormholes in spacetime and their use for interstellar travel: a tool for teaching general relativity", <i>American Journal of Physics</i> 56, 395 (1988). O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Visualizing Interstellar's wormhole", <i>American Journal of Physics</i> 83, 486 (2015).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="E_14_polarization.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E14 — Polarization</a>
+  <a class="toc" href="index.html#ch-F">Table of contents</a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="assets/fragview.js"></script>
+<script>
+// ---------------------------------------------------------------- small helpers
+
+function f1Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function f1Minus(v, digits) {
+  return (v < 0 ? '−' : '') + Math.abs(v).toFixed(digits);
+}
+
+// ---------------------------------------------------------------- Figure 1: the surface and the rays
+
+var WH_B0 = 3;
+var WH_RMAX = 12;
+var wh = { s: null, ray: null, limit: null };
+
+function whZ(l) {
+  var r = Math.sqrt(l * l + WH_B0 * WH_B0);
+  var z = WH_B0 * Math.log((r + Math.abs(l)) / WH_B0);
+  return l < 0 ? -z : z;
+}
+
+function whPoint(l, phi) {
+  var r = Math.sqrt(l * l + WH_B0 * WH_B0);
+  return [r * Math.cos(phi), r * Math.sin(phi), whZ(l)];
+}
+
+function whLMax() {
+  return Math.sqrt(WH_RMAX * WH_RMAX - WH_B0 * WH_B0);
+}
+
+// Section 3, with small RK4 steps. Returns the points on the surface, the side and the whole angle.
+function whTrace(b) {
+  var l = whLMax();
+  var v = -Math.sqrt(1 - b * b / (WH_RMAX * WH_RMAX));
+  var phi = 0;
+  var pts = [];
+  var i;
+  for (i = 0; i < 4000; i++) {
+    pts.push(whPoint(l, Math.PI - phi));
+    if (i > 0 && Math.abs(l) > whLMax() && l * v > 0) {
+      break;
+    }
+    if (phi > 8 * Math.PI) {
+      break;
+    }
+    var d = 0.02 * Math.sqrt(l * l + WH_B0 * WH_B0);
+    var k1 = whRates(l, b);
+    var k2 = whRates(l + 0.5 * d * v, b);
+    var k3 = whRates(l + 0.5 * d * (v + 0.5 * d * k1[0]), b);
+    var k4 = whRates(l + d * (v + 0.5 * d * k2[0]), b);
+    l += d * (v + d / 6 * (k1[0] + k2[0] + k3[0]));
+    v += d / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+    phi += d / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+  }
+  return { pts: pts, l: l, phi: phi + 2 * whRest(b) };
+}
+
+// The angle between r = WH_RMAX and infinity: the integral of b dx / (sqrt(1 - b0^2 x^2) sqrt(1 - b^2 x^2)), x = 1/r.
+function whRest(b) {
+  var n = 40;
+  var d = 1 / WH_RMAX / n;
+  var sum = 0;
+  var i;
+  for (i = 0; i < n; i++) {
+    var x = (i + 0.5) * d;
+    sum += b * d / Math.sqrt((1 - WH_B0 * WH_B0 * x * x) * (1 - b * b * x * x));
+  }
+  return sum;
+}
+
+function whRates(l, h) {
+  var r2 = l * l + WH_B0 * WH_B0;
+  var w = h / r2;
+  return [w * w * l, w];
+}
+
+function whUpdate() {
+  if (!wh.s) {
+    return;
+  }
+  var b = fgValue('whB');
+  var t = whTrace(b);
+  wh.ray.set(t.pts);
+  wh.s.requestDraw();
+  var read = document.getElementById('whRead');
+  read.innerHTML =
+    f1Row('the ray', t.l < 0 ? 'goes through' : 'comes back') +
+    f1Row('goes around by', (t.phi * 180 / Math.PI).toFixed(0) + '°') +
+    f1Row('smallest circle on its way', '$2\\pi\\cdot' + Math.max(b, WH_B0).toFixed(2) + '$');
+  learnRenderMath(read);
+}
+
+function whSet(b) {
+  document.getElementById('whB').value = String(b);
+  document.getElementById('whBOut').textContent = Number(b).toFixed(2);
+  whUpdate();
+}
+
+function whThrough() {
+  whSet(2.99);
+}
+
+function whReturn() {
+  whSet(3.01);
+}
+
+function whFmt(v) {
+  return Number(v).toFixed(2);
+}
+
+function whInit() {
+  var s = new Scene3D(document.getElementById('wh3d'), { aspect: 1.55, up: 'z', dist: 36, yaw: -1.2, pitch: 0.42 });
+  wh.s = s;
+  var L = whLMax();
+  s.mesh(g3Parametric(whPoint, 0, L, 40, 0, 2 * Math.PI, 72), { color: 'blue', alpha: 0.22 });
+  s.mesh(g3Parametric(whPoint, -L, 0, 40, 0, 2 * Math.PI, 72), { color: 'green', alpha: 0.22 });
+  var i;
+  var k;
+  for (i = -4; i <= 4; i++) {
+    var l = L * i / 4;
+    var ring = [];
+    for (k = 0; k <= 96; k++) {
+      ring.push(whPoint(l, k * Math.PI / 48));
+    }
+    s.lines(ring, { color: i === 0 ? 'red' : (i > 0 ? 'blue' : 'green'), width: i === 0 ? 3 : 1, alpha: i === 0 ? 1 : 0.6 });
+  }
+  for (i = 0; i < 12; i++) {
+    var line = [];
+    for (k = 0; k <= 60; k++) {
+      line.push(whPoint(-L + 2 * L * k / 60, i * Math.PI / 6));
+    }
+    s.lines(line, { color: 'muted', width: 0.8, alpha: 0.5 });
+  }
+  wh.limit = s.lines(whTrace(3 - 1e-7).pts.slice(0, 420), { color: 'orange', width: 1.3, alpha: 0.6 });
+  wh.ray = s.lines([[0, 0, 0], [1, 0, 0]], { color: 'orange', width: 4 });
+  s.label([-WH_RMAX * 0.62, -WH_RMAX * 0.78, whZ(L) + 0.6], 'our universe', { color: 'blue' });
+  s.label([-WH_RMAX * 0.62, -WH_RMAX * 0.78, -whZ(L) - 0.6], 'the other universe', { color: 'green' });
+}
+
+// ---------------------------------------------------------------- Figure 2: the view
+
+var WV_CODE = [
+  '// The size of the circles (x) and r r\' (y) at l: a tube of the length 2 a with two mouths.',
+  'fn throat(l: f32) -> vec2f {',
+  '  let s = sign(l) * max(abs(l) - u.a, 0.0);',
+  '  return vec2f(sqrt(s * s + 1.0), s);',
+  '}',
+  '',
+  'fn rates(l: f32, h: f32) -> vec2f {',
+  '  let t = throat(l);',
+  '  let w = h / (t.x * t.x);',
+  '  return vec2f(w * w * t.y, w);',
+  '}',
+  '',
+  'fn skyOne(d: vec3f) -> vec3f {',
+  '  var c = skyNebula(d, vec3f(0.30, 0.12, 0.42), vec3f(0.08, 0.17, 0.42), 0.0) + skyStars(d, 150.0);',
+  '  if (u.grid > 0.5) {',
+  '    c = c * 0.35 + skyGrid(d, vec3f(0.35, 0.55, 1.0), vec3f(0.5, 0.45, 1.0), vec3f(0.9, 0.9, 1.0));',
+  '  }',
+  '  return c;',
+  '}',
+  '',
+  'fn skyTwo(d0: vec3f) -> vec3f {',
+  '  let d = d0.zxy;',
+  '  var c = skyNebula(d, vec3f(0.62, 0.27, 0.05), vec3f(0.10, 0.34, 0.14), 23.0) + skyStars(d, 150.0) * vec3f(1.0, 0.86, 0.6);',
+  '  if (u.grid > 0.5) {',
+  '    c = c * 0.35 + skyGrid(d0, vec3f(1.0, 0.5, 0.15), vec3f(0.4, 0.8, 0.25), vec3f(1.0, 0.9, 0.5));',
+  '  }',
+  '  return c;',
+  '}',
+  '',
+  'fn shade(ndc0: vec2f, px: vec2f) -> vec3f {',
+  '  let j = (hash33(vec3f(px, u.frame + 1.0)).xy - 0.5) * 2.0 / vec2f(u.resX, u.resY);',
+  '  let ndc = ndc0 + j;',
+  '  let n = normalize(u.camFwd + ndc.x * u.aspect * u.tanHalf * u.camRight + ndc.y * u.tanHalf * u.camUp);',
+  '  let X = vec3f(0.0, 0.0, 1.0);',
+  '  var l = u.l;',
+  '  var v = n.z;',
+  '  var Y = n - v * X;',
+  '  let sn = max(length(Y), 1e-6);',
+  '  Y /= sn;',
+  '  let h = throat(l).x * sn;',
+  '  var phi = 0.0;',
+  '  for (var i = 0; i < 400; i++) {',
+  '    if (abs(l) > 60.0 && l * v > 0.0) {',
+  '      break;',
+  '    }',
+  '    let d = 0.1 * throat(l).x;',
+  '    let k1 = rates(l, h);',
+  '    let k2 = rates(l + 0.5 * d * v, h);',
+  '    let k3 = rates(l + 0.5 * d * (v + 0.5 * d * k1.x), h);',
+  '    let k4 = rates(l + d * (v + 0.5 * d * k2.x), h);',
+  '    l += d * (v + d / 6.0 * (k1.x + k2.x + k3.x));',
+  '    v += d / 6.0 * (k1.x + 2.0 * k2.x + 2.0 * k3.x + k4.x);',
+  '    phi += d / 6.0 * (k1.y + 2.0 * k2.y + 2.0 * k3.y + k4.y);',
+  '  }',
+  '  let radial = cos(phi) * X + sin(phi) * Y;',
+  '  let around = cos(phi) * Y - sin(phi) * X;',
+  '  let side = select(-1.0, 1.0, l > 0.0);',
+  '  let dir = normalize(v * radial + side * h / throat(l).x * around);',
+  '  if (side > 0.0) {',
+  '    return skyOne(dir);',
+  '  }',
+  '  return skyTwo(dir);',
+  '}'
+].join('\n');
+
+// l: the place of the camera. The slider only shows it, because it rounds to its step.
+var wv = { v: null, grid: 0, flying: false, last: null, l: 4 };
+
+function wvUpdate() {
+  if (!wv.v) {
+    return;
+  }
+  var l = wv.l;
+  var a = fgValue('wvA') * 0.5;
+  wv.v.set({ l: l, a: a, grid: wv.grid });
+  var s = Math.max(0, Math.abs(l) - a);
+  var r = Math.sqrt(s * s + 1);
+  var where = Math.abs(l) < 0.02 && a === 0 ? 'in the throat' : (s === 0 ? 'in the tunnel' : (l > 0 ? 'our universe' : 'the other universe'));
+  var read = document.getElementById('wvRead');
+  read.innerHTML =
+    f1Row('you are', where) +
+    f1Row('size of the circles $r$', r.toFixed(2)) +
+    f1Row('radius of the window', s > 0 ? (Math.asin(1 / r) * 180 / Math.PI).toFixed(1) + '°' : '90°') +
+    f1Row('in the window you see', l > 0 ? 'the other universe' : 'our universe');
+  learnRenderMath(read);
+}
+
+function wvFmtL(v) {
+  return f1Minus(Number(v), 2);
+}
+
+function wvFmtA(v) {
+  return Number(v).toFixed(2);
+}
+
+function wvSetL(l) {
+  wv.l = l;
+  document.getElementById('wvL').value = String(l);
+  document.getElementById('wvLOut').textContent = wvFmtL(l);
+  wvUpdate();
+}
+
+function wvSlide() {
+  wv.l = fgValue('wvL');
+  wvUpdate();
+}
+
+function wvStop() {
+  wv.flying = false;
+  document.getElementById('wvGo').textContent = 'fly through';
+}
+
+function wvTick(t) {
+  if (!wv.flying) {
+    return false;
+  }
+  if (wv.last === null) {
+    wv.last = t;
+  }
+  var l = wv.l;
+  l -= Math.min(0.1, t - wv.last) * (0.35 + 0.25 * Math.abs(l));
+  wv.last = t;
+  wvSetL(Math.max(-8, l));
+  if (l <= -8) {
+    wvStop();
+    return false;
+  }
+  return true;
+}
+
+function wvGo() {
+  if (wv.flying) {
+    wvStop();
+    return;
+  }
+  if (wv.l < -5) {
+    wvSetL(6);
+  }
+  wv.flying = true;
+  wv.last = null;
+  document.getElementById('wvGo').textContent = 'stop';
+  wv.v.animate(wvTick);
+}
+
+function wvLook(i) {
+  if (!wv.v) {
+    return;
+  }
+  wv.v.cam.yaw = [0, -Math.PI / 2, Math.PI][i];
+  wv.v.cam.pitch = 0;
+  wv.v.restart();
+}
+
+function wvGrid(i) {
+  wv.grid = i;
+  wvUpdate();
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  whInit();
+  fgRange('whB', whFmt, whUpdate);
+  document.getElementById('whT').addEventListener('click', whThrough);
+  document.getElementById('whR').addEventListener('click', whReturn);
+  whUpdate();
+  wv.v = new FragView(document.getElementById('wvHost'), { code: WV_CODE, uniforms: ['l', 'a', 'grid'], values: { l: 4, a: 0, grid: 0 }, camera: { yaw: 0, pitch: 0, dist: 1, fov: 80 }, look: true, accumulate: 24, exposure: 1.2 });
+  fgRange('wvL', wvFmtL, wvSlide);
+  fgRange('wvA', wvFmtA, wvUpdate);
+  document.getElementById('wvGo').addEventListener('click', wvGo);
+  fgButtons(['wvF', 'wvK', 'wvB'], wvLook, 0);
+  fgButtons(['wvS', 'wvG'], wvGrid, 0);
+  wvUpdate();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

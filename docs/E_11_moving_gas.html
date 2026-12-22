@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E11 — Light through moving gas — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="E_10_natural_kerr_hlsl.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E10 — Putting it together in HLSL</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_12_falling_camera.html" rel="next">E12 — Falling in with the camera <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Light through moving gas</h1>
+<p class="sub">The gas of the disk flies at half the speed of light. We know what this does to the light that it sends. But it also changes how much light gets through, and our renderer has ignored this until now.</p>
+
+<p class="lead">In lesson C6 a ray went through the gas, and each piece of the way took away some of the light. How much depended only on the density and on the length of the step. That is right for a cloud that stands still. But a ray that runs against the stream meets more atoms than a ray that runs with it, just as you meet more people when you walk against the crowd. The correction turns out to be one division by a number that we already have. It makes the bright side of the disk more transparent and the dark side more opaque.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Transmittance</b> (<a href="A_19_integrals_and_logarithm.html#fog">A19</a>, <a href="C_06_volumetric_disk.html#2">C6</a>): the part $T$ of the light that gets through. With the extinction $\kappa$ (kappa) per length and the way $s$, it is $T = e^{-\kappa s}$.</li>
+<li><b>Moving things are shorter</b> (<a href="B_04_einstein_equations.html#3">B4</a>): along the direction of motion, by the factor $\gamma = \frac{1}{\sqrt{1 - v^2}}$. For $v = 0.6$ it is 1.25.</li>
+<li><b>Redshift factor</b> $g$ (<a href="E_02_redshift_factor.html#1">E2</a>): the energy of a photon at the camera divided by its energy at the gas. Gas that comes toward you has $g$ above 1.</li>
+<li><b>Brightness</b> (<a href="E_03_brightness_under_shift.html#2">E3</a>): the light of a glowing surface arrives with the factor $g^4$.</li>
+<li><b>Step of the tracer</b> (<a href="D_10_hamiltonian_tracer.html#2">D10</a>): the tracer follows a ray in steps of a parameter $\lambda$ (lambda), with $\frac{\dd x}{\dd\lambda}$ equal to the momentum. For a photon with the energy 1 far away.</li>
+<li><b>Map and ruler</b> (<a href="B_10_local_measurements.html#1">B10</a>): a length in our coordinates is not the length that somebody measures there.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A ray that runs with the gas passes fewer atoms than one that runs against it, and the number is exactly the one at rest divided by $g$, so the extinction in the shader needs the factor $\frac1g$; thick gas is brighter by $g^4$, but thin gas only by $g^3$.
+</div>
+
+<h2 id="1">1. Counting atoms</h2>
+
+<p>Take a pipe of gas. At rest, it has 10 atoms per meter, one behind the other. A flash of light runs through the pipe and passes every atom once. In 1 meter it passes 10 atoms. Each atom has a chance to swallow a bit of the light. So if we know the number of atoms, we know how much light is lost.</p>
+<p>Now the gas flows in the <b>same direction as the light</b>, with $v = 0.6$. The light runs 1 meter. What happens?</p>
+<ol>
+<li>While the light runs 1 meter, the gas moves on by 0.6 meters. So the light overtakes only a piece of gas that is 0.4 meters long.</li>
+<li>The moving gas is squeezed along its motion, by $\gamma = 1.25$ (lesson B4). So there are 12.5 atoms per meter, and not 10.</li>
+<li>The light passes $0.4\cdot12.5 = 5$ atoms.</li>
+</ol>
+<p>That is half as many as at rest. Now let the gas flow <b>against the light</b>. While the light runs 1 meter, the gas comes 0.6 meters toward it. So 1.6 meters of gas pass by, with 12.5 atoms per meter. That makes $1.6\cdot12.5 = 20$ atoms, twice as many as at rest.</p>
+<div class="tablewrap"><table>
+<tr><th>The gas</th><th>Atoms per meter of the way</th><th>Compared to rest</th><th>$g$, for a camera at the end of the ray</th></tr>
+<tr><td>flows with the light, at 0.6</td><td class="num">5</td><td class="num">0.5</td><td class="num">2</td></tr>
+<tr><td>is at rest</td><td class="num">10</td><td class="num">1</td><td class="num">1</td></tr>
+<tr><td>flows against the light, at 0.6</td><td class="num">20</td><td class="num">2</td><td class="num">0.5</td></tr>
+</table></div>
+<p>The last column is from lesson E2: gas that flies toward the camera at 0.6 has $g = \sqrt{\frac{1 + 0.6}{1 - 0.6}} = 2$, and gas that flies away has $\frac12$. Compare the last two columns. The number of atoms is multiplied by $\frac1g$.</p>
+
+<figure>
+<div class="svgfig" id="trBox"><svg id="trFig" role="img" aria-label="A flash of light runs through moving atoms. The atoms that it has passed are marked."></svg></div>
+<div class="ctl">
+  <label>speed of the gas <input id="trV" type="range" min="-0.9" max="0.9" step="0.05" value="0.6"> <b id="trVOut"></b></label>
+  <label>time <input id="trT" type="range" min="0" max="1" step="0.005" value="0.5"> <b id="trTOut"></b></label>
+  <button id="trGo" type="button">run</button>
+</div>
+<div class="panel" id="trRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> flash of light, and the atoms that it has passed</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> all other atoms</span>
+</div>
+<figcaption>Figure 1. Light runs from the left to the right, 4 meters. At rest there are 10 atoms per meter. A positive speed means that the gas flows with the light. The panel counts the orange atoms and compares the number with $\frac1g$.</figcaption>
+</figure>
+
+<h2 id="2">2. The rule for every direction, and with gravity</h2>
+
+<p>What if the gas flows sideways, or if the light also climbs out of a gravity well? One could count atoms again, with angles and slow clocks. There is a shorter way.</p>
+<p>Let us ask the gas. In the frame of the gas, nothing flows. There the light passes its 10 atoms per meter, as always. So we only need the length of the way <b>as the gas measures it</b>.</p>
+<p>Remember how the tracer defines its parameter: the momentum is the change of the position per $\lambda$. This holds for every component of the momentum, in every frame. The energy is the time component. So the energy that somebody measures is the time that passes for them, per $\lambda$:</p>
+$$E_\text{gas} = \frac{\dd t_\text{gas}}{\dd\lambda}.$$
+<p>And light has the speed 1 for everybody. In the time $\dd t_\text{gas}$ it moves the same length $\dd s_\text{gas}$. So</p>
+<div class="eqbox">
+$$\dd s_\text{gas} = E_\text{gas}\;\dd\lambda.$$
+</div>
+<p>In words: the way that the gas sees is the photon's energy at the gas, times the step of the tracer. For our photons, the energy is 1 far away. With a camera far away, $g = \frac{1}{E_\text{gas}}$, and therefore</p>
+$$\dd s_\text{gas} = \frac{\dd\lambda}{g}, \qquad T = e^{-\kappa\,\dd\lambda/g}.$$
+<p>Check it with section 1. Without gravity, a photon with the energy 1 moves by 1 meter per $\lambda$. So the way at rest is $\dd\lambda$, and in the moving gas it is $\frac{\dd\lambda}{g}$. It is the same factor. But now we know that it is true for any direction and with any gravity, because $g$ contains all of that.</p>
+<p>There is a nice way to remember it: <b>a photon that the gas finds energetic has a long way to go.</b></p>
+
+<h2 id="3">3. Thick gas and thin gas</h2>
+
+<p>What does this do to the picture? Take a glowing cloud. Its <b>optical thickness</b> is the exponent, $\tau = \kappa s$ (tau). At rest, a cloud with $\tau = 0.1$ lets 90% of the light behind it through, a cloud with $\tau = 1$ lets 37% through, and with $\tau = 10$ almost nothing.</p>
+<p>The cloud also glows. In lesson C6, its own light was the brightness of the gas times $(1 - T)$. Two effects come together now:</p>
+$$\text{light at the camera} = g^4\cdot\left(1 - e^{-\tau/g}\right)\cdot\text{brightness of the gas}.$$
+<p>Take the gas at $r = 6M$ of lesson E2, seen from the side. It comes toward us on one side, with $g = 1.414$, and it goes away on the other side, with $g = 0.471$. The table compares the glow with the same cloud at rest:</p>
+<div class="tablewrap"><table>
+<tr><th>Cloud</th><th>coming, $g = 1.414$</th><th>going, $g = 0.471$</th><th>coming : going</th></tr>
+<tr><td>thin, $\tau = 0.1$</td><td class="num">× 2.87</td><td class="num">× 0.099</td><td class="num">29</td></tr>
+<tr><td>medium, $\tau = 1$</td><td class="num">× 3.21</td><td class="num">× 0.069</td><td class="num">47</td></tr>
+<tr><td>thick, $\tau = 10$</td><td class="num">× 4.00</td><td class="num">× 0.049</td><td class="num">81</td></tr>
+</table></div>
+<p>For the thick cloud the numbers are $1.414^4 = 4$ and $0.471^4 = 0.049$. It is the rule of lesson E3. But for the thin cloud, they are close to $1.414^3 = 2.83$ and $0.471^3 = 0.105$. One factor of $g$ is missing! Why?</p>
+<p>A thin cloud does not hide its own atoms. We see all of them, and each one adds its light. On the side that comes toward us, the ray passes fewer atoms, by $\frac1g$. So the light is $g^4\cdot\frac1g = g^3$. A thick cloud is opaque in any case. We see only its front side, and it does not matter how many atoms are hidden behind it.</p>
+<div class="eqbox">
+$$\text{thick gas: } g^4, \qquad \text{thin gas: } g^3.$$
+</div>
+<details class="worked"><summary>The same with the formula</summary>
+<p>For a small $x$, the Taylor series (lesson A1) says $e^{-x} \approx 1 - x$. So with a small $\tau$, $1 - e^{-\tau/g} \approx \frac\tau g$. Then $g^4\cdot\frac\tau g = g^3\,\tau$. At rest it is $\tau$. The factor is $g^3$.</p>
+<p>For a large $\tau$, $e^{-\tau/g}$ is almost 0, and only $g^4$ remains.</p>
+</details>
+
+<figure>
+<div class="svgfig" id="ggBox"><svg id="ggFig" role="img" aria-label="The brightness of a moving cloud against the redshift factor, between the lines for the third and the fourth power."></svg></div>
+<div class="ctl">
+  <label>optical thickness at rest $\tau$ <input id="ggT" type="range" min="-2" max="1.3" step="0.01" value="0"> <b id="ggTOut"></b></label>
+  <label>$g$ <input id="ggG" type="range" min="0.3" max="2" step="0.01" value="1.41"> <b id="ggGOut"></b></label>
+</div>
+<div class="panel" id="ggRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> this cloud, compared to the same cloud at rest</span>
+  <span><i class="swatch dash" style="border-color:var(--blue)"></i> $g^4$</span>
+  <span><i class="swatch dash" style="border-color:var(--green)"></i> $g^3$</span>
+</div>
+<figcaption>Figure 2. Move $\tau$ from the left to the right. The orange line moves from $g^3$ to $g^4$. Both axes are logarithmic.</figcaption>
+</figure>
+
+<details class="worked"><summary>What if the gas swallows red light better than blue light?</summary>
+<p>Our gas has one extinction for all colors. For real gas, $\kappa$ depends on the frequency $\nu$. Then one more thing must be done: use the $\kappa$ of the frequency <b>at the gas</b>, which is $\frac{\nu}{g}$. Imagine a gas that swallows only one certain red. If it comes toward us, this line appears at a shorter wavelength in our picture. Astronomers measure speeds in this way.</p>
+<p>In the physics books, you find all this in one sentence: "$\nu\,\kappa_\nu$ is the same for all observers." It means that $\kappa$ times the photon's energy does not depend on who measures. That is our $\kappa\,E_\text{gas}$.</p>
+</details>
+
+<h2 id="4">4. Which length does our shader use?</h2>
+
+<p>Our tracer steps by $\lambda$, and then the disk code takes the piece between two positions on the map and cuts it into smaller steps, <code>stepDisk</code>. This is a length on the map. We need the matching piece of $\lambda$.</p>
+<p>That is easy. The tracer of lesson D10 knows the velocity $\frac{\dd x}{\dd\lambda}$ of the ray. In the code it is called <code>dq</code>. Its length says how far the ray moves on the map for each unit of $\lambda$. We need the opposite, how much $\lambda$ there is for each unit of length:</p>
+$$\text{lambdaPerLength} = \frac{1}{\left|\frac{\dd x}{\dd\lambda}\right|}.$$
+<p>How far is this from 1? For a ray that runs straight toward the hole or straight away from it, it is exactly 1. That is the advantage of the coordinates of lesson D9. For a ray that passes the hole sideways at $r = 6M$, it is $\sqrt{1 - \frac{2}{6}} = 0.82$. So this is a correction of up to 18% there, and it becomes important only very close to the hole. The factor $\frac1g$, on the other hand, goes from 0.71 to 2.12 on the same ring.</p>
+<details class="worked"><summary>Where the 0.82 comes from</summary>
+<p>We take a hole without spin. In the coordinates of lesson D9, the radius $r$ is the old one, and only the time is new. A photon with the energy 1 has $\left(\frac{\dd r}{\dd\lambda}\right)^2 = 1 - \left(1 - \frac{2M}{r}\right)\frac{b^2}{r^2}$, and sideways it moves by $r\frac{\dd\phi}{\dd\lambda} = \frac br$ (lesson B8). Pythagoras gives the length on the map per $\lambda$:</p>
+$$\left(\frac{\dd r}{\dd\lambda}\right)^2 + \frac{b^2}{r^2} = 1 - \frac{b^2}{r^2} + \frac{2M}{r}\,\frac{b^2}{r^2} + \frac{b^2}{r^2} = 1 + \frac{2M}{r}\,\frac{b^2}{r^2}.$$
+<p>For a radial ray $b = 0$, and the length is 1. At the closest point of a passing ray, $\frac{\dd r}{\dd\lambda} = 0$, so $\frac{b^2}{r^2} = \frac{1}{1 - 2M/r}$. At $r = 6M$ this is 1.5, and the length squared is $1 + \frac13\cdot1.5 = 1.5$. The inverse of the root is $\frac{1}{\sqrt{1.5}} = 0.816$.</p>
+</details>
+
+<h2 id="5">5. The code</h2>
+
+<p>The shader of lesson E10 needs three small changes. First, the factor. The camera may be close to the hole, too. Then $g$ also contains the energy at the camera, and we have to take it out again: $E_\text{gas} = \frac{E_\text{camera}}{g}$.</p>
+<div class="codefile">MovingGas.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// How long the gas finds a piece of the ray that has the length 1 on the map.
+// g: redshift factor of the gas (lesson E2), cameraEnergy: energy at the camera (lesson E8).
+float GasPathLength(float g, float cameraEnergy, float lambdaPerLength)
+{
+    float gasEnergy = cameraEnergy / max(g, 1e-4);
+    return gasEnergy * lambdaPerLength;
+}</code></pre>
+<p>Second, in <code>SampleBillowingDisk</code>, which now receives <code>lambdaPerLength</code> as a parameter, one line changes. $g$ is already there, for the color:</p>
+<pre class="language-hlsl"><code class="language-hlsl">    float path = stepDisk * GasPathLength(g, photon.cameraEnergy, lambdaPerLength);
+    float stepTransmittance = exp(-density * kDiskExtinction * path);</code></pre>
+<p>Third, in the main loop of <code>CSMain</code>. The velocity <code>dq</code> is already there, because <code>KerrStep</code> needs it:</p>
+<pre class="language-hlsl"><code class="language-hlsl">    float lambdaPerLength = 1.0 / max(length(dq), 1e-6);
+    float3 previous = KerrToWorld(q);
+    KerrStep(q, p, a, GetStepSize(q, length(cross(q, p))), dq, dp);
+    float3 pos = KerrToWorld(q);</code></pre>
+<p>The calculation costs almost nothing: one division per step and one per gas sample. In Unity, we could not measure a difference for a spin of 0.6. For a spin of 0.998, the picture took 15% longer. The reason is a few rays at the edge of the shadow. The gas in front of them is thinner now, so it does not stop them, and the longest one takes 3700 steps instead of 2300. The whole graphics card waits for it (lesson <a href="C_13_smooth_edges.html#band">C13</a>).</p>
+<div class="callout warn">
+<strong>Do not mix it with the knobs.</strong> Lesson E10 has a knob that weakens the redshift, <code>g_ShiftAmount</code>. If it is not at 1, then $g$ is not the physical value, and the extinction is not either. For a film-like picture you may prefer to leave this correction out completely. Then both sides of the disk are equally dense, which looks calmer.
+</div>
+
+<h2 id="6">6. Can you see it?</h2>
+
+<figure>
+<div id="mgHost" role="img" aria-label="The spinning black hole with its disk. A button switches the effect of the gas motion on the transparency on and off."></div>
+<div class="ctl">
+  <button id="mgA" type="button">gas motion ignored</button>
+  <button id="mgB" type="button">gas motion included</button>
+  <label>density of the gas <input id="mgE" type="range" min="0" max="2" step="0.01" value="0.9"> <b id="mgEOut"></b></label>
+</div>
+<div class="ctl">
+  <span>camera:</span>
+  <button id="mgC0" type="button">just outside the disk</button>
+  <button id="mgC1" type="button">edge-on</button>
+  <button id="mgC2" type="button">from 60° above</button>
+</div>
+<div class="panel" id="mgRead"></div>
+<canvas id="mgDiff" width="640" height="360" style="display:block; width:100%; border-radius:8px; margin-top:10px" role="img" aria-label="The difference between the two pictures, made eight times stronger."></canvas>
+<div class="legend">
+  <span><i class="swatch" style="border-color:#f0a040"></i> brighter with the gas motion</span>
+  <span><i class="swatch" style="border-color:#4a90ff"></i> darker with the gas motion</span>
+</div>
+<figcaption>Figure 3. Live, with a spin of 0.6 and glowing gas of 5000 K. The left side of the disk comes toward you. Top: the picture. Bottom: "included" minus "ignored", made 8 times stronger. The density 100 is the one of chapter C. Make it smaller, and the difference spreads over the whole disk.</figcaption>
+</figure>
+<p>If you only switch between the two buttons, you have to look very closely. That is a result, too. I measured the brightness of the two halves of the picture:</p>
+<div class="tablewrap"><table>
+<tr><th>Camera, density</th><th>left half (coming)</th><th>right half (going)</th></tr>
+<tr><td>just outside the disk, 100</td><td class="num">−0.3%</td><td class="num">+0.9%</td></tr>
+<tr><td>just outside the disk, 8</td><td class="num">−0.8%</td><td class="num">+3.8%</td></tr>
+<tr><td>from 60° above, 8</td><td class="num">−1.4%</td><td class="num">+5.2%</td></tr>
+<tr><td>just outside the disk, 0.3</td><td class="num">−4.7%</td><td class="num">+16%</td></tr>
+</table></div>
+<p>The signs are the ones of section 3. Compared to $g^4$, the thin gas has the factor $\frac1g$. So the coming side gets a bit darker, and the going side a bit brighter. In the thick disk of chapter C only the edges are thin, and the effect almost disappears. So for a film-like disk you can leave it out with a good conscience. Now you know what you leave out.</p>
+<p>For the black holes that we can photograph, it matters much more. The gas around the black hole in our galaxy, and also around the one in M87, is so thin that light goes through almost all of it. There, $g^3$ is the right rule, and nobody could understand the pictures of these two without it.</p>
+
+<h2 id="7">7. Check yourself</h2>
+<details class="worked"><summary>Gas flows with the light at $v = 0.8$. At rest it has 10 atoms per meter. How many does the light pass per meter? What is $g$?</summary>
+<p>$\gamma = \frac{1}{\sqrt{1 - 0.64}} = \frac{1}{0.6} = 1.667$, so there are 16.67 atoms per meter. The light overtakes 0.2 meters of gas per meter: $0.2\cdot16.67 = 3.33$ atoms. That is $\frac13$ of the number at rest, so $g = 3$. Check with the formula: $\sqrt{\frac{1.8}{0.2}} = \sqrt9 = 3$.</p>
+</details>
+<details class="worked"><summary>And if the gas flows exactly sideways at 0.6?</summary>
+<p>The light does not overtake anything along its way, so it runs through 1 meter of gas per meter. But the gas is squeezed, in its direction of motion, and there are 1.25 times as many atoms in each cubic meter. The factor is 1.25. So $g = \frac{1}{1.25} = 0.8$. This is the slow clock of the moving gas (lesson E2).</p>
+</details>
+<details class="worked"><summary>A cloud lets half of the light through when it is at rest. Now it comes toward us with $g = 2$. How much does it let through?</summary>
+<p>$T = e^{-\tau} = 0.5$. With half the atoms, the exponent is halved: $e^{-\tau/2} = \sqrt{0.5} = 0.71$. It lets 71% through.</p>
+</details>
+<details class="worked"><summary>Why does the sky need no such correction?</summary>
+<p>The space between the stars is empty, so there is nothing to pass. The sky only gets the factor for the camera (lesson E8).</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
+<ul>
+<li>Light that runs with the gas passes fewer atoms. The number is the one at rest divided by $g$.</li>
+<li>In general, the way in the frame of the gas is the photon's energy there times the step in $\lambda$. This includes all directions and gravity.</li>
+<li>Thick gas is brighter by $g^4$, thin gas by $g^3$.</li>
+<li>In the shader: multiply the step in the exponent by $\frac{E_\text{camera}}{g}$ and by the step in $\lambda$ per length on the map.</li>
+</ul>
+
+<p class="small">References: G. B. Rybicki and A. P. Lightman, <i>Radiative Processes in Astrophysics</i>, Wiley (1979), section 4.9 (which quantities are the same for all observers). S. U. Viergutz, "Image generation in Kerr geometry", <i>Astronomy and Astrophysics</i> 272, 355 (1993). S. V. Fuerst and K. Wu, "Radiation transfer of emission lines in curved space-time", <i>Astronomy and Astrophysics</i> 424, 733 (2004). Z. Younsi, K. Wu and S. V. Fuerst, "General relativistic radiative transfer: formulation and emission from structured tori around black holes", <i>Astronomy and Astrophysics</i> 545, A13 (2012).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="E_10_natural_kerr_hlsl.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E10 — Putting it together in HLSL</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_12_falling_camera.html" rel="next">E12 — Falling in with the camera <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="assets/kerr.js"></script>
+<script src="assets/natural.js"></script>
+<script>
+// ---------------------------------------------------------------- small helpers
+
+function e11Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function e11Fmt2(v) {
+  return fgFmt(Number(v), 2);
+}
+
+// ---------------------------------------------------------------- Figure 1: atoms in a pipe
+
+var TR_LEN = 4;
+var TR_RHO = 10;
+var tr = { t0: 0, running: false };
+
+function trDraw() {
+  var svg = document.getElementById('trFig');
+  var sz = fgSetup(svg, 4.2, { minH: 150, maxH: 200 });
+  var v = fgValue('trV');
+  var t = fgValue('trT') * TR_LEN;
+  var gamma = 1 / Math.sqrt(1 - v * v);
+  var dx = 1 / (TR_RHO * gamma);
+  var x0 = 24;
+  var k = (sz.W - 48) / TR_LEN;
+  var top = 46;
+  var bottom = sz.H - 40;
+  var i;
+  fgLine(svg, x0, top, x0 + TR_LEN * k, top, 'var(--axis)', 2);
+  fgLine(svg, x0, bottom, x0 + TR_LEN * k, bottom, 'var(--axis)', 2);
+  for (i = 0; i <= TR_LEN; i++) {
+    fgText(svg, x0 + i * k, bottom + 20, i + ' m', { anchor: 'middle', size: 12, fill: 'var(--muted)' });
+    fgLine(svg, x0 + i * k, bottom, x0 + i * k, bottom + 5, 'var(--axis)', 1.5);
+  }
+  // atom number i starts at (i + 1/2) dx and moves with the gas
+  var passed = 0;
+  var first = Math.floor((-v * t) / dx) - 2;
+  var last = Math.ceil((TR_LEN - v * t) / dx) + 2;
+  for (i = Math.min(first, 0); i <= last; i++) {
+    var start = (i + 0.5) * dx;
+    var x = start + v * t;
+    var hit = i >= 0 && x < t;
+    if (hit) {
+      passed++;
+    }
+    if (x < 0 || x > TR_LEN) {
+      continue;
+    }
+    var y = 0.5 * (top + bottom) + ((i * 7 % 5 + 5) % 5 - 2) * (bottom - top) * 0.17;
+    fgCircle(svg, x0 + x * k, y, 4.2, { fill: hit ? 'var(--orange)' : 'var(--blue)' });
+  }
+  fgLine(svg, x0 + t * k, top - 14, x0 + t * k, bottom + 4, 'var(--orange)', 3);
+  fgText(svg, x0 + t * k, top - 20, 'light', { anchor: 'middle', size: 13, fill: 'var(--orange)' });
+  if (v !== 0) {
+    var cx = x0 + 0.5 * TR_LEN * k;
+    fgArrow(svg, cx - 30 * v, 16, cx + 30 * v, 16, 'var(--blue)', 3, 9);
+    fgText(svg, cx + 48, 21, 'gas', { anchor: 'start', size: 13, fill: 'var(--blue)' });
+  }
+  var g = Math.sqrt((1 + v) / (1 - v));
+  var read = document.getElementById('trRead');
+  read.innerHTML =
+    e11Row('the light has run', t.toFixed(2) + ' m') +
+    e11Row('atoms passed, counted', String(passed)) +
+    e11Row('at rest it would be', (TR_RHO * t).toFixed(1)) +
+    e11Row('at rest, times $\\frac1g$', (TR_RHO * t / g).toFixed(1)) +
+    e11Row('$g$', g.toFixed(3)) +
+    e11Row('atoms per meter in the moving gas', (TR_RHO * gamma).toFixed(1));
+  learnRenderMath(read);
+}
+
+function trFrame(now) {
+  if (!tr.running) {
+    return;
+  }
+  var t = Math.min(1, (now - tr.t0) / 4000);
+  document.getElementById('trT').value = String(t);
+  document.getElementById('trTOut').textContent = trFmtT(t);
+  trDraw();
+  if (t < 1) {
+    requestAnimationFrame(trFrame);
+  } else {
+    tr.running = false;
+  }
+}
+
+function trRun() {
+  tr.running = true;
+  tr.t0 = performance.now();
+  requestAnimationFrame(trFrame);
+}
+
+function trFmtT(v) {
+  return (Number(v) * TR_LEN).toFixed(1);
+}
+
+// ---------------------------------------------------------------- Figure 2: between the third and the fourth power
+
+function ggRatio(g, tau) {
+  return Math.pow(g, 4) * (1 - Math.exp(-tau / g)) / (1 - Math.exp(-tau));
+}
+
+function ggPower(g, n) {
+  return Math.pow(g, n);
+}
+
+function ggCurve(sx, sy, fn, arg) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 120; i++) {
+    var g = 0.3 * Math.pow(2 / 0.3, i / 120);
+    pts.push([sx(g), sy(fn(g, arg))]);
+  }
+  return pts;
+}
+
+function ggDraw() {
+  var svg = document.getElementById('ggFig');
+  var sz = fgSetup(svg, 2, { minH: 300 });
+  var tau = Math.pow(10, fgValue('ggT'));
+  var g = fgValue('ggG');
+  var box = { x: 62, y: 26, w: sz.W - 90, h: sz.H - 76 };
+  function sx(v) {
+    return box.x + box.w * Math.log(v / 0.3) / Math.log(2 / 0.3);
+  }
+  function sy(v) {
+    return box.y + box.h * (1 - Math.log(v / 0.005) / Math.log(20 / 0.005));
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: [0.3, 0.5, 0.7, 1, 1.4, 2], yTicks: [0.01, 0.1, 1, 10], xFmt: e11Tick, yFmt: e11Tick, xLabel: 'g', yLabel: 'brightness, compared to rest' });
+  fgPath(svg, ggCurve(sx, sy, ggPower, 4), { stroke: 'var(--blue)', width: 1.8, dash: '6 5' });
+  fgPath(svg, ggCurve(sx, sy, ggPower, 3), { stroke: 'var(--green)', width: 1.8, dash: '6 5' });
+  fgPath(svg, ggCurve(sx, sy, ggRatio, tau), { stroke: 'var(--orange)', width: 2.6 });
+  fgCircle(svg, sx(g), sy(ggRatio(g, tau)), 6, { fill: 'var(--orange)', stroke: 'var(--card)', width: 1.5 });
+  var read = document.getElementById('ggRead');
+  read.innerHTML =
+    e11Row('lets through, at rest', (100 * Math.exp(-tau)).toFixed(1) + '%') +
+    e11Row('lets through, moving', (100 * Math.exp(-tau / g)).toFixed(1) + '%') +
+    e11Row('its glow, compared to rest', '× ' + ggRatio(g, tau).toFixed(3)) +
+    e11Row('$g^3$ and $g^4$', Math.pow(g, 3).toFixed(3) + ' and ' + Math.pow(g, 4).toFixed(3));
+  learnRenderMath(read);
+}
+
+function e11Tick(v) {
+  return String(v);
+}
+
+function ggFmtT(v) {
+  var t = Math.pow(10, Number(v));
+  return t < 0.1 ? t.toFixed(3) : t.toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 3: the disk
+
+var mg = { v: null, on: 0, timer: 0, off: null };
+
+function mgFmt(v) {
+  return Math.pow(10, Number(v)).toFixed(0);
+}
+
+function mgUpdate() {
+  mg.v.set({ gasMotion: mg.on, extinction: Math.pow(10, fgValue('mgE')) });
+  mgLater();
+}
+
+// The difference picture follows shortly after the last change.
+function mgLater() {
+  clearTimeout(mg.timer);
+  mg.timer = setTimeout(mgDiff, 250);
+}
+
+function mgCopy(on, params, canvas) {
+  natGrab(mg.v, natMerge(params, { gasMotion: on }), {}, canvas);
+  return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+}
+
+function mgDiff() {
+  if (!mg.v.gpu) {
+    mgLater();
+    return;
+  }
+  var cv = document.getElementById('mgDiff');
+  if (!mg.off) {
+    mg.off = document.createElement('canvas');
+    mg.off.width = cv.width;
+    mg.off.height = cv.height;
+    mg.off.getContext('2d', { willReadFrequently: true });
+  }
+  var p = { extinction: Math.pow(10, fgValue('mgE')) };
+  var a = mgCopy(0, p, mg.off);
+  var b = mgCopy(1, p, mg.off);
+  var ctx = cv.getContext('2d');
+  var img = ctx.createImageData(cv.width, cv.height);
+  var i;
+  for (i = 0; i < a.length; i += 4) {
+    var d = 8 * (b[i] + b[i + 1] + b[i + 2] - a[i] - a[i + 1] - a[i + 2]) / 3;
+    img.data[i] = d > 0 ? d : -0.3 * d;
+    img.data[i + 1] = d > 0 ? 0.63 * d : -0.56 * d;
+    img.data[i + 2] = d > 0 ? 0.25 * d : -d;
+    img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  mg.v.set({ gasMotion: mg.on });
+}
+
+function mgPick(i) {
+  mg.on = i;
+  mgUpdate();
+}
+
+function mgCam(i) {
+  natSetCam(mg.v, NAT_CAMS[i]);
+  mg.v.render();
+  mgLater();
+}
+
+function mgStats(s) {
+  document.getElementById('mgRead').innerHTML =
+    e11Row('gas motion in the extinction', mg.on ? 'yes' : 'no') +
+    e11Row('g in this picture', s && isFinite(s.gMin) && s.gMax > 0 ? s.gMin.toFixed(2) + ' to ' + s.gMax.toFixed(2) : '–');
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgRange('trV', e11Fmt2, trDraw);
+  fgRange('trT', trFmtT, trDraw);
+  document.getElementById('trGo').addEventListener('click', trRun);
+  fgOnResize(document.getElementById('trBox'), trDraw);
+  fgRange('ggT', ggFmtT, ggDraw);
+  fgRange('ggG', e11Fmt2, ggDraw);
+  fgOnResize(document.getElementById('ggBox'), ggDraw);
+  mg.v = new BHRender(document.getElementById('mgHost'), { noise: true, params: natPhysical(0.6, { diskIn: bhIscoRs(0.6), gasMotion: 0, extinction: 8 }), camera: NAT_CAMS[0] });
+  mg.v.onStats(mgStats);
+  mg.v.onCamera = mgLater;
+  fgButtons(['mgA', 'mgB'], mgPick, 0);
+  fgRange('mgE', mgFmt, mgUpdate);
+  fgButtons(['mgC0', 'mgC1', 'mgC2'], mgCam, 0);
+  mgLater();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

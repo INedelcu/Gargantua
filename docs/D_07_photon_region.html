@@ -82,10 +82,10 @@ table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
   <span><i class="swatch" style="border-color:var(--blue)"></i> against it, $L \lt 0$</span>
   <span><i class="swatch" style="border-color:var(--hole)"></i> horizon</span>
 </div>
-<figcaption>Figure 1. One photon orbit in 3D. The hole turns counterclockwise, seen from above. The first slider goes from the circle with the spin (left end) over the polar orbit to the circle against the spin (right end). The color tells the direction. The readout shows by how many degrees the path has moved around the axis after one full swing. Without spin it would be exactly 360°.</figcaption>
+<figcaption>Figure 1. One photon orbit in 3D. The hole turns counterclockwise, seen from above. The first slider goes from the circle with the spin (left end) over the polar orbit to the circle against the spin (right end). The color tells the direction. The readout shows by how many degrees the path has moved around the axis after one full swing (up, down, and back to the start). Without spin it would be exactly 360°, or −360° in the other direction. With the start values it is 540°: the turning space adds half a turn.</figcaption>
 </figure>
 
-<p>Try the slider at both ends first. Then find the orbit that goes over the poles. In the readout, $L$ is zero there. And still the path is not a flat circle. It is carried around by the turning space, like the ball that we dropped in lesson D4.</p>
+<p>Try the slider at both ends first. Then find the orbit that goes over the poles. In the readout, $L$ is zero there. And still the path is not a flat circle. It is carried around by the turning space, like the ball that we dropped in lesson D4: by about 152° in every swing, although the light itself has no angular momentum.</p>
 
 <h2 id="3">3. How to calculate L and Q</h2>
 
@@ -151,7 +151,7 @@ $$\left(2r\Delta - (r - M)\,\Sigma\right)^2 \le 4a^2r^2\Delta\sin^2\theta.$$
 <p>So in nature no light really stays there. Why do we care about orbits that nobody uses? Because of the rays that pass close by. They decide about the picture:</p>
 <ul>
 <li><b>The edge of the shadow is sharp.</b> A ray that comes in slightly outside of the hill's top turns back and escapes. A ray that comes in slightly inside is lost. There is nothing in between.</li>
-<li><b>The photon ring.</b> Rays that almost hit the top circle a few times before they leave. Each additional half turn gives one more image of the disk, about 23 times thinner than the one before.</li>
+<li><b>The photon ring.</b> Rays that almost hit the top circle a few times before they leave. Each additional half turn gives one more image of the disk, much thinner than the one before. Without spin the factor is 23. With spin it is different on each side of the shadow (lesson <a href="D_15_rings_within_rings.html#5">D15</a>).</li>
 </ul>
 
 <h2 id="6">6. What a black hole renderer takes from this</h2>
@@ -233,6 +233,27 @@ function d7ThetaMin(a, xi, eta) {
   return Math.acos(Math.sqrt(Math.min(1, Math.max(0, u))));
 }
 
+// Azimuth (radians) gained in one full swing in theta: the integral of (dphi / dlambda) / (dtheta / dlambda), with
+// cos(theta) = sqrt(up) sin(x), which removes the square root at the turning points. An orbit over the poles has no
+// direction around the axis, so there only the part that comes from the turning of space is counted.
+function d7Swing(r, a, xi, eta) {
+  var b = eta + xi * xi - a * a;
+  var w = b + Math.sqrt(b * b + 4 * a * a * eta);
+  var up = 2 * eta / w;
+  var um = -w / (2 * a * a);
+  var K = a * (r * r + a * a - a * xi) / (r * r - 2 * r + a * a) - a;
+  var L = Math.abs(xi) < 0.02 ? 0 : xi;
+  var n = 20000;
+  var sum = 0;
+  var i;
+  for (i = 0; i < n; i++) {
+    var s = Math.sin((i + 0.5) / n * Math.PI / 2);
+    var c2 = up * s * s;
+    sum += (L / (1 - c2) + K) / (a * Math.sqrt(c2 - um));
+  }
+  return 4 * sum * Math.PI / (2 * n);
+}
+
 // ---------------------------------------------------------------- Figure 1: one spherical orbit in 3D
 
 var sp = { scene: null, o: {} };
@@ -261,8 +282,6 @@ function spUpdate() {
   var pts = [kerrToCartesian(r, y[2], y[4], a)];
   var swings = 0;
   var prev = y[3];
-  var firstPhi = null;
-  var swingPhi = null;
   var i;
   for (i = 0; i < 40000; i++) {
     var d = kerrMinoDeriv(y, a, 1, xi, eta);
@@ -277,9 +296,6 @@ function spUpdate() {
     }
     if (y[3] * prev < 0) {
       swings++;
-      if (swings === 2 && swingPhi === null) {
-        swingPhi = y[4];
-      }
     }
     prev = y[3];
     if (swings >= 12 || Math.abs(y[4]) > 8 * 2 * Math.PI) {
@@ -305,7 +321,7 @@ function spUpdate() {
     d7Row('$L$ and $Q$', fgFmt(xi, 3) + ', ' + fgFmt(eta, 3)) +
     d7Row('goes around', dir) +
     d7Row('$\\theta$ range', Math.abs(xi) < 0.02 ? 'reaches both poles' : fgFmt(tm, 1) + '° to ' + fgFmt(180 - tm, 1) + '°') +
-    d7Row('drift around the axis per full swing', swingPhi !== null ? fgFmt(swingPhi * D7_DEG, 1) + '°' : '—') +
+    d7Row('drift around the axis per full swing', fgFmt(d7Swing(r, a, xi, eta) * D7_DEG, 1) + '°') +
     d7Row('circular orbits with / against the spin, polar orbit', fgFmt(kerrPhotonCircular(a, 1).pro, 3) + ', ' + fgFmt(kerrPhotonCircular(a, 1).retro, 3) + ', ' + fgFmt(d7Polar(a), 3));
   learnRenderMath(read);
 }

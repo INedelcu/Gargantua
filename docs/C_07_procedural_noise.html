@@ -97,7 +97,7 @@ $$n = \text{saturate}\!\left(\frac{m - w + 1}{2 - w}\right).$$
 
 <p>To calculate this for every step of every ray would be far too slow. One value needs dozens of random numbers. So we calculate it only once, for $128\times128\times128$ points, and save it as a 3D texture. With one byte per point it takes 2 MB. The GPU can read it very quickly, and it even blends neighboring points for free.</p>
 <p>The texture must repeat without a seam. The trick is easy: the random slopes and points themselves repeat. If the texture has 4 cells, cell number 4 gets the same random numbers as cell number 0. Then the right edge fits the left edge.</p>
-<p>In Unity, a small editor script makes the texture. You run it once from the menu:</p>
+<p>In Unity, a small editor script makes the texture. Make a folder <code>Assets/Textures</code> first, then run the script once from the menu:</p>
 
 <details class="worked"><summary>The editor script (C#)</summary>
 <pre class="language-csharp"><code class="language-csharp">using UnityEditor;
@@ -321,7 +321,7 @@ $$\rho = \text{saturate}\Big(4\cdot\big(1 - |y|/H + 1.6\cdot(n - 0.63)\big)\Big)
   <span><i class="swatch" style="border-color:var(--orange)"></i> gas density, 0 to 1</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> nominal surface $\pm H$ and mid plane</span>
 </div>
-<figcaption>Figure 2. A cut through the disk from top to bottom, along a part of its circumference. The dashed lines are the old surface and the middle. Set the amplitude to 0: the smooth disk of lesson C6. Then raise it slowly. Above 3, holes open where the noise is low.</figcaption>
+<figcaption>Figure 2. A cut through the disk from top to bottom, along a part of its circumference. The dashed lines are the old surface and the middle. Set the amplitude to 0: the smooth disk of lesson C6. Then raise it slowly and watch the hills grow. Now move the radius to 3 and the amplitude to 4: holes open where the noise is low.</figcaption>
 </figure>
 
 <h3>Small puffs on the big ones</h3>
@@ -335,7 +335,7 @@ SamplerState sampler_g_BillowTex;
 #define kBillowTilesRadial  3
 #define kBillowTileHeight   1.7      // kRs per tile, vertically
 #define kBillowAmplitude    1.6      // surface push, in half thicknesses
-#define kBillowMean         0.63     // mean of the noise texture: the generator logs it
+#define kBillowMean         0.63     // mean of the noise: use the number that your generator prints
 #define kBillowDetailScale  5        // whole number, so the detail tiles too
 #define kBillowDetailWeight 0.35
 

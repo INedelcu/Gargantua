@@ -107,6 +107,48 @@ function kerrSpherical(r, a, M) {
   };
 }
 
+// beta^2 of the spherical photon orbit of radius r for a distant observer at inclination thetaO.
+function kerrBeta2(r, a, M, thetaO) {
+  var k = kerrSpherical(r, a, M);
+  var cot = Math.cos(thetaO) / Math.sin(thetaO);
+  return k.eta + a * a * Math.cos(thetaO) * Math.cos(thetaO) - k.xi * k.xi * cot * cot;
+}
+
+// The radii [r0, r1] of the spherical photon orbits that reach the inclination of the observer: from the polar orbit,
+// which every observer sees, outward to the two places where beta^2 becomes 0. a must not be 0.
+function kerrCurveRange(a, M, thetaO) {
+  var ph = kerrPhotonCircular(a, M);
+  var ends = [Math.min(ph.pro, ph.retro), Math.max(ph.pro, ph.retro)];
+  var lo = ends[0];
+  var hi = ends[1];
+  var out = [];
+  var i;
+  var k;
+  for (i = 0; i < 80; i++) {
+    var m = 0.5 * (lo + hi);
+    if (kerrSpherical(m, a, M).xi * a > 0) {
+      lo = m;
+    } else {
+      hi = m;
+    }
+  }
+  var polar = 0.5 * (lo + hi);
+  for (k = 0; k < 2; k++) {
+    var inside = polar;
+    var outside = ends[k];
+    for (i = 0; i < 60; i++) {
+      var mid = 0.5 * (inside + outside);
+      if (kerrBeta2(mid, a, M, thetaO) >= 0) {
+        inside = mid;
+      } else {
+        outside = mid;
+      }
+    }
+    out.push(inside);
+  }
+  return out;
+}
+
 // The critical curve (shadow edge) on the sky of a distant observer at inclination thetaO from the spin axis, in
 // Bardeen's coordinates (alpha to the right, beta up, in units of length at the black hole). Returns a closed list
 // of [alpha, beta]. The side where the hole's rotation comes toward the observer is alpha < 0 for a > 0.
@@ -114,23 +156,15 @@ function kerrCriticalCurve(a, M, thetaO, n) {
   var top = [];
   var bottom = [];
   var aa = Math.abs(a) < 1e-4 ? (a < 0 ? -1e-4 : 1e-4) : a;
-  var ph = kerrPhotonCircular(aa, M);
-  var r0 = Math.min(ph.pro, ph.retro);
-  var r1 = Math.max(ph.pro, ph.retro);
-  var so = Math.sin(thetaO);
-  var co = Math.cos(thetaO);
+  var range = kerrCurveRange(aa, M, thetaO);
   var i;
   for (i = 0; i <= n; i++) {
     var t = i / n;
-    var r = r0 + (r1 - r0) * (0.5 - 0.5 * Math.cos(Math.PI * t));
-    var k = kerrSpherical(r, aa, M);
-    var b2 = k.eta + aa * aa * co * co - k.xi * k.xi * co * co / (so * so);
-    if (b2 >= 0) {
-      var alpha = -k.xi / so;
-      var beta = Math.sqrt(b2);
-      top.push([alpha, beta]);
-      bottom.push([alpha, -beta]);
-    }
+    var r = range[0] + (range[1] - range[0]) * (0.5 - 0.5 * Math.cos(Math.PI * t));
+    var alpha = -kerrSpherical(r, aa, M).xi / Math.sin(thetaO);
+    var beta = Math.sqrt(Math.max(0, kerrBeta2(r, aa, M, thetaO)));
+    top.push([alpha, beta]);
+    bottom.push([alpha, -beta]);
   }
   bottom.reverse();
   return top.concat(bottom);

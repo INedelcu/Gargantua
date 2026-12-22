@@ -59,7 +59,7 @@
 <p>Two things in the table are surprising:</p>
 <ul>
 <li><b>Close to the disk, the disk costs nothing.</b> The gas is so dense that the rays stop in it very early. What the gas costs, it saves again.</li>
-<li><b>The usual camera is the slowest.</b> It looks through the thin outer gas at a flat angle. This gas is never dense enough to stop the ray, so one pixel needs 114 samples of the gas on average.</li>
+<li><b>The usual camera is the slowest.</b> It looks through the thin outer gas at a flat angle. This gas is never dense enough to stop the ray, so a pixel of the disk needs 114 samples of the gas on average. (The readout of figure 1 shows about 64. It is the average over all pixels, also those without any gas.)</li>
 </ul>
 
 <h3>How to measure</h3>
@@ -153,8 +153,8 @@ lost light &le; transmittance &times; brightest possible light
 </div>
 <div class="tablewrap"><table>
 <tr><th>Limit</th><th>Lost light, at most</th><th>Largest error in the picture (of 255)</th></tr>
-<tr><td class="num">0.005</td><td class="num">0.14</td><td class="num">62</td></tr>
-<tr><td class="num">0.001</td><td class="num">0.028</td><td class="num">25</td></tr>
+<tr><td class="num">0.005</td><td class="num">0.14</td><td class="num">65</td></tr>
+<tr><td class="num">0.001</td><td class="num">0.028</td><td class="num">26</td></tr>
 <tr><td class="num">0.0001</td><td class="num">0.0028</td><td class="num">4, in a few pixels</td></tr>
 </table></div>
 <p>In dark tones, one step on the screen is about 0.003 of light. So 0.0001 is just right. It costs 2 to 7% more time, and it is worth it.</p>
@@ -181,7 +181,7 @@ lost light &le; transmittance &times; brightest possible light
 <h2 id="4">4. What is still wrong</h2>
 
 <h3>The thin ring flickers</h3>
-<p>The ring next to the shadow (lesson B8) is only about 0.4 pixels wide. We send one ray through the middle of each pixel. Either it hits the ring, and the pixel is bright, or it misses, and the pixel is dark. But a ring that covers 40% of a pixel should give 40% of the brightness. So instead of a fine line, we see a row of beads. If the camera moves, they flicker. This is called <b>aliasing</b>.</p>
+<p>The ring next to the shadow (lesson B8) is only about 0.4 pixels wide. We send one ray through the middle of each pixel. Either it hits the ring, and the pixel is bright, or it misses, and the pixel is dark. But a ring that covers 40% of a pixel should give 40% of the brightness. So instead of a fine line, we see a row of beads. If the camera moves, they flicker. This is called <b>aliasing</b>. Lesson <a href="C_13_smooth_edges.html">C13</a> builds the remedy, several rays per pixel.</p>
 
 <figure>
 <canvas id="alCanvas" class="c10canvas" width="1000" height="300" role="img" aria-label="A thin arc of the photon ring crossing a grid of pixels, shaded three ways: exact coverage, one sample per pixel, and 3 by 3 samples per pixel."></canvas>
@@ -193,7 +193,7 @@ lost light &le; transmittance &times; brightest possible light
 <figcaption>Figure 3. A thin piece of the ring on a grid of pixels. Top: how it should be. Middle: one ray per pixel. Bottom: 3 × 3 rays per pixel. Move the slider "sub-pixel shift" slowly, and watch the middle row.</figcaption>
 </figure>
 
-<p>The remedy is to send more rays, for example 9 per pixel, and to take the average. For all pixels this would be far too expensive. But we know which pixels need it. The ring is where the impact parameter is close to 2.6 (lesson C4). If only these pixels get 9 rays, the picture takes about 20% longer.</p>
+<p>The remedy is to send more rays, for example 9 per pixel, and to take the average. For all pixels this would be far too expensive. But we know which pixels need it. The ring is where the impact parameter is close to 2.6 (lesson C4). If only these pixels get 9 rays, it is affordable. Lesson <a href="C_13_smooth_edges.html#band">C13</a> builds it and measures the time.</p>
 
 <h3>Faint rings on the disk</h3>
 <p>In lesson C6 we hid the stripes with noise. If you look closely, you can still see a little grain, mostly at the inner edge. Smaller steps make it finer, but not better. A real solution would calculate the average density of each step, and not only the density at one point.</p>
@@ -210,8 +210,8 @@ lost light &le; transmittance &times; brightest possible light
 <details class="worked"><summary>You make the gas 10 times brighter. Do you have to change the limit of 0.0001?</summary>
 <p>Yes. The lost light would be 10 times larger, 0.028. You need a limit of 0.00001.</p>
 </details>
-<details class="worked"><summary>You want to add a shadow test: 6 more reads of the noise for each gas sample. The usual view has 114 samples per pixel. Is it a good idea?</summary>
-<p>It is $6\cdot114 = 684$ more reads per pixel. In a renderer like this one, such a test took more than half of the whole time: 5 of 9 ms. Everything that runs once per sample is expensive.</p>
+<details class="worked"><summary>You want to add a shadow test: 6 more reads of the noise for each gas sample. In the usual view, a pixel of the disk has 114 samples. Is it a good idea?</summary>
+<p>It is $6\cdot114 = 684$ more reads for each of these pixels. In a renderer like this one, such a test took more than half of the whole time: 5 of 9 ms. Everything that runs once per sample is expensive.</p>
 </details>
 <details class="worked"><summary>Two pictures look exactly the same to you. Your comparison says the largest difference is 3.5. How can that be?</summary>
 <p>Perhaps a pixel had the light 25 and now has 21.5. Both are pure white on the screen. This is why we compare the raw numbers. With a lower exposure, you would see the error.</p>

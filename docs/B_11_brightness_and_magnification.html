@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B11 — Brightness and magnification — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="B_10_local_measurements.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> B10 — What an observer measures</a>
+  <a class="toc" href="index.html#ch-B">Table of contents</a>
+  <a class="next" href="C_01_unity_setup.html" rel="next">C1 — Setup: a compute shader as the camera <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Brightness and magnification</h1>
+<p class="sub">A star behind a black hole can look ten times brighter. A glowing cloud behind the same black hole looks exactly as bright as before, only larger. Both are true, and a renderer has to get both right.</p>
+
+<p class="lead">Lesson B8 showed where the light goes: around the hole, in thin rings, back to where it came from. This lesson asks how <i>much</i> light arrives. Astronomers have found planets and dark objects only because a star suddenly became brighter and then dimmer again, when something heavy passed in front of it. And everybody who writes a ray tracer meets the question "why is there no division by the distance squared?" Both have the same answer. We need two different meanings of the word "bright", and a way to measure how large something looks.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Bending angle</b> (<a href="B_08_light_around_black_hole.html#4">B8</a>): light that passes the hole at the distance $b$ is bent by about $\frac{2r_s}{b}$, as long as $b$ is much larger than $r_s$.</li>
+<li><b>Einstein ring</b> (<a href="B_08_light_around_black_hole.html#4">B8</a>): a star exactly behind the hole looks like a ring.</li>
+<li><b>Images of the disk</b> (<a href="B_08_light_around_black_hole.html#5">B8</a>): every half turn around the hole gives another image, about 23 times thinner than the one before.</li>
+<li><b>Derivative as a rate</b> (<a href="A_01_vectors_and_derivatives.html#4">A1</a>): a small step $\dd\theta$ changes $\beta$ by $\dd\beta = \frac{\dd\beta}{\dd\theta}\,\dd\theta$.</li>
+<li><b>Area by cross product</b> (<a href="A_01_vectors_and_derivatives.html#3">A1</a>): $|\vect a\times\vect b|$ is the area of the parallelogram between two arrows.</li>
+<li><b>Hovering observer</b> (<a href="B_10_local_measurements.html#4">B10</a>): Anna stays at one place, and angles are what she measures.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A pixel stores the light per direction, and this does not change along a ray, no matter how far it goes or how it is bent; gravity only changes how large something looks, so a surface keeps its brightness, but a star that is smaller than a pixel gets brighter by exactly the factor by which its image grows, $\frac{1}{1 - 1/\theta^4}$ for each of its two images.
+</div>
+
+<h2 id="1">1. How large does it look?</h2>
+
+<p>An angle says how <i>wide</i> something looks. The width divided by the distance is the angle, measured in radians: a poster that is 1 m wide looks $\frac{1}{10} = 0.1$ rad wide from 10 m.</p>
+<p>To say how much of the view it covers, we need an area. Do the same with two factors: the <b>solid angle</b> is the area divided by the distance squared. It is written $\Omega$ (the Greek letter omega, large), and its unit is the <b>steradian</b>, sr. A poster of $1\ \text{m}^2$ at 10 m covers</p>
+$$\Omega = \frac{\text{area}}{\text{distance}^2} = \frac{1}{10^2} = 0.01\ \text{sr}.$$
+<p>From 20 m it is $\frac{1}{400} = 0.0025$, a quarter. How much is the whole sky? Think of a sphere of radius 1 around your head. Its area is $4\pi$, and the distance is 1, so everything together is $4\pi = 12.57$ sr.</p>
+<p>Two more examples that we will use:</p>
+<ul>
+<li><b>One pixel.</b> A camera with a field of view of 60° looks through a window that is $2\tan30° = 1.155$ high at the distance 1. With 1080 rows, a pixel is $\frac{1.155}{1080} = 0.00107$ wide. So it covers about $0.00107^2 = 1.14\times10^{-6}$ sr.</li>
+<li><b>The Sun.</b> It is a disk with a radius of 0.00465 rad (half of 0.53°). That is $\pi\cdot0.00465^2 = 6.8\times10^{-5}$ sr, or 59 of these pixels.</li>
+</ul>
+
+<h2 id="2">2. Two kinds of bright</h2>
+
+<p>A white poster hangs in a dark room, lit by a lamp. Walk away from it. Two things can be measured:</p>
+<ul>
+<li><b>How much light from the whole poster enters your eye.</b> This is called the <b>flux</b>, $F$. It gets smaller with the distance squared. From 20 m you get a quarter of what you got from 10 m.</li>
+<li><b>How much light comes from each direction.</b> That is the flux divided by the solid angle, $I = \frac F\Omega$. It is called the <b>radiance</b>, or the surface brightness. From 20 m the flux is a quarter, but the poster also covers only a quarter of the area in your view. The quotient is the same.</li>
+</ul>
+<div class="tablewrap"><table>
+<tr><th>Distance</th><th>Solid angle $\Omega$</th><th>Flux $F$</th><th>Radiance $I = F/\Omega$</th></tr>
+<tr><td class="num">10 m</td><td class="num">0.01</td><td class="num">1</td><td class="num">100</td></tr>
+<tr><td class="num">20 m</td><td class="num">0.0025</td><td class="num">0.25</td><td class="num">100</td></tr>
+<tr><td class="num">50 m</td><td class="num">0.0004</td><td class="num">0.04</td><td class="num">100</td></tr>
+</table></div>
+<p>So a wall does not get darker when you walk away from it. It gets smaller. (The units of light do not matter here. We only compare.)</p>
+<div class="eqbox">
+$$F = I\cdot\Omega, \qquad I \text{ does not depend on the distance.}$$
+</div>
+<p>A pixel always looks into the same small cone of directions. It collects $I$ times the solid angle of the pixel, and that second factor is the same for all pixels. So <b>a pixel shows the radiance</b>. This is why a ray tracer takes the color at the end of the ray and writes it into the pixel, and never divides by the distance squared.</p>
+
+<figure>
+<div class="svgfig" id="wlBox"><svg id="wlFig" role="img" aria-label="A poster seen by a small camera with 24 by 14 pixels from different distances."></svg></div>
+<div class="ctl">
+  <label>distance <input id="wlD" type="range" min="3" max="150" step="0.5" value="10"> <b id="wlDOut"></b></label>
+</div>
+<div class="panel" id="wlRead"></div>
+<figcaption>Figure 1. A poster of 1 m², seen by a camera with only 24 × 14 pixels, each 0.02 rad wide. Move away: the poster covers fewer pixels, but they stay just as bright. This changes at 50 m, when the poster is smaller than one pixel. From then on the pixel holds a mixture of poster and dark wall, and it does get darker with the distance squared.</figcaption>
+</figure>
+
+<p>The end of the figure is the interesting part. <b>When something is smaller than a pixel, the pixel shows the flux.</b> Stars are like that. Even a very large one, such as Betelgeuse, is only 0.05 arcseconds wide. That is about $5\times10^{-14}$ sr, a tiny part of a pixel. For the stars in the night sky, "bright" always means the flux.</p>
+
+<h2 id="3">3. What gravity does, and what it does not do</h2>
+
+<p>Hold a magnifying glass over a page. The letters become larger. Do they also become brighter? No. The white of the paper looks the same through the glass. The glass bends the rays, but each ray still ends on the same white paper.</p>
+<p>That is true for every kind of bending. The radiance belongs to the ray, not to its shape. Lesson E3 shows the reason: light is a stream of photons, and a stream that is squeezed in width must spread out in direction, so that the density stays the same. (There is one exception. If the energy of the photons changes on the way, the radiance changes too. For a camera that hovers, all starlight gains the same factor, so nothing changes <i>between</i> the stars. That is a topic of chapter E.)</p>
+<p>So a black hole can do only one thing: it changes the solid angle of an image. This gives two rules:</p>
+<ul>
+<li><b>Something larger than a pixel</b> (a nebula, the disk, a wall): same brightness, different size.</li>
+<li><b>Something smaller than a pixel</b> (a star): $F = I\cdot\Omega$ with the same $I$, but a different $\Omega$. The flux changes by the factor</li>
+</ul>
+<div class="eqbox">
+$$\mu = \frac{\text{solid angle of the image}}{\text{solid angle of the star without the hole}}.$$
+</div>
+<p>$\mu$ (the Greek letter mu) is called the <b>magnification</b>. A telescope that cannot see the shape of the image still sees that the star is $\mu$ times as bright.</p>
+
+<h2 id="4">4. Two images of one star</h2>
+
+<p>Let us calculate it. The hole is at the distance $D$, and the star is much farther away behind it. We measure angles from the direction of the hole. Without the hole we would see the star at the angle $\beta$ (beta). With the hole, its light comes to us at a different angle, $\theta$ (theta).</p>
+<p>Light that reaches us at the angle $\theta$ has passed the hole at the distance $b = D\,\theta$. It was bent by $\frac{2r_s}{b}$. So if we follow the ray backward, past the hole, it points at</p>
+$$\beta = \theta - \frac{2r_s}{D\,\theta}.$$
+<p>When is $\beta = 0$, the star exactly behind the hole? For $\theta^2 = \frac{2r_s}{D}$. This is the radius of the Einstein ring:</p>
+<div class="eqbox">
+$$\theta_E = \sqrt{\frac{2r_s}{D}}.$$
+</div>
+<p>From $D = 30\,r_s$ it is $\sqrt{\frac{2}{30}} = 0.258$ rad, or 14.8°. (The formula for the bending is only a good approximation for large $b$. The exact value is 16.2°. From $100\,r_s$ the two are 8.1° and 8.5°, and the farther away we are, the better they agree.)</p>
+<p>Now use $\theta_E$ as the unit for all angles. Then the equation becomes very simple:</p>
+$$\beta = \theta - \frac1\theta.$$
+<p>We know $\beta$ and look for $\theta$. Multiply by $\theta$ and move everything to one side: $\theta^2 - \beta\,\theta - 1 = 0$. A quadratic equation has two solutions,</p>
+$$\theta = \frac{\beta \pm \sqrt{\beta^2 + 4}}{2}.$$
+<p>Take a star at $\beta = 1.5$. The root is $\sqrt{2.25 + 4} = 2.5$, so $\theta = \frac{1.5 + 2.5}{2} = 2$ and $\theta = \frac{1.5 - 2.5}{2} = -0.5$. Check the first one: $2 - \frac12 = 1.5$. There are <b>two images</b>. One is on the side of the star, but pushed outward, from 1.5 to 2. The other one is on the other side of the hole, inside the Einstein ring. That is what the minus sign means.</p>
+
+<h2 id="5">5. How large are the images?</h2>
+
+<p>The star is a small patch. Its image is stretched or squeezed in two directions, and we can treat them one after the other.</p>
+<p><b>Around the hole.</b> The bending is always toward the hole, so nothing moves around it. The star and its image cover the same small angle around the center. But they are at different distances from the center: $\beta$ and $\theta$. A slice of a cake is wider farther out. So the width grows by $\frac\theta\beta$. For the first image that is $\frac{2}{1.5} = 1.333$.</p>
+<p><b>Toward and away from the hole.</b> Move a little in the image, by $\dd\theta$. How far does the star move? The slope of $\theta - \frac1\theta$ is $1 + \frac{1}{\theta^2}$, so $\dd\beta = \left(1 + \frac{1}{\theta^2}\right)\dd\theta$. For $\theta = 2$ this is $1.25\,\dd\theta$. So the image is only $\frac{1}{1.25} = 0.8$ times as high as the star.</p>
+<p>Together: $1.333\cdot0.8 = 1.067$. The first image has 6.7% more area than the star, and it is wider and flatter. Do the same for the second image, $\theta = -0.5$. Its width is $\frac{0.5}{1.5} = 0.333$, and its height is $\frac{1}{1 + 4} = 0.2$. The area is $0.333\cdot0.2 = 0.067$. In total we get $1.067 + 0.067 = 1.133$ times the light of the star.</p>
+<p>With letters, write $\beta = \theta\left(1 - \frac{1}{\theta^2}\right)$, so the first factor is $\frac\theta\beta = \frac{1}{1 - 1/\theta^2}$. The second one is $\frac{1}{1 + 1/\theta^2}$. The product of the two denominators has the form $(1 - x)(1 + x) = 1 - x^2$:</p>
+<div class="eqbox">
+$$\mu = \frac{1}{\left(1 - \frac{1}{\theta^2}\right)\left(1 + \frac{1}{\theta^2}\right)} = \frac{1}{1 - \frac{1}{\theta^4}}.$$
+</div>
+<p>For $\theta = 2$: $\frac{1}{1 - 1/16} = \frac{16}{15} = 1.067$. For $\theta = -0.5$: $\frac{1}{1 - 16} = -\frac{1}{15}$. The size is the one we found, and the minus sign says that this image is flipped, like in a mirror. For the total light, drop the sign.</p>
+<div class="tablewrap"><table>
+<tr><th>Star at $\beta$ (in units of $\theta_E$)</th><td class="num">2</td><td class="num">1.5</td><td class="num">1</td><td class="num">0.5</td><td class="num">0.1</td></tr>
+<tr><th>Images at $\theta$</th><td class="num">2.41 and −0.41</td><td class="num">2 and −0.5</td><td class="num">1.62 and −0.62</td><td class="num">1.28 and −0.78</td><td class="num">1.05 and −0.95</td></tr>
+<tr><th>Light of both images</th><td class="num">1.06</td><td class="num">1.13</td><td class="num">1.34</td><td class="num">2.18</td><td class="num">10.0</td></tr>
+</table></div>
+<p>Close to the line, both images become long arcs next to the Einstein ring, and the star is ten times as bright. For $\beta = 0$ the formula gives infinity. That would be true for a star that is a mathematical point. A real star has a size, only its center is exactly behind the hole, and its image is a ring with a finite area.</p>
+
+<figure>
+<div class="svgfig" id="mlBox"><svg id="mlFig" role="img" aria-label="A star passes behind a lens. Left: the star, its two images and the Einstein ring. Right: the total light over time."></svg></div>
+<div class="ctl">
+  <label>position of the star <input id="mlT" type="range" min="-2.5" max="2.5" step="0.01" value="-1"> <b id="mlTOut"></b></label>
+  <label>closest distance <input id="mlU" type="range" min="0" max="1" step="0.05" value="0.3"> <b id="mlUOut"></b></label>
+</div>
+<div class="panel" id="mlRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> where the star would be without the hole</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> its images</span>
+  <span><i class="swatch dash" style="border-color:var(--purple)"></i> Einstein ring</span>
+</div>
+<figcaption>Figure 2. A star moves behind a heavy object (black dot). Left: the images, all angles in units of $\theta_E$. Right: the light of both images together. The readout measures the areas of the drawn shapes and compares them with the formula. Set the closest distance to 0 and move the star through the middle.</figcaption>
+</figure>
+
+<p>The curve on the right is what astronomers look for. If a dark object passes in front of a star, they cannot see the two images, because they are far too close together. But they see the star become brighter and dimmer again in this typical way, once, in all colors alike. This is called <b>microlensing</b>. Bohdan Paczyński proposed it in 1986, and since then thousands of such events have been recorded. One of them, seen in 2011, came from a black hole that moves through our galaxy alone.</p>
+
+<h2 id="6">6. Close to the hole, and in a renderer</h2>
+
+<p>Close to the black hole, the simple formula for the bending is wrong, and there are more than two images: light can also go around the hole once, twice, and so on. Lesson B8 said that each half turn makes an image about 23 times thinner. So all these additional images together add very little light. The next figure is exact. It follows each ray with the orbit equation.</p>
+
+<figure>
+<div id="lnHost" role="img" aria-label="A bright round star passes behind a black hole in front of a sky with stars."></div>
+<div class="ctl">
+  <button id="lnSky" type="button">picture</button>
+  <button id="lnMu" type="button">magnification</button>
+  <label>star, angle from the center <input id="lnB" type="range" min="0" max="35" step="0.25" value="10"> <b id="lnBOut"></b></label>
+</div>
+<div class="panel" id="lnRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:#f08a24"></i> magnification: larger than the original</span>
+  <span><i class="swatch" style="border-color:#3b6fd4"></i> smaller than the original</span>
+</div>
+<figcaption>Figure 3. Live. A camera hovers at $r = 30\,r_s$, and a glowing ball with a radius of 1.5° is far behind the hole. The dashed circle shows where the ball would be without the hole. Its images are larger or smaller, but every point of them has the same brightness. In the second view the color shows the magnification, on a scale from 1/100 (dark blue) over 1 (gray) to 100 (bright orange).</figcaption>
+</figure>
+
+<p>Look at the second view. The Einstein ring is bright orange: there, the sky is magnified very much. Close to the shadow everything is dark blue. The whole sky is there once more, but squeezed into a thin ring.</p>
+
+<h3 id="footprint">A pixel that sees too much sky</h3>
+<p>The blue zones are a problem for a renderer. One pixel there covers a large piece of the sky. It may contain fifty stars, but the ray hits only one point. In the next picture, after a tiny motion of the camera, it hits another point, and the sky flickers.</p>
+<p>The right value is the average over the piece of sky that the pixel sees. So we have to know how large this piece is. Take the final directions $\vect d$ of three pixels: this one, its neighbor to the right, and its neighbor below. The differences are two short arrows on the sphere of directions, and the area between them is their cross product:</p>
+$$\Omega_\text{sky} = \big|(\vect d_\text{right} - \vect d)\times(\vect d_\text{below} - \vect d)\big|, \qquad \mu = \frac{\Omega_\text{pixel}}{\Omega_\text{sky}}.$$
+<p>A mip chain of the sky holds averages over larger and larger areas. Each level covers four times the area of the one before, so the right level is $\log_4$ of the ratio of the areas, which is half of $\log_2$:</p>
+<div class="codefile">SkyFootprint.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// A second pass. The first one has stored the final direction of each ray in g_SkyDirection,
+// with w = 0 for rays that fell into the hole.
+Texture2D&lt;float4&gt; g_SkyDirection;
+TextureCube&lt;float4&gt; g_Sky;
+SamplerState sampler_g_Sky;
+float g_SkyFaceSize;                              // pixels along one edge of a cube face
+
+float3 SampleSkyFiltered(uint2 id)
+{
+    float4 d = g_SkyDirection[id];
+    float4 right = g_SkyDirection[id + uint2(1, 0)];
+    float4 below = g_SkyDirection[id + uint2(0, 1)];
+    if (d.w == 0.0)
+    {
+        return 0.0;
+    }
+    float mip = 0.0;
+    if (right.w * below.w &gt; 0.0)                  // all three rays reach the sky
+    {
+        float skyArea = length(cross(right.xyz - d.xyz, below.xyz - d.xyz));
+        // The whole sphere is 4 pi, spread over the texels of six faces.
+        float texelArea = 12.566 / (6.0 * g_SkyFaceSize * g_SkyFaceSize);
+        mip = max(0.0, 0.5 * log2(skyArea / texelArea));
+    }
+    return g_Sky.SampleLevel(sampler_g_Sky, d.xyz, mip).rgb;
+}</code></pre>
+<p>Notice what is <i>not</i> in this code: no factor $\mu$ anywhere. If the sky is an ordinary texture, its stars are small bright spots with a size. When the hole magnifies one, it covers more pixels with the same brightness, and the total light grows by $\mu$ on its own. Only if you draw stars as points, one pixel each, you must multiply by $\mu$ yourself.</p>
+
+<h2 id="7">7. Check yourself</h2>
+<details class="worked"><summary>A lamp gives you a flux of 9 at a distance of 1 m. What are the flux and the radiance at 3 m?</summary>
+<p>The flux is $\frac{9}{3^2} = 1$. The radiance is the same as before. The lamp looks nine times smaller in area, but each point of it looks just as bright.</p>
+</details>
+<details class="worked"><summary>A star is at $\beta = \frac83$, in units of the Einstein angle. Where are its images, and how much light does each of them bring?</summary>
+<p>$\sqrt{\frac{64}{9} + 4} = \sqrt{\frac{100}{9}} = \frac{10}{3}$. So $\theta = \frac12\left(\frac83 + \frac{10}{3}\right) = 3$ and $\theta = \frac12\left(\frac83 - \frac{10}{3}\right) = -\frac13$. The first has $\frac{1}{1 - 1/81} = \frac{81}{80} = 1.0125$ and the second $\frac{1}{80} = 0.0125$ times the light of the star. In total 1.025, almost no change.</p>
+</details>
+<details class="worked"><summary>The whole sky glows evenly, like fog. Now a black hole is put in front of it. What do you see (with a camera that hovers)?</summary>
+<p>An even glow with a black disk in it, the shadow. No ring, no arcs, nothing brighter or darker. Every ray that does not fall in ends at the same fog, and bending does not change the radiance. Lensing is visible only because the sky has a pattern.</p>
+</details>
+<details class="worked"><summary>In figure 3, the light of the images is 19 times the light of the ball if it is exactly behind the hole. Why not infinitely much?</summary>
+<p>Only the center of the ball is exactly behind the hole. Its other points are up to 1.5° away. The image is a ring, and it has a finite width. A smaller ball would be magnified more.</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
+<ul>
+<li>Solid angle = area divided by distance squared. The whole sky is $4\pi$ steradians.</li>
+<li>Flux is all the light from an object. Radiance is the light per direction, $F = I\cdot\Omega$. A pixel shows the radiance.</li>
+<li>Radiance does not change with the distance or by bending. That is why a ray tracer needs no $1/r^2$.</li>
+<li>Gravity changes the solid angle of an image. For things smaller than a pixel, this changes their brightness by the magnification $\mu$.</li>
+<li>For a star far behind the hole: images at $\theta = \frac12\left(\beta \pm \sqrt{\beta^2 + 4}\right)$ in units of $\theta_E = \sqrt{2r_s/D}$, each with $\mu = \frac{1}{1 - 1/\theta^4}$.</li>
+<li>In a renderer, the cross product of neighboring directions tells how much sky a pixel sees, and which mip level to read.</li>
+</ul>
+
+<p class="small">References: A. Einstein, "Lens-like action of a star by the deviation of light in the gravitational field", <i>Science</i> 84, 506 (1936). B. Paczyński, "Gravitational microlensing by the galactic halo", <i>Astrophysical Journal</i> 304, 1 (1986). P. Schneider, J. Ehlers and E. E. Falco, <i>Gravitational Lenses</i>, Springer (1992), chapters 2 and 5. The lone black hole: K. C. Sahu et al., "An isolated stellar-mass black hole detected through astrometric microlensing", <i>Astrophysical Journal</i> 933, 83 (2022). Footprints of bent light rays in a renderer: O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie Interstellar", <i>Classical and Quantum Gravity</i> 32, 065001 (2015).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="B_10_local_measurements.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> B10 — What an observer measures</a>
+  <a class="toc" href="index.html#ch-B">Table of contents</a>
+  <a class="next" href="C_01_unity_setup.html" rel="next">C1 — Setup: a compute shader as the camera <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/fragview.js"></script>
+<script>
+// ---------------------------------------------------------------- small helpers
+
+function b11Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+// ---------------------------------------------------------------- Figure 1: a poster and a coarse camera
+
+var WL_NX = 24;
+var WL_NY = 14;
+var WL_PIXEL = 0.02;
+
+function wlCover(a0, a1, b0, b1) {
+  return Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+}
+
+function wlDraw() {
+  var svg = document.getElementById('wlFig');
+  var sz = fgSetup(svg, 1.95, { minH: 260 });
+  var d = fgValue('wlD');
+  var k = Math.min((sz.W - 40) / WL_NX, (sz.H - 24) / WL_NY);
+  var x0 = (sz.W - k * WL_NX) / 2;
+  var y0 = (sz.H - k * WL_NY) / 2;
+  // the poster in units of pixels, its center in the middle of the pixel (12, 7)
+  var w = 1 / d / WL_PIXEL;
+  var cx = 12.5;
+  var cy = 7.5;
+  var i;
+  var j;
+  var best = 0;
+  for (j = 0; j < WL_NY; j++) {
+    for (i = 0; i < WL_NX; i++) {
+      var c = wlCover(i, i + 1, cx - w / 2, cx + w / 2) * wlCover(j, j + 1, cy - w / 2, cy + w / 2);
+      best = Math.max(best, c);
+      var v = Math.round(255 * Math.pow(0.03 + 0.92 * c, 1 / 2.2));
+      fgEl('rect', { x: x0 + i * k, y: y0 + j * k, width: k - 0.6, height: k - 0.6, fill: 'rgb(' + v + ',' + v + ',' + Math.round(v * 0.94) + ')' }, svg);
+    }
+  }
+  if (w > 0.3) {
+    fgPath(svg, [[x0 + (cx - w / 2) * k, y0 + (cy - w / 2) * k], [x0 + (cx + w / 2) * k, y0 + (cy - w / 2) * k],
+      [x0 + (cx + w / 2) * k, y0 + (cy + w / 2) * k], [x0 + (cx - w / 2) * k, y0 + (cy + w / 2) * k]],
+      { stroke: 'var(--orange)', width: 1.6, close: true });
+  }
+  var read = document.getElementById('wlRead');
+  read.innerHTML =
+    b11Row('solid angle $\\Omega = 1/d^2$', fgSci(1 / (d * d), 2) + ' sr') +
+    b11Row('it covers', (w * w >= 10 ? (w * w).toFixed(0) : fgFmt(w * w, 3)) + ' pixels') +
+    b11Row('flux $F$', fgFmt(100 / (d * d), 3)) +
+    b11Row('radiance $I = F/\\Omega$', '100') +
+    b11Row('value of the brightest pixel', (100 * best).toFixed(1));
+  learnRenderMath(read);
+}
+
+function wlFmt(v) {
+  return Number(v).toFixed(1) + ' m';
+}
+
+// ---------------------------------------------------------------- Figure 2: microlensing
+
+var ML_RHO = 0.12;
+
+function mlImage(x, y, sign) {
+  var b = Math.hypot(x, y);
+  if (b < 1e-9) {
+    return [sign, 0];
+  }
+  var t = 0.5 * (b + sign * Math.sqrt(b * b + 4));
+  return [x / b * t, y / b * t];
+}
+
+function mlOutline(cx, cy, sign, n) {
+  var pts = [];
+  var i;
+  for (i = 0; i < n; i++) {
+    var a = i / n * 2 * Math.PI;
+    pts.push(mlImage(cx + ML_RHO * Math.cos(a), cy + ML_RHO * Math.sin(a), sign));
+  }
+  return pts;
+}
+
+function mlArea(pts) {
+  var s = 0;
+  var i;
+  for (i = 0; i < pts.length; i++) {
+    var p = pts[i];
+    var q = pts[(i + 1) % pts.length];
+    s += p[0] * q[1] - p[1] * q[0];
+  }
+  return Math.abs(s) / 2;
+}
+
+function mlPathD(pts, ox, oy, k) {
+  var d = '';
+  var i;
+  for (i = 0; i < pts.length; i++) {
+    d += (i === 0 ? 'M' : 'L') + (ox + pts[i][0] * k).toFixed(2) + ' ' + (oy - pts[i][1] * k).toFixed(2);
+  }
+  return d + 'Z';
+}
+
+function mlTotal(u) {
+  return (u * u + 2) / (u * Math.sqrt(u * u + 4));
+}
+
+function mlDraw() {
+  var svg = document.getElementById('mlFig');
+  var sz = fgSetup(svg, 2.3, { minH: 270 });
+  var t = fgValue('mlT');
+  var u0 = fgValue('mlU');
+  var lw = sz.W * 0.46;
+  var k = Math.min(lw / 6.4, sz.H / 4.2);
+  var ox = lw / 2 + 6;
+  var oy = sz.H / 2;
+  var i;
+  fgCircle(svg, ox, oy, k, { fill: 'none', stroke: 'var(--purple)', width: 1.6, dash: '5 5' });
+  fgLine(svg, ox - 3 * k, oy - u0 * k, ox + 3 * k, oy - u0 * k, 'var(--grid)', 1.4);
+  var plus = mlOutline(t, u0, 1, 720);
+  var minus = mlOutline(t, u0, -1, 720);
+  fgEl('path', { d: mlPathD(plus, ox, oy, k) + mlPathD(minus, ox, oy, k), fill: 'var(--orange)', 'fill-opacity': 0.8, 'fill-rule': 'evenodd', stroke: 'var(--orange)', 'stroke-width': 1 }, svg);
+  fgCircle(svg, ox + t * k, oy - u0 * k, ML_RHO * k, { fill: 'var(--blue)', stroke: 'var(--card)', width: 1 });
+  fgCircle(svg, ox, oy, 5, { fill: 'var(--hole)', stroke: 'var(--axis)', width: 1 });
+  // the light curve
+  var box = { x: lw + 56, y: 22, w: sz.W - lw - 72, h: sz.H - 64 };
+  var top = 12;
+  var sx = fgScale(-2.5, 2.5, box.x, box.x + box.w);
+  var sy = fgScale(0, Math.log(top), box.y + box.h, box.y);
+  fgAxes(svg, box, sx, mlLogScale(sy), { xTicks: [-2, -1, 0, 1, 2], yTicks: [1, 2, 3, 5, 10], xLabel: 'position of the star', yLabel: 'light compared to the star alone' });
+  var pts = [];
+  for (i = 0; i <= 300; i++) {
+    var x = -2.5 + 5 * i / 300;
+    var m = mlTotal(Math.max(0.02, Math.hypot(x, u0)));
+    pts.push([sx(x), sy(Math.min(Math.log(top), Math.log(m)))]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--orange)', width: 2.4 });
+  var u = Math.hypot(t, u0);
+  var covers = u < ML_RHO;
+  var ap = mlArea(plus);
+  var am = mlArea(minus);
+  var star = Math.PI * ML_RHO * ML_RHO;
+  var measured = (covers ? ap - am : ap + am) / star;
+  fgCircle(svg, sx(t), sy(Math.min(Math.log(top), Math.log(measured))), 5.5, { fill: 'var(--orange)', stroke: 'var(--card)', width: 1.5 });
+  var read = document.getElementById('mlRead');
+  read.innerHTML =
+    b11Row('star at $\\beta$', u.toFixed(3)) +
+    b11Row('images at $\\theta$', u < 1e-6 ? 'a ring at 1' : (0.5 * (u + Math.sqrt(u * u + 4))).toFixed(3) + ' and −' + (0.5 * (Math.sqrt(u * u + 4) - u)).toFixed(3)) +
+    b11Row('area of the images / area of the star, measured', measured.toFixed(3)) +
+    b11Row('formula for a very small star', u < 1e-6 ? 'infinite' : mlTotal(u).toFixed(3));
+  learnRenderMath(read);
+}
+
+// Wraps a scale so that the axis labels are values and the positions are logarithms.
+function mlLogScale(sy) {
+  function scale(v) {
+    return sy(Math.log(v));
+  }
+  return scale;
+}
+
+function mlFmt(v) {
+  return fgFmt(Number(v), 2);
+}
+
+// ---------------------------------------------------------------- Figure 3: a ball behind a black hole, exact
+
+var LN_R0 = 30;
+var LN_RHO = 1.5 * Math.PI / 180;
+var ln3 = { v: null, mode: 0, table: null };
+
+var LN_CODE = [
+  '// The camera hovers at r = u.r0 and looks at the hole. Returns the final direction of the ray, w = 0 if it falls in.',
+  'fn lensRay(n: vec3f, X: vec3f) -> vec4f {',
+  '  let c = -dot(n, X);',
+  '  var side = n + c * X;',
+  '  let s = max(length(side), 1e-6);',
+  '  side = side / s;',
+  '  let b = u.r0 * s / sqrt(1.0 - 1.0 / u.r0);',
+  '  let u0 = 1.0 / u.r0;',
+  '  var q = vec2f(u0, sqrt(max(0.0, 1.0 / (b * b) - u0 * u0 + u0 * u0 * u0)));',
+  '  if (c < 0.0) {',
+  '    q.y = -q.y;',
+  '  }',
+  '  var phi = 0.0;',
+  '  let h = 0.03;',
+  '  var out = vec4f(0.0);',
+  '  for (var i = 0; i < 700; i++) {',
+  '    let q1 = binetStep(q, h);',
+  '    if (q1.x > 1.0) {',
+  '      break;',
+  '    }',
+  '    if (q1.x < 0.0) {',
+  '      let a = phi + h * q.x / (q.x - q1.x);',
+  '      out = vec4f(cos(a) * X + sin(a) * side, 1.0);',
+  '      break;',
+  '    }',
+  '    q = q1;',
+  '    phi += h;',
+  '  }',
+  '  return out;',
+  '}',
+  '',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let n = normalize(u.camFwd + ndc.x * u.aspect * u.tanHalf * u.camRight + ndc.y * u.tanHalf * u.camUp);',
+  '  let X = normalize(u.camPos);',
+  '  let d = lensRay(n, X);',
+  '  let sky = length(cross(dpdx(d.xyz), dpdy(d.xyz)));',
+  '  let pix = length(cross(dpdx(n), dpdy(n)));',
+  '  let star = normalize(-X * cos(u.beta) + u.camRight * sin(u.beta));',
+  '  let onStar = 1.0 - smoothstep(-0.02, 0.02, (acos(clamp(dot(d.xyz, star), -1.0, 1.0)) - u.rho) / u.rho);',
+  '  // the dashed circle at the place without the hole',
+  '  let e = acos(clamp(dot(n, star), -1.0, 1.0));',
+  '  let side = n - star * dot(n, star);',
+  '  let az = atan2(dot(side, u.camUp), dot(side, u.camRight));',
+  '  let ring = (1.0 - smoothstep(0.0006, 0.0014, abs(e - u.rho))) * step(0.5, fract(az * 8.0 / PI));',
+  '  var c = vec3f(0.0);',
+  '  if (d.w > 0.5) {',
+  '    c = skyNebula(d.xyz, vec3f(0.16, 0.064, 0.144), vec3f(0.048, 0.096, 0.19), 0.0) * 0.6 + skyStars(d.xyz, 90.0) * 0.5;',
+  '    c = mix(c, vec3f(1.9, 1.35, 0.6), onStar);',
+  '  }',
+  '  if (u.mode > 0.5) {',
+  '    c = vec3f(0.0);',
+  '    if (d.w > 0.5) {',
+  '      let t = clamp(log2(pix / max(sky, 1e-12)) / 6.644, -1.0, 1.0);',
+  '      let hot = mix(vec3f(0.25, 0.25, 0.27), vec3f(1.6, 0.55, 0.05), clamp(t * 2.0, 0.0, 1.0)) + vec3f(1.2, 1.0, 0.5) * clamp(t * 2.0 - 1.0, 0.0, 1.0);',
+  '      let cold = mix(vec3f(0.25, 0.25, 0.27), vec3f(0.02, 0.06, 0.3), clamp(-t, 0.0, 1.0));',
+  '      c = select(cold, hot, t > 0.0);',
+  '    }',
+  '  }',
+  '  return mix(c, vec3f(0.35, 1.0, 0.5), ring);',
+  '}'
+].join('\n');
+
+function lnStep(q, h) {
+  function f(s) {
+    return [s[1], s[0] * (1.5 * s[0] - 1)];
+  }
+  var k1 = f(q);
+  var k2 = f([q[0] + h / 2 * k1[0], q[1] + h / 2 * k1[1]]);
+  var k3 = f([q[0] + h / 2 * k2[0], q[1] + h / 2 * k2[1]]);
+  var k4 = f([q[0] + h * k3[0], q[1] + h * k3[1]]);
+  return [q[0] + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), q[1] + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])];
+}
+
+// Position angle of the sky point that the hovering camera sees at the angle a from the hole, minus pi.
+function lnSkyAngle(a) {
+  var b = LN_R0 * Math.sin(a) / Math.sqrt(1 - 1 / LN_R0);
+  var u0 = 1 / LN_R0;
+  var q = [u0, Math.sqrt(Math.max(0, 1 / (b * b) - u0 * u0 + u0 * u0 * u0)) * (Math.cos(a) > 0 ? 1 : -1)];
+  var phi = 0;
+  var h = 0.02;
+  var i;
+  for (i = 0; i < 2000; i++) {
+    var n = lnStep(q, h);
+    if (n[0] > 1) {
+      return null;
+    }
+    if (n[0] < 0) {
+      return phi + h * q[0] / (q[0] - n[0]) - Math.PI;
+    }
+    q = n;
+    phi += h;
+  }
+  return null;
+}
+
+// Solid angle of all images of a ball at the angle bs, divided by the solid angle of the ball.
+function lnMagnification(bs) {
+  var i;
+  var sh = Math.asin(1.5 * Math.sqrt(3) / LN_R0 * Math.sqrt(1 - 1 / LN_R0));
+  var N = 3000;
+  if (!ln3.table) {
+    ln3.table = [];
+    for (i = 0; i < N; i++) {
+      var x = (i + 0.5) / N;
+      var a = sh * 1.0002 + (1.2 - sh) * x * x;
+      ln3.table.push([a, lnSkyAngle(a), (1.2 - sh) * 2 * x / N]);
+    }
+  }
+  var total = 0;
+  for (i = 0; i < N; i++) {
+    var row = ln3.table[i];
+    if (row[1] === null) {
+      continue;
+    }
+    var B = Math.acos(fgClamp(Math.cos(row[1]), -1, 1));
+    var frac;
+    var den = Math.sin(B) * Math.sin(bs);
+    if (den < 1e-9) {
+      frac = Math.abs(B - bs) < LN_RHO ? 1 : 0;
+    } else {
+      var c = (Math.cos(LN_RHO) - Math.cos(B) * Math.cos(bs)) / den;
+      frac = c >= 1 ? 0 : (c <= -1 ? 1 : Math.acos(c) / Math.PI);
+    }
+    total += 2 * Math.PI * Math.sin(row[0]) * frac * row[2];
+  }
+  return total / (2 * Math.PI * (1 - Math.cos(LN_RHO)));
+}
+
+function lnUpdate() {
+  var deg = fgValue('lnB');
+  if (ln3.v) {
+    ln3.v.set({ beta: deg * Math.PI / 180, mode: ln3.mode });
+  }
+  var te = Math.sqrt(2 / LN_R0);
+  var u = deg * Math.PI / 180 / te;
+  var read = document.getElementById('lnRead');
+  read.innerHTML =
+    b11Row('light of all images / light of the ball (exact)', lnMagnification(deg * Math.PI / 180).toFixed(2)) +
+    b11Row('formula for a point, weak bending', u < 1e-6 ? 'infinite' : mlTotal(u).toFixed(2)) +
+    b11Row('Einstein ring', '16.2°') +
+    b11Row('radius of the shadow', '4.9°');
+}
+
+function lnPick(i) {
+  ln3.mode = i;
+  lnUpdate();
+}
+
+function lnDeg(v) {
+  return Number(v).toFixed(2).replace(/\.?0+$/, '') + '°';
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgRange('wlD', wlFmt, wlDraw);
+  fgOnResize(document.getElementById('wlBox'), wlDraw);
+  fgRange('mlT', mlFmt, mlDraw);
+  fgRange('mlU', mlFmt, mlDraw);
+  fgOnResize(document.getElementById('mlBox'), mlDraw);
+  ln3.v = new FragView(document.getElementById('lnHost'), {
+    aspect: 16 / 9, code: LN_CODE, uniforms: ['r0', 'beta', 'rho', 'mode'],
+    values: { r0: LN_R0, beta: 0.17, rho: LN_RHO, mode: 0 },
+    camera: { dist: LN_R0, yaw: 0.6, pitch: 0.1, fov: 55 }, key: '<b>drag</b> to orbit · <b>double-click</b> to reset'
+  });
+  ln3.v.cam0.minDist = LN_R0;
+  ln3.v.cam0.maxDist = LN_R0;
+  fgButtons(['lnSky', 'lnMu'], lnPick, 0);
+  fgRange('lnB', lnDeg, lnUpdate);
+  lnUpdate();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

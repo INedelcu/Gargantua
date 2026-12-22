@@ -39,7 +39,7 @@
 </div>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> Move <code>pos</code> and <code>vel</code> with RK4, four accelerations per step, and let the step grow from 0.02 at the photon sphere ($r = 1.5$) to 0.5 at $r = 10$, controlled by $\max(r, h)$, with steps of 3 beyond $r = 15$; this needs about 90 steps per ray on average, stays below a twentieth of a pixel everywhere except in a band of one pixel at the edge of the shadow, and a limit of 500 steps is enough.
+<strong>One-sentence summary.</strong> Move <code>pos</code> and <code>vel</code> with RK4, four accelerations per step, and let the step grow from 0.02 at the photon sphere ($r = 1.5$) to 0.5 at $r = 10$, controlled by the larger one of $r$ and $h$ (but never more than $1.5\,r$), with steps of 3 beyond $r = 15$; this needs about 90 steps per ray on average, stays below a twentieth of a pixel everywhere except in a band of about three pixels at the edge of the shadow, and a limit of 500 steps is enough.
 </div>
 
 <h2 id="1">1. The right size for each step</h2>
@@ -60,8 +60,25 @@
 
 <h3>One small trick: use $\max(r, h)$</h3>
 <p>Look at a ray with $h = 2.7$, which just misses the black hole. Its closest point is at about $r = 1.8$. By the rule it gets steps of 0.04 there, and it stays there for a while, because it circles. These are the most expensive rays of the picture.</p>
-<p>But a ray that escapes does not need such tiny steps. So we do not use $r$ in the rule, but the larger one of $r$ and $h$. Then the step of this ray never goes below 0.09. For rays that pass far away nothing changes, because for them $r$ is always larger than $h$ or nearly the same. For the longest rays the number of steps drops from about 390 to 215, and the difference in the picture is smaller than a tenth of a pixel.</p>
-<p>A ray that falls in has a small $h$, so it still gets the small steps near the horizon.</p>
+<p>But a ray that escapes does not need such tiny steps. So we do not use $r$ in the rule, but the larger one of $r$ and $h$. Then the step of this ray never goes below 0.09. For rays that pass far away nothing changes, because for them $r$ is always larger than $h$ or nearly the same. For a ray with $b = 2.60$, which circles the hole, the number of steps drops from 383 to 212, and its final direction is still right to less than half a pixel.</p>
+
+<h3 id="limit">A limit for the trick: at most $1.5\,r$</h3>
+<p>For a few rays, the trick goes too far. Take the ray with $b = 2.60$ again. For our camera, it has $h = 2.59$. It comes as close as $r = 1.53$, where the path bends very strongly. But the rule only looks at the 2.59, and takes a step of 0.082, as if the ray were much farther out.</p>
+<p>So we add a limit. The distance that goes into the rule is never more than one and a half times the real one:</p>
+<div class="eqbox">
+$$r_\text{eff} = \min\big(\max(r, h),\ 1.5\,r\big).$$
+</div>
+<p>At $r = 1.53$, the limit is $1.5\cdot1.53 = 2.30$. That is less than 2.59, so 2.30 goes into the rule, and the step is $0.02 + \frac{2.30 - 1.5}{8.5}\cdot0.48 = 0.065$. The whole ray now needs 223 steps instead of 212. That is 5% more, and the error of the steps drops from 0.35 to 0.19 pixels.</p>
+<p>Which rays notice the limit? Only those that come closer than $r = 1.8$. Farther out, $h$ is never larger than $1.5\,r$, so nothing changes there. The rays that fall in take smaller steps, too. A ray with $h = 2.5$ would take steps of 0.076 close to the horizon, at $r = 1.2$. With the limit they are 0.037.</p>
+<p>Do not expect to see a difference in the picture. The errors above were calculated with 64-bit numbers, so they come only from the steps. The shader has 32-bit numbers, and each operation rounds a little (lesson <a href="A_17_floating_point.html">A17</a>). We ran the shader in Unity for 512 rays with $b = 2.60$. The typical error was 0.66 pixels with the limit, and 0.71 without it. So here the rounding is worse than the steps. The limit is a cheap precaution: on average, a ray takes 86.2 steps instead of 85.9.</p>
+<details class="worked"><summary>Why does the limit do nothing outside of 1.8?</summary>
+<p>Lesson <a href="B_08_light_around_black_hole.html#1">B8</a> has this equation for every ray (with $r_s = 1$ and $u = \frac1r$):</p>
+$$\left(\frac{\dd u}{\dd\phi}\right)^2 = \frac1{b^2} - u^2(1 - u).$$
+<p>The left side is a square, so it is never negative. Then the right side is not negative either, and $\frac1{b^2}$ is at least $u^2(1 - u)$. Put $u = \frac1r$ back in, and turn both sides upside down. "At least" becomes "at most":</p>
+$$b^2 \le \frac{r^2}{1 - \frac1r}, \qquad\text{so}\qquad \frac br \le \frac{1}{\sqrt{1 - \frac1r}}.$$
+<p>So a ray that passes through a place at the distance $r$ cannot have any $b$ it likes. At $r = 1.8$: $\frac1{1.8} = 0.556$, and $1 - 0.556 = 0.444$. The root of that is 0.667, and $\frac1{0.667} = 1.5$. There, $b$ is at most $1.5\,r$. At $r = 2$ the same calculation gives $1.41\,r$, and farther out it is even less.</p>
+<p>And $h$ is never larger than $b$. You can see it in the formula of lesson <a href="B_09_acceleration_3d.html#6">B9</a>, $b^2 = \frac{h^2r^3}{r^3 - h^2}$ for a ray that starts with the speed 1: the number below is smaller than $r^3$, so the fraction is larger than $h^2$. Therefore, outside of 1.8, $h$ is below $1.5\,r$, and the limit does nothing.</p>
+</details>
 
 <pre class="language-hlsl"><code class="language-hlsl">#define kStepMin        0.02    // RK4 step at the photon sphere, in kRs
 #define kStepMax        0.5     // RK4 step from kStepMaxRadius out to kFarFieldRadius
@@ -78,7 +95,7 @@ float GetStepSize(float3 pos, float h)
     {
         return kStepFar;
     }
-    float rEff = max(r, h);
+    float rEff = min(max(r, h), 1.5 * r);
     float t = saturate((rEff - 1.5 * kRs) / (kStepMaxRadius - 1.5 * kRs));
     return lerp(kStepMin, kStepMax, t);
 }</code></pre>
@@ -87,9 +104,10 @@ float GetStepSize(float3 pos, float h)
 <div class="svgfig" id="szBox"><svg id="szFig" role="img" aria-label="Rays from a camera traced with RK4 and an adaptive step past a black hole; the selected ray shows a dot at every step, dense near the black hole and sparse far from it."></svg></div>
 <div class="ctl">
   <span class="small">step rule</span>
-  <button id="szM0" type="button">adaptive, r_eff = max(r, h)</button>
-  <button id="szM1" type="button">adaptive, r_eff = r</button>
-  <button id="szM2" type="button">Verlet, Δλ = 0.1 (lesson C2)</button>
+  <button id="szM0" type="button">max(r, h), at most 1.5 r</button>
+  <button id="szM1" type="button">max(r, h)</button>
+  <button id="szM2" type="button">only r</button>
+  <button id="szM3" type="button">Verlet, Δλ = 0.1 (lesson C2)</button>
 </div>
 <div class="ctl">
   <label>selected ray, angle from the center <input id="szP" type="range" min="0" max="30" step="0.01" value="14.2"> <b id="szPOut"></b></label>
@@ -102,7 +120,7 @@ float GetStepSize(float3 pos, float h)
   <span><i class="swatch" style="border-color:var(--orange)"></i> selected ray, a dot per step</span>
   <span><i class="swatch dash" style="border-color:var(--green)"></i> its exact path</span>
 </div>
-<figcaption>Figure 1. Rays from the camera at $r = 10.98$. The points on the orange ray are its steps: far apart outside, close together near the photon sphere. Compare the three rules, and look at the number of steps and the error below the figure.</figcaption>
+<figcaption>Figure 1. Rays from the camera at $r = 10.98$. The points on the orange ray are its steps: far apart outside, close together near the photon sphere. Compare the rules, and look at the number of steps and the error below the figure. To see what the limit does, put the angle to 13.67°.</figcaption>
 </figure>
 
 <p>This rule is not derived from a theorem. It was found by trying and measuring. There are methods that choose the step by themselves (lesson A16). They need no tuning, but every step costs more, and on a GPU neighboring rays then do different things and have to wait for each other.</p>
@@ -206,11 +224,12 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 <tr><td class="num">4</td><td class="num">49°</td><td class="num">0.19 px</td><td class="num">621 steps</td><td class="num">0.0006 px</td><td class="num">109 steps</td></tr>
 <tr><td class="num">3</td><td class="num">99°</td><td class="num">2.8 px</td><td class="num">629 steps</td><td class="num">0.0008 px</td><td class="num">141 steps</td></tr>
 <tr><td class="num">2.7</td><td class="num">167°</td><td class="num">25 px</td><td class="num">639 steps</td><td class="num">0.0003 px</td><td class="num">166 steps</td></tr>
-<tr><td class="num">2.62</td><td class="num">252°</td><td class="num">155 px</td><td class="num">650 steps</td><td class="num">0.016 px</td><td class="num">185 steps</td></tr>
-<tr><td class="num">2.60</td><td class="num">390°</td><td class="num">1170 px</td><td class="num">663 steps</td><td class="num">0.35 px</td><td class="num">212 steps</td></tr>
+<tr><td class="num">2.62</td><td class="num">252°</td><td class="num">155 px</td><td class="num">650 steps</td><td class="num">0.010 px</td><td class="num">188 steps</td></tr>
+<tr><td class="num">2.60</td><td class="num">390°</td><td class="num">1170 px</td><td class="num">663 steps</td><td class="num">0.19 px</td><td class="num">223 steps</td></tr>
 </table></div>
 <p>Look at the last rows. The new version is thousands of times more accurate exactly where the old one was bad.</p>
-<p>A fair comparison of the cost must count accelerations, because one step of RK4 needs four of them. On average a ray takes 92 steps, so 370 accelerations, against 600 with Verlet. That is a third less work, for a much better picture.</p>
+<p>The table shows the error of the steps, calculated with 64-bit numbers. In the shader, the rounding of 32-bit numbers comes on top. In Unity, RK4 is typically off by 0.01 pixels at $b = 2.7$, by 0.06 at 2.62 and by 0.7 at 2.60. That is still very good, because so close to the edge a tiny change of the ray changes everything. Lesson <a href="C_12_orbital_plane.html">C12</a> has a way with much less rounding.</p>
+<p>A fair comparison of the cost must count accelerations, because one step of RK4 needs four of them. On average a ray takes 86 steps, so 344 accelerations, against 572 with Verlet. That is 40% less work, for a much better picture.</p>
 
 <figure>
 <div class="svgfig" id="cmBox"><svg id="cmFig" role="img" aria-label="Two plots against the impact parameter minus the critical one: left, the error in the final direction for Verlet with a fixed step and RK4 with the adaptive step; right, the number of steps per ray for both."></svg></div>
@@ -220,11 +239,11 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 <div class="panel" id="cmRead"></div>
 <div class="legend">
   <span><i class="swatch" style="border-color:var(--red)"></i> Verlet, Δλ = 0.1</span>
-  <span><i class="swatch" style="border-color:var(--blue)"></i> RK4, adaptive, r_eff = max(r, h)</span>
-  <span><i class="swatch dash" style="border-color:var(--teal)"></i> RK4, adaptive, r_eff = r</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> RK4, adaptive, our rule</span>
+  <span><i class="swatch dash" style="border-color:var(--teal)"></i> RK4, adaptive, only r in the rule</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> one pixel (60° over 1080 pixels)</span>
 </div>
-<figcaption>Figure 2. Left: the error of the direction, right: the number of steps, both against how close $b$ is to the critical value (small on the left). Each step on the horizontal axis is a factor of 10. The step count grows slowly toward the left: each further half turn around the black hole needs an aim that is 23 times better, and costs about 33 more steps.</figcaption>
+<figcaption>Figure 2. Left: the error of the direction, right: the number of steps, both against how close $b$ is to the critical value (small on the left). Each step on the horizontal axis is a factor of 10. The step count grows slowly toward the left: each further half turn around the black hole needs an aim that is 23 times better, and costs about 44 more steps.</figcaption>
 </figure>
 
 <h2 id="4">4. The step limit</h2>
@@ -232,7 +251,7 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 <p>How many steps may a ray take? Look at the live picture below, with "steps per pixel":</p>
 <ul>
 <li><b>In the corners:</b> about 60 steps.</li>
-<li><b>Inside the shadow:</b> 80 to 110. These rays creep toward the horizon in tiny steps, only to become black. That is a waste, and lesson C4 stops it.</li>
+<li><b>Inside the shadow:</b> 80 to 120. These rays creep toward the horizon in tiny steps, only to become black. That is a waste, and lesson C4 stops it.</li>
 <li><b>In the ring around the shadow:</b> 200 to 300. These rays circle the black hole. More than two or three rounds are not possible, because a float is not precise enough (lesson B8).</li>
 </ul>
 <p>So a limit of 500 is on the safe side, also for a camera close to the black hole.</p>
@@ -256,7 +275,7 @@ void CSMain(uint3 id : SV_DispatchThreadID)
   <button id="lvT" type="button">time both on this GPU</button>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 3. Live: the shader of section 3, and the one of lesson C2 to compare. Drag to fly, scroll to move closer, double-click to reset. In "steps per pixel", dark means 0 steps and white 250 (or 1000 for Verlet). "Time both" measures the two versions on your graphics card.</figcaption>
+<figcaption>Figure 3. Live: the shader of section 3, and the one of lesson C2 to compare. Drag to fly, scroll to move closer, double-click to reset. In "steps per pixel", dark means 0 steps and white 250 (or 1000 for Verlet). Verlet needs up to 700 steps per ray, so its button also raises the step budget to 1000. "Time both" measures the two versions on your graphics card.</figcaption>
 </figure>
 
 <h2 id="5">5. Is it right?</h2>
@@ -273,7 +292,10 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 <p>5.75 is exactly halfway between 1.5 and 10, so the step is halfway between 0.02 and 0.5: 0.26.</p>
 </details>
 <details class="worked"><summary>A ray with $h = 6$ is at $r = 5.5$. Which distance goes into the rule?</summary>
-<p>$\max(5.5, 6) = 6$. The step is 0.27.</p>
+<p>$\max(5.5, 6) = 6$. The limit is $1.5\cdot5.5 = 8.25$, so it does not matter. The step is 0.27.</p>
+</details>
+<details class="worked"><summary>And a ray with $h = 2.6$ at $r = 1.6$?</summary>
+<p>$\max(1.6, 2.6) = 2.6$, but the limit is $1.5\cdot1.6 = 2.4$. So 2.4 goes into the rule, and the step is $0.02 + \frac{0.9}{8.5}\cdot0.48 = 0.071$.</p>
 </details>
 <details class="worked"><summary>You halve all steps. How do the cost and the error of RK4 change?</summary>
 <p>Twice the cost, and about 16 times less error. With Verlet it would be 4 times less.</p>
@@ -284,9 +306,9 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 
 <h2 id="7">7. Takeaways</h2>
 <ul>
-<li><b>The step follows the distance:</b> 0.02 at the photon sphere, growing to 0.5 at $r = 10$, and 3 beyond 15. Use $\max(r, h)$ instead of $r$.</li>
+<li><b>The step follows the distance:</b> 0.02 at the photon sphere, growing to 0.5 at $r = 10$, and 3 beyond 15. Use $\max(r, h)$ instead of $r$, but at most $1.5\,r$.</li>
 <li><b>RK4</b> needs four accelerations per step, but its error drops 16 times with half the step.</li>
-<li><b>Together:</b> about 90 steps per ray instead of 600, a third less work, and an error below a twentieth of a pixel nearly everywhere.</li>
+<li><b>Together:</b> 86 steps per ray instead of 572 on average, 40% less work (each RK4 step counts four times), and an error below a twentieth of a pixel nearly everywhere.</li>
 <li><b>The limit</b> of 500 steps is enough. If it is too low, you see noise around the shadow.</li>
 <li><b>Even less work:</b> lesson C12 does the same in the plane of each ray, with the same step rule.</li>
 </ul>
@@ -338,18 +360,21 @@ function c3Psi(b) {
   return Math.asin(Math.sqrt(b * b * r3 / (r3 + b * b)) / C3_RC);
 }
 
-// The step rule of section 3; useH picks r_eff = max(r, h) or r.
+// The step rule of section 1: r_eff = r, with useH max(r, h), and with cap at most 1.5 r.
 function c3Step(x, y, h, rule) {
   var r = Math.sqrt(x * x + y * y);
   if (r > 15) {
     return 3;
   }
   var re = rule.useH ? Math.max(r, h) : r;
+  if (rule.cap) {
+    re = Math.min(re, 1.5 * r);
+  }
   var t = Math.min(1, Math.max(0, (re - 1.5) / 8.5));
   return rule.min + (0.5 - rule.min) * t;
 }
 
-// Traces a ray from (-rc, 0) at angle psi. rule: { kind: 'rk4', useH, min } or { kind: 'rk4fixed', dt } or { kind: 'verlet', dt }.
+// Traces a ray from (-rc, 0) at angle psi. rule: { kind: 'rk4', useH, cap, min } or { kind: 'rk4fixed', dt } or { kind: 'verlet', dt }.
 function c3Trace(psi, rule, R, maxSteps, keepPts) {
   var x = -C3_RC;
   var y = 0;
@@ -441,10 +466,10 @@ function c3DegFmt(v) {
 var sz = { k: 0 };
 
 function szRule() {
-  if (sz.k === 2) {
+  if (sz.k === 3) {
     return { kind: 'verlet', dt: 0.1 };
   }
-  return { kind: 'rk4', useH: sz.k === 0, min: fgValue('szS') };
+  return { kind: 'rk4', useH: sz.k < 2, cap: sz.k === 0, min: fgValue('szS') };
 }
 
 function szDraw() {
@@ -544,7 +569,7 @@ function cmBuild() {
     var psi = c3Psi(b);
     var ref = c3Trace(psi, { kind: 'rk4fixed', dt: 0.003 }, 50, 400000, false);
     var ve = c3Trace(psi, { kind: 'verlet', dt: 0.1 }, 50, 100000, false);
-    var ah = c3Trace(psi, { kind: 'rk4', useH: true, min: 0.02 }, 50, 100000, false);
+    var ah = c3Trace(psi, { kind: 'rk4', useH: true, cap: true, min: 0.02 }, 50, 100000, false);
     var ar = c3Trace(psi, { kind: 'rk4', useH: false, min: 0.02 }, 50, 100000, false);
     rows.push({
       x: x,
@@ -611,7 +636,7 @@ function cmDraw() {
   var psi = c3Psi(b);
   var ref = c3Trace(psi, { kind: 'rk4fixed', dt: 0.002 }, 50, 400000, false);
   var html = c3Row('impact parameter b', fgFmt(b, xs < -2 ? 6 : 4) + ' rₛ') + c3Row('turned by (exact)', c3DegFmt(Math.abs(ref.turned) * C3_DEG));
-  var rules = [['Verlet, Δλ = 0.1', { kind: 'verlet', dt: 0.1 }, 'var(--red)', 1], ['RK4, max(r, h)', { kind: 'rk4', useH: true, min: 0.02 }, 'var(--blue)', 4], ['RK4, r', { kind: 'rk4', useH: false, min: 0.02 }, 'var(--teal)', 4]];
+  var rules = [['Verlet, Δλ = 0.1', { kind: 'verlet', dt: 0.1 }, 'var(--red)', 1], ['RK4, our rule', { kind: 'rk4', useH: true, cap: true, min: 0.02 }, 'var(--blue)', 4], ['RK4, only r', { kind: 'rk4', useH: false, min: 0.02 }, 'var(--teal)', 4]];
   for (k = 0; k < rules.length; k++) {
     var t = c3Trace(psi, rules[k][1], 50, 100000, false);
     var err = Math.abs(t.turned - ref.turned) * C3_DEG;
@@ -647,8 +672,11 @@ function lvApply() {
   });
 }
 
+// Verlet needs up to 700 steps per ray, RK4 at most 340, so each one gets a budget that is large enough.
 function lvSetInteg(k) {
   lv.integ = k;
+  document.getElementById('lvN').value = k === 1 ? 500 : 1000;
+  document.getElementById('lvNOut').textContent = c3Int(fgValue('lvN'));
   lvApply();
 }
 
@@ -683,10 +711,10 @@ function lvTime() {
   }
   function first(ms) {
     results[0] = ms;
-    lv.r.setParams({ integrator: 2 });
+    lv.r.setParams({ integrator: 2, maxSteps: 500 });
     lv.r.timeIt(20, second);
   }
-  lv.r.setParams({ integrator: 1, verletStep: 0.1 });
+  lv.r.setParams({ integrator: 1, verletStep: 0.1, maxSteps: 1000 });
   lv.r.timeIt(20, first);
 }
 
@@ -711,7 +739,7 @@ function c3Int(v) {
 
 function c3Init() {
   fgOnResize(document.getElementById('szBox'), szDraw);
-  fgButtons(['szM0', 'szM1', 'szM2'], szSet, 0);
+  fgButtons(['szM0', 'szM1', 'szM2', 'szM3'], szSet, 0);
   fgRange('szP', c3Deg2, szDraw);
   fgRange('szS', c3Fmt3, szDraw);
   document.getElementById('szPOut').textContent = c3Deg2(fgValue('szP'));
