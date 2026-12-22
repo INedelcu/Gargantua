@@ -23,35 +23,61 @@
 </nav>
 
 <h1>Ray marching a volumetric disk</h1>
-<p class="sub">Emission and absorption, Beer–Lambert, front-to-back compositing, steps that follow the disk's thickness, blue-noise jitter, and stopping once opaque.</p>
+<p class="sub">Paper has no thickness, but gas does. We fill the disk with glowing fog and walk through it in tiny steps.</p>
 
-<p class="lead">The thin disk of lesson C5 is a painted plane: seen edge-on it vanishes, and nothing about it suggests gas. A real accretion disk has thickness, and in <i>Interstellar</i> it reads as a glowing layer of cloud. This lesson gives the disk a height, a slab that flares from a thin inner edge to a thicker outer one, filled with gas that both emits light and absorbs it. Along every RK4 segment that touches the slab, the shader now walks in small straight steps and adds up the light with the oldest formula of radiative transfer, Beer–Lambert's law. Three details decide whether it looks like smooth gas or like noise: steps that follow the disk's thickness, a random starting offset per pixel, and the point at which the ray is opaque enough to stop.</p>
+<p class="lead">Look at the disk of lesson C5 exactly from the side, and it disappears, because it is infinitely thin. Real gas has a volume. In this lesson the disk gets a thickness, and between its two surfaces there is glowing fog. A ray that enters this fog collects light at every point on its way, and at the same time it can see less and less far. We add this up in small steps. This is called <b>ray marching</b>, and it is how games draw clouds.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> The disk is a slab $|y| \le H(r)$ with $H$ growing from $0.05$ to $0.18$ ($r_s = 1$) and a density that is solid inside and falls to zero at the surface over $H/4$; each RK4 segment that touches the slab is marched in steps of $\text{clamp}(0.1H, 0.008, 0.02)$, each step multiplying the transmittance by $e^{-\kappa\rho\Delta s}$ and adding its emission times $(1 - e^{-\kappa\rho\Delta s})$ times the transmittance so far; the leftover distance carries over to the next segment, the first sample is offset by a per-pixel blue-noise value, and the march and the ray stop once the transmittance falls below $10^{-4}$.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The disk</b> (<a href="C_05_thin_disk.html#3">C5</a>): it lies in the plane $y = 0$, from $r = 2$ to $r = 10$. $u$ goes around it and $v$ across it, both from 0 to 1. <code>DiskRamp</code> gives its color and opacity, and <code>DiskBrightness</code> makes the inner part brighter.</li>
+<li><b>Transmittance</b> $T$ (<a href="C_05_thin_disk.html#4">C5</a>): the part of the light that still gets through, from 1 (everything) to 0 (nothing).</li>
+<li><b>Mixing rule</b> (<a href="C_05_thin_disk.html#4">C5</a>): $\text{color} \mathrel{+}= \text{glow}\cdot\alpha\cdot T$, then $T \mathrel{*}= 1 - \alpha$. $\alpha$ is the opacity of the piece. We start at the camera, so the nearest piece comes first.</li>
+<li><b>The number</b> $e = 2.718$ (<a href="A_13_odes_and_euler.html#1">A13</a>): $e^{-x}$ starts at 1 and shrinks. $e^{-1} = 0.37$.</li>
+</ul>
 </div>
 
-<h2 id="1">1. From a plane to a slab</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> The disk is a flat wedge with the half thickness $H$ from 0.05 at the inner edge to 0.18 at the outer one; wherever an RK4 step passes through it, walk along in small straight steps $\Delta s$ of a tenth of $H$, and at each one let the fraction $T = e^{-\kappa\rho\Delta s}$ of the light through and add the glow times $1 - T$; start each pixel at a slightly different, random distance, to turn stripes into fine noise; and stop when less than 0.0001 of the light gets through.
+</div>
 
-<p>The disk keeps its radii, $2$ to $10$, and gains a half thickness that grows linearly across it:</p>
-$$H(v) = H_\text{in} + (H_\text{out} - H_\text{in})\,v, \qquad H_\text{in} = 0.05, \quad H_\text{out} = 0.18, \qquad v = \frac{r - r_\text{in}}{r_\text{out} - r_\text{in}}.$$
-<p>A flaring disk is also what theory expects, since a disk's thickness scales with its temperature and radius; here the thin inner edge has a practical reason too: it keeps the lensed rings around the shadow crisp. The gas has a density $\rho$ between 0 and 1 that depends on the height relative to the local half thickness, $\eta = y/H$:</p>
-$$\rho = \text{saturate}\big((1 - |\eta|)\,s\big)\cdot\alpha(v), \qquad s = 4,$$
-<p>solid in the middle and falling to zero at the surface over the last quarter of the half thickness. $\alpha(v)$ is the opacity ramp of lesson C5, which thins the gas toward the outer edge. Lesson C7 replaces the flat surface with billows.</p>
+<h2 id="1">1. A disk with thickness</h2>
 
-<h2 id="2">2. Emission and absorption</h2>
+<p>The disk still goes from $r = 2$ to $r = 10$. Now it also has a height. It is thin inside and thicker outside:</p>
+<div class="tablewrap"><table>
+<tr><th>$r$</th><td class="num">2</td><td class="num">4</td><td class="num">6</td><td class="num">8</td><td class="num">10</td></tr>
+<tr><th>Half thickness $H$</th><td class="num">0.05</td><td class="num">0.083</td><td class="num">0.115</td><td class="num">0.148</td><td class="num">0.18</td></tr>
+</table></div>
+<p>(It grows evenly. With $v$ from 0 to 1 across the disk, $H = 0.05 + 0.13\,v$.) So the gas fills the space between $y = -H$ and $y = +H$. How dense is it? We use a <b>density</b> $\rho$ (the Greek letter rho) between 0 (nothing) and 1 (full). It is 1 in the middle, and near the surface it drops to 0, so that the disk has a soft edge:</p>
+$$\rho = \text{saturate}\!\left(4\cdot\left(1 - \frac{|y|}{H}\right)\right).$$
+<p>(<code>saturate</code> cuts a number to the range from 0 to 1.) At half the height, $4\cdot0.5 = 2$, cut off at 1: full. At 90% of the height, $4\cdot0.1 = 0.4$. So only the last quarter is soft. In addition, the gas gets thinner toward the outer edge, with the opacity ramp of lesson C5.</p>
 
-<p>Light crossing a small length $ds$ of gas loses a fraction proportional to the density and gains what the gas emits:</p>
-$$\frac{dI}{ds} = -\kappa\rho\,I + \kappa\rho\,e.$$
-<p>$\kappa$ is the extinction per unit length at density 1, here $100$ per $r_s$, and $e$ is the gas's own radiance: what a layer thick enough to be opaque would look like. Over a step $\Delta s$ in which $\rho$ and $e$ are constant, the equation solves exactly:</p>
-$$I_\text{out} = I_\text{in}\,T + e\,(1 - T), \qquad T = e^{-\kappa\rho\Delta s}.$$
-<p>Without emission this is Beer–Lambert's law: light decays exponentially with the optical depth $\tau = \kappa\rho\Delta s$. With emission, a step that is opaque ($T \to 0$) shows its own radiance $e$, a thin one ($T \to 1$) adds a fraction $\tau e$ of it. Writing the emission as $e(1 - T)$ rather than $e\,\kappa\rho\,\Delta s$ keeps it right for thick steps too, and means that dim gas is as opaque as bright gas: a dark streak reads as a dark cloud in front of glowing gas rather than a see-through hole.</p>
+<h2 id="2">2. Light in fog</h2>
 
-<h2 id="3">3. Front to back</h2>
+<p>You stand in fog. One meter of it lets through 80% of the light. How much do two meters let through? Not 60%, but 80% of 80%, which is 64%. Three meters: 51%. Every meter takes the same <i>fraction</i> of what is left. This is the law of <b>Beer and Lambert</b>, and as a formula it is an exponential function:</p>
+<div class="eqbox">
+$$T = e^{-\kappa\,\rho\,\Delta s}.$$
+</div>
+<ul>
+<li>$T$ is the transmittance: the part that gets through.</li>
+<li>$\Delta s$ is the length of the way.</li>
+<li>$\rho$ is the density, and $\kappa$ (kappa) says how much the gas absorbs. We use $\kappa = 100$. So at full density, a way of 0.01 lets through $e^{-1} = 37\%$.</li>
+</ul>
+<p>Why an exponential function? Because it turns "add the lengths" into "multiply the parts": $e^{-a}\cdot e^{-b} = e^{-(a + b)}$. That is exactly what fog does. For the fog above, $e^{-0.223} = 0.8$ for one meter, and $e^{-0.446} = 0.64$ for two.</p>
+<p>Our fog also glows. And here is a nice fact: gas that lets nothing through shows its full glow, and gas that lets everything through shows none. In between, a piece adds its glow times $1 - T$.</p>
+<p>Now walk through four pieces of gas, each 0.01 long, with a glow of 10. Use the mixing rule of lesson C5, with $\alpha = 1 - T$. For the first piece, the exponent is $100\cdot0.25\cdot0.01 = 0.25$, so $T = e^{-0.25} = 0.78$, and it adds $1 - 0.78 = 0.22$ of the glow:</p>
+<div class="tablewrap"><table>
+<tr><th>Piece</th><th>Density</th><th>$T$ of the piece</th><th>Light that it adds</th><th>Color so far</th><th>Gets through so far</th></tr>
+<tr><td class="num">1</td><td class="num">0.25</td><td class="num">0.78</td><td class="num">$10\cdot0.22\cdot1 = 2.2$</td><td class="num">2.2</td><td class="num">0.78</td></tr>
+<tr><td class="num">2</td><td class="num">0.5</td><td class="num">0.61</td><td class="num">$10\cdot0.39\cdot0.78 = 3.1$</td><td class="num">5.3</td><td class="num">0.47</td></tr>
+<tr><td class="num">3</td><td class="num">1</td><td class="num">0.37</td><td class="num">$10\cdot0.63\cdot0.47 = 3.0$</td><td class="num">8.3</td><td class="num">0.17</td></tr>
+<tr><td class="num">4</td><td class="num">1</td><td class="num">0.37</td><td class="num">$10\cdot0.63\cdot0.17 = 1.1$</td><td class="num">9.4</td><td class="num">0.06</td></tr>
+</table></div>
+<p>The color gets closer and closer to 10, the glow of the gas, and what lies behind disappears. That is all there is to ray marching. The rest of the lesson is about doing it well.</p>
 
-<p>The camera's ray meets the gas nearest first, so the shader accumulates from front to back. It carries the color so far $C$ and the transmittance so far $T_\text{acc}$, the fraction of whatever lies behind that still reaches the camera; each step adds its light, dimmed by everything in front of it, and dims what lies behind:</p>
-$$C \mathrel{+}= T_\text{acc}\,e\,(1 - T), \qquad T_\text{acc} \mathrel{*}= T.$$
-<p>Unfolding the recursion gives the same result as compositing back to front, but front to back can stop early: once $T_\text{acc}$ is tiny, nothing behind can show. The thin disk of lesson C5 is the special case of one step with $1 - T = \alpha$.</p>
+<div class="callout">
+<b>Dark gas is not transparent gas.</b> A streak that glows weakly still absorbs as much as a bright one. So you see it as a dark cloud in front of bright gas, and not as a hole. This gives the disk its depth.
+</div>
 
 <figure>
 <div class="svgfig" id="blBox"><svg id="blFig" role="img" aria-label="A ray crossing the disk slab: the density along the ray, the sample points of the ray march, and the transmittance computed exactly and by the march."></svg></div>
@@ -73,21 +99,24 @@ $$C \mathrel{+}= T_\text{acc}\,e\,(1 - T), \qquad T_\text{acc} \mathrel{*}= T.$$
   <span><i class="swatch" style="border-color:var(--blue)"></i> transmittance, ray march</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> light collected</span>
 </div>
-<figcaption>Figure 1. One straight ray through the disk, gas of radiance 1 in front of a background of 0.25 (the inner gas is about 28 times brighter in HDR, so multiply the differences by that). The dots are the march's samples; each holds its density over one step. The readout compares the march with the exact integral and shows how much the result changes as the samples slide along the ray (the phase): that spread is what becomes banding or noise in the image. It is largest where the gas is thin and only partly opaque, as just outside the inner edge seen steeply, which is how the lensed arches see it; 0.02-unit steps leave a spread of about 0.02 there, 0.008-unit steps about a tenth of that.</figcaption>
+<figcaption>Figure 1. One ray through the disk. The points are the places where we look at the gas. Move the slider "sample phase": the points slide along the ray, and the result changes a little. This change is what you will see as stripes or noise in the picture. Now make the steps smaller, and the change disappears.</figcaption>
 </figure>
 
-<h2 id="4">4. Marching each RK4 segment</h2>
+<h2 id="3">3. How long should the steps be?</h2>
 
-<p>The ray is still integrated in RK4 steps, which near the disk are $0.08$ to $0.5$ long, much longer than the disk's surface layer. So each RK4 segment that touches the slab is marched in its own small straight steps. Three rules keep the march smooth and cheap:</p>
+<p>Near the disk, an RK4 step is 0.08 to 0.5 long. That is longer than the whole disk is thick. So we divide the part of the ray inside the disk into much smaller pieces, only for the gas. The ray itself is still straight there.</p>
+<p>The gas becomes full within a quarter of $H$. At the inner edge this is only $0.05/4 = 0.0125$. If our steps are 0.02, we can miss this layer completely in one pixel and hit it in the next. In the picture, this is noise in a zigzag shape. So the steps have to follow the thickness:</p>
+$$\Delta s = 0.1\,H, \qquad\text{but not below 0.008 and not above 0.02}.$$
+<p>That is 0.008 at the inner edge, 0.012 in the middle and 0.018 outside. We only pay for small steps where the disk is thin.</p>
+<p>Two more rules save work and avoid errors:</p>
 <ul>
-<li><b>Skip segments that miss the slab</b>: both ends above it or both below it, or both inside $r_\text{in}$ or both outside $r_\text{out}$. Most segments of most rays are skipped.</li>
-<li><b>Steps that follow the thickness.</b> The surface layer is $H/4$ thick: $0.013$ at the inner edge, $0.045$ at the outer one. A step of $0.02$ everywhere took less than one sample across the thin inner surface, and where the samples fell drifted from pixel to pixel, which drew zigzag noise into the lensed images above and below the shadow. The step is a tenth of the local half thickness, clamped to $[0.008, 0.02]$: $0.008$ at the inner edge, $0.012$ halfway, $0.018$ at the outer edge.</li>
-<li><b>Carry the remainder.</b> The march does not restart at each segment: the distance from the segment's end to the next sample carries over, so the samples are evenly spaced along the whole ray.</li>
+<li><b>Skip what is not near the disk.</b> If a whole RK4 step is above the disk, below it, inside the hole or outside the rim, there is nothing to do. This is the case for most steps.</li>
+<li><b>Take the rest along.</b> If an RK4 step ends in the middle of a small step, the next one continues there and does not start again. Otherwise the points would not have equal distances.</li>
 </ul>
 
 <pre class="language-hlsl"><code class="language-hlsl">#define kDiskInnerHalfThickness 0.05    // in kRs
 #define kDiskHalfThickness      0.18    // at the outer edge
-#define kDiskSharpness          4.0     // the gas turns solid over the last 1/4 of the half thickness
+#define kDiskSharpness          4.0     // soft surface: the last 1/4 of the half thickness
 #define kDiskExtinction         100.0   // per kRs, at density 1
 #define kDiskStepScale          0.1     // march step, as a fraction of the local half thickness
 #define kDiskMinStep            0.008
@@ -101,12 +130,15 @@ float DiskHalfThickness(float v)
 
 // Emission-absorption ray march along the straight segment a -&gt; b, front to back.
 // offset is the distance from a to the first sample; it carries the remainder to the next segment.
-void SampleVolumetricDisk(float3 a, float3 b, inout float3 color, inout float transmittance, inout float offset)
+void SampleVolumetricDisk(float3 a, float3 b,
+                          inout float3 color, inout float transmittance, inout float offset)
 {
     float ra2 = dot(a.xz, a.xz);
     float rb2 = dot(b.xz, b.xz);
-    bool outsideRadially = max(ra2, rb2) &lt; kDiskInner * kDiskInner || min(ra2, rb2) &gt; kDiskOuter * kDiskOuter;
-    bool outsideVertically = a.y * b.y &gt; 0.0 &amp;&amp; min(abs(a.y), abs(b.y)) &gt; kDiskHalfThickness;
+    bool outsideRadially = max(ra2, rb2) &lt; kDiskInner * kDiskInner
+                        || min(ra2, rb2) &gt; kDiskOuter * kDiskOuter;
+    bool outsideVertically = a.y * b.y &gt; 0.0
+                          &amp;&amp; min(abs(a.y), abs(b.y)) &gt; kDiskHalfThickness;
     if (outsideRadially || outsideVertically)
     {
         return;
@@ -125,13 +157,14 @@ void SampleVolumetricDisk(float3 a, float3 b, inout float3 color, inout float tr
         float height = p.y / halfThickness;
         if (v &gt;= 0.0 &amp;&amp; v &lt;= 1.0 &amp;&amp; abs(height) &lt; 1.0)
         {
-            float4 ramp = DiskRamp(v);                      // lesson C5: color and opacity across the disk
+            float4 ramp = DiskRamp(v);          // lesson C5: color and opacity
             float density = saturate((1.0 - abs(height)) * kDiskSharpness) * ramp.a;
             if (density &gt; 0.0)
             {
                 float u = atan2(p.z, p.x) / (2.0 * PI) + 0.5 + g_DiskRotation;
                 float luminance = g_DiskTex.SampleLevel(sampler_g_DiskTex, float2(u, v), 0);
-                float3 emission = ramp.rgb * DiskBrightness(r) * luminance * luminance * kDiskEmission;
+                float3 emission = ramp.rgb * DiskBrightness(r) * kDiskEmission
+                                * luminance * luminance;
                 float stepTransmittance = exp(-density * kDiskExtinction * stepDisk);
                 color += emission * (1.0 - stepTransmittance) * transmittance;
                 transmittance *= stepTransmittance;
@@ -142,16 +175,19 @@ void SampleVolumetricDisk(float3 a, float3 b, inout float3 color, inout float tr
     offset = s - len;
 }</code></pre>
 
-<p>In the kernel it replaces <code>SampleThinDisk</code> from lesson C5, with one new variable carried along the ray: <code>float offset = blueNoise * kDiskMaxStep;</code> before the loop (section 5), and <code>SampleVolumetricDisk(previous, pos, color, transmittance, offset)</code> after each RK4 step. A skipped segment leaves the offset as it is, so the next segment that touches the slab starts at the same phase; the samples are evenly spaced within each stretch of gas, which is what matters.</p>
+<p>In the kernel, this function replaces <code>SampleThinDisk</code>. There is one new variable, <code>offset</code>, which carries the rest of a step to the next one. Its start value is the topic of the next section.</p>
 
-<h2 id="5">5. Jitter: turning bands into fine noise</h2>
+<h2 id="4">4. Stripes, and how to hide them</h2>
 
-<p>If every ray started its march at the same distance, the samples of all pixels would sit at the same distances from the camera, on concentric spheres around it. Where those spheres cut through the thin surface layer, neighboring pixels catch one sample more or less in the layer, and the image shows rings of brightness that follow the spheres, not the gas. The cure is to start each pixel's march at a random fraction of a step: the rings break up into noise, and the average over pixels is right. White noise (independent random numbers) leaves clumps; blue noise, whose values differ most between neighboring pixels, spreads the error as finely as possible, which the eye, and any bloom or anti-aliasing later, averages away.</p>
-<p>In Unity the offset comes from a tiling blue-noise texture, such as the free ones by Christoph Peters (CC0), read at <code>id.xy % 256</code> and multiplied by <code>kDiskMaxStep</code>. The live figures use interleaved gradient noise, a cheap formula with a similar property: $\operatorname{frac}(52.98\,\operatorname{frac}(0.0671\,x + 0.0058\,y))$.</p>
+<p>Suppose that every pixel takes its first look at the gas after exactly 0.02, the second after 0.04, and so on. Then all these points lie on spheres around the camera, like the layers of an onion. Where such a layer cuts the surface of the disk, one pixel hits it and its neighbor just misses it. In the picture you see rings that have nothing to do with the gas.</p>
+<p>The remedy is simple. Let each pixel start at a different, random distance between 0 and one step. The error does not go away, but it is now different in each pixel. The rings become noise.</p>
+<p>And not all noise is the same. With ordinary random numbers, some neighbors get similar values, and you see clumps. <b>Blue noise</b> is a texture in which neighbors are always very different. This noise is so fine that the eye hardly sees it, and the bloom of lesson C9 smooths the rest.</p>
+<p>In Unity, use a small blue noise texture and repeat it over the screen: <code>float offset = blueNoise * kDiskMaxStep;</code> before the loop. Christoph Peters offers free ones. (The live picture below uses a formula with a similar effect.)</p>
 
-<h2 id="6">6. Stopping once opaque</h2>
+<h2 id="5">5. When to stop</h2>
 
-<p>Inside the dense inner disk, a ray seen from above becomes opaque within a few samples: the vertical optical depth is 11 at $r = 3$, so the transmittance through the disk is $10^{-5}$. Everything behind is invisible, and both the march and the ray's loop can stop. The threshold is not arbitrary: what is still to come is at most the transmittance times the brightest gas, and the inner gas is bright, about 28 in HDR (a red channel of 3.5 times the emission scale of 8). At a threshold of $0.005$ up to $0.14$ of light would be dropped, clearly visible; at $10^{-4}$ at most $0.003$. Lesson C10 shows the artifact a too-high threshold drew in the ray loop: a lensed ring cut off with a hard edge.</p>
+<p>Seen from above, the inner disk lets through only 0.001% of the light. After a few steps there is nothing left to see. So we stop, both the small steps and the whole ray. But at which value?</p>
+<p>It is tempting to stop at 1%. But our gas is very bright. Near the inner edge, it glows with 28, where 1 is white. If such gas lies behind, 1% of it is 0.28, and you would see that it is missing. So we stop only at <b>0.0001</b>, where at most 0.003 can be lost. (Lesson C10 shows what happened when this number was too large.)</p>
 
 <figure>
 <div id="lv6" role="img" aria-label="A live render of the black hole with a volumetric accretion disk, with controls for the march step, the jitter, the extinction and the sharpness of the surface."></div>
@@ -177,30 +213,53 @@ void SampleVolumetricDisk(float3 a, float3 b, inout float3 color, inout float tr
   <button id="lvC2" type="button">close</button>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 2. Live: the volumetric disk (drag to orbit, scroll to move, double-click to reset). Compare with the thin disk edge-on, where it vanishes. Coarser march steps and no jitter bring out rings and zigzags in the thin inner disk and its lensed images; zoom in on the arch over the shadow. "Samples per pixel" counts the gas samples (0 dark to 200 white).</figcaption>
+<figcaption>Figure 2. Live: drag to fly, scroll to move closer, double-click to reset. Look at the disk edge-on, and switch between "thin" and "volumetric". Then choose the march step × 5 and switch the jitter off: rings and zigzags appear in the thin inner disk. Switch the jitter on again. "Samples per pixel" shows where the work is.</figcaption>
 </figure>
 
-<details class="worked"><summary>Worked example: how opaque the disk is, ring by ring</summary>
-<p>Straight down through the disk, the optical depth is $\tau = \kappa\,\alpha(v)\cdot 2H\cdot(1 - \frac1{2s}) = 100\cdot\alpha\cdot 2H\cdot 0.875$ (the factor $0.875$ accounts for the soft surface):</p>
+<details class="worked"><summary>How much light gets through the disk?</summary>
+<p>For a ray straight down, the exponent is $\kappa\cdot\alpha\cdot2H\cdot0.875$. Here $\alpha$ is the opacity ramp, and $2H$ is the thickness. The factor 0.875 is the average density: three quarters of the way are full, and in the last quarter the density falls from 1 to 0, so it is $\frac12$ on average. Together $0.75\cdot1 + 0.25\cdot0.5 = 0.875$.</p>
 <table>
-<tr><th>$r$</th><th>opacity ramp $\alpha$</th><th>half thickness $H$</th><th>$\tau$ straight down</th><th>transmittance</th><th>march step</th></tr>
-<tr><td>2.2</td><td>0.71</td><td>0.053</td><td>6.6</td><td>$1.3\cdot10^{-3}$</td><td>0.008</td></tr>
-<tr><td>3</td><td>0.96</td><td>0.066</td><td>11.1</td><td>$1.6\cdot10^{-5}$</td><td>0.008</td></tr>
-<tr><td>4</td><td>0.84</td><td>0.083</td><td>12.2</td><td>$5\cdot10^{-6}$</td><td>0.008</td></tr>
-<tr><td>6</td><td>0.37</td><td>0.115</td><td>7.5</td><td>$6\cdot10^{-4}$</td><td>0.012</td></tr>
-<tr><td>8</td><td>0.041</td><td>0.148</td><td>1.05</td><td>0.35</td><td>0.015</td></tr>
-<tr><td>9</td><td>0.003</td><td>0.164</td><td>0.09</td><td>0.91</td><td>0.016</td></tr>
+<tr><th>$r$</th><th>$\alpha$</th><th>$H$</th><th>Exponent</th><th>Gets through</th><th>Step</th></tr>
+<tr><td>2.2</td><td>0.71</td><td>0.053</td><td>6.6</td><td>0.13%</td><td>0.008</td></tr>
+<tr><td>3</td><td>0.96</td><td>0.066</td><td>11.1</td><td>0.0016%</td><td>0.008</td></tr>
+<tr><td>4</td><td>0.84</td><td>0.083</td><td>12.2</td><td>0.0005%</td><td>0.008</td></tr>
+<tr><td>6</td><td>0.37</td><td>0.115</td><td>7.5</td><td>0.06%</td><td>0.012</td></tr>
+<tr><td>8</td><td>0.041</td><td>0.148</td><td>1.05</td><td>35%</td><td>0.015</td></tr>
+<tr><td>9</td><td>0.003</td><td>0.164</td><td>0.09</td><td>91%</td><td>0.016</td></tr>
 </table>
-<p>The inner disk is opaque; the outer disk turns translucent from about $r = 7$, which is what lets the band of disk in front of the shadow show the lensed ring through it. At a grazing angle the path through the gas is $1/\sin\theta$ longer: at $2°$ above the plane, about the default camera's view of the disk, it is 29 times longer, which makes the gas at $r = 8$ opaque and lets only 7% through at $r = 9$.</p>
-<p>A march step of $0.008$ at the inner edge puts $0.0133/0.008 \approx 1.7$ samples across the surface layer straight down, more at an angle. With $0.02$, it was $0.7$, and figure 1 shows how much the result then depends on the phase.</p>
+<p>The inner disk is opaque, and the outer one is like thin fog. If you look at it from a flat angle, your way through the gas is much longer. At 2° it is $1/\sin2° = 29$ times as long, and then even the gas at $r = 8$ is opaque.</p>
+</details>
+
+<details class="worked"><summary>Where the formula with $1 - T$ comes from</summary>
+<p>Here $I$ is the light, and $G$ is the glow of the gas. Along a very short piece $\dd s$, the light loses a part and gains a part:</p>
+$$\frac{\dd I}{\dd s} = -\kappa\rho\,I + \kappa\rho\,G = -\kappa\rho\,(I - G).$$
+<p>Look at the difference $D = I - G$. If $\rho$ and $G$ are the same along a step, then $G$ does not change, and so $\frac{\dd D}{\dd s} = -\kappa\rho\,D$. This is the coffee of lesson <a href="A_13_odes_and_euler.html#1">A13</a>: the difference shrinks at a rate that is proportional to itself. After the step it is smaller by the factor $T = e^{-\kappa\rho\Delta s}$:</p>
+$$I_\text{out} - G = (I_\text{in} - G)\,T \quad\Rightarrow\quad I_\text{out} = I_\text{in}\,T + G\,(1 - T).$$
+<p>You may find shaders that add $G\,\kappa\rho\,\Delta s$ instead. This is nearly the same for thin gas. For thick gas it becomes far too bright, while $1 - T$ is never more than 1.</p>
+</details>
+
+<h2 id="6">6. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>A wall of fog lets through 50%. How much do three such walls let through?</summary>
+<p>$0.5\cdot0.5\cdot0.5 = 12.5\%$.</p>
+</details>
+<details class="worked"><summary>The gas has $\kappa = 100$, the density is 0.5 and the step 0.02. How much gets through one step?</summary>
+<p>The exponent is $100\cdot0.5\cdot0.02 = 1$, so $T = e^{-1} = 37\%$.</p>
+</details>
+<details class="worked"><summary>At $y = 0.09$ and $r = 6$, is there gas? How dense, without the opacity ramp?</summary>
+<p>$H = 0.115$, so $|y|/H = 0.78$ and $\rho = 4\cdot0.22 = 0.87$. Nearly full.</p>
+</details>
+<details class="worked"><summary>Why does the jitter not make the picture darker or brighter on average?</summary>
+<p>Some pixels start a bit earlier and get a bit too much gas, others get a bit too little. Over many pixels, the errors cancel.</p>
 </details>
 
 <h2 id="7">7. Takeaways</h2>
 <ul>
-<li>Emission and absorption per step: $T = e^{-\kappa\rho\Delta s}$, $C \mathrel{+}= T_\text{acc}\,e\,(1 - T)$, $T_\text{acc} \mathrel{*}= T$, front to back.</li>
-<li>Each RK4 segment that touches the slab is marched in straight steps of a tenth of the local half thickness, $0.008$ to $0.02$; the remainder carries over between segments.</li>
-<li>A per-pixel blue-noise offset of up to one step turns shell-shaped banding into fine noise.</li>
-<li>Stop the march and the ray once $T_\text{acc} &lt; 10^{-4}$: the inner gas is bright enough that higher thresholds drop visible light.</li>
+<li><b>Fog:</b> a piece lets $T = e^{-\kappa\rho\Delta s}$ through and adds its glow times $1 - T$. Go from front to back.</li>
+<li><b>Steps:</b> a tenth of the local half thickness, between 0.008 and 0.02. Take the rest of a step along to the next RK4 step.</li>
+<li><b>Jitter:</b> each pixel starts at a different distance, chosen with blue noise. Rings become fine noise.</li>
+<li><b>Stop</b> when less than 0.0001 gets through. The gas is so bright that a larger value would be visible.</li>
 </ul>
 
 <p class="small">References: S. Chandrasekhar, <i>Radiative Transfer</i>, Oxford (1950), chapter 1. N. Max, "Optical models for direct volume rendering", <i>IEEE Trans. Vis. Comput. Graph.</i> 1, 99 (1995). M. Pharr, W. Jakob and G. Humphreys, <i>Physically Based Rendering</i>, 4th ed. (2023), chapter 11, "Volume scattering". A. Schneider, "The real-time volumetric cloudscapes of Horizon Zero Dawn", SIGGRAPH Advances in Real-Time Rendering (2015). J. Jimenez, "Next generation post processing in Call of Duty: Advanced Warfare", SIGGRAPH (2014) (interleaved gradient noise). C. Peters, "Free blue noise textures", momentsingraphics.de (2016).</p>

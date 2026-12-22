@@ -23,26 +23,39 @@
 </nav>
 
 <h1>How light moves around a black hole</h1>
-<p class="sub">The paths of light rays near a black hole: the orbit equation for light, the photon sphere where light can circle, the critical impact parameter that draws the shadow, the bending of starlight by twice Newton's value, and the thin rings of light that wrap around the shadow.</p>
+<p class="sub">Take a light ray and ask one question: by how much would it miss the center, if it went straight? This one number decides everything: whether the ray falls in, how much it bends, and what the picture of a black hole looks like.</p>
 
-<p class="lead">A black hole renderer is a machine for answering one question per pixel: where did the light arriving here come from? The answer is a null geodesic, traced backward from the camera. This page works out what those paths look like before any code is written. Two conserved quantities reduce every ray to one number, its impact parameter; one value of it separates rays that escape from rays that fall in, and that value draws the black hole's shadow on the sky. Rays just above it wind around the black hole, sometimes several times, and carry the thin rings of light that make the edge of the shadow so striking, and so hard to render cleanly.</p>
+<p class="lead">A renderer for black holes asks, for each pixel, where its light comes from. To answer, it follows the ray backward from the camera. In this lesson we look at the paths of such rays before we write any code. We shoot rays past a black hole and watch what happens when we aim closer and closer. At some point the ray goes around once before it leaves. A bit closer, and it never leaves. That is the edge of the black disk in every picture of a black hole.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The hill for light</b> (<a href="A_11_symmetries_conserved.html#5">A11</a>): the distance of a ray moves like a ball on a hill. The top is at $r = 1.5\,r_s$ and has the height $\frac{4}{27r_s^2}$. The ray gets over it if $1/b^2$ is higher than the top.</li>
+<li><b>Impact parameter</b> (<a href="A_11_symmetries_conserved.html#5">A11</a>): $b = h/E$, the angular momentum of the ray divided by its energy.</li>
+<li><b>Orbit equation</b> (<a href="B_07_orbits_of_matter.html#6">B7</a>): the shape of an orbit is easier to write with $u = 1/r$ as a function of the angle $\phi$. Along the way, $\dot r = -h\,\frac{\dd u}{\dd\phi}$.</li>
+<li><b>Two halves of gravity</b> (<a href="B_03_gravity_as_geometry.html#6">B3</a>): near a mass, clocks are slow <i>and</i> space is stretched. Slow objects feel only the first, light feels both.</li>
+</ul>
+</div>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> A light ray around a black hole is fixed by its impact parameter $b$ and obeys $u'' + u = \frac32 r_s u^2$ with $u = 1/r$; light can circle, unstably, on the photon sphere at $1.5\,r_s$; rays with $b \lt b_c = \frac{3\sqrt3}{2}r_s \approx 2.6\,r_s$ fall in, which makes the shadow 2.6 times wider than the horizon; far away light bends by $2r_s/b = 4GM/c^2b$, twice Newton's value, and near $b_c$ it winds around, each extra half-turn needing $b - b_c$ about $e^\pi \approx 23$ times smaller, which stacks ever thinner images of the surroundings into the photon ring.
+<strong>One-sentence summary.</strong> A light ray is described by its impact parameter $b$, the distance by which it would miss the center without gravity: far away it is bent by $2r_s/b$, twice Newton's value; below $b_c = \frac{3\sqrt3}{2}r_s \approx 2.6\,r_s$ it falls in, which makes the shadow; and just above $b_c$ it circles near the photon sphere at $1.5\,r_s$ before it leaves, which stacks thinner and thinner images of the surroundings around the shadow.
 </div>
 
-<h2 id="1">1. The orbit equation for light</h2>
+<h2 id="1">1. One number per ray</h2>
 
-<p>Light follows null geodesics, $\dd s^2 = 0$, parametrized by an affine parameter $\lambda$ (lesson A6), since proper time does not advance along them. As for matter in lesson B7, the orbit lies in a plane through the center, and the two symmetries of the Schwarzschild metric conserve</p>
-$$E = \left(1 - \frac{r_s}{r}\right)\frac{\dd t}{\dd\lambda}, \qquad h = r^2\frac{\dd\phi}{\dd\lambda}.$$
-<p>Putting them into $\dd s^2 = 0$ in the equatorial plane gives the radial equation of lesson A11:</p>
-$$\left(\frac{\dd r}{\dd\lambda}\right)^2 = E^2 - h^2\,\frac{1 - r_s/r}{r^2}.$$
-<p>Stretching the affine parameter, $\lambda \to k\lambda$, divides $E$ and $h$ by the same $k$ and changes nothing about the path; only their ratio matters. It is the <b>impact parameter</b> $b = h/E$: far from the black hole the ray is a straight line, and $b$ is the distance by which that line would miss the center. Every ray in Schwarzschild's spacetime is fixed, up to rotation, by this one number.</p>
-<p>The shape of the path follows as in Newton's theory, with $u = 1/r$ as a function of $\phi$. Since $\dd r/\dd\lambda = -(1/u^2)\,(\dd u/\dd\phi)\,h u^2 = -h\,\dd u/\dd\phi$, dividing by $h^2$ gives $(\dd u/\dd\phi)^2 = 1/b^2 - u^2 + r_s u^3$, and differentiating by $\phi$:</p>
-<div class="eqbox">
-$$\frac{\dd^2u}{\dd\phi^2} + u = \frac32\,r_s\,u^2.$$
-</div>
-<p>Without the right side the solutions are $u = \sin(\phi - \phi_0)/b$, straight lines at distance $b$ from the center. The right side, the light version of the relativistic term of lesson B7, bends them toward the black hole, strongly once $r$ is a few $r_s$. Neither the energy nor the color of the light appears: all wavelengths follow the same path, and gravitational lenses, unlike glass ones, have no chromatic aberration.</p>
+<p>A ray comes from far away, on a straight line. Without the black hole it would go on straight and pass the center at some smallest distance. Call it $b$, the <b>impact parameter</b>. With the black hole, the ray bends.</p>
+<p>Because the black hole is round, it does not matter from which side the ray comes. The color does not matter, either. Red and blue light follow the same path, so gravity, unlike a glass lens, makes no colored edges. Only $b$ is left. Here is what happens to rays with different $b$, in units of $r_s$:</p>
+<div class="tablewrap"><table>
+<tr><th>$b$</th><th>Closest distance to the center</th><th>Bent by</th><th></th></tr>
+<tr><td class="num">8</td><td class="num">7.4</td><td class="num">18°</td><td>a slight bend</td></tr>
+<tr><td class="num">5</td><td class="num">4.4</td><td class="num">34°</td><td></td></tr>
+<tr><td class="num">4</td><td class="num">3.4</td><td class="num">49°</td><td></td></tr>
+<tr><td class="num">3</td><td class="num">2.2</td><td class="num">99°</td><td>leaves to the side</td></tr>
+<tr><td class="num">2.68</td><td class="num">1.8</td><td class="num">179°</td><td>comes back to where it came from</td></tr>
+<tr><td class="num">2.60</td><td class="num">1.5</td><td class="num">390°</td><td>goes around once, and then leaves</td></tr>
+<tr><td class="num">2.59</td><td class="num">0</td><td></td><td><b>falls in</b></td></tr>
+</table></div>
+<p>From 8 to 3 not much happens. But between 2.7 and 2.6, a tiny change in $b$ changes everything.</p>
 
 <figure>
 <div class="svgfig" id="bmBox"><svg id="bmFig" role="img" aria-label="A parallel beam of light rays passing a black hole: rays close to the center fall in, rays farther out are bent, and one selected ray is highlighted."></svg></div>
@@ -63,32 +76,75 @@ $$\frac{\dd^2u}{\dd\phi^2} + u = \frac32\,r_s\,u^2.$$
   <span><i class="swatch" style="border-color:var(--orange)"></i> selected ray</span>
   <span><i class="swatch dash" style="border-color:var(--purple)"></i> photon sphere, $1.5\,r_s$</span>
 </div>
-<figcaption>Figure 1. A parallel beam of light coming from the left, every ray integrated from $u'' + u = \frac32 u^2$ (units of $r_s$). The band of rays with $|b| \lt b_c$ falls into the black hole whatever happens later; just outside it, rays wrap around the photon sphere before leaving. The deflection is the angle between the ray's final and initial directions.</figcaption>
+<figcaption>Figure 1. A beam of parallel light rays comes from the left (units of $r_s$). Gray rays fall in, blue rays escape. Move the slider for the orange ray slowly from 4 down to 2.55, and see how it begins to wrap around the purple circle.</figcaption>
 </figure>
 
-<h2 id="2">2. The photon sphere</h2>
+<p>If you want to calculate such a path yourself, this is the equation. It is the orbit equation of lesson B7, with $u = 1/r$, and for light only one term remains on the right side:</p>
+<div class="eqbox">
+$$\frac{\dd^2u}{\dd\phi^2} + u = \frac32\,r_s\,u^2.$$
+</div>
+<p>Without the right side, the solutions are straight lines, $u = \sin\phi/b$. The right side does the bending. It is strong only where $u$ is large, so close to the black hole.</p>
 
-<p>The equation has one constant solution: $u = \frac32 r_s u^2$ gives $u = 2/(3r_s)$, a circle of radius $r = 1.5\,r_s$. Light can orbit the black hole there, on every great circle of the sphere $r = 1.5\,r_s$, the <b>photon sphere</b>. It is the peak of the effective potential $W(r) = (1 - r_s/r)/r^2$ of lesson A11, where $W = 4/(27r_s^2)$, and it is where the circular orbits of matter of lesson B7 end, with infinite energy: only light can circle there. It is the neck of lesson A11's surface of revolution, in spacetime.</p>
-<p>The orbit is unstable. Write $u = \frac{2}{3r_s} + \delta$ and keep first order in $\delta$: $\delta'' + \delta = 3r_s\cdot\frac{2}{3r_s}\,\delta = 2\delta$, so</p>
-$$\delta'' = \delta, \qquad \delta \propto e^{\pm\phi}.$$
-<p>A ray that starts slightly off the photon sphere drifts away from it by a factor $e^{2\pi} \approx 535$ per turn, and within a few turns either escapes or falls in. The same factor decides how thin the rings of section 5 are.</p>
-
-<details class="worked"><summary>Worked example: how many turns can a float32 ray follow?</summary>
-<p>A GPU tracer stores positions in 32-bit floats, with a relative precision of about $6\times10^{-8}$ (lesson A17). Each step rounds the position, so a ray near the photon sphere is knocked off it by about that much, and the error then grows as $e^\phi$. It reaches order 1, the ray going somewhere quite different, after</p>
-$$\phi = \ln\frac{1}{6\times10^{-8}} \approx 16.6\ \text{rad} \approx 2.6\ \text{turns}.$$
-<p>No float32 tracer follows a ray around the photon sphere more than two or three times, whatever its step size. Fortunately the images carried by such rays are far thinner than a pixel (section 5), so nothing visible is lost.</p>
+<details class="worked"><summary>Where the equation comes from</summary>
+<p>For light there is no proper time, so use another parameter $\lambda$ along the ray (lesson A6). The two conserved quantities are</p>
+$$E = \left(1 - \frac{r_s}{r}\right)\frac{\dd t}{\dd\lambda}, \qquad h = r^2\frac{\dd\phi}{\dd\lambda}.$$
+<p>Put them into $\dd s^2 = 0$, as in lesson A11:</p>
+$$\left(\frac{\dd r}{\dd\lambda}\right)^2 = E^2 - h^2\,\frac{1 - r_s/r}{r^2}.$$
+<p>If you choose another $\lambda$, both $E$ and $h$ change by the same factor, but the path stays the same. So only their ratio can matter, and $b = h/E$.</p>
+<p>Now use $u = 1/r$ as a function of $\phi$, with $\dd r/\dd\lambda = -h\,\dd u/\dd\phi$. Put it in and divide by $h^2$. With $E^2/h^2 = 1/b^2$ this is</p>
+$$\left(\frac{\dd u}{\dd\phi}\right)^2 = \frac{1}{b^2} - u^2(1 - r_su) = \frac{1}{b^2} - u^2 + r_su^3.$$
+<p>Take the derivative with respect to $\phi$. Every term gets the factor $\frac{\dd u}{\dd\phi}$, and it cancels:</p>
+$$2\,\frac{\dd^2u}{\dd\phi^2} = -2u + 3r_su^2.$$
+<p>Divide by 2, and the equation is there.</p>
 </details>
 
-<h2 id="3">3. The critical impact parameter and the shadow</h2>
+<h2 id="2">2. The circle that light cannot hold</h2>
 
-<p>A ray coming from far away reaches radius $r$ only where $W(r) \le 1/b^2$. If $1/b^2$ is above the peak of $W$, nothing turns the ray back and it falls in:</p>
+<p>What is special about the purple circle in the figure? Try a circle in the equation: $u$ does not change, so $u = \frac32r_su^2$, and $u = \frac{2}{3r_s}$. That is $r = 1.5\,r_s$. <b>At this distance, light can go around the black hole on a circle.</b> All these circles together form the <b>photon sphere</b>. If you hovered there and looked to the side, you would see the back of your own head.</p>
+<p>In lesson A11, light around a black hole was a ball that rolls over a hill. The photon sphere is the top of that hill. So a ray that circles there is like a ball that balances on the top. The smallest error grows, and it grows by the factor $e^\phi$ with the angle $\phi$. After one full turn that is $e^{2\pi} = 535$:</p>
+<div class="tablewrap"><table>
+<tr><th>Distance from the perfect circle</th><td class="num">at the start</td><td class="num">after 1 turn</td><td class="num">after 2 turns</td></tr>
+<tr><td></td><td class="num">0.000001</td><td class="num">0.0005</td><td class="num">0.29</td></tr>
+</table></div>
+<p>After two turns, a millionth has become a third, and the ray leaves, outward or inward. So no light really stays on the photon sphere. But rays that come close to it stay for a while, and they make the beautiful thin rings around the shadow.</p>
+
+<details class="worked"><summary>Why the error grows like $e^\phi$</summary>
+<p>Start a little away from the circle: $u = u_0 + \delta$, with $u_0 = \frac{2}{3r_s}$ and a small $\delta$. Put this into the equation, as in lesson B7. On the right side, $u^2 = u_0^2 + 2u_0\delta$ plus a tiny $\delta^2$, which we drop. The parts without $\delta$ cancel. What is left is</p>
+$$\delta'' + \delta = 3r_su_0\,\delta = 2\,\delta, \qquad\text{so}\qquad \delta'' = \delta.$$
+<p>Which function is its own second derivative? $e^\phi$ is, and also $e^{-\phi}$, which quickly becomes too small to matter. So $\delta$ grows like $e^\phi$: by $e^\pi = 23$ in half a turn, and by $e^{2\pi} = 535$ in a full one.</p>
+</details>
+<details class="worked"><summary>Worked example: how many turns can a GPU follow?</summary>
+<p>32-bit floats have a relative error of about $6\times10^{-8}$ (lesson A17). It grows to 1 after the angle $\ln\frac{1}{6\times10^{-8}} = 16.6$, which is 2.6 turns. So no shader with float32 can follow a ray around the photon sphere more than two or three times, no matter how small the steps are. Luckily, the images that such rays carry are far thinner than a pixel (section 5).</p>
+</details>
+
+<h2 id="3">3. The shadow</h2>
+
+<p>Between $b = 2.59$ and $b = 2.60$ lies the exact limit, the <b>critical impact parameter</b>:</p>
 <div class="eqbox">
-$$b \lt b_c = \frac{1}{\sqrt{W(1.5\,r_s)}} = \frac{3\sqrt3}{2}\,r_s \approx 2.598\,r_s \quad\Longrightarrow\quad \text{captured.}$$
+$$b_c = \frac{3\sqrt3}{2}\,r_s \approx 2.598\,r_s. \qquad \text{Rays from far away with } b \lt b_c \text{ fall in.}$$
 </div>
-<p>Run backward from a distant camera, every ray with $b \lt b_c$ ends on the horizon, so no light reaches the camera from those directions: the camera sees a dark disk of radius $b_c$ on the sky, the <b>shadow</b>. It is 2.6 times wider than the horizon, and 1.7 times wider than the photon sphere, because the black hole bends the rays that graze it toward the camera, magnifying itself. Its edge is the photon sphere seen from outside, drawn by rays that skim it.</p>
-<p>A camera at a finite distance $r$, at rest, sees the shadow with angular radius $\alpha$, measured from the direction to the black hole, given by John Synge's formula (1966):</p>
+<p>(It comes from the height of the hill in lesson A11, $\frac{4}{27r_s^2}$, and $\sqrt{27/4} = 2.598$.)</p>
+<p>Now turn this around. You are the camera, far away, and you follow your rays backward. Every ray with $b$ below 2.598 ends at the horizon. No light comes from there. So you see a black disk with the radius 2.598. This is the <b>shadow</b>. It is not the horizon itself, but 2.6 times as wide. The black hole bends the light around it and magnifies its own image.</p>
+<p>For a camera that is close, we need an angle. A camera at rest at the distance $r$ sees the shadow with this radius, measured from the center of the black hole (John Synge, 1966):</p>
+<div class="eqbox">
 $$\sin\alpha = \frac{b_c}{r}\sqrt{1 - \frac{r_s}{r}}.$$
-<p>Far away this is $b_c/r$. At $r = 10\,r_s$ the shadow has a radius of $14.3°$; at $3\,r_s$, $45°$; at the photon sphere it covers exactly half the sky, and closer in more than half, the remaining sky shrinking toward the point straight overhead as the camera approaches the horizon.</p>
+</div>
+<div class="tablewrap"><table>
+<tr><th>Camera at $r/r_s$</th><td class="num">20</td><td class="num">10</td><td class="num">5</td><td class="num">3</td><td class="num">2</td><td class="num">1.5</td></tr>
+<tr><th>Radius of the shadow</th><td class="num">7.3°</td><td class="num">14.3°</td><td class="num">27.7°</td><td class="num">45°</td><td class="num">66.7°</td><td class="num">90°</td></tr>
+<tr><th>A black ball of the size $r_s$, without bending</th><td class="num">2.9°</td><td class="num">5.7°</td><td class="num">11.5°</td><td class="num">19.5°</td><td class="num">30°</td><td class="num">41.8°</td></tr>
+</table></div>
+<details class="worked"><summary>Where Synge's formula comes from</summary>
+<p>The camera measures the energy of the light and its momentum to the side, with its own clock and ruler.</p>
+<ul>
+<li><b>Energy.</b> The clock of the camera is slow by $\sqrt{1 - r_s/r}$. So it measures the energy $E/\sqrt{1 - r_s/r}$, more than $E$.</li>
+<li><b>Sideways momentum.</b> Angular momentum is distance times sideways momentum, so this is $h/r$. Circles have their normal length in this metric, so there is no other factor.</li>
+</ul>
+<p>For light, the whole momentum is as large as the energy (lesson B2). The sine of the angle $\alpha$ is the sideways part divided by the whole:</p>
+$$\sin\alpha = \frac{h/r}{E/\sqrt{1 - r_s/r}} = \frac br\sqrt{1 - \frac{r_s}{r}}.$$
+<p>The edge of the shadow is the ray with $b = b_c$.</p>
+</details>
+<p>At $1.5\,r_s$, on the photon sphere, half of the sky is black. Even closer, the black part closes over your head, and the rest of the universe is a small bright circle above you.</p>
 
 <figure>
 <div class="svgfig" id="shBox"><svg id="shFig" role="img" aria-label="Rays sent backward from a camera at a chosen distance from a black hole: those inside a cone around the direction of the black hole fall in, forming the shadow."></svg></div>
@@ -101,40 +157,44 @@ $$\sin\alpha = \frac{b_c}{r}\sqrt{1 - \frac{r_s}{r}}.$$
   <span><i class="swatch" style="border-color:var(--muted)"></i> rays that end on the horizon</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> the edge of the shadow</span>
 </div>
-<figcaption>Figure 2. Rays traced backward from a camera at rest (left), every $7.5°$, in units of $r_s$. The camera sees dark wherever a ray ends on the horizon: the shadow, a cone of half-angle $\alpha$ around the direction of the black hole (shaded). Its edge is drawn by the rays that wind around the photon sphere. Move the camera inside $1.5\,r_s$ and the shadow covers more than half of the sky.</figcaption>
+<figcaption>Figure 2. Rays that a camera (left) sends out backward, in all directions. The gray ones end at the horizon, so the camera sees black there. The orange rays mark the edge of the shadow. Bring the camera closer than $1.5\,r_s$, and the shadow fills more than half of the sky.</figcaption>
 </figure>
 
-<details class="worked"><summary>Worked example: the shadows the Event Horizon Telescope saw</summary>
-<p>M87* has a mass of about $6.5\times10^9$ Suns, so $r_s = 1.92\times10^{13}$ m, and lies $16.8$ Mpc $= 5.18\times10^{23}$ m away. The shadow's angular diameter is</p>
-$$\frac{2b_c}{D} = \frac{2 \times 2.598 \times 1.92\times10^{13}}{5.18\times10^{23}} = 1.92\times10^{-10}\ \text{rad} = 39.7\ \mu\text{as}.$$
-<p>The Event Horizon Telescope's 2019 image showed a ring $42 \pm 3$ microarcseconds across, the glowing gas just outside the shadow; the horizon alone would be $15\ \mu$as. For Sagittarius A*, $4.3\times10^6$ Suns at $8.28$ kpc, the same formula gives $53\ \mu$as, and the 2022 image showed a ring of $51.8 \pm 2.3\ \mu$as. The shadow of M87* is about as wide as an orange on the Moon would look from the Earth. Spin changes the shadow's size by only a few percent (part D).</p>
+<details class="worked"><summary>Worked example: the first photo of a black hole</summary>
+<p>M87* has $r_s = 1.92\times10^{13}$ m and is $5.18\times10^{23}$ m away. The width of its shadow is</p>
+$$\frac{2\cdot2.598\cdot1.92\times10^{13}}{5.18\times10^{23}} = 1.92\times10^{-10}\ \text{rad} = 39.7\ \text{microarcseconds}.$$
+<p>That is as small as an orange on the Moon, seen from the Earth. In 2019, the Event Horizon Telescope published a picture of it, taken with radio telescopes all over the Earth. It shows a glowing ring with a width of $42 \pm 3$ microarcseconds around a dark center. For Sagittarius A* in the Milky Way, the same formula gives 53, and the picture of 2022 shows a ring of $51.8 \pm 2.3$. A black hole that rotates has nearly the same size (chapter D).</p>
 </details>
 
-<h2 id="4">4. Bending of light</h2>
+<h2 id="4">4. How much light bends</h2>
 
-<p><b>Far away.</b> A ray that passes at $b \gg r_s$ is deflected by</p>
+<p><b>Far away</b> from the black hole there is a simple formula:</p>
 <div class="eqbox">
-$$\Delta\phi \approx \frac{2r_s}{b} = \frac{4GM}{c^2 b}.$$
+$$\text{bending} \approx \frac{2r_s}{b} = \frac{4GM}{c^2b} \quad\text{(in radians)}.$$
 </div>
-<p>For a ray grazing the Sun this is $1.75''$, the value the 1919 eclipse expeditions organized by Frank Dyson and Arthur Eddington measured, which made Einstein famous. Treating light as a fast Newtonian particle gives half of it, $0.87''$, as Johann von Soldner computed in 1801, and as Einstein himself did in 1911 from the equivalence principle alone.</p>
+<p>Compare it with the table of section 1. For $b = 8$ it gives 14.3° instead of 17.8°, for $b = 3$ it gives 38° instead of 99°. So it is good only for large $b$. For starlight that just touches the edge of the Sun, $b$ is 236,000 $r_s$, and there it is practically exact: <b>1.75 arcseconds</b>.</p>
+<p>This number made Einstein famous. If you treat light like a very fast ball and use Newton's gravity, you get only half of it. In 1919, Arthur Eddington and Frank Dyson organized two expeditions to a solar eclipse, when stars near the Sun become visible. The stars had moved by the full amount.</p>
+<p>Why twice as much? Lesson B3 has the reason. Newton knows only the part of gravity that comes from <i>time</i>, from the slow clocks. In general relativity, <i>space</i> is curved just as much. An apple does not notice it, but light moves through space as fast as through time, and it feels both.</p>
 
-<details class="worked"><summary>Worked example: the deflection from the orbit equation</summary>
-<p>Expand around the straight line: $u = \sin\phi/b + u_1$ with $u_1$ small, of order $r_s/b^2$. To first order the right side of the orbit equation only needs the straight line:</p>
-$$u_1'' + u_1 = \frac{3r_s}{2b^2}\sin^2\phi = \frac{3r_s}{4b^2}\left(1 - \cos2\phi\right).$$
-<p>A constant solves the constant part, $\frac{3r_s}{4b^2}$, and $A\cos2\phi$ solves the rest with $A(1 - 4) = -\frac{3r_s}{4b^2}$, so</p>
-$$u_1 = \frac{r_s}{4b^2}\left(3 + \cos2\phi\right) = \frac{r_s}{2b^2}\left(1 + \cos^2\phi\right).$$
-<p>The ray reaches infinity where $u = 0$. Near $\phi = 0$, with $\phi = -\epsilon$: $-\epsilon/b + r_s/b^2 = 0$, so $\epsilon = r_s/b$, and the same at the other end, $\phi = \pi + \epsilon$. The ray sweeps $\pi + 2r_s/b$ instead of $\pi$: the deflection is $2r_s/b$.</p>
+<details class="worked"><summary>Worked example: deriving $2r_s/b$ from the equation</summary>
+<p>Begin with the straight line $u = \sin\phi/b$, and put it into the small right side of the equation. This gives an equation for the correction $u_1$:</p>
+$$u_1'' + u_1 = \frac{3r_s}{2b^2}\sin^2\phi.$$
+<p>($u_1''$ is its second derivative with respect to $\phi$.) The solution is $u_1 = \frac{r_s}{2b^2}(1 + \cos^2\phi)$. Check it: the first derivative of $\cos^2\phi$ is $-2\sin\phi\cos\phi$, and the second is $2\sin^2\phi - 2\cos^2\phi$. So</p>
+$$u_1'' + u_1 = \frac{r_s}{2b^2}\left(2\sin^2\phi - 2\cos^2\phi + 1 + \cos^2\phi\right) = \frac{r_s}{2b^2}\cdot3\sin^2\phi,$$
+<p>because $1 - \cos^2\phi$ is another $\sin^2\phi$.</p>
+<p> The ray is infinitely far away where $u = 0$. Without the correction, this is at $\phi = 0$ and at $\phi = 180°$. With it, we need $u + u_1 = 0$. Near $\phi = 0$, $\sin\phi$ is almost $\phi$ and $\cos\phi$ is almost 1. So $\frac{\phi}{b} + \frac{r_s}{b^2} = 0$, and $\phi = -\frac{r_s}{b}$. The same happens at the other end. So the ray turns by $\frac{r_s}{b}$ more at both ends, and by $\frac{2r_s}{b}$ in total.</p>
 </details>
 
-<p><b>Why twice Newton.</b> In the weak field the metric is $\dd s^2 = -(1 + 2\Phi)\,\dd t^2 + (1 - 2\Psi)\,\dd\vect x^2$ with $\Phi = \Psi = -GM/r$ (lessons B3 and B4). Light, with $\dd s = 0$, moves at coordinate speed $\sqrt{(1 + 2\Phi)/(1 - 2\Psi)} \approx 1 + \Phi + \Psi$, as if through glass with refractive index</p>
-$$n = 1 - \Phi - \Psi = 1 + \frac{2GM}{c^2 r}.$$
-<p>Rays bend toward higher index, by $\int \partial n/\partial b\,\dd x = 4GM/(c^2 b)$ along the line. Half of it comes from $\Phi$, the time part of the metric, the slowing of clocks that already pulls slow bodies in Newton's way; the other half from $\Psi$, the curvature of space, which barely matters for a planet but counts as much as time for light (lesson B3).</p>
+<details class="worked"><summary>Another way to see the factor 2: gravity as glass</summary>
+<p>In the weak metric of lessons B3 and B4, light has $\dd s = 0$, so its speed on the map is about $1 + 2\Phi$. That is a bit less than 1 near a mass. This looks like light in glass, with the refractive index $n = 1/(1 + 2\Phi) \approx 1 - 2\Phi = 1 + \frac{2GM}{c^2r}$. One $\Phi$ comes from the time part of the metric and one from the space part. Light bends toward the slower side, like in a lens, and if you add up the bending along the line you get $\frac{4GM}{c^2b}$, half of it from each part.</p>
+</details>
 
-<p><b>Closer in.</b> The weak-field value is the first term of a series in $r_s/b$, the one lesson A1 promised:</p>
-$$\Delta\phi = 2\frac{r_s}{b} + \frac{15\pi}{16}\left(\frac{r_s}{b}\right)^2 + \frac{16}{3}\left(\frac{r_s}{b}\right)^3 + \dots$$
-<p>Near $b_c$ the series fails: the ray winds around the photon sphere, and the deflection grows without limit as $b \to b_c$, but only logarithmically (Charles Darwin 1959, Valerio Bozza 2002):</p>
-$$\Delta\phi \approx -\ln\left(\frac{b}{b_c} - 1\right) - 0.400.$$
-<p>Each extra half-turn, $\pi$ more deflection, takes a value of $b - b_c$ that is $e^\pi \approx 23$ times smaller: the $e^\phi$ instability of the photon sphere, run backward. A ray with $b = 1.031\,b_c$ comes back toward where it came from, deflected by $180°$; one with $b = 1.0013\,b_c$ makes a full loop.</p>
+<p><b>Close to the limit</b>, the bending grows without end, but slowly. Look at how close to $b_c$ you have to aim:</p>
+<div class="tablewrap"><table>
+<tr><th>Bent by</th><td class="num">180°</td><td class="num">360°</td><td class="num">540°</td><td class="num">720°</td></tr>
+<tr><th>$b$ is above $b_c$ by</th><td class="num">3%</td><td class="num">0.13%</td><td class="num">0.005%</td><td class="num">0.0002%</td></tr>
+</table></div>
+<p>Each extra half turn needs an aim that is about 23 times better. That is $e^\pi$, the instability from section 2.</p>
 
 <figure>
 <div class="svgfig" id="dfBox"><svg id="dfFig" role="img" aria-label="Deflection angle against how close the impact parameter is to the critical value, on a logarithmic scale: the exact curve follows the weak-field formula far away and a straight logarithmic line close to the critical value."></svg></div>
@@ -148,10 +208,17 @@ $$\Delta\phi \approx -\ln\left(\frac{b}{b_c} - 1\right) - 0.400.$$
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> weak field, $2r_s/b$</span>
   <span><i class="swatch dash" style="border-color:var(--green)"></i> Newton, $r_s/b$</span>
 </div>
-<figcaption>Figure 3. Deflection against $b/b_c - 1$ on a logarithmic scale, from rays a hundred times farther out than $b_c$ to rays within $10^{-7}$ of it. Far out the exact deflection follows $2r_s/b$, twice Newton's line; close in it follows the strong-field line, rising by $180°$ every time $b - b_c$ shrinks by $e^\pi \approx 23$.</figcaption>
+<figcaption>Figure 3. Bending against the distance from the critical value. Each step on the horizontal axis is a factor of 10. On the right, far away, the exact curve follows $2r_s/b$, which is twice Newton's line. On the left it follows a straight line that rises by 180° for each factor of 23.</figcaption>
 </figure>
 
-<p><b>Einstein rings.</b> Rays with the same $b$ passing the black hole on all sides are deflected by the same angle, each in its own plane through the center, so they meet on the axis behind it. An observer there sees a source straight behind the black hole not as a point but as a ring, an Einstein ring; for weak deflection the meeting point is at $b/\Delta\phi \approx b^2/2r_s$. Figure 4 shows such a cone of rays in 3D, and how it changes as $b$ approaches $b_c$ and the rays start to wrap around.</p>
+<details class="worked"><summary>Better formulas for the bending</summary>
+<p>The far formula is the first term of a series, the one that lesson <a href="A_01_vectors_and_derivatives.html#6">A1</a> promised. More terms make it better:</p>
+$$2\frac{r_s}{b} + \frac{15\pi}{16}\left(\frac{r_s}{b}\right)^2 + \frac{16}{3}\left(\frac{r_s}{b}\right)^3 + \dots$$
+<p>For $b = 8$, the three terms are 14.3°, 2.6° and 0.6°, together 17.6°. The exact value is 17.8°. Near $b_c$ no number of terms helps, but there is a formula for that side, too (Charles Darwin 1959, a grandson of the famous one, and Valerio Bozza 2002):</p>
+$$-\ln\left(\frac{b}{b_c} - 1\right) - 0.400.$$
+</details>
+
+<p>If a star, a black hole and you are exactly in one line, light passes the black hole on all sides, is bent by the same angle everywhere, and meets again at your eye. You see the star as a ring, an <b>Einstein ring</b>. Astronomers have found many of them, made by whole galaxies.</p>
 
 <figure>
 <div id="rg3d" role="img" aria-label="A ring of parallel light rays with the same impact parameter passing a black hole from all sides, bent toward the axis and meeting behind it; close to the critical value they wrap around the photon sphere."></div>
@@ -165,13 +232,20 @@ $$\Delta\phi \approx -\ln\left(\frac{b}{b_c} - 1\right) - 0.400.$$
   <span><i class="swatch" style="border-color:var(--purple)"></i> photon sphere</span>
   <span><i class="swatch" style="border-color:var(--green)"></i> where the rays meet</span>
 </div>
-<figcaption>Figure 4. Sixteen parallel rays come from the left at the same distance $b$ from the axis (units of $r_s$; drag to rotate). They are bent toward the axis and meet on it behind the black hole (green). Near $b_c$ they meet ever closer and then wrap around the photon sphere, meeting on the axis again in front of the black hole after half a turn more.</figcaption>
+<figcaption>Figure 4. Sixteen rays from a far star, all with the same $b$ (drag to rotate). They meet behind the black hole, at the green point. Somebody there sees a ring. Move $b$ closer to the critical value: the rays meet earlier, and in the end they wrap around and meet in front of the black hole.</figcaption>
 </figure>
 
-<h2 id="5">5. The photon ring</h2>
+<h2 id="5">5. The rings around the shadow</h2>
 
-<p>Everything around a black hole is seen more than once. Light from a glowing disk reaches the camera directly, but also after going an extra half-turn around the black hole, and a full turn, and so on. The images of order $n = 0, 1, 2, \dots$ come from rays with ever smaller $b - b_c$, so on the sky they crowd toward the circle $b = b_c$, and each is thinner than the one before by a factor that approaches $e^\pi \approx 23$. Their stack is the <b>photon ring</b>: a sequence of ever thinner, ever fainter copies of the surroundings, converging on the edge of the shadow.</p>
-<p>Figure 5 shows this for the simplest case, a thin, transparent disk seen face-on from far away. A ray from the camera with impact parameter $b$ crosses the disk's plane each time its swept angle reaches $\frac{\pi}{2}, \frac{3\pi}{2}, \frac{5\pi}{2}$, and each crossing adds the disk's light at the radius where it happens. The first crossing gives the direct image; the second, the $n = 1$ "lensing ring"; the third, the $n = 2$ photon ring proper (Samuel Gralla, Daniel Holz and Robert Wald 2019).</p>
+<p>Now put a glowing disk around the black hole, and look at it from above. Follow a ray backward from the camera. It hits the disk, and you see that spot. But the disk is transparent here, so the ray goes on. It bends around the black hole, hits the disk again from below, and perhaps a third time.</p>
+<p>So you see the disk several times. Each image comes from rays that go around a half turn more, and for that they need a $b$ closer to $b_c$. All the images are squeezed toward the edge of the shadow, and each is much thinner than the one before:</p>
+<div class="tablewrap"><table>
+<tr><th>Image</th><th>What the ray does</th><th>Where it appears, for a disk that starts at $3\,r_s$</th></tr>
+<tr><td>direct image</td><td>hits the disk once</td><td class="num">$b$ above 3.47</td></tr>
+<tr><td>second image, the <b>lensing ring</b></td><td>half a turn more</td><td class="num">2.743 to 3.083</td></tr>
+<tr><td>third image, the <b>photon ring</b></td><td>a full turn more</td><td class="num">2.604 to 2.614</td></tr>
+</table></div>
+<p>The second image is 0.34 wide, the third only 0.01. The next ones are thinner still, and all of them together end at 2.598.</p>
 
 <figure>
 <div class="svgfig" id="pgBox"><svg id="pgFig" role="img" aria-label="Left: a face-on image of a thin glowing disk around a black hole, with a dark shadow and thin bright rings near its edge. Right: brightness against impact parameter, split into the direct image and the first two lensed images."></svg></div>
@@ -187,18 +261,21 @@ $$\Delta\phi \approx -\ln\left(\frac{b}{b_c} - 1\right) - 0.400.$$
   <span><i class="swatch" style="border-color:var(--purple)"></i> photon ring, $n = 2$</span>
   <span><i class="swatch dash" style="border-color:var(--red)"></i> critical curve $b = b_c$</span>
 </div>
-<figcaption>Figure 5. A thin, transparent disk glowing as $(r_{\text{in}}/r)^3$ outside its inner edge, seen face-on from far away, without redshift (part E adds it). Left: the image; right: its brightness against $b$, split by the number of times the light crossed the disk's plane. The zoom shows a patch of the image $0.2\,r_s$ wide around the edge of the shadow, about 60 times magnified, where the $n = 2$ ring appears as a thin line and $n = 3$ as a fainter one inside it. The dark area is not the whole shadow: with the inner edge at the horizon, the direct image covers it down to $b = 1.42\,r_s$.</figcaption>
+<figcaption>Figure 5. Left: a thin, transparent disk seen from above, without any color shift. Right: its brightness against $b$, one color for each image. Press "zoom on the rings" to magnify the edge of the shadow 60 times. Then move the inner edge of the disk to 1: the dark area becomes smaller than the shadow, because now there is gas in front of it.</figcaption>
 </figure>
 
-<p>Two consequences matter for a renderer. First, the darkest region in an image is not always the shadow: it is wherever no ray meets any glowing gas, which depends on where the disk ends. Second, the photon rings are far thinner than a pixel. From a camera $10\,r_s$ away, at 1080 pixels over $60°$, a pixel covers about $0.01\,r_s$ of impact parameter near the shadow, so for rings as wide as in Figure 5 the $n = 1$ ring spans tens of pixels, the $n = 2$ ring about one, and $n = 3$ a twentieth of one. With one ray per pixel, the thin rings are hit or missed depending on where each pixel's ray happens to fall: they come out beaded and flicker as the camera moves. Shooting several rays only in the pixels whose impact parameter is close to $b_c$, which is known before tracing (lesson C4), smooths them for a small cost.</p>
+<p>For a renderer, two things follow from this:</p>
+<ul>
+<li><b>The dark area is not always the shadow.</b> It is the part where no ray hits glowing gas, and that depends on the disk.</li>
+<li><b>The rings are thinner than a pixel.</b> Take a camera at $10\,r_s$ with 1080 lines. Near the shadow, a pixel is about 0.01 wide. So the second image covers many pixels, the third one just one, and the fourth only a twentieth of a pixel. With one ray per pixel, you hit it here and miss it there. The ring looks like a string of beads and flickers when the camera moves. You can shoot more rays in these few pixels, because $b$ is known before you trace (lessons C4 and C10).</li>
+</ul>
 
 <h2 id="6">6. What a black hole renderer takes from this</h2>
 
 <ul>
-<li><b>Capture is known at the camera.</b> A ray from a distant camera falls in exactly when $b \lt b_c$; lessons B9 and C4 turn this into a test made before the first step.</li>
-<li><b>Steps must shrink near the photon sphere.</b> Rays near $b_c$ circle at $1.5\,r_s$, where every error grows by $e^{2\pi}$ per turn; the step size of lesson C3 follows the distance to the photon sphere.</li>
-<li><b>The shadow's size checks the whole tracer.</b> A rendered shadow must have Synge's angular radius, for a camera set up as a static observer (lesson B9); it is the first test to run on a new tracer.</li>
-<li><b>The photon rings alias.</b> Supersample near $b_c$, or accept the sparkle.</li>
+<li><b>You know at the camera which rays fall in.</b> Compare $b$ with $b_c$. Lesson B9 gives the exact test, and lesson C4 uses it to save time.</li>
+<li><b>Take small steps near $1.5\,r_s$.</b> There, every error grows by 535 per turn (lesson C3).</li>
+<li><b>Test your renderer with the shadow.</b> Its radius must match the table in section 3. This is the first thing to check.</li>
 </ul>
 
 <pre class="language-hlsl"><code class="language-hlsl">// Light can circle the black hole on this sphere, unstably.
@@ -234,13 +311,29 @@ float StrongDeflection(float b, float rs)
     return -log(b / CriticalImpactParameter(rs) - 1.0) - 0.4002300;
 }</code></pre>
 
-<h2 id="7">7. Takeaways</h2>
+<h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>A ray passes with $b = 100\,r_s$. By how many degrees is it bent?</summary>
+<p>$2/100 = 0.02$ radians, or 1.15°.</p>
+</details>
+<details class="worked"><summary>Why is the shadow larger than the horizon?</summary>
+<p>Because rays that would pass the horizon at some distance are bent in. Everything that aims closer than 2.6 falls in, not only what aims closer than 1.</p>
+</details>
+<details class="worked"><summary>A ray has $b = 2.601\,r_s$. Another one has $b = 2.595\,r_s$. What happens to them?</summary>
+<p>The first is above 2.598, by 0.1%. It goes around about once and leaves. The second falls in.</p>
+</details>
+<details class="worked"><summary>If the second image of a disk is 0.34 wide, how wide would you expect the image after the next two half turns to be?</summary>
+<p>Roughly $0.34/23^2 = 0.0006$. (That is the fourth image, about a twentieth of a pixel in the example above.)</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
 <ul>
-<li><b>One number per ray:</b> the impact parameter $b = h/E$; the path obeys $u'' + u = \frac32 r_s u^2$, the same for every color.</li>
-<li><b>Photon sphere:</b> light circles at $1.5\,r_s$, unstably; deviations grow by $e^{2\pi} \approx 535$ per turn.</li>
-<li><b>Shadow:</b> rays with $b \lt b_c = \frac{3\sqrt3}{2}r_s$ fall in; from far away the shadow has radius $b_c$, from a camera at $r$, $\sin\alpha = (b_c/r)\sqrt{1 - r_s/r}$. M87*: about $40\ \mu$as.</li>
-<li><b>Bending:</b> $2r_s/b = 4GM/c^2b$ far away, twice Newton's because space curves as much as time does; $-\ln(b/b_c - 1) - 0.400$ close in.</li>
-<li><b>Photon ring:</b> images of order $n$ crowd toward $b_c$, each about $e^\pi$ times thinner; they are thinner than a pixel and alias.</li>
+<li><b>One number per ray:</b> the impact parameter $b$. The path follows $u'' + u = \frac32r_su^2$, for every color.</li>
+<li><b>Photon sphere:</b> at $1.5\,r_s$ light can circle, but errors grow 535 times per turn.</li>
+<li><b>Shadow:</b> rays with $b \lt b_c = 2.598\,r_s$ fall in. From $r$, the shadow has the radius $\alpha$ with $\sin\alpha = \frac{b_c}{r}\sqrt{1 - r_s/r}$.</li>
+<li><b>Bending:</b> $2r_s/b$ far away, twice Newton's value, because space is curved as well as time.</li>
+<li><b>Rings:</b> each further image of the surroundings is about 23 times thinner. They pile up at $b_c$, and they alias.</li>
 </ul>
 
 <p class="small">References: J. G. von Soldner, "Ueber die Ablenkung eines Lichtstrals von seiner geradlinigen Bewegung", <i>Berliner Astronomisches Jahrbuch</i>, 161 (1804). A. Einstein, "Über den Einfluß der Schwerkraft auf die Ausbreitung des Lichtes", <i>Annalen der Physik</i> 35, 898 (1911). F. W. Dyson, A. S. Eddington and C. Davidson, "A determination of the deflection of light by the Sun's gravitational field", <i>Philosophical Transactions of the Royal Society A</i> 220, 291 (1920). C. Darwin, "The gravity field of a particle", <i>Proceedings of the Royal Society A</i> 249, 180 (1959). J. L. Synge, "The escape of photons from gravitationally intense stars", <i>Monthly Notices of the Royal Astronomical Society</i> 131, 463 (1966). J.-P. Luminet, "Image of a spherical black hole with thin accretion disk", <i>Astronomy and Astrophysics</i> 75, 228 (1979). V. Bozza, "Gravitational lensing in the strong field limit", <i>Physical Review D</i> 66, 103001 (2002). C. R. Keeton and A. O. Petters, "Formalism for testing theories of gravity using lensing by compact objects", <i>Physical Review D</i> 72, 104006 (2005). S. E. Gralla, D. E. Holz and R. M. Wald, "Black hole shadows, photon rings, and lensing rings", <i>Physical Review D</i> 100, 024018 (2019). M. D. Johnson et al., "Universal interferometric signatures of a black hole's photon ring", <i>Science Advances</i> 6, eaaz1310 (2020). Event Horizon Telescope Collaboration, "First M87 Event Horizon Telescope results. I. The shadow of the supermassive black hole", <i>Astrophysical Journal Letters</i> 875, L1 (2019), and "First Sagittarius A* Event Horizon Telescope results. I.", <i>Astrophysical Journal Letters</i> 930, L12 (2022). C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), chapter 25. J. B. Hartle, <i>Gravity</i>, Addison-Wesley (2003), chapter 9.</p>

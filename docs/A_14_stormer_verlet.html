@@ -23,33 +23,84 @@
 </nav>
 
 <h1>Størmer–Verlet: the integrator that respects the physics</h1>
-<p class="sub">A small rearrangement of Euler's method gives a second-order integrator that preserves phase-space area, runs backward exactly, and keeps the energy error bounded for billions of steps, at the cost of one force evaluation per step. It is the natural first choice for a light ray around a non-rotating black hole.</p>
+<p class="sub">Use the velocity from the middle of the step instead of the one from its start. This small change to Euler's method costs nothing, makes it far more accurate, and keeps orbits closed for as long as you like. It is a good first choice for light around a non-rotating black hole.</p>
 
-<p class="lead">Lesson A13 ended with symplectic Euler: update the position with the old velocity, then the velocity with the new position. It keeps orbits closed, but it is only first order and lopsided, since position and velocity are treated differently. Splitting the velocity update into two halves, one before and one after the position update, makes the method symmetric in time. Symmetry buys a second order of accuracy and exact reversibility. The result has been rediscovered many times: by Delambre for astronomical tables (1791), Størmer for the motion of charged particles in the aurora (1907), and Verlet for molecular dynamics (1967).</p>
+<p class="lead">Euler's method failed in lesson A13 because it used old information: the velocity at the start of a step, for the whole step. Symplectic Euler was better, but it still treats position and velocity differently. Here we do it properly. The idea fits in one sentence, and we can try it with a ball thrown into the air. Then we look at why the result behaves so well over long times. There are two reasons, and both can be seen with simple numbers: every step keeps areas, and every step can be undone exactly.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Euler's method</b> (<a href="A_13_odes_and_euler.html#1">A13</a>): look at the rate now, and pretend that it stays the same for the whole step $\Delta t$.</li>
+<li><b>Order</b> (<a href="A_13_odes_and_euler.html#4">A13</a>): with order 1, half the step gives half the error. With order 2, it gives a quarter of the error.</li>
+<li><b>The spring</b> (<a href="A_13_odes_and_euler.html#5">A13</a>): $\dot x = v$, $\dot v = -x$. The true motion is a circle in the plane of $x$ and $v$, so $x^2 + v^2$ stays the same. Euler's method spirals outward.</li>
+<li><b>Phase space and areas</b> (<a href="A_12_hamiltonian_mechanics.html#5">A12</a>): each point is one state (position, velocity). The true motion keeps the area of every patch of states.</li>
+</ul>
+</div>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> Størmer–Verlet (kick a half step, drift a full step, kick a half step) is second order, uses one evaluation of the acceleration per step, is exactly time reversible and symplectic, and therefore conserves a slightly modified energy exactly, so its energy error oscillates but never grows; it needs an acceleration that depends on position only.
+<strong>One-sentence summary.</strong> Størmer–Verlet changes the velocity for half a step, moves the position for a full step, and changes the velocity for the other half; it has order 2 with one evaluation of the acceleration per step, keeps phase-space area exactly and runs backward exactly, so its energy error wobbles but never grows; it needs an acceleration that depends only on the position, and a constant step size.
 </div>
 
-<h2 id="1">1. Two derivations</h2>
+<h2 id="1">1. Which velocity should we use?</h2>
 
-<p><b>From the central difference.</b> Add the Taylor expansions of $x(t + \Delta t)$ and $x(t - \Delta t)$ (lesson A1). The odd terms cancel:</p>
-$$x(t + \Delta t) + x(t - \Delta t) = 2x(t) + \Delta t^2\,\ddot x(t) + O(\Delta t^4).$$
-<p>With $\ddot x = a(x)$ this is Størmer's form, which needs only positions:</p>
-$$x_{n+1} = 2x_n - x_{n-1} + \Delta t^2\, a(x_n).$$
-<p><b>As kick, drift, kick.</b> Introducing the velocity gives the equivalent <b>velocity Verlet</b> (or leapfrog) form, the one used in practice:</p>
+<p>Throw a ball upward at 10 m/s. Gravity takes away 10 m/s every second. How high is it after 1 second? Take a single step of $\Delta t = 1$ and try three velocities:</p>
+<div class="tablewrap"><table>
+<tr><th>Velocity used for the whole step</th><th>Value</th><th>Height after 1 s</th></tr>
+<tr><td>at the start (Euler)</td><td class="num">10</td><td class="num">10</td></tr>
+<tr><td>at the end</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td>in the middle</td><td class="num">5</td><td class="num"><b>5</b></td></tr>
+</table></div>
+<p>The true height is $10 - \tfrac12\cdot10 = 5$ meters. The middle velocity is exactly right. That is no accident. The ball slows down evenly, so in the first half of the step it is faster than 5 and in the second half slower, by the same amounts.</p>
+<p>So we need the velocity half a step ahead. The acceleration tells us how to get it.</p>
+
+<h2 id="2">2. The recipe: kick, drift, kick</h2>
+
 <div class="eqbox">
 $$\begin{aligned}
-v_{n+1/2} &= v_n + \tfrac12\Delta t\; a(x_n) && \text{(half kick)}\\
-x_{n+1} &= x_n + \Delta t\; v_{n+1/2} && \text{(drift)}\\
-v_{n+1} &= v_{n+1/2} + \tfrac12\Delta t\; a(x_{n+1}) && \text{(half kick)}
+v_{\text{mid}} &= v + \tfrac12\Delta t\; a(x) && \text{half kick: velocity to the middle of the step}\\
+x_{\text{new}} &= x + \Delta t\; v_{\text{mid}} && \text{drift: position to the end}\\
+v_{\text{new}} &= v_{\text{mid}} + \tfrac12\Delta t\; a(x_{\text{new}}) && \text{half kick: velocity to the end}
 \end{aligned}$$
 </div>
-<p>The acceleration at the end of a step is the one at the start of the next, so each step costs a single evaluation of $a$, the same as Euler.</p>
+<p>This is the <b>Størmer–Verlet</b> method, or velocity Verlet. Take one step with the spring, where $a(x) = -x$. Start at $x = 1$, $v = 0$, with $\Delta t = 0.5$:</p>
+<ul>
+<li><b>Half kick.</b> The acceleration is $-1$, so $v_{\text{mid}} = 0 + 0.25\cdot(-1) = -0.25$.</li>
+<li><b>Drift.</b> $x = 1 + 0.5\cdot(-0.25) = 0.875$.</li>
+<li><b>Half kick.</b> The acceleration at the new place is $-0.875$, so $v = -0.25 + 0.25\cdot(-0.875) = -0.469$.</li>
+</ul>
+<div class="tablewrap"><table>
+<tr><th></th><th>$x$ after 0.5</th><th>$v$ after 0.5</th></tr>
+<tr><td>Euler</td><td class="num">1.000</td><td class="num">−0.500</td></tr>
+<tr><td>Verlet</td><td class="num">0.875</td><td class="num">−0.469</td></tr>
+<tr><td>True, $\cos0.5$ and $-\sin0.5$</td><td class="num">0.878</td><td class="num">−0.479</td></tr>
+</table></div>
+<p><b>What does it cost?</b> It looks like two accelerations per step. But the one at the end of a step is the one at the start of the next. Keep it, and there is one evaluation per step, the same as Euler. In a ray tracer the acceleration is the expensive part, so this is the number that counts.</p>
+<p><b>How accurate is it?</b> Follow the spring to $t = 1$ and look at the error of $x$:</p>
+<div class="tablewrap"><table>
+<tr><th>Step $\Delta t$</th><td class="num">0.5</td><td class="num">0.25</td><td class="num">0.125</td><td class="num">0.0625</td></tr>
+<tr><th>Euler</th><td class="num">0.21</td><td class="num">0.089</td><td class="num">0.039</td><td class="num">0.018</td></tr>
+<tr><th>Verlet</th><td class="num">0.0091</td><td class="num">0.0022</td><td class="num">0.00055</td><td class="num">0.00014</td></tr>
+</table></div>
+<p>Half the step, a <b>quarter</b> of the error. Verlet has order 2.</p>
 
-<h2 id="2">2. Why it preserves area: steps are shears</h2>
+<details class="worked"><summary>The original form, without velocities</summary>
+<p>Write Taylor's formula (lesson A1) once forward and once backward in time, and add the two. Everything with an odd power of $\Delta t$ cancels:</p>
+$$x(t + \Delta t) + x(t - \Delta t) = 2x(t) + \Delta t^2\,\ddot x(t) + (\text{terms with }\Delta t^4).$$
+<p>So the next position follows from the last two:</p>
+$$x_{\text{new}} = 2x - x_{\text{old}} + \Delta t^2\,a(x).$$
+<p>It gives the same positions as kick, drift, kick. To see it, write $v$ and $a$ for the values at $x$. The first half kick and the drift give $x_{\text{new}} = x + \Delta t\,v + \tfrac12\Delta t^2a$. The step before ended at $x$ with a drift and a half kick, so $x - x_{\text{old}} = \Delta t\,v_{\text{mid}} = \Delta t\,(v - \tfrac12\Delta t\,a)$. Subtract the second from the first: $x_{\text{new}} - 2x + x_{\text{old}} = \Delta t^2a$.</p>
+<p> Carl Størmer used it in 1907 to compute how charged particles from the Sun travel in the Earth's magnetic field and make the northern lights. Loup Verlet used it in 1967 for the motion of molecules. Games often use it for cloth and ropes.</p>
+</details>
 
-<p>Each of the three substeps changes only one coordinate, by an amount that depends only on the other. A kick moves every phase-space point vertically by $\frac12\Delta t\,a(x)$, an amount that depends on $x$ alone, so it slides vertical lines along themselves: a <b>shear</b>. A drift slides horizontal lines. A shear preserves area (like pushing a deck of cards sideways), so their composition does too: Verlet is <b>symplectic</b>, exactly, for any step size. Explicit Euler is not a sequence of shears, because it moves both coordinates using the old values together, and lesson A13 showed it grows area by $1 + \Delta t^2$ per step on an oscillator.</p>
+<h2 id="3">3. Every step is a shear</h2>
+
+<p>Now look at a whole patch of starting states in phase space, as in lesson A12.</p>
+<ul>
+<li><b>A kick</b> changes only the velocity, by an amount that depends only on the position. So all points in the same column move up or down together.</li>
+<li><b>A drift</b> changes only the position, by an amount that depends only on the velocity. So all points in the same row move left or right together.</li>
+</ul>
+<p>Think of a deck of cards. Push it sideways so that each card slides a bit farther than the one below. The side view of the deck changes from a rectangle to a slanted shape, but its area does not change, since no card changed its size. This is called a <b>shear</b>. A kick is a shear, a drift is a shear, and three shears in a row still keep the area. So Verlet is <b>symplectic</b>, exactly, for any step size, like the true motion.</p>
+<p>Euler moves both coordinates at once, each with the old value of the other. That is no shear, and the area grows.</p>
 
 <figure>
 <div class="svgfig" id="shBox"><svg id="shFig" role="img" aria-label="A square of phase-space points for a pendulum, sheared by a half kick, a drift and another half kick into a parallelogram-like shape of the same area; Euler's result has a larger area."></svg></div>
@@ -66,13 +117,45 @@ v_{n+1} &= v_{n+1/2} + \tfrac12\Delta t\; a(x_{n+1}) && \text{(half kick)}
   <span><i class="swatch" style="border-color:var(--green)"></i> Verlet, up to the chosen substep</span>
   <span><i class="swatch dash" style="border-color:var(--orange)"></i> one explicit Euler step</span>
 </div>
-<figcaption>Figure 1. One step of each method applied to every point of a square in the phase space of a pendulum ($a = -\sin q$). Each Verlet substep is a shear, vertical for kicks and horizontal for the drift, and keeps the area. One Euler step moves both coordinates at once and changes the area.</figcaption>
+<figcaption>Figure 1. A square of starting states of a pendulum ($a = -\sin q$). Click through the three parts of a Verlet step and watch which direction the points move. The area in the readout stays the same. One Euler step (dashed) makes it larger.</figcaption>
 </figure>
 
-<h2 id="3">3. Time reversibility and the shadow Hamiltonian</h2>
+<h2 id="4">4. Every step can be undone</h2>
 
-<p>Run a Verlet step, flip the sign of the velocity, run another step: you land exactly where you started, because the half kick, drift, half kick sequence reads the same backward. In floating point the return is exact to rounding: after one orbit of an eccentric Kepler orbit forward and back with 314 steps, Verlet returns to within $3\times10^{-14}$; classical RK4 (lesson A15) with the same cost misses by $1.6\times10^{-2}$.</p>
-<p>The deeper reason for Verlet's long-term behavior is <b>backward error analysis</b>. A symplectic method does not follow the true Hamiltonian $H$ exactly, but it follows (to all orders, for practical purposes) the exact flow of a nearby <b>modified</b> or <b>shadow Hamiltonian</b> $\tilde H = H + \Delta t^2 H_2 + \Delta t^4 H_4 + \dots$. Since $\tilde H$ is conserved exactly, $H$ can only oscillate around its starting value with amplitude $O(\Delta t^2)$; it cannot drift. A non-symplectic method such as RK4 has no such conserved quantity, so its small energy errors accumulate steadily.</p>
+<p>Throw a ball, film it, and play the film backward. You see a ball that follows the same laws. Physics without friction looks the same in both directions of time. Does our method know that?</p>
+<p>Take the state after the Verlet step of section 2, $(0.875, -0.46875)$. Turn the velocity around and take one more step:</p>
+<ul>
+<li>Half kick: $0.46875 - 0.25\cdot0.875 = 0.25$.</li>
+<li>Drift: $0.875 + 0.5\cdot0.25 = 1$.</li>
+<li>Half kick: $0.25 - 0.25\cdot1 = 0$.</li>
+</ul>
+<p>We are back at $(1, 0)$, <b>exactly</b>. Kick, drift, kick reads the same forward and backward. Euler does not come back: from $(1, -0.5)$, turned around, it goes to $(1.25, 0)$.</p>
+<p>This is why orbits cannot spiral. Suppose Verlet's orbits slowly spiraled outward. Turn the velocity around, and the same orbit, walked backward, would spiral inward. But a turned-around state is just another state, and the method treats all of them the same way. It cannot spiral outward and inward at the same time. So it does neither.</p>
+
+<h2 id="5">5. Why the energy stays close</h2>
+
+<p>For the spring, $x^2 + v^2$ should be constant. With Verlet it is not quite. After the step above it is $0.7656 + 0.2197 = 0.985$ instead of 1. But look at a slightly different quantity:</p>
+$$\left(1 - \tfrac{\Delta t^2}{4}\right)x^2 + v^2 = 0.9375\,x^2 + v^2.$$
+<ul>
+<li>At the start: $0.9375\cdot1 + 0 = 0.9375$.</li>
+<li>After one step: $0.9375\cdot0.7656 + 0.2197 = 0.9375$.</li>
+<li>And after every further step, it is again 0.9375.</li>
+</ul>
+<details class="worked"><summary>Why this number never changes, for any state</summary>
+<p>Do one step of the recipe with letters. Write $d$ for $\Delta t$.</p>
+<ul>
+<li>Half kick: $v_{\text{mid}} = v - \tfrac d2x$.</li>
+<li>Drift: $x_{\text{new}} = x + d\,v_{\text{mid}} = \left(1 - \tfrac{d^2}{2}\right)x + d\,v$.</li>
+<li>Half kick: $v_{\text{new}} = v_{\text{mid}} - \tfrac d2x_{\text{new}} = -d\left(1 - \tfrac{d^2}{4}\right)x + \left(1 - \tfrac{d^2}{2}\right)v$.</li>
+</ul>
+<p>Give the two brackets names: $c = 1 - \tfrac{d^2}{2}$ and $k = 1 - \tfrac{d^2}{4}$. Then $x_{\text{new}} = c\,x + d\,v$ and $v_{\text{new}} = -dk\,x + c\,v$. Now compute the new value of $k\,x^2 + v^2$:</p>
+$$k\,(c\,x + d\,v)^2 + (-dk\,x + c\,v)^2 = k\left(c^2 + d^2k\right)x^2 + \left(c^2 + d^2k\right)v^2.$$
+<p>The two terms with $xv$ are $2kcd\,xv$ and $-2kcd\,xv$, so they cancel. And the bracket is</p>
+$$c^2 + d^2k = 1 - d^2 + \tfrac{d^4}{4} + d^2 - \tfrac{d^4}{4} = 1.$$
+<p>So the new value is $k\,x^2 + v^2$ again.</p>
+</details>
+<p>So Verlet does have a constant energy. It is only not quite the right one. It follows <b>exactly</b> the motion of a spring that is slightly different from ours, a "shadow" of it. The shadow energy and the true energy differ by an amount of the order of $\Delta t^2$. Since one of them never changes, the other can only wobble close by. It has no way to drift.</p>
+<p>Something like this holds for every symplectic method and every energy $H$ (for steps that are not too large). Books call it the <b>shadow Hamiltonian</b>.</p>
 
 <figure>
 <div class="svgfig" id="kpBox"><svg id="kpFig" role="img" aria-label="An eccentric Kepler orbit integrated with Euler, Verlet and RK4 at equal cost, and the relative energy error over many orbits on a log scale."></svg></div>
@@ -86,12 +169,14 @@ v_{n+1} &= v_{n+1/2} + \tfrac12\Delta t\; a(x_{n+1}) && \text{(half kick)}
   <span><i class="swatch" style="border-color:var(--green)"></i> Størmer–Verlet, step $\Delta t$</span>
   <span><i class="swatch" style="border-color:var(--blue)"></i> RK4, step $4\Delta t$ (same number of force evaluations)</span>
 </div>
-<figcaption>Figure 2. A planet on an orbit of eccentricity 0.6 around a star ($GM = 1$, period $2\pi$). Left: the last orbit computed by each method; the exact orbit (dashed) never moves. Right: the largest relative energy error $|E - E_0|/|E_0|$ in each half orbit, on a log scale. Verlet's error oscillates within a fixed band however long it runs; RK4's grows steadily, and passes Verlet's after enough orbits, although RK4 is more accurate per orbit. Verlet's orbit does precess slowly: its error is in the phase, not the energy.</figcaption>
+<figcaption>Figure 2. A planet on a stretched orbit (eccentricity 0.6). Left: the last orbit of each method. The dashed orbit is the true one. Right: the largest energy error in each half orbit, on a logarithmic scale. RK4 is the method of the next lesson. It is more accurate at first, but its error grows with every orbit. Verlet's error stays in its band. Raise the number of orbits to see the lines cross.</figcaption>
 </figure>
 
-<h2 id="4">4. Verlet for light around a black hole</h2>
+<p>There is one thing Verlet does not promise. The orbit has the right size and shape, but the planet can be a bit early or late on it, and the whole ellipse slowly turns. The energy is protected. The timing is not.</p>
 
-<p>For the Schwarzschild black hole, lesson B9 derives an acceleration that depends only on position, once the angular momentum $h$ (conserved, computed at the camera) is known: $\vect a = -\frac32 r_s h^2\,\vect r/r^5$. That is exactly the form Verlet needs. A minimal tracer step:</p>
+<h2 id="6">6. Verlet for light around a black hole</h2>
+
+<p>Lesson B9 shows that around a non-rotating black hole, light has the acceleration $\vect a = -\frac32 r_s h^2\,\vect r/r^5$. The angular momentum $h$ is constant and known at the camera. So the acceleration depends only on the position, which is what Verlet needs.</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">// Gravitational acceleration of a light ray around a Schwarzschild black hole (lesson B9).
 // h2 = |pos x vel|^2, the squared angular momentum, constant along the ray.
@@ -102,7 +187,8 @@ float3 Acceleration(float3 pos, float h2, float rs)
 }
 
 // One velocity Verlet step. acc holds the acceleration at pos and is updated for the next step.
-void VerletStep(inout float3 pos, inout float3 vel, inout float3 acc, float h2, float rs, float stepSize)
+void VerletStep(inout float3 pos, inout float3 vel, inout float3 acc,
+                float h2, float rs, float stepSize)
 {
     vel += 0.5 * stepSize * acc;            // half kick
     pos += stepSize * vel;                  // drift
@@ -110,22 +196,40 @@ void VerletStep(inout float3 pos, inout float3 vel, inout float3 acc, float h2, 
     vel += 0.5 * stepSize * acc;            // half kick
 }</code></pre>
 
-<p>This is a good integrator for a first black hole renderer, and chapter B uses it. Lesson A15 explains why the renderer of chapter C switches to RK4 anyway: the light rays of a renderer are short, not billions of orbits long, and the advantages of a symplectic method only show over long times.</p>
+<p>Chapter B uses this for its first images. Lesson A15 explains why the renderer of chapter C uses another method.</p>
 
 <div class="callout warn">
-<b>Where Verlet stops being simple.</b>
+<b>Two conditions.</b>
 <ul>
-<li><b>The acceleration must not depend on the velocity.</b> In Hamiltonian terms, $H$ must split as $T(p) + V(x)$. The Kerr Hamiltonian of chapter D mixes positions and momenta, and a symplectic method for it has to be implicit: each step solves an equation by iteration.</li>
-<li><b>The step size must be constant</b> (or changed in a carefully symmetric way). Changing $\Delta t$ from step to step according to the position, as every black hole renderer does, breaks the exact symplecticity, and with it the bounded energy error.</li>
+<li><b>The acceleration must not depend on the velocity.</b> The last half kick would need the new velocity to compute the new velocity. For light around a rotating black hole this happens, and each step would have to solve an equation.</li>
+<li><b>The step size must stay the same.</b> The shadow energy depends on $\Delta t$. If $\Delta t$ changes from step to step, each step follows a different shadow, and nothing is constant any more. Black hole renderers change the step all the time (lesson A16).</li>
 </ul>
 </div>
 
-<h2 id="5">5. Takeaways</h2>
+<h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>Do the ball of section 1 with the full recipe: $x = 0$, $v = 10$, $a = -10$, one step of $\Delta t = 1$.</summary>
+<p>Half kick: $v_{\text{mid}} = 5$. Drift: $x = 5$. Half kick: $v = 0$. Both are exactly right. For a constant acceleration Verlet makes no error at all, whatever the step.</p>
+</details>
+<details class="worked"><summary>Between two steps there are two half kicks in a row, with the same acceleration. Can they be joined?</summary>
+<p>Yes, into one full kick. Then positions are known at the times 0, 1, 2, … and velocities at ½, 1½, 2½, … They jump over each other, and so this form is called <b>leapfrog</b>. Split the kick only where you need both at the same time.</p>
+</details>
+<details class="worked"><summary>Verlet has an error of $10^{-4}$. You make the step 10 times smaller. What do you expect?</summary>
+<p>Order 2 means 100 times less, $10^{-6}$. The cost is 10 times higher.</p>
+</details>
+<details class="worked"><summary>After a million orbits, Verlet's energy is still right to 0.01%. Is the planet where it should be?</summary>
+<p>Not necessarily. The energy says that the orbit has the right size. If each orbit takes a tiny bit too long, the planet falls behind a little more every time, and after a million orbits it can be anywhere on the ellipse.</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
 <ul>
-<li><b>Velocity Verlet:</b> half kick, drift, half kick. Second order, one acceleration evaluation per step.</li>
-<li><b>Symplectic:</b> every substep is a shear, so phase-space area is preserved exactly, for any step size.</li>
-<li><b>Time reversible</b> to rounding error; follows a shadow Hamiltonian, so the energy error is bounded forever.</li>
-<li><b>Limits:</b> needs a position-only acceleration and a fixed step. Schwarzschild light rays qualify; Kerr light rays with adaptive steps do not.</li>
+<li><b>Velocity Verlet:</b> half kick, drift, half kick. It moves the position with the velocity from the middle of the step.</li>
+<li><b>Order 2</b> with one acceleration per step. Half the step gives a quarter of the error.</li>
+<li><b>Symplectic:</b> kicks and drifts are shears, so areas are kept exactly.</li>
+<li><b>Reversible:</b> turn the velocity around and it walks back to the start. So orbits cannot spiral.</li>
+<li><b>Shadow energy:</b> it follows a slightly different system exactly, so the energy error wobbles but does not grow.</li>
+<li><b>Limits:</b> the acceleration may depend only on the position, and the step has to stay the same.</li>
 </ul>
 
 <p class="small">References: L. Verlet, "Computer experiments on classical fluids", <i>Physical Review</i> 159, 98 (1967). E. Hairer, C. Lubich and G. Wanner, "Geometric numerical integration illustrated by the Störmer–Verlet method", <i>Acta Numerica</i> 12, 399 (2003). E. Hairer, C. Lubich and G. Wanner, <i>Geometric Numerical Integration</i>, 2nd ed., Springer (2006), chapter IX (backward error analysis).</p>

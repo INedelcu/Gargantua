@@ -23,47 +23,114 @@
 </nav>
 
 <h1>Hamiltonian mechanics: geodesics without Christoffel symbols</h1>
-<p class="sub">Trade velocities for momenta and the geodesic equation becomes two short first-order equations driven by one scalar function, the Hamiltonian. This is the form the Kerr ray tracer of chapter D integrates, and the form in which numerical integrators are best understood.</p>
+<p class="sub">Put everything about a motion into one function of position and momentum. Its slopes tell the state where to go next. For geodesics this function is half a line long, and no Christoffel symbol is needed. The ray tracer for the rotating black hole in chapter D works this way.</p>
 
-<p class="lead">The geodesic equation of lesson A6 needs the Christoffel symbols: for a four-dimensional spacetime, 40 independent functions, each a combination of metric derivatives. For the Schwarzschild black hole the symmetries (lesson A11) reduce this to one short acceleration formula. The rotating Kerr black hole has fewer symmetries and its Christoffel symbols are long. Hamilton's form of mechanics sidesteps them: it needs only the gradient of a single function of position and momentum. It also reveals a geometric property of every mechanical system, conservation of phase-space area, which decides which numerical integrators can run for a long time without drifting (lessons A13 to A15).</p>
+<p class="lead">The geodesic equation of lesson A6 needs the Christoffel symbols. In four dimensions there are 40 of them, and for a rotating black hole each one is long. This page shows another way to write the same motion. It starts with something familiar, a falling stone, and finds that one function, the energy, contains the whole motion: you only have to look at its slopes. Then we do the same for geodesics. At the end there is a bonus, a fact about areas, which explains in lessons A13 and A14 why some numerical methods drift and others do not.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> With the momentum $p_i = g_{ij}\dot x^j$ in place of the velocity, geodesics are the solutions of Hamilton's equations $\dot x^i = \partial H/\partial p_i$, $\dot p_i = -\partial H/\partial x^i$ for the Hamiltonian $H = \frac12 g^{ij}p_ip_j$, which equals 0 for light; motion follows the level sets of $H$, and the flow preserves phase-space area (Liouville's theorem).
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Partial derivatives and gradient</b> (<a href="A_01_vectors_and_derivatives.html#gradient">A1</a>): $\pd{H}{p}$ says how fast $H$ grows if only $p$ grows. All of them together form the gradient, an arrow that points straight uphill.</li>
+<li><b>Inverse metric</b> (<a href="A_03_metric_tensor.html#5">A3</a>, <a href="A_04_index_notation.html#2">A4</a>): $g^{ij}$ undoes $g_{ij}$ and raises an index. For a diagonal metric it is one divided by each entry.</li>
+<li><b>Momentum</b> (<a href="A_11_symmetries_conserved.html#2">A11</a>): $p_k = g_{kj}\dot x^j$. It stays constant if $x^k$ is missing from the metric.</li>
+<li><b>The ball on a hill</b> (<a href="A_11_symmetries_conserved.html#5">A11</a>): the distance of a light ray obeys $\dot r^2 + h^2W(r) = E^2$. The top of the hill $W$ is at $r = 1.5\,r_s$. A ray with the impact parameter $b = h/E$ falls in if $1/b^2$ is higher than the top.</li>
+</ul>
 </div>
 
-<h2 id="1">1. From the Lagrangian to the Hamiltonian</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> With the momentum $p_i = g_{ij}\dot x^j$ in place of the velocity, a geodesic follows Hamilton's equations $\dot x^i = \partial H/\partial p_i$, $\dot p_i = -\partial H/\partial x^i$ with $H = \frac12 g^{ij}p_ip_j$, which is 0 for light; the state moves along the contour lines of $H$, and a patch of states keeps its area forever (Liouville's theorem).
+</div>
 
-<p>Lesson A7 described a geodesic with the Lagrangian $L = \frac12 g_{ij}\dot x^i\dot x^j$. Define the <b>momentum</b> conjugate to each coordinate,</p>
-$$p_i = \pd{L}{\dot x^i} = g_{ij}\,\dot x^j,$$
-<p>which is the velocity with its index lowered (lesson A4). The <b>Hamiltonian</b> is the Legendre transform $H = p_i\dot x^i - L$, written as a function of positions and momenta. Because $\dot x^i = g^{ij}p_j$ (raising the index back):</p>
+<h2 id="1">1. One function that knows the whole motion</h2>
+
+<p>A stone with a mass of 2 kg flies through the air. Two numbers describe it at any moment: its height $q$, and its <b>momentum</b> $p$, which is mass times velocity. Its energy is the energy of motion plus the energy of height. With gravity rounded to 10 m/s²:</p>
+$$H(q, p) = \frac{p^2}{2m} + m g\,q = \frac{p^2}{4} + 20\,q.$$
+<p>Now ask two questions, as in lesson A1. How fast does $H$ grow if only $p$ grows? And if only $q$ grows?</p>
+$$\pd{H}{p} = \frac{p}{2}, \qquad \pd{H}{q} = 20.$$
+<p>Look at what came out. The first one, momentum divided by mass, is the <b>velocity</b>. The second one, mass times gravity, is the <b>weight</b>, and the weight is what reduces the momentum. So the slopes of $H$ are the motion:</p>
+<div class="eqbox">
+$$\dot q = \pd{H}{p}, \qquad \dot p = -\pd{H}{q}.$$
+</div>
+<p>These are <b>Hamilton's equations</b>, and $H$ is called the <b>Hamiltonian</b>. With numbers: at the height $q = 3$ with the momentum $p = 6$, the height grows by $6/2 = 3$ meters per second, and the momentum drops by 20 every second. That is what Newton says too.</p>
+<p>The recipe is always the same. Write down $H$, take its slopes, swap them, and put a minus sign on one. Try it on a spring with $H = \tfrac12p^2 + \tfrac12q^2$: the slopes are $p$ and $q$, so $\dot q = p$ and $\dot p = -q$. The farther out, the stronger the pull back. That is an oscillation.</p>
+
+<h2 id="2">2. The state follows the contour lines</h2>
+
+<p>Draw the position to the right and the momentum up. Every state is one point in this plane, which is called <b>phase space</b>. $H$ gives each point a height, so we have a landscape, and we can draw its contour lines like on a hiking map.</p>
+<p>Which way does the state move? Take the spring at the point $(q, p) = (1, 0.5)$.</p>
+<ul>
+<li>The gradient $\left(\pd{H}{q}, \pd{H}{p}\right) = (1, 0.5)$ points straight uphill.</li>
+<li>The motion $(\dot q, \dot p) = \left(\pd{H}{p}, -\pd{H}{q}\right) = (0.5, -1)$.</li>
+<li>Their dot product is $1\cdot0.5 + 0.5\cdot(-1) = 0$. They are perpendicular.</li>
+</ul>
+<p>"Swap them and put a minus sign on one" is a quarter turn. So the state never goes uphill or downhill. It walks <b>along the contour line</b>, and $H$ stays the same. Nobody has to prove energy conservation separately. It is built into the quarter turn.</p>
+
+<figure>
+<div class="svgfig dragfig" id="gmBox"><svg id="gmFig" role="img" aria-label="Contour lines of the Hamiltonian in the plane of position and momentum, with the uphill arrow and the motion arrow at a right angle to it."></svg></div>
+<div class="ctl">
+  <button id="gmSpring" type="button">spring</button>
+  <button id="gmStone" type="button">falling stone</button>
+  <button id="gmPlay" type="button">play</button>
+</div>
+<div class="panel" id="gmRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--gold)"></i> uphill, the gradient of $H$</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> the motion, a quarter turn from it</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> the contour line through the point</span>
+</div>
+<figcaption>Figure 1. Phase space: position across, momentum up. Drag the point. Where the contour lines are close together, the slope is steep and the motion is fast. For the spring the lines are closed, so the motion repeats. For the stone they are open: it goes up, turns at ${p = 0}$ and falls. (The stone has mass 1 and gravity 1 here.)</figcaption>
+</figure>
+
+<h2 id="3">3. The Hamiltonian of a geodesic</h2>
+
+<p>For a geodesic, there is no gravity and no spring. All of the energy is energy of motion, half the squared speed. We only need to write it with momenta. The momentum is the velocity with its index lowered, as in lesson A11, and the inverse metric raises it back:</p>
+$$p_i = g_{ij}\,\dot x^j, \qquad \dot x^i = g^{ij}\,p_j.$$
+<p>Put this into half the squared speed. First replace only $g_{ij}\dot x^j$, which is $p_i$. Then replace the other velocity:</p>
+$$\tfrac12\,g_{ij}\,\dot x^i\dot x^j = \tfrac12\,p_i\,\dot x^i = \tfrac12\,p_i\,g^{ij}\,p_j.$$
+<p>So the Hamiltonian is</p>
 <div class="eqbox">
 $$H(x, p) = \tfrac12\, g^{ij}(x)\, p_i\, p_j.$$
 </div>
-<p>Note the <i>inverse</i> metric. The equations of motion are <b>Hamilton's equations</b>:</p>
-<div class="eqbox">
-$$\frac{\dd x^i}{\dd\lambda} = \pd{H}{p_i} = g^{ij}p_j, \qquad \frac{\dd p_i}{\dd\lambda} = -\pd{H}{x^i} = -\tfrac12\,\partial_i g^{jk}\;p_j\,p_k.$$
-</div>
-<p>Instead of one second-order equation per coordinate, there are two first-order ones, and the only derivative needed is the gradient of the inverse metric. Three properties come for free:</p>
+<p>It is the <b>inverse</b> metric now. For a diagonal metric that means one divided by each entry.</p>
+
+<h3>Test it on the polar plane</h3>
+<p>The metric is $\operatorname{diag}(1, r^2)$ and its inverse is $\operatorname{diag}(1, 1/r^2)$. So</p>
+$$H = \tfrac12\left(p_r^2 + \frac{p_\phi^2}{r^2}\right),$$
+<p>and the slopes give all four equations. (For the third one: the slope of $\frac{1}{r^2}$ is $-\frac{2}{r^3}$. The 2 cancels the ½, and the minus sign cancels the one in Hamilton's equations.)</p>
+$$\dot r = p_r,\qquad \dot\phi = \frac{p_\phi}{r^2},\qquad \dot p_r = \frac{p_\phi^2}{r^3},\qquad \dot p_\phi = 0.$$
+<p>Use the particle of lesson A5: at $r = 2$, with $\dot r = 3$ and $\dot\phi = 2$.</p>
 <ul>
-<li><b>$H$ is conserved</b> along the motion: $\dot H = \pd{H}{x^i}\dot x^i + \pd{H}{p_i}\dot p_i = \pd{H}{x^i}\pd{H}{p_i} - \pd{H}{p_i}\pd{H}{x^i} = 0$. For geodesics $H = \frac12 g_{ij}\dot x^i\dot x^j$, half the squared speed.</li>
-<li><b>Light has $H = 0$</b>, because its spacetime interval is zero (chapter B). Checking how far $H$ drifts from zero is a free accuracy test for a ray tracer.</li>
-<li><b>Cyclic coordinates are visible at a glance:</b> if $g^{ij}$ does not depend on $x^k$, then $\dot p_k = 0$ (lesson A11).</li>
+<li>Momenta: $p_r = 3$ and $p_\phi = r^2\dot\phi = 4\cdot2 = 8$.</li>
+<li>$H = \tfrac12\left(9 + \tfrac{64}{4}\right) = 12.5$. The speed is 5 (3 outward and $2\cdot2 = 4$ around), and half of $5^2$ is 12.5.</li>
+<li>$\dot p_r = \tfrac{64}{8} = 8$, so $\ddot r = 8$.</li>
+</ul>
+<p>Lesson A5 found the same $\ddot r = 8$ with the Christoffel symbols. Here we never wrote one down. We only needed the derivative of $1/r^2$.</p>
+
+<h3>What you get for free</h3>
+<ul>
+<li><b>$H$ is constant</b> along the path (section 2), so the speed is constant.</li>
+<li><b>Light has $H = 0$,</b> because $g_{ij}\dot x^i\dot x^j$ is zero for light (lesson A3). A ray tracer can check how far $H$ has drifted away from zero. That is a test of its accuracy that costs almost nothing.</li>
+<li><b>A missing letter is visible at once.</b> There is no $\phi$ in $H$, so $\dot p_\phi = 0$. This is lesson A11 again.</li>
 </ul>
 
-<details class="worked" open><summary>Worked example: the polar plane</summary>
-<p>The polar metric is $\operatorname{diag}(1, r^2)$, so the inverse is $\operatorname{diag}(1, 1/r^2)$ and</p>
-$$H = \tfrac12\left(p_r^2 + \frac{p_\phi^2}{r^2}\right).$$
-<p>Hamilton's equations:</p>
-$$\dot r = p_r,\quad \dot\phi = \frac{p_\phi}{r^2},\quad \dot p_r = -\pd{H}{r} = \frac{p_\phi^2}{r^3},\quad \dot p_\phi = -\pd{H}{\phi} = 0.$$
-<p>So $p_\phi = h$ is the conserved angular momentum and $\ddot r = \dot p_r = h^2/r^3$: the same "centrifugal" equation lesson A2 found for a straight line, this time without computing a single Christoffel symbol.</p>
+<details class="worked"><summary>Why these equations are the same as Euler–Lagrange</summary>
+<p>Start from the Lagrangian $L(q, \dot q)$ of lesson A7 with $p = \pd{L}{\dot q}$, and define $H = p\,\dot q - L$. (For a geodesic, $p\,\dot q = 2L$, so $H = L$.) Change everything a little:</p>
+$$\dd H = \dot q\,\dd p + p\,\dd\dot q - \pd{L}{q}\,\dd q - \pd{L}{\dot q}\,\dd\dot q.$$
+<p>The second and the last term cancel, because $p = \pd{L}{\dot q}$. What is left is</p>
+$$\dd H = \dot q\,\dd p - \pd{L}{q}\,\dd q.$$
+<p>So the slope of $H$ along $p$ is $\dot q$, which is the first equation. The slope along $q$ is $-\pd{L}{q}$, and the Euler–Lagrange equation says $\pd{L}{q} = \dot p$. That is the second one. This change from $L$ to $H$ is called a <b>Legendre transform</b>.</p>
 </details>
 
-<h2 id="2">2. Phase space and the shape of the Hamiltonian</h2>
+<h2 id="4">4. Light at a mountain pass</h2>
 
-<p>The pair (position, momentum) is a point in <b>phase space</b>. Since $H$ is conserved, the point moves along a level curve of $H$, like a contour line on a map. The landscape decides the motion: valleys hold bound orbits, a pass between two valleys is an unstable balance point, and the curves through the pass, the <b>separatrices</b>, divide motions of different kinds.</p>
-<p>Light around a black hole has exactly such a pass. With the conserved $E$ and $h$ (lesson A11), and the affine parameter scaled so that $h = 1$, the radial motion of a light ray is a one-dimensional Hamiltonian system:</p>
-$$H_r(r, p) = \tfrac12 p^2 + \tfrac12 W(r), \qquad W(r) = \frac{1}{r^2}\left(1 - \frac{r_s}{r}\right), \qquad p = \dot r,$$
-<p>and a ray with impact parameter $b$ moves on the level $H_r = \frac{1}{2b^2}$. The pass is at the photon sphere, $r = 1.5\,r_s$, $p = 0$.</p>
+<p>Lesson A11 described light near a black hole as a ball on a hill: $\dot r^2 + h^2W(r) = E^2$. Now we can draw the whole landscape in phase space. Choose the parameter $\lambda$ so that $h = 1$. Then $E = 1/b$, and with $p = \dot r$:</p>
+$$H_r(r, p) = \tfrac12 p^2 + \tfrac12 W(r) = \frac{1}{2b^2}, \qquad W(r) = \frac{1}{r^2}\left(1 - \frac{r_s}{r}\right).$$
+<p>In the direction of $r$ the landscape is the hill $W$, with its top at $1.5\,r_s$. In the direction of $p$ it is a valley, lowest at $p = 0$. A place that is the highest point in one direction and the lowest in the other is a <b>mountain pass</b>. Its height is $\tfrac12\cdot0.1481 = 0.074$. A ray walks along a contour line:</p>
+<ul>
+<li>$b = 3$ gives the height $\tfrac{1}{2\cdot9} = 0.056$, below the pass. The line comes in from far away, turns around in front of the pass, and goes back out.</li>
+<li>$b = 2.5$ gives $\tfrac{1}{2\cdot6.25} = 0.080$, above the pass. The line goes over it and down to the horizon.</li>
+</ul>
+<p>The contour line exactly at the height of the pass separates the two kinds of motion. It is called the <b>separatrix</b>, and it belongs to the critical ray that circles forever at the photon sphere.</p>
 
 <figure>
 <div id="hl3d" role="img" aria-label="The radial Hamiltonian of light as a landscape over the phase plane of radius and radial velocity, with a horizontal plane cutting it along the trajectory of a ray."></div>
@@ -77,15 +144,20 @@ $$H_r(r, p) = \tfrac12 p^2 + \tfrac12 W(r), \qquad W(r) = \frac{1}{r^2}\left(1 -
   <span><i class="swatch dash" style="border-color:var(--red)"></i> separatrix, $b = b_c$</span>
   <span><i class="swatch" style="border-color:var(--purple)"></i> the landscape $H_r(r, p)$</span>
 </div>
-<figcaption>Figure 1. Height is $H_r$; the floor axes are the radius $r$ (from the horizon at $r_s$ to $6\,r_s$) and the radial velocity $p$. The plane at height $\frac{1}{2b^2}$ cuts the landscape along the ray's phase-space path; the ball follows it, integrated with Hamilton's equations. For $b \gt b_c$ the plane is below the pass: the ray comes in ($p \lt 0$), turns ($p = 0$) and leaves. For $b \lt b_c$ the plane clears the pass and the ray falls into the horizon. Drag to rotate.</figcaption>
+<figcaption>Figure 2. The landscape $H_r$ over the plane of $r$ (from the horizon to $6\,r_s$) and $p$ (drag to rotate). The flat plane has the height $\frac{1}{2b^2}$, and it cuts the landscape along the contour line of this ray. The ball moves on it with Hamilton's equations. Lower $b$ to about 2.6 and watch the ball almost stop at the pass.</figcaption>
 </figure>
 
-<h2 id="3">3. Liouville's theorem: phase-space area is conserved</h2>
+<h2 id="5">5. A patch keeps its area</h2>
 
-<p>Take not one starting point but a whole patch of them, and let every point move with Hamilton's equations. The patch moves, shears and stretches, sometimes into long thin filaments, but its <b>area never changes</b>. This is <b>Liouville's theorem</b>. The proof is one line: the velocity field in phase space, $(\dot x, \dot p) = (\partial H/\partial p,\, -\partial H/\partial x)$, has zero divergence,</p>
-$$\pd{}{x}\left(\pd{H}{p}\right) + \pd{}{p}\left(-\pd{H}{x}\right) = 0,$$
-<p>and a flow with zero divergence neither compresses nor expands, like an incompressible fluid. In more dimensions, volume is conserved, and so is a finer structure called the <b>symplectic form</b>: the sum of the oriented areas projected onto each $(x^i, p_i)$ plane.</p>
-<p>This matters for numerics. Simple integrators such as Euler's method (lesson A13) inflate phase-space area at every step, so orbits spiral outward and conserved quantities drift. <b>Symplectic</b> integrators such as Størmer–Verlet (lesson A14) preserve the area exactly, and their errors stay bounded over very long times. The figure uses a pendulum, $H = \frac12 p^2 - \cos q$, the standard example with both bound oscillations and a separatrix.</p>
+<p>So far we followed one state. Now take many: a small filled patch in phase space, for example "all pendulums that start with an angle around here and a momentum around there". Let each of its points move with Hamilton's equations. The patch moves, bends and stretches. But <b>its area stays exactly the same</b>. This is <b>Liouville's theorem</b>.</p>
+<p>To see why, take a tiny box, $\Delta q$ wide and $\Delta p$ high.</p>
+<ul>
+<li>Its right side moves with the $\dot q$ at the right, its left side with the $\dot q$ at the left. If the right side is faster, the box gets wider. The rate, compared to its width, is $\pd{\dot q}{q}$.</li>
+<li>In the same way, its height grows at the rate $\pd{\dot p}{p}$.</li>
+</ul>
+<p>The area grows with the sum of the two rates. (This sum is called the <b>divergence</b> of the flow.) Put in Hamilton's equations:</p>
+$$\pd{\dot q}{q} + \pd{\dot p}{p} = \pd{}{q}\left(\pd{H}{p}\right) - \pd{}{p}\left(\pd{H}{q}\right) = 0.$$
+<p>Both terms differentiate $H$ once by $q$ and once by $p$, only in a different order, and the order does not matter. (Try it with $H = q^2p$: either way you get $2q$.) So the difference is zero. If the box gets wider by 1%, it gets lower by 1%. The minus sign in Hamilton's equations does the work again.</p>
 
 <figure>
 <div class="svgfig dragfig" id="lvBox"><svg id="lvFig" role="img" aria-label="Phase portrait of a pendulum with a disk of starting points that shears into a curved filament of the same area."></svg></div>
@@ -96,16 +168,26 @@ $$\pd{}{x}\left(\pd{H}{p}\right) + \pd{}{p}\left(-\pd{H}{x}\right) = 0,$$
 <div class="panel" id="lvRead"></div>
 <div class="legend">
   <span><i class="swatch" style="border-color:var(--blue)"></i> patch of starting points (drag its center)</span>
-  <span><i class="swatch" style="border-color:var(--grid)"></i> level curves of $H$</span>
+  <span><i class="swatch" style="border-color:var(--faint)"></i> contour lines of $H$</span>
   <span><i class="swatch dash" style="border-color:var(--red)"></i> separatrix, $H = 1$</span>
 </div>
-<figcaption>Figure 2. A pendulum's phase space: angle $q$ across, momentum $p$ up. Each of the 600 points on the patch's edge is moved with Hamilton's equations (RK4 with small steps, which follows the exact flow closely). Points near the separatrix take longer to swing, so the patch is sheared into a spiral arm, but the area enclosed by the edge stays the same. Drag the patch to start elsewhere.</figcaption>
+<figcaption>Figure 3. The phase space of a pendulum: angle $q$ across, momentum $p$ up. All points of the patch start together. Those near the separatrix (dashed: the pendulum just reaches the top) need longer for one swing, so they fall behind, and the patch is pulled into a long spiral. The readout shows its area. Drag the patch and press play.</figcaption>
 </figure>
 
-<h2 id="4">4. Hamilton's equations in a shader</h2>
+<p>Why should a programmer care? A numerical method replaces the true motion by small jumps. If each jump makes the patch a little larger, the orbits spiral outward, and the energy grows without end. Euler's method does this (lesson A13). Methods that keep the area exactly are called <b>symplectic</b>, and their energy stays close to the true one for as long as you like (lesson A14).</p>
 
-<p>The same recipe works for any metric: write down $g^{ij}$, differentiate $H$, and integrate. For light in the equatorial plane of a Schwarzschild black hole, the inverse metric of $(t, r, \phi)$ is $\operatorname{diag}\!\left(-\frac{1}{1 - r_s/r},\; 1 - \frac{r_s}{r},\; \frac{1}{r^2}\right)$. The metric depends on neither $t$ nor $\phi$, so $p_t = -E$ and $p_\phi = h$ are constants, and only $(r, \phi, p_r)$ change:</p>
-$$H = \frac12\left(-\frac{E^2}{1 - r_s/r} + \left(1 - \frac{r_s}{r}\right)p_r^2 + \frac{p_\phi^2}{r^2}\right) = 0.$$
+<h2 id="6">6. In a shader</h2>
+
+<p>The recipe for any metric: write down the inverse, take the slopes of $H$, and give them to an integrator. For light in the plane of the equator of a non-rotating black hole, with $f = 1 - r_s/r$, the inverse metric for $(t, r, \phi)$ is $\operatorname{diag}\!\left(-\frac1f,\; f,\; \frac{1}{r^2}\right)$. Both $t$ and $\phi$ are missing, so $p_t = -E$ and $p_\phi = h$ are constant:</p>
+$$H = \frac12\left(-\frac{E^2}{f} + f\,p_r^2 + \frac{p_\phi^2}{r^2}\right) = 0.$$
+
+<p>For $\dot p_r$ we need the slope of $H$ in $r$. The slope of $f = 1 - r_s/r$ is $f' = r_s/r^2$. So, term by term:</p>
+<ul>
+<li>$-\frac{E^2}{f}$ has the slope $+\frac{E^2}{f^2}\,f' = \frac{E^2\,r_s}{r^2f^2}$, by the chain rule.</li>
+<li>$f\,p_r^2$ has the slope $f'\,p_r^2 = \frac{r_s\,p_r^2}{r^2}$. ($p_r$ is a variable of its own here, so it is held fixed.)</li>
+<li>$\frac{p_\phi^2}{r^2}$ has the slope $-\frac{2p_\phi^2}{r^3}$.</li>
+</ul>
+<p>The code adds the three and takes half of the sum.</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">// Hamilton's equations for light in the equatorial plane of a Schwarzschild black hole.
 // q = (r, phi), p = (p_r, p_phi), photon energy E = 1, rs = Schwarzschild radius.
@@ -122,18 +204,43 @@ void HamiltonDerivatives(float2 q, float2 p, float rs, out float2 dq, out float2
     dp = float2(-dHdr, 0.0);                              // phi is cyclic: p_phi is constant
 }</code></pre>
 
-<p>An integrator (lessons A13 to A15) calls this function once per stage. Chapter D does the same in four dimensions for the Kerr black hole, whose Hamiltonian in Kerr–Schild coordinates is a few lines long while its Christoffel symbols would fill a page.</p>
+<details class="worked"><summary>One call of this function by hand</summary>
+<p>Take $r_s = 1$, $E = 1$, and a ray with $b = 3$ that is at $r = 3$ on its way in. Then $f = \tfrac23$ and $p_\phi = 3$.</p>
+<p>First find $p_r$ from $H = 0$: $-1.5 + \tfrac23p_r^2 + 1 = 0$, so $p_r^2 = 0.75$ and $p_r = -0.866$ (inward).</p>
+<p>The function returns</p>
+$$\dot r = f\,p_r = -0.577, \qquad \dot\phi = \frac{3}{9} = 0.333, \qquad \dot p_r = -\tfrac12\left(\tfrac{1}{4} + \tfrac{0.75}{9} - \tfrac{18}{27}\right) = 0.167.$$
+<p>Check with the ball on the hill: $\dot r^2 + h^2W = 0.333 + 9\cdot0.0741 = 1.000 = E^2$.</p>
+</details>
+
+<p>Chapter D does the same in four dimensions for the rotating black hole. Its Hamiltonian is a few lines of code, while its Christoffel symbols would fill a page.</p>
 
 <div class="callout math">
-<b>Why momentum and not velocity?</b> The two carry the same information, but $(x, p)$ has a better structure: the equations are first order and symmetric, the flow preserves area, and a symmetry makes a momentum constant directly. A practical bonus for black holes: Kerr–Schild coordinates (lesson D9) are regular at the horizon, and in them the Hamiltonian stays a smooth function everywhere outside the central singularity.
+<b>Why momentum and not velocity?</b> They carry the same information. But with momentum, the equations become so symmetric that energy, conserved momenta and areas come out by themselves. There is a practical reason too: in the coordinates that chapter D uses (Kerr–Schild, lesson D9), $H$ stays smooth at the horizon, so the integrator notices nothing special there.
 </div>
 
-<h2 id="5">5. Takeaways</h2>
+<h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>What motion does $H = \tfrac12p^2$ describe?</summary>
+<p>$\dot q = p$ and $\dot p = 0$: constant momentum, constant velocity. Nothing pushes. It is a geodesic on a line.</p>
+</details>
+<details class="worked"><summary>Write $H$ for geodesics on the unit sphere. What is conserved, and what is $\dot p_\theta$?</summary>
+<p>The inverse metric is $\operatorname{diag}(1, 1/\sin^2\theta)$, so $H = \tfrac12\left(p_\theta^2 + \frac{p_\phi^2}{\sin^2\theta}\right)$. There is no $\phi$ in it, so $p_\phi$ is constant. And $\dot p_\theta = -\pd{H}{\theta} = \frac{p_\phi^2\cos\theta}{\sin^3\theta}$. With $p_\phi = \sin^2\theta\,\dot\phi$ this is $\sin\theta\cos\theta\,\dot\phi^2$, the equation of lesson A6.</p>
+</details>
+<details class="worked"><summary>A pendulum with friction slowly comes to rest, whatever its start. Can it be described by a Hamiltonian of $q$ and $p$ like the ones here?</summary>
+<p>No. A whole patch of starting states ends in the single point "at rest", so its area shrinks to zero. Liouville's theorem forbids that. (Also, the energy is not constant.)</p>
+</details>
+<details class="worked"><summary>In figure 1, someone makes a mistake and programs $\dot p = +\pd{H}{q}$ for the spring. What happens?</summary>
+<p>Then $\dot q = p$ and $\dot p = q$. The larger $q$, the more it grows, so the state runs away. $H$ is not constant any more. A sign mistake like this shows up at once if you print $H$ during the motion.</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
 <ul>
-<li><b>Momentum</b> $p_i = g_{ij}\dot x^j$; <b>Hamiltonian</b> for geodesics $H = \frac12 g^{ij}p_ip_j$, conserved, zero for light.</li>
-<li><b>Hamilton's equations</b> $\dot x = \partial H/\partial p$, $\dot p = -\partial H/\partial x$ replace the geodesic equation; no Christoffel symbols.</li>
-<li><b>Phase space:</b> motion follows level curves of $H$. The photon sphere is a pass in the landscape, and the critical ray runs along the separatrix.</li>
-<li><b>Liouville:</b> the flow preserves phase-space area. Integrators that also preserve it are called symplectic (lesson A14).</li>
+<li><b>Hamilton's equations:</b> $\dot q = \partial H/\partial p$ and $\dot p = -\partial H/\partial q$. Take the slopes, swap them, put a minus sign on one.</li>
+<li><b>Phase space:</b> the state walks along the contour lines of $H$, so $H$ is constant.</li>
+<li><b>Geodesics:</b> $p_i = g_{ij}\dot x^j$ and $H = \frac12 g^{ij}p_ip_j$, which is zero for light. No Christoffel symbols, only slopes of the inverse metric.</li>
+<li><b>Black hole:</b> the photon sphere is a pass in the landscape. The critical ray runs along the separatrix.</li>
+<li><b>Liouville:</b> a patch of states keeps its area. Integrators that also do this are called symplectic (lesson A14).</li>
 </ul>
 
 <p class="small">References: H. Goldstein, C. Poole and J. Safko, <i>Classical Mechanics</i>, 3rd ed., Addison-Wesley (2002), chapters 8 and 9. V. I. Arnold, <i>Mathematical Methods of Classical Mechanics</i>, Springer (1989), chapter 3 (Liouville's theorem). Hamiltonian ray tracing in general relativity: A. Chan, D. Psaltis and F. Özel, "GRay: a massively parallel GPU-based code for ray tracing in relativistic spacetimes", <i>The Astrophysical Journal</i> 777, 13 (2013).</p>
@@ -428,7 +535,7 @@ function lvDraw() {
   var levels = [-0.9, -0.6, -0.2, 0.3, 0.7, 1.5, 2.2];
   var k;
   for (k = 0; k < levels.length; k++) {
-    lvContour(svg, levels[k], 'var(--grid)', 1.2, null);
+    lvContour(svg, levels[k], 'var(--faint)', 1, null);
   }
   lvContour(svg, 1, 'var(--red)', 1.6, '5 4');
   var t = fgValue('lvT');
@@ -468,18 +575,14 @@ function lvEnergyRange() {
 function lvContour(svg, c, stroke, width, dash) {
   var top = [];
   var bot = [];
+  // below the separatrix the contour is a closed loop between the two turning angles
+  var qEnd = c < 1 ? Math.acos(-c) : LV_Q;
   var i;
   for (i = 0; i <= 300; i++) {
-    var q = -LV_Q + 2 * LV_Q * i / 300;
-    var d = 2 * (c + Math.cos(q));
-    if (d >= 0) {
-      var p = Math.sqrt(d);
-      top.push([lv.sx(q), lv.sy(p)]);
-      bot.push([lv.sx(q), lv.sy(-p)]);
-    } else {
-      top.push(null);
-      bot.push(null);
-    }
+    var q = -qEnd * Math.cos(Math.PI * i / 300);
+    var p = Math.sqrt(Math.max(0, 2 * (c + Math.cos(q))));
+    top.push([lv.sx(q), lv.sy(p)]);
+    bot.push([lv.sx(q), lv.sy(-p)]);
   }
   fgPath(svg, top, { stroke: stroke, width: width, dash: dash });
   fgPath(svg, bot, { stroke: stroke, width: width, dash: dash });
@@ -550,6 +653,154 @@ function a12Init() {
 }
 
 learnWhenReady(a12Init);
+
+// ---------------------------------------------------------------- Figure 1: the gradient and the motion
+
+var gm = { mode: 0, q: 1, p: 0.5, unit: 1, cx: 0, cy: 0, W: 1, H: 1, playing: false, last: 0 };
+
+function gmEnergy(q, p) {
+  return gm.mode === 0 ? 0.5 * p * p + 0.5 * q * q : 0.5 * p * p + q;
+}
+
+function gmX(q) {
+  return gm.cx + q * gm.unit;
+}
+
+function gmY(p) {
+  return gm.cy - p * gm.unit;
+}
+
+function gmContour(svg, e, color, width, opacity) {
+  var pts = [];
+  var i;
+  if (gm.mode === 0) {
+    if (e <= 0) {
+      return;
+    }
+    fgCircle(svg, gmX(0), gmY(0), Math.sqrt(2 * e) * gm.unit, { fill: 'none', stroke: color, width: width, opacity: opacity });
+    return;
+  }
+  var top = gm.cy / gm.unit + 0.2;
+  for (i = 0; i <= 80; i++) {
+    var p = top * (1 - i / 40);
+    pts.push([gmX(e - 0.5 * p * p), gmY(p)]);
+  }
+  fgPath(svg, pts, { stroke: color, width: width, opacity: opacity });
+}
+
+function gmDraw() {
+  var svg = document.getElementById('gmFig');
+  var sz = fgSetup(svg, 2.1, { minH: 340 });
+  gm.W = sz.W;
+  gm.H = sz.H;
+  gm.unit = sz.H / 5.4;
+  gm.cx = sz.W / 2;
+  gm.cy = sz.H / 2;
+  var i;
+  var e;
+  if (gm.mode === 0) {
+    for (i = 1; i <= 44; i++) {
+      gmContour(svg, i * 0.5, 'var(--faint)', 1, 0.6);
+    }
+  } else {
+    for (i = -7; i <= 26; i++) {
+      gmContour(svg, i * 0.5, 'var(--faint)', 1, 0.6);
+    }
+  }
+  fgLine(svg, 0, gm.cy, sz.W, gm.cy, 'var(--axis)', 1.2);
+  fgLine(svg, gm.cx, 0, gm.cx, sz.H, 'var(--axis)', 1.2);
+  fgText(svg, sz.W - 10, gm.cy - 8, 'position *q*', { anchor: 'end', size: 13, fill: 'var(--muted)', halo: true });
+  fgText(svg, gm.cx + 8, 16, 'momentum *p*', { size: 13, fill: 'var(--muted)', halo: true });
+  e = gmEnergy(gm.q, gm.p);
+  gmContour(svg, e, 'var(--orange)', 2.4, 1);
+  var gq = gm.mode === 0 ? gm.q : 1;
+  var gp = gm.p;
+  var x = gmX(gm.q);
+  var y = gmY(gm.p);
+  var s = 0.8 * gm.unit;
+  var len = Math.hypot(gq, gp);
+  if (len > 0.05) {
+    // a small square marks the right angle between the two arrows
+    var ax = gq / len * 12;
+    var ay = -gp / len * 12;
+    var bx = gp / len * 12;
+    var by = gq / len * 12;
+    fgPath(svg, [[x + ax, y + ay], [x + ax + bx, y + ay + by], [x + bx, y + by]], { stroke: 'var(--muted)', width: 1.4 });
+    fgArrow(svg, x, y, x + gq * s, y - gp * s, 'var(--gold)', 3);
+    fgArrow(svg, x, y, x + gp * s, y + gq * s, 'var(--blue)', 3);
+  }
+  fgCircle(svg, x, y, 8, { fill: 'var(--ink)', stroke: 'var(--card)', width: 2 });
+  document.getElementById('gmRead').innerHTML =
+    '<div class="row"><span>state (<i>q</i>, <i>p</i>)</span><b>(' + fgFmt(gm.q, 2) + ', ' + fgFmt(gm.p, 2) + ')</b></div>' +
+    '<div class="row"><span><i>H</i> at this point</span><b>' + fgFmt(e, 3) + '</b></div>' +
+    '<div class="row"><span>gradient (∂<i>H</i>/∂<i>q</i>, ∂<i>H</i>/∂<i>p</i>)</span><b>(' + fgFmt(gq, 2) + ', ' + fgFmt(gp, 2) + ')</b></div>' +
+    '<div class="row"><span>motion (<i>q̇</i>, <i>ṗ</i>)</span><b>(' + fgFmt(gp, 2) + ', ' + fgFmt(-gq, 2) + ')</b></div>';
+}
+
+// Exact motion for both cases over the time dt.
+function gmAdvance(dt) {
+  var q = gm.q;
+  var p = gm.p;
+  if (gm.mode === 0) {
+    gm.q = q * Math.cos(dt) + p * Math.sin(dt);
+    gm.p = p * Math.cos(dt) - q * Math.sin(dt);
+    return;
+  }
+  gm.q = q + p * dt - 0.5 * dt * dt;
+  gm.p = p - dt;
+  if (gm.p < -2.5 || Math.abs(gm.q) > gm.cx / gm.unit) {
+    gm.q = gmEnergy(q, p) - 0.5 * 2.4 * 2.4;
+    gm.p = 2.4;
+  }
+}
+
+function gmFrame(now) {
+  if (!gm.playing) {
+    return;
+  }
+  var dt = gm.last > 0 ? Math.min(0.05, (now - gm.last) / 1000) : 0;
+  gm.last = now;
+  gmAdvance(dt);
+  gmDraw();
+  requestAnimationFrame(gmFrame);
+}
+
+function gmSetPlaying(on) {
+  gm.playing = on;
+  gm.last = 0;
+  document.getElementById('gmPlay').textContent = on ? 'pause' : 'play';
+  if (on) {
+    requestAnimationFrame(gmFrame);
+  }
+}
+
+function gmToggle() {
+  gmSetPlaying(!gm.playing);
+}
+
+function gmSetMode(k) {
+  gmSetPlaying(false);
+  gm.mode = k;
+  gm.q = k === 0 ? 1 : -1;
+  gm.p = k === 0 ? 0.5 : 1.2;
+  gmDraw();
+}
+
+function gmDrag(x, y, phase) {
+  gmSetPlaying(false);
+  gm.q = fgClamp((x - gm.cx) / gm.unit, -2.4, 2.4);
+  gm.p = fgClamp((gm.cy - y) / gm.unit, -2.4, 2.4);
+  gmDraw();
+}
+
+function gmInit() {
+  fgOnResize(document.getElementById('gmBox'), gmDraw);
+  fgButtons(['gmSpring', 'gmStone'], gmSetMode, 0);
+  document.getElementById('gmPlay').addEventListener('click', gmToggle);
+  fgDrag(document.getElementById('gmFig'), gmDrag);
+}
+
+learnWhenReady(gmInit);
 </script>
 </body>
 </html>

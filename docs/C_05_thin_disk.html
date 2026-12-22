@@ -23,43 +23,72 @@
 </nav>
 
 <h1>A thin accretion disk</h1>
-<p class="sub">Segment–plane intersection, polar texture coordinates, a physical brightness profile, rotation, and why the disk appears above and below the shadow.</p>
+<p class="sub">We put a flat, glowing disk around the black hole. Then something wonderful happens by itself: the back of the disk appears above the shadow, and its underside appears below.</p>
 
-<p class="lead">The black hole of lessons C2 to C4 bends the sky but has nothing of its own to show. The disk of hot gas that orbits it is what made the black hole of <i>Interstellar</i> recognizable: a flat ring seen nearly edge-on, which the bending of light seems to fold up over the top of the shadow and down under it. This lesson adds the simplest version: an infinitely thin disk in the black hole's equatorial plane. Each RK4 step is a short straight segment; when one crosses the plane within the disk's radii, the shader looks up the disk's color at the crossing point and blends it in. A texture in polar coordinates gives the gas its streaks, a formula from accretion theory sets its brightness, and the texture turns to make it orbit.</p>
+<p class="lead">So far our black hole is only a black spot in front of the sky. What made the black hole in <i>Interstellar</i> famous is the ring of hot gas around it. In this lesson we add the simplest version, a disk without any thickness, like a painted sheet of paper with a hole in the middle. We need to know where a ray crosses this sheet, which color it has there, and how to mix this color with what lies behind. The famous shape needs no extra code. It comes from the bent rays.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> When an RK4 step from $\vect a$ to $\vect b$ has $a_y b_y &lt; 0$, the ray crosses the disk's plane at $\vect a + t(\vect b - \vect a)$ with $t = a_y/(a_y - b_y)$; if that point lies between $r_\text{in} = 2$ and $r_\text{out} = 10$ ($r_s = 1$), the shader reads a streak texture at $u = \frac{\operatorname{atan2}(z, x)}{2\pi} + \frac12 + \text{rotation}$, $v = \frac{r - r_\text{in}}{r_\text{out} - r_\text{in}}$, multiplies a color ramp by the thin-disk brightness $\propto (1 - \sqrt{r_\text{in}/r})/r^3$, and composites front to back ($c \mathrel{+}= \alpha\,e\,T$, $T \mathrel{*}= 1 - \alpha$); rays over the top of the shadow land on the far side of the disk, rays under it land on its underside, and rays that circle once more draw thin rings at the shadow's edge.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The loop</b> (<a href="C_03_rk4_in_hlsl.html#3">C3</a>): each RK4 step moves the ray from one point to the next. Between them we treat it as a straight line.</li>
+<li><b>Early exit</b> (<a href="C_04_early_exit.html#2">C4</a>): a ray that falls in is followed until it is inside of everything it could hit, <code>kExitRadius</code>.</li>
+<li><b>Inner edge</b> (<a href="B_07_orbits_of_matter.html#3">B7</a>): closer than $r = 3$ there are no stable circles, so a real disk ends there.</li>
+<li><b>Brightness of a disk</b> (<a href="B_07_orbits_of_matter.html#5">B7</a>): the formula of Shakura and Sunyaev, $\frac{1}{r^3}\left(1 - \sqrt{r_\text{in}/r}\right)$. It is zero at the inner edge $r_\text{in}$ and has its maximum at $\frac{49}{36}r_\text{in}$.</li>
+<li><b>Angle of a point</b> (<a href="A_02_coordinates_and_bases.html#1">A2</a>): $\operatorname{atan2}$ gives it, from $-180°$ to $180°$.</li>
+</ul>
 </div>
 
-<h2 id="1">1. A disk in the equatorial plane</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> After each RK4 step from $\vect a$ to $\vect b$, check if $a_y$ and $b_y$ have different signs; if so, the ray crosses the disk's plane at $\vect p = \vect a + t(\vect b - \vect a)$ with $t = a_y/(a_y - b_y)$; if the distance of $\vect p$ from the center is between 2 and 10, take a color from the angle and the distance, add it with what is left of the light (the transmittance), and go on; rays that pass above the shadow come down on the far side of the disk, and rays that pass below come up under it.
+</div>
 
-<p>Gas falling toward a black hole with any sideways motion cannot fall straight in: it settles into orbit and spreads into a flat disk, where friction slowly moves it inward while heating it until it glows. The disk lies in the black hole's equatorial plane, here the world's $y = 0$ plane, and has three parameters:</p>
+<h2 id="1">1. Where is the disk?</h2>
+
+<p>Gas that falls toward a black hole almost never falls straight. It goes into orbit, and over time it forms a flat disk. Friction makes it hot, and so it glows. We put this disk into the plane $y = 0$. It needs only two numbers (with $r_s = 1$):</p>
 <ul>
-<li><b>the inner radius</b> $r_\text{in}$. Lesson B7 showed that no circular orbit is stable inside $r = 3\,r_s$ (the ISCO), so a physical thin disk ends there and the gas plunges inward. Renderers often bring the edge closer for looks; this chapter uses $r_\text{in} = 2\,r_s$, which also brings the disk's lensed images closer to the shadow;</li>
-<li><b>the outer radius</b> $r_\text{out} = 10\,r_s$, just inside the default camera at $r = 10.98$;</li>
-<li><b>the thickness</b>: zero for now. Lesson C6 makes it a volume.</li>
+<li><b>The outer radius</b> is 10, just inside of the camera at 10.98.</li>
+<li><b>The inner radius</b> is 2. By lesson B7 it should be 3, because closer in there are no stable circles. We cheat a little, because it looks better.</li>
 </ul>
 
-<h2 id="2">2. Finding the crossing</h2>
+<h2 id="2">2. Where does a ray cross it?</h2>
 
-<p>The integrator already cuts each ray into straight segments, one per RK4 step, so the disk test works on segments: a segment from $\vect a$ to $\vect b$ crosses the plane when $a_y$ and $b_y$ have opposite signs, at</p>
-$$\vect p = \vect a + t\,(\vect b - \vect a), \qquad t = \frac{a_y}{a_y - b_y} \in [0, 1].$$
-<p>The ray between two RK4 points is curved, not straight, so $\vect p$ is slightly off the true crossing. The error is about $\frac18\Delta\lambda^2 |\vect a_\perp|$, the sagitta of the arc over one step: at the disk's inner edge, with the steps of lesson C3 near $0.08$ and an acceleration of about $1.5h^2/r^4 \approx 0.6$, it is $5\cdot10^{-4}\,r_s$; at the outer edge, with steps of $0.5$ and an acceleration of $10^{-3}$, it is $3\cdot10^{-5}\,r_s$. A pixel at that distance covers about $0.01\,r_s$, so the chord is good enough. The test runs after every RK4 step; a segment can cross the plane at most once.</p>
+<p>Our ray is a chain of short straight pieces, one for each RK4 step. So we ask for each piece: does it go through the plane $y = 0$?</p>
+<p>An example. A step goes from $\vect a = (3,\ 0.2,\ -4)$ to $\vect b = (3.2,\ -0.3,\ -4.4)$.</p>
+<ol>
+<li>The heights are $0.2$ and $-0.3$. One is above and one is below, so the ray crosses the plane.</li>
+<li>Where? The height changes by 0.5 in total, and we need the first 0.2 of it. So after $t = 0.2/0.5 = 0.4$ of the way.</li>
+<li>That is the point $\vect p = \vect a + 0.4\,(\vect b - \vect a) = (3.08,\ 0,\ -4.16)$.</li>
+<li>Its distance to the center is $\sqrt{3.08^2 + 4.16^2} = 5.18$. This is between 2 and 10. <b>The ray hits the disk.</b></li>
+</ol>
+<div class="eqbox">
+$$a_y\,b_y \lt 0 \;\Rightarrow\; t = \frac{a_y}{a_y - b_y}, \qquad \vect p = \vect a + t\,(\vect b - \vect a), \qquad r = \sqrt{p_x^2 + p_z^2}.$$
+</div>
+<p>Why this $t$? At the fraction $t$ of the way, the height is $a_y + t\,(b_y - a_y)$. We want it to be 0. So $t\,(a_y - b_y) = a_y$, and $t = \frac{a_y}{a_y - b_y}$. In the example, $\frac{0.2}{0.2 + 0.3} = 0.4$. And two numbers with different signs have a negative product, which is the test $a_y\,b_y \lt 0$.</p>
+<p>The real ray is a little bent between $\vect a$ and $\vect b$, and we treat it as straight. The mistake is less than 0.001, and a pixel covers about 0.01 there. So it does not matter.</p>
 
-<h2 id="3">3. Texture coordinates in polar form</h2>
+<h2 id="3">3. Which color does it have there?</h2>
 
-<p>The disk's texture is laid out in polar coordinates: $u$ runs around the disk and $v$ across it,</p>
-$$u = \frac{\operatorname{atan2}(p_z, p_x)}{2\pi} + \frac12, \qquad v = \frac{r - r_\text{in}}{r_\text{out} - r_\text{in}}, \qquad r = \sqrt{p_x^2 + p_z^2}.$$
-<p>The texture must repeat in $u$, because $\operatorname{atan2}$ jumps from $+\pi$ to $-\pi$ behind the black hole: with wrap mode Repeat, $u = 1$ and $u = 0$ read the same texels and the seam disappears. A compute shader samples with an explicit mip level (<code>SampleLevel</code>), which also avoids the classic seam artifact of pixel shaders, where the jump in $u$ makes the hardware's derivatives huge and picks the smallest mip along a line. Mip 0 everywhere has its own cost: far away, a pixel covers many texels and the texture aliases (lesson C10).</p>
-<p>The live figures use a procedural texture: luminance streaks stretched along the orbit, values between 0.46 and 1. Any image works; a photo of turbulent gas, converted to luminance, stretched along $u$ and made to tile, gives the look of <i>Interstellar</i>'s disk.</p>
+<p>We want streaks that run around the disk, like in water that circles a drain. So we wrap a texture around it. The texture has two coordinates, $u$ and $v$, both from 0 to 1:</p>
+<ul>
+<li>$u$ goes <b>around</b> the disk. It is the angle, divided by a full turn.</li>
+<li>$v$ goes <b>across</b> the disk, from 0 at the inner edge to 1 at the outer one.</li>
+</ul>
+$$u = \frac{\operatorname{atan2}(p_z, p_x)}{2\pi} + \frac12, \qquad v = \frac{r - 2}{10 - 2}.$$
+<p>For our example: $\operatorname{atan2}(-4.16,\ 3.08)$ is $-53.5°$. Divided by $360°$ this is $-0.149$, so $u = -0.149 + 0.5 = 0.351$. And $v = (5.18 - 2)/8 = 3.18/8 = 0.397$.</p>
+<p>The angle jumps from $+180°$ to $-180°$ at one place, and $u$ jumps from 1 to 0. If the texture repeats (wrap mode <i>Repeat</i>), both sides fit together, and there is no seam.</p>
+<p>Any gray image with streaks will do. The brightness of the texture says how bright the gas is, and the color comes from a simple ramp: nearly white inside, orange and red outside.</p>
 
-<h2 id="4">4. How bright the gas glows</h2>
-
-<p>For a thin disk whose gas spirals in slowly, energy conservation fixes how much heat each ring radiates. Shakura and Sunyaev (1973) found the flux per unit area:</p>
-$$F(r) \propto \frac{1}{r^3}\left(1 - \sqrt{\frac{r_\text{in}}{r}}\right).$$
-<p>The $1/r^3$ is the energy released by gas moving to a tighter orbit; the bracket says that no torque acts at the inner edge, so the flux vanishes there and peaks at $r = \frac{49}{36}r_\text{in}$ (2.72 for $r_\text{in} = 2$). With $x = r_\text{in}/r$ the profile is $x^3(1 - \sqrt x)$, whose peak value is $0.0566528$. The shader normalizes it to 1 at the peak, holds it at 1 inside the peak so that the disk stays brightest right up to its edge (the physical drop to zero at $r_\text{in}$ looks like a dark gap), and raises it to a power to darken the outer disk further:</p>
-$$B(r) = \left(\frac{x^3\,(1 - \sqrt x)}{0.0566528}\right)^{k}, \qquad x = \min\!\left(\frac{r_\text{in}}r,\ \frac{36}{49}\right), \qquad k = 3.$$
-<p>The plain profile ($k = 1$) is 0.65 at $r = 4$ and 0.14 at $r = 8$; with $k = 3$ it is 0.27 and 0.003, the dark orange-brown outer disk of the film. The color comes from a ramp across the disk, red-dominated and brighter than 1 in HDR (3.5 in red at the inner edge), with an opacity that rises within the first 2% of the disk and fades to zero toward the outer edge; lesson C9 tunes the colors.</p>
+<h3>How bright?</h3>
+<p>Close to the black hole, the gas is much hotter. Lesson B7 showed the formula of Shakura and Sunyaev. It is zero at the inner edge, has its maximum at $r = 2.72$, and then falls. We change two things for a better picture:</p>
+<ul>
+<li>Inside the maximum we keep the value at 1. Otherwise the inner edge of the disk would be dark, and it would look like a gap.</li>
+<li>We take the third power. This makes the outer part much darker, as in the film.</li>
+</ul>
+<div class="tablewrap"><table>
+<tr><th>$r$</th><td class="num">2 to 2.72</td><td class="num">4</td><td class="num">6</td><td class="num">8</td><td class="num">10</td></tr>
+<tr><th>Formula of Shakura and Sunyaev</th><td class="num">0 to 1</td><td class="num">0.65</td><td class="num">0.28</td><td class="num">0.14</td><td class="num">0.08</td></tr>
+<tr><th>Our brightness</th><td class="num">1</td><td class="num">0.27</td><td class="num">0.02</td><td class="num">0.003</td><td class="num">0.0005</td></tr>
+</table></div>
 
 <figure>
 <div class="svgfig" id="brBox"><svg id="brFig" role="img" aria-label="The thin-disk brightness profile against radius: the physical profile peaking at 2.72 and the shader's version held at 1 inside the peak and raised to a power."></svg></div>
@@ -72,23 +101,46 @@ $$B(r) = \left(\frac{x^3\,(1 - \sqrt x)}{0.0566528}\right)^{k}, \qquad x = \min\
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> Shakura–Sunyaev flux, normalized</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> shader's brightness $B(r)$</span>
 </div>
-<figcaption>Figure 1. The disk's brightness against radius. The physical flux (dashed) is zero at the inner edge and peaks at $\frac{49}{36}r_\text{in}$; the shader holds the peak value inward and raises the profile to the power $k$, which darkens the outer disk without changing the inner one.</figcaption>
+<figcaption>Figure 1. The brightness of the disk against the distance. Dashed: the physical formula. Orange: what the shader uses. A higher power $k$ makes the outer disk darker and does not change the inner part.</figcaption>
 </figure>
 
-<h2 id="5">5. Compositing and rotation</h2>
+<details class="worked"><summary>The formula in the shader</summary>
+<p>With $x = r_\text{in}/r$, the physical formula $\frac{1}{r^3}\left(1 - \sqrt{r_\text{in}/r}\right)$ becomes $x^3(1 - \sqrt x)$. Its largest value is at $x = \frac{36}{49}$ (lesson B7). There $\sqrt x = \frac67$, so the value is $\left(\frac{36}{49}\right)^3\cdot\frac17 = 0.0566528$. We divide by it, so that the largest value becomes 1, and then take the third power:</p>
+$$B(r) = \left(\frac{x^3\,(1 - \sqrt x)}{0.0566528}\right)^{3}, \qquad x = \min\!\left(\frac{r_\text{in}}r,\ \frac{36}{49}\right).$$
+<p>The $\min$ keeps the value at 1 inside the maximum.</p>
+</details>
 
-<p>The disk is semi-transparent where its opacity $\alpha$ is below 1, and a ray can cross it more than once, so its contributions are blended front to back. The ray carries a transmittance $T$, starting at 1: each crossing adds its light weighted by how much of it gets through, $c \mathrel{+}= \alpha\,e\,T$, and dims what lies behind, $T \mathrel{*}= 1 - \alpha$. The sky, sampled when the ray escapes, is weighted by the final $T$. Once $T$ is tiny nothing behind can show, and the loop can stop (lesson C6 sets that cutoff, and lesson C10 shows what happens when it is too high).</p>
-<p>The gas orbits, faster near the center: Kepler's angular velocity is $\Omega = \sqrt{GM/r^3}$, so the inner edge turns about 11 times faster than the outer one. Turning the texture by $\Omega(r)\,t$ would wind the streaks into ever tighter spirals until they turn to mush. The simple alternative is to turn the whole texture rigidly, adding a rotation to $u$; a second copy of the texture turning at a slightly different speed and averaged with the first keeps the pattern changing instead of rotating as one piece (lesson C6). Neither shader models what the motion does to the light, the Doppler shift and beaming that make the approaching side brighter; chapter E adds it.</p>
+<h2 id="4">4. Mixing: what is in front, what is behind?</h2>
 
-<pre class="language-hlsl"><code class="language-hlsl">#define kDiskInner    2.0      // in kRs; a physical thin disk ends at the ISCO, 3 kRs (lesson B7)
+<p>The gas is not solid. You can see through it a little, and a ray can cross the disk two or three times. So we need to mix colors in the right order. We follow the ray from the camera, so we meet the nearest thing first.</p>
+<p>The trick is to remember <b>how much light still gets through</b>, a number between 1 (everything) and 0 (nothing). It is called the <b>transmittance</b> $T$. An example with two crossings:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>Glows with</th><th>Opacity $\alpha$</th><th>Add to the color</th><th>Color so far</th><th>$T$ after it</th></tr>
+<tr><td>Start</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num">0</td><td class="num">1</td></tr>
+<tr><td>First crossing</td><td class="num">2</td><td class="num">0.6</td><td class="num">$2\cdot0.6\cdot1 = 1.2$</td><td class="num">1.2</td><td class="num">$1\cdot0.4 = 0.4$</td></tr>
+<tr><td>Second crossing</td><td class="num">5</td><td class="num">0.9</td><td class="num">$5\cdot0.9\cdot0.4 = 1.8$</td><td class="num">3.0</td><td class="num">$0.4\cdot0.1 = 0.04$</td></tr>
+<tr><td>Sky</td><td class="num">1</td><td class="num"></td><td class="num">$1\cdot0.04$</td><td class="num">3.04</td><td class="num"></td></tr>
+</table></div>
+<p>The second crossing glows more strongly, but only 40% of it gets through the first one. And of the sky, almost nothing is left.</p>
+<div class="eqbox">
+$$\text{color} \mathrel{+}= \text{glow}\cdot\alpha\cdot T, \qquad T \mathrel{*}= 1 - \alpha.$$
+</div>
+<p>When $T$ is almost zero, nothing behind it can be seen, and we can stop the ray.</p>
+
+<h2 id="5">5. The code</h2>
+
+<pre class="language-hlsl"><code class="language-hlsl">#define PI            3.14159265
+#define kTransmittanceCutoff 1e-4    // the ray loop stops once less than this gets through
+
+#define kDiskInner    2.0      // in kRs; a physical thin disk ends at the ISCO, 3 kRs (lesson B7)
 #define kDiskOuter    10.0
 #define kDiskEmission 8.0      // overall brightness (HDR)
 #define kDiskFalloff  3.0      // power on the brightness profile: larger = darker outer disk
-#define kDiskFadeStart 0.25    // normalized radius where the gas starts thinning toward the outer edge
+#define kDiskFadeStart 0.25    // where (in v) the gas starts to thin out toward the outer edge
 
 Texture2D&lt;float&gt; g_DiskTex;          // luminance streaks, wrap mode Repeat
 SamplerState sampler_g_DiskTex;
-float g_DiskRotation;                // in turns, set from C#: 0 in edit mode, Time.time * speed in Play Mode
+float g_DiskRotation;                // in turns, set from C#: Time.time * speed in Play Mode
 
 // Thin-disk flux (Shakura and Sunyaev 1973), 1 at its peak r = 49/36 rIn and held at 1 inside it.
 float DiskBrightness(float r)
@@ -101,11 +153,12 @@ float DiskBrightness(float r)
 float4 DiskRamp(float v)
 {
     float3 color = float3(3.5, 3.0 * exp(-2.0 * v), 2.8 * exp(-5.0 * v));
-    float opacity = (1.0 - exp(-50.0 * v)) * smoothstep(1.0, 0.0, v) * (1.0 - smoothstep(kDiskFadeStart, 1.0, v));
+    float opacity = (1.0 - exp(-50.0 * v)) * smoothstep(1.0, 0.0, v);
+    opacity *= 1.0 - smoothstep(kDiskFadeStart, 1.0, v);
     return float4(color, opacity);
 }
 
-// If the step from a to b crosses the disk, blend in the disk's light at the crossing (front to back).
+// If the step from a to b crosses the disk, blend in the disk's light there (front to back).
 void SampleThinDisk(float3 a, float3 b, inout float3 color, inout float transmittance)
 {
     if (a.y * b.y &gt; 0.0 || a.y == b.y)
@@ -127,28 +180,19 @@ void SampleThinDisk(float3 a, float3 b, inout float3 color, inout float transmit
     transmittance *= 1.0 - ramp.a;
 }</code></pre>
 
-<p>In the kernel, the loop keeps the previous position, calls <code>SampleThinDisk(previous, pos, color, transmittance)</code> after each RK4 step, and stops once <code>transmittance &lt; 1e-4</code>; after the loop an escaped ray adds <code>sky * transmittance</code>. The early exit of lesson C4 uses <code>kExitRadius = kDiskInner</code>, and its test at the top of the loop guarantees that the step crossing $r = 2$ was sampled first. The camera script binds the texture and sets <code>g_DiskRotation</code>; squaring the luminance is a contrast curve that lesson C9 makes a parameter.</p>
+<p><code>DiskRamp</code> returns two things. Its <b>color</b> starts nearly white at $v = 0$ and loses blue first and then green, so it becomes orange and red. Its <b>opacity</b> is a product of three soft edges. $1 - e^{-50v}$ is 0 at the inner edge and almost 1 a little farther out. The two <code>smoothstep</code> factors go smoothly from 1 to 0 toward the outer edge.</p>
+<p>Four things change in the kernel of lesson C4:</p>
+<ul>
+<li>Remember the position before each RK4 step, and call <code>SampleThinDisk(previous, pos, color, transmittance)</code> after it.</li>
+<li>Leave the loop when <code>transmittance &lt; kTransmittanceCutoff</code>, which is 0.0001.</li>
+<li>At the end, a ray that escaped adds <code>sky * transmittance</code>.</li>
+<li>Set <code>kExitRadius</code> to <code>kDiskInner</code>, so that rays which fall in still see the disk.</li>
+</ul>
+<p>And the disk turns. The C# script adds a slowly growing number to $u$. This is a simplification, because the real gas turns 11 times faster at the inner edge than at the outer one. If we did that, the streaks would wind up into thinner and thinner spirals, until only mush is left. So we turn the whole disk like a plate.</p>
 
-<h2 id="6">6. Why the disk appears above and below the shadow</h2>
+<h2 id="6">6. Why is the disk above and below the shadow?</h2>
 
-<p>Figure 2 follows the rays in the vertical plane through the camera and the black hole. The camera sits slightly above the disk, so the near side is seen at a grazing angle: rays aimed a little below the center land on it directly, and the bright inner part of the near side is squeezed into a thin band across the middle of the image. Farther out the gas thins (its opacity fades toward the outer edge), and rays aimed lower pass through it almost untouched. Rays aimed just above the shadow pass over the black hole, bend down and land on the top of the far side, which would be hidden behind the black hole if light went straight: the bending lifts the far side into view as an arch over the shadow. Rays aimed just below the shadow pass through the faint outer gas in front, under the black hole, bend up and land on the underside of the far side: a second arch, under the shadow. Rays that pass even closer circle the black hole before landing and draw thinner and thinner copies of the disk at the shadow's edge, the photon ring of lesson B8.</p>
-
-<figure>
-<div class="svgfig" id="svBox"><svg id="svFig" role="img" aria-label="Side view of rays from a camera slightly above the disk plane; rays are colored by which crossing of the disk plane they land on: the near side, the top of the far side, the underside of the far side, or later crossings."></svg></div>
-<div class="ctl">
-  <label>camera height above the disk <input id="svH" type="range" min="0.02" max="6" step="0.01" value="0.404"> <b id="svHOut"></b></label>
-  <label>selected ray, angle above the center <input id="svA" type="range" min="-24" max="24" step="0.01" value="16"> <b id="svAOut"></b></label>
-</div>
-<div class="panel" id="svRead"></div>
-<div class="legend">
-  <span><i class="swatch" style="border-color:var(--orange)"></i> lands on the first crossing of the disk's plane</span>
-  <span><i class="swatch" style="border-color:var(--teal)"></i> second crossing</span>
-  <span><i class="swatch" style="border-color:var(--purple)"></i> third or later</span>
-  <span><i class="swatch" style="border-color:var(--blue)"></i> misses the disk, escapes</span>
-  <span><i class="swatch" style="border-color:var(--ink)"></i> misses it, falls in</span>
-</div>
-<figcaption>Figure 2. Rays in the vertical plane through the camera (distance 10.98) and the black hole, $r_s = 1$. The disk is the thick line from $r = 2$ to 10 on both sides. Each ray is colored by the crossing of the disk's plane on which it first meets the disk: crossings inside $r = 2$ pass through the hole in the middle. The selected ray (thicker) lists its crossings in the readout.</figcaption>
-</figure>
+<p>Here is the disk. You see a bright line in the middle, an arch over the shadow, and a second arch under it.</p>
 
 <figure>
 <div id="lv5" role="img" aria-label="A live render of the black hole with a thin accretion disk, with a view that colors each pixel by the crossing of the disk plane on which its ray met the disk."></div>
@@ -168,29 +212,71 @@ void SampleThinDisk(float3 a, float3 b, inout float3 color, inout float transmit
   <button id="lvP" type="button">play rotation</button>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 3. Live: the thin disk added to lesson C4's kernel (drag to orbit, scroll to move, double-click to reset). "Which crossing" colors each pixel by the crossing of the disk's plane on which its ray first met the disk: orange for the first (the near side and the arch over the shadow), teal for the second (the arch under it), purple for the third and white for later ones. Tone mapping and bloom are those of lesson C9.</figcaption>
+<figcaption>Figure 2. Live: drag to fly, scroll to move closer, double-click to reset. Press "which crossing": orange pixels saw the disk on the first crossing of its plane, teal ones on the second, purple ones on the third. Then fly up slowly until you look from above, and watch how the upper arch becomes the back half of the disk.</figcaption>
 </figure>
 
-<details class="worked"><summary>Worked example: where the arches come from, for the default camera</summary>
-<p>The default camera is $0.404$ above the disk and $10.98$ from the black hole; the shadow's edge is $13.65°$ from the center. Following single rays in figure 2:</p>
+<p>Only one flat disk is in the scene! To understand what we see, look at the rays from the side. The camera is on the left, a little above the disk:</p>
+
+<figure>
+<div class="svgfig" id="svBox"><svg id="svFig" role="img" aria-label="Side view of rays from a camera slightly above the disk plane; rays are colored by which crossing of the disk plane they land on: the near side, the top of the far side, the underside of the far side, or later crossings."></svg></div>
+<div class="ctl">
+  <label>camera height above the disk <input id="svH" type="range" min="0.02" max="6" step="0.01" value="0.404"> <b id="svHOut"></b></label>
+  <label>selected ray, angle above the center <input id="svA" type="range" min="-24" max="24" step="0.01" value="16"> <b id="svAOut"></b></label>
+</div>
+<div class="panel" id="svRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> lands on the first crossing of the disk's plane</span>
+  <span><i class="swatch" style="border-color:var(--teal)"></i> second crossing</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> third or later</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> misses the disk, escapes</span>
+  <span><i class="swatch" style="border-color:var(--ink)"></i> misses it, falls in</span>
+</div>
+<figcaption>Figure 3. The rays from the side. The thick horizontal line is the disk, with the black hole in the middle. The colors show on which crossing a ray meets the disk. Move the selected ray from +24° down to −24°.</figcaption>
+</figure>
+
+<p>Follow three rays:</p>
+<ol>
+<li><b>A ray just above the shadow</b> (16° up). It would fly over the black hole into the sky. But it is bent down by 81° and lands on the disk <b>behind</b> the black hole, on its upper side. So you see the back of the disk, although the black hole is in front of it. This is the upper arch.</li>
+<li><b>A ray just below the shadow</b> (16° down). It passes under the black hole, is bent up, and hits the disk behind it <b>from below</b>. This is the lower arch. You see the underside of the disk.</li>
+<li><b>A ray a little below the center</b> (3° down). It hits the disk in front of the black hole. This part we see from a very flat angle, so it is only a thin, bright band.</li>
+</ol>
+<p>Rays that pass even closer go around the black hole first and then hit the disk. They make thin rings at the edge of the shadow (lesson B8).</p>
+
+<details class="worked"><summary>The same rays in numbers</summary>
+<p>For the default camera, 0.404 above the disk and 10.98 away. The edge of the shadow is at 13.65°.</p>
 <table>
-<tr><th>aimed</th><th>first crossing of the plane</th><th>lands on</th></tr>
-<tr><td>$16°$ above the center</td><td>$r = 2.74$ behind the black hole, after turning $81°$</td><td>the top of the far side (opacity 0.97): the upper arch</td></tr>
-<tr><td>$14°$ above</td><td>$r = 1.73$ behind, through the hole in the middle</td><td>nothing: it escapes to the sky</td></tr>
-<tr><td>$3°$ below</td><td>$r = 6.5$ in front</td><td>the top of the near side (opacity 0.26)</td></tr>
-<tr><td>$5°$ below</td><td>$r = 7.8$ in front (opacity 0.06)</td><td>nothing: it passes through and falls in</td></tr>
-<tr><td>$16°$ below</td><td>$r = 9.75$ in front (opacity below $10^{-4}$), then $r = 2.83$ behind after turning $83°$</td><td>the underside of the far side (opacity 0.96): the lower arch</td></tr>
+<tr><th>Ray</th><th>First crossing</th><th>What it sees</th></tr>
+<tr><td>$16°$ up</td><td>$r = 2.74$, behind</td><td>the upper side of the back (the upper arch)</td></tr>
+<tr><td>$14°$ up</td><td>$r = 1.73$, behind, through the hole in the middle</td><td>the sky</td></tr>
+<tr><td>$3°$ down</td><td>$r = 6.5$, in front</td><td>the front of the disk, which is translucent there</td></tr>
+<tr><td>$5°$ down</td><td>$r = 7.8$, in front, nearly transparent</td><td>almost nothing, then it falls in</td></tr>
+<tr><td>$16°$ down</td><td>$r = 9.75$, in front, transparent; then $r = 2.83$, behind</td><td>the underside of the back (the lower arch)</td></tr>
 </table>
-<p>So the upper and lower arches are the same part of the disk, the bright inner far side near $r = 2.7$, its top and its underside, seen through rays that turn by about $80°$ over and under the black hole; from a camera this close to the plane they are almost mirror images. Between each arch and the shadow lies a sliver of sky, about $1°$ wide, from rays that cross the plane inside $r = 2$. The near side's bright inner part, from $r = 2$ to about $6.5$, lies between $2.5°$ and $3°$ below the center: the bright band across the image is half a degree tall. Seen from above (figure 3's preset), the top arch becomes the whole far half of the disk and the lower arch shrinks to a thin ring hugging the shadow.</p>
+<p>So both arches show the same part of the disk, the bright ring near $r = 2.7$ behind the black hole, once from above and once from below. Between each arch and the shadow there is a thin line of sky, from rays that go through the hole in the disk.</p>
 </details>
 
-<h2 id="7">7. Takeaways</h2>
+<p>One thing is missing. In reality, the side that comes toward us would be much brighter than the other one. The makers of the film left this out on purpose, and so do we, until chapter E.</p>
+
+<h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>A step goes from $(1, 0.1, 0)$ to $(1.2, -0.1, 0)$. Does it hit the disk?</summary>
+<p>It crosses the plane halfway, at $(1.1, 0, 0)$, so at $r = 1.1$. That is inside the hole of the disk. No hit.</p>
+</details>
+<details class="worked"><summary>The gas glows with 10 and has the opacity 0.5. Before it, $T$ was 0.2. How much light is added, and what is $T$ now?</summary>
+<p>$10\cdot0.5\cdot0.2 = 1$, and $T = 0.2\cdot0.5 = 0.1$.</p>
+</details>
+<details class="worked"><summary>You look at the disk exactly from above. Do you still see the lower arch?</summary>
+<p>Almost not. The upper side of the disk is right in front of you. Rays that see the underside have to go around the black hole, close to the shadow. So it is only a thin ring there.</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
 <ul>
-<li>A thin disk is a test per RK4 segment: $a_y b_y &lt; 0$, crossing at $t = a_y/(a_y - b_y)$, radius between $r_\text{in}$ and $r_\text{out}$; the chord's error is far below a pixel.</li>
-<li>Polar coordinates with a texture that repeats around the disk, sampled at an explicit mip level.</li>
-<li>Brightness from the thin-disk flux $(1 - \sqrt{r_\text{in}/r})/r^3$, normalized, held at its peak inward and raised to a power; color from a ramp; front-to-back compositing.</li>
-<li>Rigid rotation of the texture; real Keplerian shear would wind it up.</li>
-<li>The disk appears over the shadow (rays that pass above land on the far side), under it (rays that pass below land on the far underside), and in rings at its edge (rays that circle more).</li>
+<li><b>Crossing:</b> $a_y b_y \lt 0$, then $t = a_y/(a_y - b_y)$. Hit if $2 \lt r \lt 10$.</li>
+<li><b>Texture:</b> $u$ is the angle, $v$ the distance. The texture must repeat in $u$.</li>
+<li><b>Brightness:</b> the formula of Shakura and Sunyaev, held at 1 inside, and to the third power.</li>
+<li><b>Mixing from front to back:</b> $\text{color} \mathrel{+}= \text{glow}\cdot\alpha\cdot T$, then $T \mathrel{*}= 1 - \alpha$.</li>
+<li><b>The two arches</b> are the back of the disk, seen from above and from below. Bent rays make them, without any extra code.</li>
 </ul>
 
 <p class="small">References: N. I. Shakura and R. A. Sunyaev, "Black holes in binary systems. Observational appearance", <i>Astron. Astrophys.</i> 24, 337 (1973). I. D. Novikov and K. S. Thorne, "Astrophysics of black holes", in <i>Black Holes (Les Astres Occlus)</i>, Gordon and Breach (1973). J.-P. Luminet, "Image of a spherical black hole with thin accretion disk", <i>Astron. Astrophys.</i> 75, 228 (1979). O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie Interstellar", <i>Class. Quantum Grav.</i> 32, 065001 (2015).</p>

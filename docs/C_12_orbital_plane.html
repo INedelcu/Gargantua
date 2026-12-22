@@ -29,36 +29,78 @@
 </nav>
 
 <h1>Tracing in the orbital plane</h1>
-<p class="sub">Every light path around a Schwarzschild black hole stays in one plane. Integrating the orbit equation $u'' = \frac32 u^2 - u$ in that plane, with the same steps, traces the same curves with far less math: up to 46% less time per frame, and the planet test drops out for almost every ray.</p>
+<p class="sub">Every light ray around our black hole stays on a flat sheet of paper. So let us calculate on this sheet, with two numbers and not with six.</p>
 
-<p class="lead">Lesson B9 turned the orbit equation for light into a 3D acceleration, because a 3D position and velocity fit a ray tracer so naturally. The plane the ray moves in never went away: the 3D integration simply carries three coordinates through it, with a square root and a division at every stage of every step. This lesson goes back to the orbit equation itself. Each pixel finds its ray's plane once, integrates a single number, $u = 1/r$, against the angle in that plane with the same RK4 and the same step lengths, and hands the disk and the planet the same 3D segments as before. The paths are the same curves, a frame takes up to 46% less time, and one more test drops out for free. Lesson C11 showed why a table of these paths fails near the photon ring; integrating each ray's own equation has no such problem.</p>
+<p class="lead">Until now, our ray was a point in space with three coordinates and a velocity with three more. But a ray around a black hole that does not rotate never leaves a certain plane. It is like a drawing on a sheet of paper that is held at an angle in the room. In this lesson we first find this sheet for each pixel. On it, the path is described by only one number for each angle. The calculation becomes much shorter, and the picture is the same. It takes up to 46% less time.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> A ray around a Schwarzschild black hole keeps its angular momentum $\vect L = \vect r \times \vect v$, so it stays in the plane through the center perpendicular to $\vect L$; in that plane $u'' = \frac32 r_s u^2 - u$ with $u = 1/r$ and $' = \dd/\dd\phi$, integrated with RK4 from $u_0 = 1/r_\text{cam}$ and $u'_0 = -(\vect e_x\cdot\vect v)/h$ in steps $\Delta\phi = \Delta\lambda\, h u^2$ that keep lesson C3's step lengths; the position $(\cos\phi\,\vect e_x + \sin\phi\,\vect e_y)/u$ feeds the unchanged disk and planet code, and a planet farther from the plane than its radius can never be hit; against a reference with 8 times smaller steps the image is as accurate as before, and a frame takes 11 to 46% less time, except looking straight down, where rays stop in the disk after a few steps.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Shape of a light ray</b> (<a href="B_08_light_around_black_hole.html#1">B8</a>): with $u = 1/r$ and the angle $\phi$ around the black hole, $u'' + u = \frac32r_su^2$. A prime means "per angle", so $u' = \frac{\dd u}{\dd\phi}$, and $u''$ is the slope of $u'$.</li>
+<li><b>Angular momentum</b> (<a href="A_01_vectors_and_derivatives.html#3">A1</a>): $\vect L = \vect r\times\vect v$, with the length $h$. It is perpendicular to both $\vect r$ and $\vect v$. In polar coordinates $h = r^2\dot\phi$.</li>
+<li><b>Step rule</b> (<a href="C_03_rk4_in_hlsl.html#1">C3</a>): the step $\Delta\lambda$ grows from 0.02 at $r = 1.5$ to 0.5 at $r = 10$.</li>
+<li><b>RK4</b> (<a href="C_03_rk4_in_hlsl.html#2">C3</a>): four looks at the slope per step.</li>
+</ul>
+<p>This is the last lesson of chapter C, and an extra. Chapter D does not need it.</p>
 </div>
 
-<h2 id="1">1. One plane per ray</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> The angular momentum of a ray never changes its direction, so the ray stays in the plane through the black hole, the camera and the direction of the pixel; in this plane we follow $u = 1/r$ against the angle $\phi$ with $u'' = \frac32 u^2 - u$ (for $r_s = 1$), take steps of $\Delta\phi = \Delta\lambda\,h\,u^2$, so that they are as long as before, and turn each point back into three coordinates for the disk; a planet that is not near the plane can never be hit.
+</div>
 
-<p>The acceleration of lesson B9, $\vect a = -\frac32 r_s h^2\,\vect r/r^5$, points along $\vect r$: it is a central force. Then the angular momentum $\vect L = \vect r\times\vect v$ cannot change,</p>
-$$\dot{\vect L} = \dot{\vect r}\times\vect v + \vect r\times\dot{\vect v} = \vect v\times\vect v + \vect r\times\vect a = 0,$$
-<p>and $\vect r$ and $\vect v$, always perpendicular to a vector that never changes, stay in one plane through the center: the plane perpendicular to $\vect L$ (lesson A11 for conserved quantities, B8 for the ray's plane). For a camera ray, $\vect r$ starts at the camera and $\vect v$ points along the pixel's direction, so its plane is the one through the black hole spanned by the camera position and the ray direction. Every pixel has its own plane, and they all contain the line from the black hole to the camera.</p>
-<p>In the plane, polar coordinates do the bookkeeping. Measure the angle $\phi$ from the direction of the camera and write $u = 1/r$. Lesson B8 derived the shape of the path:</p>
-$$u'' + u = \tfrac32 r_s u^2, \qquad u' = \frac{\dd u}{\dd\phi}.$$
-<p>That is one second-order equation for one number where the 3D form integrates three, and its right side costs two operations, a multiply-add and a multiplication, where lesson C3's 3D acceleration needs a dot product, a square root, a reciprocal and six more multiplications, four times per RK4 step (section 7 counts it all). The 3D form is not less exact: lesson B9 showed it traces exactly these curves. It just spends more to trace them.</p>
+<h2 id="1">1. The sheet of paper</h2>
 
-<h2 id="2">2. Setting up the plane</h2>
+<p>Take a ball on a string and swing it around your head. It always moves in the same plane. The reason: the string can only pull toward your hand. Nothing pushes the ball to the side, out of the plane.</p>
+<p>For our light rays it is the same. In lesson B9, the acceleration always points <b>toward the black hole</b>, and never to the side. So the ray cannot leave its plane.</p>
+<p>And which plane is it? The one that contains three things: the black hole, the camera, and the direction in which the ray starts. Each pixel has its own. Imagine a book that stands open, with many pages. The spine of the book is the line from the camera to the black hole, and every ray lives on one of the pages.</p>
 
-<p>Three vectors per pixel, computed once before the loop: $\vect e_x = \vect r_\text{cam}/r_\text{cam}$ toward the camera, the plane's normal $\vect n = \vect L/|\vect L|$, and $\vect e_y = \vect n\times\vect e_x$, perpendicular to $\vect e_x$ in the plane and pointing the way the ray turns, so that $\phi$ grows along the ray. A point of the plane at angle $\phi$ and $u = 1/r$ is</p>
+<details class="worked"><summary>The proof in one line</summary>
+<p>The angular momentum is $\vect L = \vect r\times\vect v$. It stands perpendicular on the plane of $\vect r$ and $\vect v$. How does it change? By the product rule, once the first factor changes and once the second. $\dot{\vect r}$ is $\vect v$, and $\dot{\vect v}$ is $\vect a$:</p>
+$$\dot{\vect L} = \dot{\vect r}\times\vect v + \vect r\times\dot{\vect v} = \vect v\times\vect v + \vect r\times\vect a = 0.$$
+<p>The first product is zero, as always for a vector with itself. The second one is zero because $\vect a$ points along $\vect r$. So $\vect L$ never changes, and neither does the plane.</p>
+</details>
+
+<h2 id="2">2. Two numbers instead of six</h2>
+
+<p>On a sheet of paper, you can describe a point by its angle $\phi$ and its distance $r$. We measure the angle from the direction to the camera. As in lesson B8, we do not use $r$ itself but $u = 1/r$, because then the equation is so simple:</p>
+<div class="eqbox">
+$$u'' = \tfrac32\,u^2 - u \qquad (r_s = 1).$$
+</div>
+<p>(It is the equation of lesson B8, with $u$ moved to the right side.) In words: at each angle, we know $u$ (how close we are) and $u'$ (how fast this changes with the angle). The equation tells how $u'$ changes. That is the same kind of problem as a falling ball, with one number for the place and one for the speed. And we already have a good tool for it: RK4.</p>
+<p>Compare the work. The formula from lesson B9 needs 9 operations, a square root and a division. This one needs <b>two operations</b>: $u\cdot(1.5\,u - 1)$. And RK4 needs the formula four times in each step.</p>
+
+<h2 id="3">3. One step by hand</h2>
+
+<p>The camera is at a distance of 10. The ray starts $30°$ away from the direction to the black hole.</p>
+<ol>
+<li><b>The angular momentum:</b> $h = 10\cdot\sin30° = 5$.</li>
+<li><b>Where are we?</b> $u = 1/10 = 0.1$.</li>
+<li><b>How does it change?</b> The ray moves inward with $\cos30° = 0.866$. The formula is $u' = 0.866/h = 0.173$. It is positive, so $u$ grows and we come closer.</li>
+<li><b>How big is the step?</b> At $r = 10$, lesson C3 uses a step of $0.5$. We need it as an angle: $\Delta\phi = 0.5\cdot h\cdot u^2 = 0.5\cdot5\cdot0.01 = 0.025$, or 1.4°.</li>
+<li><b>The step</b> (simple Euler): $u_\text{new} = 0.1 + 0.025\cdot0.173 = 0.1043$. The acceleration is $0.1\cdot(0.15 - 1) = -0.085$, so $u'_\text{new} = 0.173 - 0.025\cdot0.085 = 0.171$.</li>
+<li><b>Where are we now?</b> $r = 1/0.1043 = 9.59$, at an angle of 1.4°.</li>
+</ol>
+<p>That is all! RK4 does the same with four slopes, and gives the same result here to four decimals.</p>
+
+<details class="worked"><summary>Where the start value and the step come from</summary>
+<p>Along the ray, the angle grows by $\dot\phi = h/r^2 = h\,u^2$. This is the definition of $h$ (lesson A11). So a step of $\Delta\lambda$ is an angle of $\Delta\phi = \Delta\lambda\,h\,u^2$.</p>
+<p>And $u = 1/r$ changes by $\dot u = -\dot r/r^2$. Divide the two:</p>
+$$u' = \frac{\dot u}{\dot\phi} = \frac{-\dot r/r^2}{h/r^2} = -\frac{\dot r}{h}.$$
+<p>$\dot r$ is the part of the direction that points away from the black hole, $\dot r = \uvec e_x\cdot\vect v$. In our example it is $-0.866$.</p>
+</details>
+
+<h2 id="4">4. Back into the room</h2>
+
+<p>The disk and the planet need points in space. So we need two directions on our sheet of paper, like the axes of a drawing:</p>
+<ul>
+<li>$\vect e_x$ points from the black hole to the camera.</li>
+<li>$\vect e_y$ is perpendicular to it, on the side to which the ray flies.</li>
+</ul>
+<p>We get $\vect e_y$ with two cross products, once per pixel. The first one, $\vect r\times\vect v$, gives the direction $\vect n$ that is perpendicular to the sheet. The second one is $\vect e_y = \vect n\times\vect e_x$. An example: the camera is at $(10, 0, 0)$, so $\vect e_x = (1, 0, 0)$, and the ray starts with $\vect v = (-0.866, 0.5, 0)$. Then $\vect r\times\vect v = (0, 0, 5)$, so $\vect n = (0, 0, 1)$ and $\vect e_y = (0, 1, 0)$. The ray does fly to the side of positive $y$.</p>
+<p> Then a point with the angle $\phi$ and $u$ is</p>
 $$\vect r = \frac{\cos\phi\;\vect e_x + \sin\phi\;\vect e_y}{u}.$$
-<p>The starting values come from the camera ray. At the camera $\phi = 0$ and $u_0 = 1/r_\text{cam}$. For $u'$, divide the rates of change along the ray: the radius changes at $\dot r = \vect e_x\cdot\vect v$, and the angle at $\dot\phi = h/r^2$ with $h = |\vect L|$, the angular momentum of lesson A11. With $\dot u = -\dot r/r^2$,</p>
-$$u'_0 = \frac{\dot u}{\dot\phi} = \frac{-\dot r/r^2}{h/r^2} = -\frac{\vect e_x\cdot\vect v}{h}.$$
-<p>Nothing here needs $|\vect v| = 1$, so the static camera of lesson B9, whose rays have a shorter radial part, works unchanged. A ray aimed straight at the black hole or straight away from it has $h = 0$ and no plane of its own. Any plane containing it will do, with a tiny $h$ standing in for zero: $\phi$ then hardly moves while $u$ changes, and the path is the straight radial line it should be.</p>
-
-<h2 id="3">3. The same steps</h2>
-
-<p>Lesson C3's step rule gives a step $\Delta\lambda$ in the ray's parameter $\lambda$, the clock of lesson B9's 3D picture: small near the photon sphere, large far away. The in-plane integration steps in $\phi$ instead, and along the ray $\dd\phi/\dd\lambda = h/r^2 = h u^2$, so</p>
-$$\Delta\phi = \Delta\lambda\; h\, u^2$$
-<p>gives each step the same length along the path as the 3D loop's, to first order in the step. The disk's ray march (lesson C6), the planet test (C8) and the cutoffs see straight segments of about the same lengths as before, so nothing downstream needs retuning. The points are not exactly the same ones, though: RK4 in $\phi$ and RK4 in $\lambda$ make different small errors, and $\Delta\phi$ uses $u$ at the start of the step. Where $u$ changes fast within a step, the in-plane step runs longer than the 3D one: on an escaping ray far out, $u$ shrinks by a fraction of about $\Delta\lambda\,u$ per step, so the far field's 3-unit steps come out about a quarter longer just past $r = 15$ and about 6% longer near the escape radius at $r = 50$. The path is nearly straight there, so this costs no accuracy, and it is why the in-plane loop takes a step or two fewer on an escaping ray. Figure 1 compares both against the exact path.</p>
+<p>In our example, $\vect r = 9.59\cdot(0.9997\,\vect e_x + 0.025\,\vect e_y) = 9.58\,\vect e_x + 0.24\,\vect e_y$.</p>
+<p>So nothing changes for the disk and the planet. They still get short straight pieces, about as long as before.</p>
 
 <figure>
 <div class="svgfig" id="ipBox"><svg id="ipFig" role="img" aria-label="One light ray in its plane, traced twice with the same steps: with the 3D acceleration and with the orbit equation in the plane. The points of both lie on the exact path."></svg></div>
@@ -72,12 +114,12 @@ $$\Delta\phi = \Delta\lambda\; h\, u^2$$
   <span><i class="swatch" style="border-color:var(--orange)"></i> RK4 in the plane, a ring per step</span>
   <span><i class="swatch dash" style="border-color:var(--green)"></i> the exact path</span>
 </div>
-<figcaption>Figure 1. One ray in its plane ($r_s = 1$, camera at $r = 10.98$ on the right), traced with lesson C3's step rule by both integrators. The dots and the rings sit on top of each other and on the exact path; the readout gives how far each integrator's points get from the exact path and how far each final direction is from the exact one, in pixels of a 60° view at 1080p. Make the steps 8 times longer and both drift off, the 3D points much further than the rings. At $14.2°$ the ray passes just outside the photon sphere (dashed circle) and winds partway around it.</figcaption>
+<figcaption>Figure 1. One ray, calculated in both ways: dots for the old one, rings for the new one. They lie on top of each other, and on the exact path. Now make the steps 8 times longer: both become wrong, but the old one much more.</figcaption>
 </figure>
 
-<h2 id="4">4. The HLSL</h2>
+<h2 id="5">5. The code</h2>
 
-<p>Three small functions: the right side of the orbit equation, lesson C3's step rule written for a radius instead of a position, and the direction of motion, which the sky needs at the end. Differentiating $\vect r(\phi)$ above, the direction is along $u\,(\cos\phi\,\vect e_y - \sin\phi\,\vect e_x) - u'\,(\cos\phi\,\vect e_x + \sin\phi\,\vect e_y)$: a part across the radius and a part along it.</p>
+<p>First three small functions: the equation, the step rule, and the direction of flight, which we need for the sky at the end.</p>
 
 <pre><code class="language-hlsl">// The orbit equation of lesson B8, u'' = 1.5 kRs u^2 - u, for u = 1/r and ' = d/dphi.
 float OrbitAcceleration(float u)
@@ -106,7 +148,12 @@ float3 InPlaneDirection(float3 ex, float3 ey, float cosPhi, float sinPhi, float 
     return normalize(u * tangential - w * radial);
 }</code></pre>
 
-<p>In the kernel, the plane and the starting values replace the 3D state. The capture test of lesson C4 and its stopping radius stay as they are, since they only need $h^2$ at the camera:</p>
+<details class="worked"><summary>Where the direction of flight comes from</summary>
+<p>The position is $\vect r = \frac1u\,\vect e_r$ with $\vect e_r = \cos\phi\,\vect e_x + \sin\phi\,\vect e_y$. When the angle grows, $\vect e_r$ turns: its derivative is $\vect e_\phi = \cos\phi\,\vect e_y - \sin\phi\,\vect e_x$ (lesson <a href="A_02_coordinates_and_bases.html#2">A2</a>). And the derivative of $\frac1u$ is $-\frac{u'}{u^2}$. By the product rule:</p>
+$$\frac{\dd\vect r}{\dd\phi} = \frac1u\,\vect e_\phi - \frac{u'}{u^2}\,\vect e_r.$$
+<p>We need only the direction, so we may multiply by $u^2$. That gives $u\,\vect e_\phi - u'\,\vect e_r$, which is the last line of the code. There $u'$ is called <code>w</code>.</p>
+</details>
+<p>In the kernel, we set up the sheet of paper and the start values:</p>
 
 <pre><code class="language-hlsl">    float3 pos = g_CameraPos;
     float3 vel = CameraRayDirection(id.xy);
@@ -140,7 +187,8 @@ float3 InPlaneDirection(float3 ex, float3 ey, float cosPhi, float sinPhi, float 
     float sinPhi = 0.0;
     // ... color, transmittance and offset as in lessons C6 to C8</code></pre>
 
-<p>The loop steps $(u, u')$ with RK4 in $\phi$, turns the angle back into a 3D position, and from there everything is lesson C8's code. The exits compare $u$ instead of $r^2$: $r &lt; r_\text{stop}$ is $u\,r_\text{stop} &gt; 1$. One sine and one cosine per step are cheap on a GPU; turning the previous pair by $\Delta\phi$ with a short series instead was measured slower.</p>
+<p>There is one special case. If the ray points exactly at the black hole, then $h = 0$, and there are infinitely many planes. We take any of them and a tiny $h$. Otherwise we would divide by zero.</p>
+<p>And this is the loop. Everything after the step is the same as before:</p>
 
 <pre><code class="language-hlsl">    bool fellIn = false;
     [loop]
@@ -201,18 +249,18 @@ float3 InPlaneDirection(float3 ex, float3 ey, float cosPhi, float sinPhi, float 
     g_Output[id.xy] = float4(color, 1.0);</code></pre>
 
 <div class="callout warn">
-<strong>Keep the horizon exit.</strong> With the early exit of lesson C4, a camera outside the photon sphere never sees a ray reach the horizon: the capture test stops them all first. Inside the photon sphere it is different, and a quarter of the pixels end at the horizon. Without that exit, a ray falling to $r \approx 0$ makes $u$ huge; in the 3D loop the same mistake flung rays out in one enormous step and the disk's march then walked that segment in tiny steps until the GPU timed out.
+<strong>Keep the stop at the horizon.</strong> You may think that the early exit of lesson C4 makes it unnecessary. But inside of $r = 1.5$, some rays that start outward still fall in. Without the stop, such a ray gets to $r \approx 0$, and one step can become gigantic. In our first version this froze the graphics card.
 </div>
 
-<h2 id="5">5. A planet test that drops out</h2>
+<h2 id="6">6. A gift: the planet</h2>
 
-<p>Lesson C8 tests the planet against every segment of every ray: a distance check, and for close segments the ray–sphere intersection. With the plane known, one test per pixel replaces all of them. The ray never leaves its plane, and the straight segments between its points lie in the plane too. So if the planet's center is farther from the plane than the planet's radius,</p>
-$$|\vect n\cdot\vect r_\text{planet}| &gt; R_\text{planet},$$
-<p>no segment can touch it, and the per-step test is skipped for the whole ray. That is the case for almost every pixel, since the planet is small and every plane contains the black hole's center. The test is exact: in every view the image did not change by a single bit. The planet's lensed images survive it, because the rays that form them have planes through the planet too. It saved another 0.03 to 0.12 ms on top of the in-plane integration.</p>
+<p>In lesson C8 we tested the planet in every step of every ray. Now we know the plane of the whole ray. If the planet does not touch this plane, <b>the ray can never hit it</b>. One test per pixel is enough:</p>
+$$|\vect n\cdot\vect r_\text{planet}| \gt R_\text{planet} \;\Rightarrow\; \text{no hit, in the whole ray}.$$
+<p>$\vect n$ is the direction perpendicular to the plane, and the product is the distance of the planet from it. For almost all pixels, the test for the planet is gone. The picture stays exactly the same, to the last bit.</p>
 
-<h2 id="6">6. Is it the same image?</h2>
+<h2 id="7">7. Is it the same picture?</h2>
 
-<p>Not bit for bit: the points along each ray move slightly, and with them the places where the disk's march takes its samples. The fair question is whether it is as accurate as before, so both versions were compared with a reference rendered by the 3D integration with steps 8 times smaller and an 8000-step budget. Ten views were used: the six of lesson C11's tables, the shadow filling the view, cameras inside and just outside the photon sphere, and one next to the horizon. In every view the in-plane image is as close to the reference as the 3D one. After a slight blur, which keeps the geometry and averages out the march's grain, both differ from the reference by 0.01 to 0.23/255 on average, by the same amount view by view. No pixel is NaN or infinite, and the pixels whose rays point straight at the black hole come out right. Compared with each other, the two versions differ the same way each differs from the reference: in the grain of the disk, and in single pixels of the photon ring and the stars, where neighboring rays already disagree.</p>
+<p>Not to the last bit, because the points on the ray are at slightly different places. So lesson C10's test cannot give zero. Then the fair question is: is the new one <b>as good</b> as the old one? We compare both with a very exact picture, made with 8 times smaller steps. In ten different views, both have the same small error, at most 0.23 of 255 on average.</p>
 
 <figure>
 <div id="lv12" role="img" aria-label="A live render that switches between the 3D integration and the in-plane integration, with camera presets, a step count view, timing, and below it the difference between the two."></div>
@@ -235,55 +283,63 @@ $$|\vect n\cdot\vect r_\text{planet}| &gt; R_\text{planet},$$
 </div>
 <canvas id="ipCanvas" class="c12canvas" width="1400" height="788" role="img" aria-label="The difference between the in-plane and the 3D render of the same view, amplified eight times."></canvas>
 <div class="panel" id="ipRead2"></div>
-<figcaption>Figure 2. The renderer of chapter C with both integrators, the planet included. The image does not visibly change between them; "compare and time" renders the view with each, shows their per-channel difference after tone mapping, amplified 8 times (black is identical), and times both. The difference is a sprinkle of single pixels in the disk's grain, the photon ring and the stars. Timings are this browser's WebGPU at the canvas size, about half of 1080p.</figcaption>
+<figcaption>Figure 2. Live: switch between the two ways. You should see no difference. "Compare and time" shows the difference 8 times brighter, and measures both on your graphics card.</figcaption>
 </figure>
 
-<h2 id="7">7. What it saves</h2>
+<p>And the time, in milliseconds per picture (full HD, RTX 5070):</p>
+<div class="tablewrap"><table class="c12num">
+<tr><th>View</th><th>3D</th><th>In the plane</th><th>Saved</th></tr>
+<tr><td>Usual view</td><td>3.62</td><td>2.89</td><td>20%</td></tr>
+<tr><td>Close to the disk</td><td>2.27</td><td>1.79</td><td>21%</td></tr>
+<tr><td>Over the disk</td><td>1.59</td><td>1.41</td><td>11%</td></tr>
+<tr><td>Straight down</td><td>0.99</td><td>0.98</td><td>1%</td></tr>
+<tr><td>From above</td><td>2.53</td><td>2.03</td><td>20%</td></tr>
+<tr><td>From the side</td><td>2.78</td><td>1.94</td><td>30%</td></tr>
+<tr><td>The shadow fills the picture</td><td>1.79</td><td>1.43</td><td>20%</td></tr>
+<tr><td>Inside of $r = 1.5$</td><td>2.79</td><td>1.50</td><td>46%</td></tr>
+</table></div>
+<p>The longer the rays fly, the more we save. Straight down, they stop in the disk after a few steps, so there is nothing to win. Inside of $r = 1.5$, they circle the black hole for hundreds of steps, and we save almost half.</p>
 
-<p>Per step first. Two minimal kernels run only the integration loops, lesson C3's and section 4's, each producing the 3D position the disk march reads; compiled with fxc for <code>cs_5_0</code> with <code>/O3</code>, with every component of a vector counted as one operation and register copies left out:</p>
-
+<details class="worked"><summary>How much work is one step?</summary>
+<p>Counted in the compiled shader. Special functions are square roots, divisions, sines and cosines, which take longer.</p>
 <table class="c12num c12ops">
-<tr><th>per RK4 step</th><th>3D (lesson C3)</th><th>in the plane</th></tr>
-<tr><td>each of the four acceleration evaluations</td><td>9 operations, a square root, a reciprocal</td><td>2 operations</td></tr>
-<tr><td>numbers the four stages combine</td><td>6 ($\vect r$, $\vect v$)</td><td>2 ($u$, $u'$)</td></tr>
-<tr><td>back to a 3D position for the disk</td><td>nothing: $\vect r$ is the state</td><td>a sine, a cosine, a reciprocal, 10 operations</td></tr>
-<tr><td>the whole step, with the step size and the exits</td><td>84 operations, 8 special functions</td><td>48 operations, 4 special functions</td></tr>
+<tr><th>Per RK4 step</th><th>3D (lesson C3)</th><th>In the plane</th></tr>
+<tr><td>The acceleration, four times</td><td>36 operations, 8 special functions</td><td>8 operations</td></tr>
+<tr><td>Numbers to add up in RK4</td><td>6</td><td>2</td></tr>
+<tr><td>Back to three coordinates</td><td>nothing to do</td><td>10 operations, sine, cosine, division</td></tr>
+<tr><td>Everything together, with step size and exits</td><td>84 operations, 8 special functions</td><td>48 operations, 4 special functions</td></tr>
 </table>
+<p>The 3D version in the table of times did a little more work than the one in lesson C3: it calculated $h^2$ again in each of the four parts. Compared with lesson C3's version, figure 2 saves 8 to 21%, depending on the view.</p>
+</details>
 
-<p>About 40% fewer operations and half the special functions: square roots, reciprocals, sines and cosines, which run on the GPU's special function units at a fraction of the rate of multiply-adds. Most of it is the acceleration, where 36 operations, four square roots and four reciprocals become 8 operations. Combining the stages shrinks with the state, from six numbers to two. Turning the angle back into a position gives some of it back. The step count stays the same, since the step rule is lesson C3's.</p>
-<p>How much of a frame that is depends on how much of the frame the integration is. On a complete renderer of this chapter, at 1920×1080 on an RTX 5070, in milliseconds per frame, the in-plane integration with the planet test of section 5:</p>
+<h2 id="8">8. When does it not work?</h2>
 
-<table class="c12num">
-<tr><th>view</th><th>3D RK4</th><th>in the plane</th><th>saved</th></tr>
-<tr><td>default camera, just outside the disk</td><td>3.62</td><td>2.89</td><td>20%</td></tr>
-<tr><td>close to the disk</td><td>2.27</td><td>1.79</td><td>21%</td></tr>
-<tr><td>over the disk</td><td>1.59</td><td>1.41</td><td>11%</td></tr>
-<tr><td>looking straight down</td><td>0.99</td><td>0.98</td><td>1%</td></tr>
-<tr><td>from above</td><td>2.53</td><td>2.03</td><td>20%</td></tr>
-<tr><td>edge-on</td><td>2.78</td><td>1.94</td><td>30%</td></tr>
-<tr><td>the shadow fills the view</td><td>1.79</td><td>1.43</td><td>20%</td></tr>
-<tr><td>inside the photon sphere, looking sideways</td><td>2.79</td><td>1.50</td><td>46%</td></tr>
-</table>
+<p>It works as long as nothing pushes the ray out of its plane. A <b>rotating</b> black hole does. It drags space around with it, like a spoon in honey (lesson D4), and the ray is carried along to the side. There is no sheet of paper any more. So chapter D goes back to three dimensions, and one picture takes about twice as long.</p>
+<p>A camera that moves is no problem. It only changes the direction in which a ray starts.</p>
 
-<p>The 3D step of that renderer computed $h^2 = |\vect r\times\vect v|^2$ inside each of the four evaluations instead of passing it in, about 130 operations per step against lesson C3's 84, so part of its saving would also come from passing $h^2$ in. Figure 2's 3D integrator passes it in, like lesson C3, and against it the plane still saved 8 to 21% of a frame in this browser, depending on the view and the run.</p>
-<p>The more of a frame the integration is, the more it saves. Edge-on, rays skim the disk and travel far; inside the photon sphere they wind around the black hole for hundreds of steps. Looking straight down, the rays enter the dense disk within a few steps and stop there (lesson C6), so the march is nearly the whole frame and the integrator hardly matters.</p>
-<p>One measurement on the way was misleading, a case of lesson C11's warning. With the sine and cosine replaced by a cheap stand-in, a frame from the default camera was a third of a millisecond faster still. But the stand-in put the points in the wrong places, the rays missed much of the disk, and the march did less work. The honest replacement, turning the previous sine and cosine by each step's small angle with a short series, kept the image and was slower than the hardware's sine and cosine.</p>
+<h2 id="9">9. Check yourself</h2>
 
-<h2 id="8">8. Where it does not apply</h2>
+<p>Answer first, then open.</p>
+<details class="worked"><summary>A ray has $u = 0.5$. Where is it? And is $u''$ positive or negative there?</summary>
+<p>$r = 2$. And $u'' = 0.5\cdot(0.75 - 1) = -0.125$, negative.</p>
+</details>
+<details class="worked"><summary>At which $u$ is $u''$ zero? Do you know this place?</summary>
+<p>At $1.5\,u = 1$, so $u = 2/3$ and $r = 1.5$. It is the photon sphere! If $u' = 0$ there, nothing ever changes, and light goes in a circle (lesson B8).</p>
+</details>
+<details class="worked"><summary>In flat space, without a black hole, the equation is $u'' = -u$. Which path is this?</summary>
+<p>The solution is $u = \cos(\phi - \phi_0)/b$, so $r\cos(\phi - \phi_0) = b$. That is a straight line at the distance $b$ from the center, as it should be. The term $\frac32u^2$ is what bends it.</p>
+</details>
 
-<p>The plane comes from the conserved angular momentum, and it holds as long as nothing turns the ray off it. Nothing in chapter C does: the disk and the planet only absorb and emit along the path. A spinning black hole does: it drags space around with it (lesson D4), only the angular momentum along the spin axis is conserved, and rays wind out of any plane. Chapter D's tracer therefore integrates the full position and momentum, and a Kerr frame costs about twice a Schwarzschild one. A moving camera (lesson E8) is fine: it only changes each pixel's starting direction, and the ray is still planar after that.</p>
-
-<h2 id="9">9. Takeaways</h2>
+<h2 id="10">10. Takeaways</h2>
 <ul>
-<li>A central force conserves $\vect L = \vect r\times\vect v$: every ray stays in the plane through the black hole spanned by the camera position and its direction.</li>
-<li>In that plane, $u'' = \frac32 r_s u^2 - u$ with $u = 1/r$: one number, two operations per evaluation, the same curve as the 3D acceleration.</li>
-<li>Start from $u_0 = 1/r_\text{cam}$, $u'_0 = -(\vect e_x\cdot\vect v)/h$; step $\Delta\phi = \Delta\lambda\,h u^2$ to keep lesson C3's step lengths, so the disk and the planet see the same segments.</li>
-<li>Rays aimed straight at the black hole get any plane and a tiny $h$; keep the horizon exit.</li>
-<li>The planet can only be hit if it is within its radius of the plane: one exact test per pixel instead of one per step.</li>
-<li>Per RK4 step, 48 operations and 4 special functions instead of lesson C3's 84 and 8, with the same number of steps.</li>
-<li>As accurate as the 3D integration against a reference with 8 times smaller steps; 11 to 46% less time per frame, except where rays stop in the disk after a few steps.</li>
-<li>It depends on the plane: a spinning black hole breaks it, and chapter D goes back to 3D.</li>
+<li><b>Every ray is flat.</b> It stays in the plane of the black hole, the camera and its first direction.</li>
+<li><b>In the plane:</b> $u = 1/r$ and $u'' = \frac32u^2 - u$. Two operations.</li>
+<li><b>Start:</b> $u = 1/r_\text{camera}$ and $u' = -\dot r/h$. <b>Step:</b> $\Delta\phi = \Delta\lambda\,h\,u^2$.</li>
+<li><b>The disk and the planet</b> still get points in space. The planet needs only one test per pixel for most rays.</li>
+<li><b>The same quality</b>, in up to 46% less time.</li>
+<li><b>Not for rotating black holes.</b></li>
 </ul>
+<p>This is the end of chapter C. You have built a complete renderer for a black hole, from an empty Unity project to a picture as in the film. Congratulations!</p>
 
 <p class="small">References: J. P. M. Binet's form of the orbit equation, in H. Goldstein, C. Poole and J. Safko, <i>Classical Mechanics</i>, 3rd ed., Addison-Wesley (2002), section 3.7. S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford University Press (1983), chapter 3, for the null geodesics of the Schwarzschild metric in this form. J. B. Hartle, <i>Gravity</i>, Addison-Wesley (2003), chapter 9. E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I</i>, Springer (1993), chapter II.1, for changing the independent variable of an integration.</p>
 
@@ -515,7 +571,7 @@ function ipDraw() {
   function px(p) {
     return [cx + p[0] * scale, cy - p[1] * scale];
   }
-  fgCircle(g, cx, cy, scale, { fill: 'var(--ink)' });
+  fgCircle(g, cx, cy, scale, { fill: 'var(--hole)', stroke: 'var(--muted)', width: 1 });
   fgCircle(g, cx, cy, 1.5 * scale, { fill: 'none', stroke: 'var(--muted)', width: 1, dash: '4 4' });
 
   var psi = fgValue('ipP') * Math.PI / 180;

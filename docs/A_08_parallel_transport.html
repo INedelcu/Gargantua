@@ -23,33 +23,39 @@
 </nav>
 
 <h1>Parallel transport</h1>
-<p class="sub">Carrying a vector along a path without turning it. In flat space it comes back unchanged; on a sphere it comes back rotated by an angle equal to the enclosed area. That rotation is the most direct way to detect curvature, and in spacetime it makes gyroscopes precess.</p>
+<p class="sub">Carrying an arrow along a path without turning it. On a flat floor it comes back as it left. On a sphere it comes back turned, and the angle tells you how much curvature the path went around.</p>
 
-<p class="lead">In a flat plane, "the same direction" means the same direction everywhere: you can compare arrows at different places by sliding one onto the other. On a curved surface there is no such global notion. What remains is a local rule for carrying a vector along a path, keeping it as unchanged as the surface allows. This page defines that rule, runs it around loops on a sphere and on a cone, and shows that the mismatch after a loop measures the curvature inside it. Lesson A9 turns that measurement into the Riemann tensor.</p>
+<p class="lead">On a flat floor, "the same direction" is easy. Slide an arrow from one place to another, and you can compare it with any other arrow. On a curved surface that fails: an arrow that lies flat on the ground in Paris would stick out of the ground in Tokyo. All we can do is carry it there, step by step, and be careful not to turn it on the way. This page makes "not turning it" precise, tries it on round trips, and finds that the arrow does not always come home the way it left. That failure is the cleanest way to notice curvature, and lesson A9 builds on it.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Removing a part of an arrow</b> (<a href="A_01_vectors_and_derivatives.html#2">A1</a>): with a unit vector $\vect n$, the dot product $\vect V\cdot\vect n$ says how much of $\vect V$ points along $\vect n$. $\vect V - (\vect V\cdot\vect n)\,\vect n$ is what is left.</li>
+<li><b>Angles on a sphere</b> (<a href="A_02_coordinates_and_bases.html#6">A2</a>): $\theta$ is measured from the north pole. On a unit sphere $\vect e_\theta$ points south and is 1 long, and $\vect e_\phi$ points east and is $\sin\theta$ long.</li>
+<li><b>True change along a path</b> (<a href="A_05_christoffel_symbols.html#5">A5</a>): the change of the components plus the change of the basis vectors, $\frac{\dd V^k}{\dd\lambda} + \Gamma^k{}_{ij}V^i\frac{\dd x^j}{\dd\lambda}$.</li>
+<li><b>Geodesic</b> (<a href="A_06_geodesics.html#1">A6</a>): the path of a car that never steers. On a sphere these are the great circles.</li>
+</ul>
+</div>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> A vector is parallel transported along a curve when its covariant derivative along the curve is zero, $\frac{\dd V^k}{\dd\lambda} + \Gamma^k{}_{ij}V^i\frac{\dd x^j}{\dd\lambda} = 0$; around a closed loop on a sphere of radius $a$ it comes back rotated by the enclosed area divided by $a^2$, which for the cap above colatitude $\theta_0$ is $2\pi(1 - \cos\theta_0)$.
+<strong>One-sentence summary.</strong> An arrow is parallel transported when its true rate of change along the path is zero, $\frac{\dd V^k}{\dd\lambda} + \Gamma^k{}_{ij}V^i\frac{\dd x^j}{\dd\lambda} = 0$; after a closed loop on a sphere of radius $a$ it comes back turned by the enclosed area divided by $a^2$, and on a flat surface it comes back unchanged.
 </div>
 
-<h2 id="1">1. The rule</h2>
+<h2 id="1">1. A round trip with an arrow</h2>
 
-<p>Think of an ant walking on a surface while carrying a stick tangent to it. The ant never rotates the stick relative to itself and the surface: it only tilts it as much as needed to keep it tangent. That is <b>parallel transport</b>. In equations, the change of the vector along the path, measured with the covariant derivative of lesson A5, is zero:</p>
-<div class="eqbox">
-$$\frac{\dd V^k}{\dd\lambda} + \Gamma^k{}_{ij}\,V^i\,\frac{\dd x^j}{\dd\lambda} = 0.$$
-</div>
-<p>Given the path $x(\lambda)$, this is a first-order differential equation for the components $V^k$, which can be stepped along the path just like the geodesic equation. On a surface embedded in 3D space there is an equivalent recipe that is easy to program: move a small step along the path, then remove the part of the vector that sticks out of the surface (project it onto the new tangent plane) and restore its length. In the limit of small steps this is exactly the equation above.</p>
-
-<p>Two properties follow directly. Parallel transport preserves lengths and angles (it is a rotation, never a stretch). And a geodesic is a curve that parallel transports its own velocity: the definition of "straightest" in lesson A6 is this rule applied to the tangent vector.</p>
-
-<h2 id="2">2. Around a loop on a sphere</h2>
-
-<p>Carry a vector around a closed loop on a sphere and compare it with where it started. The figure does this for two loops: a circle of latitude, and a triangle made of three geodesics (from the north pole down a meridian, along the equator, and back up another meridian). In both cases the vector returns rotated, although it was never turned along the way.</p>
+<p>Start at the north pole with an arrow in your hands. Point it straight ahead, along the way you are about to go. The one rule of the trip: <b>you may turn, the arrow may not</b>.</p>
+<ol>
+<li><b>Walk down to the equator.</b> The arrow points straight ahead all the way. When you arrive, it points south.</li>
+<li><b>Turn left and walk east along the equator, a quarter of the way around.</b> You turn, the arrow does not. It keeps pointing south, to your right. It has no reason to lean forward or back, because the equator is a straight path.</li>
+<li><b>Turn left again and walk north, back to the pole.</b> The arrow still points south. Now that is straight behind you.</li>
+</ol>
+<p>You are back at the pole. At the start the arrow pointed down the first meridian. Now it points down the other one, a quarter turn away. <b>The arrow has turned by 90°, although nobody ever turned it.</b> On a flat floor this cannot happen, whatever loop you walk.</p>
 
 <figure>
 <div id="pt3d" role="img" aria-label="A sphere with a vector parallel transported around a closed loop, returning rotated."></div>
 <div class="ctl">
+  <button id="ptTri" type="button">triangle through the pole</button>
   <button id="ptPar" type="button">around a circle of latitude</button>
-  <button id="ptTri" type="button">geodesic triangle</button>
   <button id="ptPlay" type="button">play</button>
 </div>
 <div class="ctl">
@@ -58,43 +64,22 @@ $$\frac{\dd V^k}{\dd\lambda} + \Gamma^k{}_{ij}\,V^i\,\frac{\dd x^j}{\dd\lambda} 
 </div>
 <div class="panel" id="ptRead"></div>
 <div class="legend">
-  <span><i class="swatch" style="border-color:var(--orange)"></i> transported vector</span>
-  <span><i class="swatch" style="border-color:var(--muted)"></i> starting vector, for comparison</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> the carried arrow</span>
+  <span><i class="swatch" style="border-color:var(--muted)"></i> the arrow at the start</span>
   <span><i class="dot" style="background:var(--blue);opacity:.35"></i> enclosed area</span>
 </div>
-<figcaption>Figure 1. Drag to rotate. The vector is carried with the step-and-project rule (2000 steps). For the circle of latitude, the slider sets its colatitude; for the triangle, the angle between the two meridians. The readout compares the final rotation with the enclosed area (unit sphere).</figcaption>
+<figcaption>Figure 1. Drag to rotate, and press play to watch the trip. With the triangle, the slider sets the angle between the two meridians: the arrow comes back turned by exactly that angle. With the circle of latitude, it sets how far from the pole you walk.</figcaption>
 </figure>
 
-<p>The numbers match a theorem: on a surface with Gaussian curvature $K$ (for a sphere of radius $a$, $K = 1/a^2$; lesson A9), the rotation after a small loop equals the integral of the curvature over the enclosed area,</p>
-$$\Delta\alpha = \iint K\,\dd A.$$
-<p>For the cap above colatitude $\theta_0$ on a unit sphere, the area is $2\pi(1 - \cos\theta_0)$. For the triangle with angle $\Delta\phi$ at the pole, it is $\Delta\phi$, which is also the amount by which its angle sum exceeds $180°$: a triangle on a sphere has angles $90° + 90° + \Delta\phi$. In flat space, both the rotation and the excess are zero.</p>
+<h2 id="2">2. The rule as a program</h2>
 
-<details class="worked"><summary>Worked example: transport along a circle of latitude, from the equation</summary>
-<p>Along the parallel $\theta = \theta_0$, with $\phi$ as the parameter, the transport equation with the sphere's Christoffel symbols gives</p>
-$$\frac{\dd V^\theta}{\dd\phi} = \sin\theta_0\cos\theta_0\,V^\phi, \qquad \frac{\dd V^\phi}{\dd\phi} = -\cot\theta_0\,V^\theta.$$
-<p>In components relative to the unit vectors, $a = V^\theta$ and $b = \sin\theta_0 V^\phi$, this is $\dd a/\dd\phi = \cos\theta_0\,b$ and $\dd b/\dd\phi = -\cos\theta_0\,a$: a rotation at the constant rate $\cos\theta_0$ relative to the local north-east frame. After a full turn the frame is back where it started and the vector has rotated by $2\pi\cos\theta_0$, which is the same as $2\pi(1 - \cos\theta_0)$ in the other direction (they differ by a full turn). At the equator ($\cos\theta_0 = 0$) the vector does not rotate relative to the frame at all, because the equator is a geodesic, yet it still comes back rotated by $2\pi(1 - 0) = 360°$, which is no rotation: a hemisphere's worth of curvature turns it exactly once.</p>
-</details>
-
-<h2 id="3">3. A cone: curvature hiding at one point</h2>
-
-<p>A cone can be made by cutting a wedge out of a flat sheet of paper and gluing the edges. Away from the tip, the surface is flat: parallel transport on it is the same as on the paper. But carry a vector around the tip, and it comes back rotated by the angle of the missing wedge, the <b>deficit angle</b>. All the curvature of the cone is concentrated at its tip. A loop that does not enclose the tip produces no rotation, however large it is.</p>
-
-<figure>
-<div class="svgfig" id="coneBox"><svg id="coneFig" role="img" aria-label="A cone unrolled into a flat sheet with a wedge missing; a vector carried around the tip arrives rotated by the missing angle."></svg></div>
-<div class="ctl">
-  <label>missing wedge <input id="coneD" type="range" min="0" max="180" step="1" value="90"> <b id="coneDOut"></b></label>
-  <label>progress <input id="coneP" type="range" min="0" max="1" step="0.005" value="1"> <b id="conePOut"></b></label>
-</div>
-<div class="panel" id="coneRead"></div>
-<figcaption>Figure 2. The cone unrolled onto the page. On the flat sheet, parallel transport keeps arrows parallel in the usual sense (orange). When the path reaches the cut, the two edges are the same line on the cone: comparing the arriving arrow with the starting one (gray, rotated by the gluing) leaves a mismatch equal to the missing wedge.</figcaption>
-</figure>
-
-<p>The cone is not just a curiosity. Spacetime near a straight cosmic string would be exactly this shape, and the effective "curvature at a point" idea reappears whenever a smooth curvature is approximated by flat pieces, as in a mesh.</p>
-
-<h2 id="4">4. Why it matters in spacetime</h2>
-
-<p>In general relativity, a gyroscope in free fall keeps its spin axis parallel transported along its path through spacetime. Around a massive body, a gyroscope in orbit therefore comes back slightly rotated after each orbit: the <b>geodetic effect</b>, measured by the Gravity Probe B satellite in 2011 at 6.6 arcseconds per year around the Earth. Around a rotating body there is an additional rotation from the spin of the body itself, <b>frame dragging</b>, which is the subject of lesson D4 and is what makes a Kerr black hole look lopsided.</p>
-<p>For a renderer, parallel transport matters in two places. The camera's orientation (its forward, up and right vectors) is a set of vectors at one point of spacetime, and moving a camera along an orbit means transporting that frame (lesson E8). And the polarization of light is parallel transported along each ray, which a polarization-aware renderer would need (not done in this series).</p>
+<p>What exactly does "do not turn it" mean on a bent surface? The arrow has to tilt a little at each step, or it would stick out into space. The rule is to tilt it as little as possible:</p>
+<ol>
+<li>take a small step along the path;</li>
+<li>the arrow now sticks out of the surface a bit. Remove the part that sticks out;</li>
+<li>that made it slightly shorter. Restore its length.</li>
+</ol>
+<p>With numbers, on a unit circle seen from the side. At the point $(1, 0)$ the arrow $(0, 1)$ lies along the circle. Move 10° around. The direction out of the circle is now $\vect n = (0.985, 0.174)$. How much does the arrow stick out? The dot product tells: $(0, 1)\cdot\vect n = 0.174$. Subtract $0.174\,\vect n$ and get $(-0.171, 0.970)$, which is 0.985 long. Restore the length: $(-0.174, 0.985)$. This is the direction of the circle at the new point. The arrow followed the surface and did nothing else.</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">// One step of parallel transport on a surface embedded in 3D: move along the path,
 // then remove the component of V along the new surface normal and restore its length.
@@ -105,12 +90,113 @@ float3 TransportStep(float3 V, float3 newNormal)
     return normalize(tangent) * len;
 }</code></pre>
 
-<h2 id="5">5. Takeaways</h2>
+<p>This is <b>parallel transport</b>. Figure 1 uses this function, 2000 times per loop.</p>
+
+<h2 id="3">3. The rule with Christoffel symbols</h2>
+
+<p>The program needs a surface in 3D space. A black hole does not come with one. There, we use the numbers of lesson A5: the true rate of change of a vector along a path is $\frac{\dd V^k}{\dd\lambda} + \Gamma^k{}_{ij}V^i\frac{\dd x^j}{\dd\lambda}$. "Do not turn it" means that this is zero:</p>
+<div class="eqbox">
+$$\frac{\dd V^k}{\dd\lambda} = -\Gamma^k{}_{ij}\,V^i\,\frac{\dd x^j}{\dd\lambda}.$$
+</div>
+<p>Read it as an instruction: "when you step in direction $j$, change the components by this much, to make up for the basis vectors, which turn".</p>
+<p>Try one step. Stand on the unit sphere at $\theta = 45°$ with an arrow of length 1 pointing south, $V^\theta = 1$, $V^\phi = 0$. Go east by $\Delta\phi = 0.1$. The sphere's symbols are $\Gamma^\theta{}_{\phi\phi} = -\sin\theta\cos\theta$ and $\Gamma^\phi{}_{\theta\phi} = \cot\theta = 1$, so</p>
+$$\Delta V^\theta = \sin\theta\cos\theta\;V^\phi\,\Delta\phi = 0, \qquad \Delta V^\phi = -\cot\theta\;V^\theta\,\Delta\phi = -0.1.$$
+<p>$V^\phi$ became negative: the arrow leans a little to the <b>west</b>. The vector $\vect e_\phi$ is 0.707 long here, so the arrow's tip moved west by 0.071, an angle of about 4°. That may look odd, since we did not turn it. But it is the compass that turned. "South" at the new place is not the same direction as "south" at the old one.</p>
+
+<p>Two facts follow from the rule:</p>
 <ul>
-<li><b>Parallel transport</b> carries a vector along a path with zero covariant derivative: $\dot V^k + \Gamma^k{}_{ij}V^i\dot x^j = 0$. It preserves lengths and angles.</li>
-<li><b>Geodesics</b> parallel transport their own velocity.</li>
-<li><b>Around a closed loop,</b> the vector returns rotated by $\iint K\,\dd A$: $2\pi(1 - \cos\theta_0)$ for a polar cap of the unit sphere, the angle excess for a geodesic triangle, the deficit angle around the tip of a cone, zero in flat space.</li>
-<li><b>In spacetime,</b> gyroscopes are parallel transported (geodetic precession, frame dragging), and so are camera frames and polarization vectors.</li>
+<li><b>Lengths and angles are kept.</b> Two arrows carried together keep the angle between them. The reason is the one of lesson <a href="A_06_geodesics.html#5">A6</a>: the dot product of two arrows can only change if one of the arrows truly changes, and here neither does.</li>
+<li><b>A geodesic carries its own velocity.</b> Put $V^i = \dot x^i$ into the rule and it becomes the geodesic equation. The non-steering car of lesson A6 keeps the arrow painted on its hood pointing straight ahead.</li>
+</ul>
+
+<h2 id="4">4. All the way around a parallel</h2>
+
+<p>Continue the walk of section 3 around the whole parallel at 45°. Every step of 0.1 turns the arrow by another 0.0707 radians relative to the compass. That is 0.707 per radian of longitude, the cosine of 45°. In general, on the parallel at $\theta_0$, the rate is $\cos\theta_0$. (The small zero marks a fixed value: $\theta$ stays the same during this walk. The worked example below derives the rate.) After a full circle of 360° the arrow has turned by</p>
+$$360°\cdot\cos45° = 254.6°.$$
+<p>The compass is back where it was, so this is the turn you see when you come home: 254.6° one way, which looks the same as $360° - 254.6° = 105.4°$ the other way.</p>
+<p>Check the two extremes, because they make sense without a formula:</p>
+<ul>
+<li><b>Very close to the pole</b> the ground is almost flat. The arrow turns by almost 360° relative to the compass. In other words, it does not turn at all: "south" swings around once while you circle the pole, and the arrow stays as it is.</li>
+<li><b>On the equator</b> the rate is $\cos90° = 0$. The equator is straight, and an arrow pointing south keeps pointing south.</li>
+</ul>
+
+<details class="worked"><summary>Worked example: the same from the two equations</summary>
+<p>Along the parallel, with $\phi$ as the parameter, the rule gives</p>
+$$\frac{\dd V^\theta}{\dd\phi} = \sin\theta_0\cos\theta_0\,V^\phi, \qquad \frac{\dd V^\phi}{\dd\phi} = -\cot\theta_0\,V^\theta.$$
+<p>Measure both parts in real lengths: $a = V^\theta$ to the south and $b = \sin\theta_0\,V^\phi$ to the east. Replace $\sin\theta_0V^\phi$ by $b$ in the first equation. Multiply the second one by $\sin\theta_0$, and use $\sin\theta_0\cot\theta_0 = \cos\theta_0$. Then</p>
+$$\frac{\dd a}{\dd\phi} = \cos\theta_0\;b, \qquad \frac{\dd b}{\dd\phi} = -\cos\theta_0\;a.$$
+<p>Each part changes in proportion to the other one, with opposite signs. That is a rotation: $a = \cos(\omega\phi)$, $b = -\sin(\omega\phi)$ with the rate $\omega = \cos\theta_0$ ($\omega$ is the Greek letter omega, often used for a rate of turning). Check the first equation: the derivative of $\cos(\omega\phi)$ is $-\omega\sin(\omega\phi)$, which is $\omega b$. After $\phi = 2\pi$ the angle is $2\pi\cos\theta_0$.</p>
+</details>
+
+<h2 id="5">5. The turn is the area inside</h2>
+
+<p>Compare the turns with the areas that the loops enclose. On a unit sphere the whole surface has the area $4\pi$.</p>
+<div class="tablewrap"><table>
+<tr><th>Loop</th><th>Enclosed area</th><th>Turn of the arrow</th></tr>
+<tr><td>The triangle of section 1</td><td>one eighth of the sphere: $\tfrac{4\pi}{8} = 1.571$</td><td>90° = 1.571 radians</td></tr>
+<tr><td>The parallel at 45°</td><td>the cap above it: $2\pi(1 - \cos45°) = 1.840$</td><td>105.4° = 1.840 radians</td></tr>
+<tr><td>The parallel at 10°</td><td>$2\pi(1 - \cos10°) = 0.0955$</td><td>5.5° = 0.0955 radians</td></tr>
+</table></div>
+<details class="worked"><summary>Where the area of a cap comes from</summary>
+<p>Cut the cap into thin rings around the pole. The ring at the angle $\theta$ has the radius $\sin\theta$, so it is $2\pi\sin\theta$ long. It is $\dd\theta$ wide. Its area is $2\pi\sin\theta\,\dd\theta$. Add up all the rings from the pole to $\theta_0$:</p>
+$$\int_0^{\theta_0}2\pi\sin\theta\,\dd\theta = 2\pi\left(-\cos\theta_0 + \cos0\right) = 2\pi(1 - \cos\theta_0),$$
+<p>because $-\cos\theta$ is the function whose derivative is $\sin\theta$. For the whole sphere, $\theta_0 = 180°$ gives $2\pi\cdot2 = 4\pi$.</p>
+</details>
+<p>The table shows it: on the unit sphere, <b>the turn, in radians, equals the area inside the loop</b>. This is true for every parallel. The turn is $2\pi - 2\pi\cos\theta_0$, and that is the area of the cap. On a sphere of radius $a$, divide the area by $a^2$. A number that says "how much turn per unit of area" is a natural measure of how curved the surface is. It is called the <b>Gaussian curvature</b> $K$ (lesson A9), and for a sphere</p>
+<div class="eqbox">
+$$\text{turn} = K\cdot\text{area}, \qquad K = \frac{1}{a^2}.$$
+</div>
+<p>If $K$ varies from place to place, add up $K$ times area over small patches, which is written $\iint K\,\dd A$.</p>
+<p><b>Why the area?</b> Cut the inside of the loop into many small tiles and carry the arrow around each one. Every edge inside is walked twice, once in each direction, by the two tiles that share it, and those two turns cancel. Only the outer edges are left, and they are the big loop. So the turn of the big loop is the sum of the turns of the tiles. Twice as many tiles give twice the turn.</p>
+
+<p><b>How big is it on Earth?</b> A triangle with sides of 1000 km has an area of about 433,000 km². Divided by $(6371\ \text{km})^2$, that is 0.0107 radians, or 0.6°. For a football field it is far too small to notice, and that is why the ground looks flat.</p>
+<p>The same number shows up in the angles of a triangle. On a flat floor they add up to 180°. The big triangle of section 1 has three right angles, 270° in total, which is 90° too much. The excess equals the turn.</p>
+
+<h2 id="6">6. A cone: all the curvature in one point</h2>
+
+<p>Here is something you can make with scissors. Draw a circle on paper, cut out a wedge of 90°, and glue the two edges together. You get a cone.</p>
+<p>The paper was flat, and bending it did not stretch it. So away from the tip nothing changed: carry an arrow around any loop that does not go around the tip, and it comes back as it left. But a loop around the tip crosses the glued edge. There, 90° are missing, and the arrow comes back turned by 90°, however small or large the loop is.</p>
+
+<figure>
+<div class="svgfig" id="coneBox"><svg id="coneFig" role="img" aria-label="A cone unrolled into a flat sheet with a wedge missing; a vector carried around the tip arrives rotated by the missing angle."></svg></div>
+<div class="ctl">
+  <label>missing wedge <input id="coneD" type="range" min="0" max="180" step="1" value="90"> <b id="coneDOut"></b></label>
+  <label>progress <input id="coneP" type="range" min="0" max="1" step="0.005" value="1"> <b id="conePOut"></b></label>
+</div>
+<div class="panel" id="coneRead"></div>
+<figcaption>Figure 2. The cone, unrolled onto the page. On the flat sheet all orange arrows are parallel in the ordinary sense. When the path reaches the cut, the two red edges are one and the same line on the cone. Compare the arriving arrow with the one that started (gray, turned by the gluing): the difference is the missing wedge.</figcaption>
+</figure>
+
+<p>So all the curvature of a cone sits in its tip. The corners of a triangle mesh are the same: each flat triangle has no curvature, and the turning is hidden in the vertices.</p>
+
+<h2 id="7">7. In spacetime</h2>
+
+<p>A spinning gyroscope is an arrow that nature carries for us. In free fall its axis is parallel transported along its path through spacetime. Around the Earth, spacetime is slightly curved, so after each orbit the axis has turned a little, although nothing touched it. The satellite Gravity Probe B measured this <b>geodetic effect</b> in an orbit around the Earth: 6.6 arcseconds per year, about the size of a coin seen from 500 meters away. A rotating body turns the axis in one more way, called <b>frame dragging</b>. That is the subject of lesson D4, and it makes a rotating black hole look lopsided.</p>
+<p>A renderer meets parallel transport in two places. A camera has three arrows, forward, up and right. When it moves along an orbit, they have to be carried along (lesson E8). And the polarization of light is carried along each ray, which only matters for renderers that care about polarization. This one does not.</p>
+
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>You repeat the trip of section 1, but walk half way around the equator instead of a quarter. By how much does the arrow turn?</summary>
+<p>By 180°. The loop now encloses a quarter of the sphere, with the area $\pi$, and $\pi$ radians are 180°.</p>
+</details>
+<details class="worked"><summary>An ant carries an arrow around a loop on a rolled-up sheet of paper (a cylinder). Does it come back turned?</summary>
+<p>Not if the loop can be drawn on the flat sheet: rolling it up did not stretch anything. A loop once around the cylinder gives no turn either, because the two glued edges are parallel and no wedge is missing. A cylinder has no curvature in this sense.</p>
+</details>
+<details class="worked"><summary>On a sphere, you carry an arrow along a great circle all the way around. How does it come back?</summary>
+<p>Unchanged. The great circle encloses half of the sphere, area $2\pi$, so the turn is a full 360°, which is the same as none. This also follows from section 3: along a straight path, the arrow keeps its angle to the direction of travel.</p>
+</details>
+<details class="worked"><summary>A triangle on a planet has angles that add up to 183°. The planet's radius is 1000 km. How large is the triangle?</summary>
+<p>The excess is 3° = 0.0524 radians. The area is that times the radius squared: 52,400 km².</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li><b>Parallel transport</b> carries an arrow along a path with zero true change: $\dot V^k + \Gamma^k{}_{ij}V^i\dot x^j = 0$. On a surface in 3D: step, remove the part that sticks out, restore the length.</li>
+<li>It <b>keeps lengths and angles</b>, and a geodesic carries its own velocity.</li>
+<li><b>Around a closed loop</b> the arrow comes back turned by curvature times enclosed area. On a unit sphere the turn, in radians, is the area.</li>
+<li><b>On flat surfaces</b> there is no turn, and that includes cylinders and cones, except around the tip of a cone.</li>
+<li><b>In spacetime,</b> gyroscopes, camera frames and the polarization of light are carried this way.</li>
 </ul>
 
 <p class="small">References: S. Carroll, <i>Spacetime and Geometry</i>, Addison-Wesley (2004), section 3.3 (parallel transport) and section 3.6 (holonomy). T. Needham, <i>Visual Differential Geometry and Forms</i>, Princeton University Press (2021), chapters 1, 18 and 22 (the step-and-project construction and the cone). C. W. F. Everitt et al., "Gravity Probe B: Final results of a space experiment to test general relativity", <i>Physical Review Letters</i> 106, 221101 (2011).</p>
@@ -194,8 +280,8 @@ function ptStartVector(path) {
     var east = [0, 1, 0];
     return v3scale(v3norm(v3add(north, east)), PT_LEN);
   }
-  // at the pole: pointing along +x rotated a little, so it is not aligned with a leg
-  return v3scale(v3norm([1, 0.6, 0]), PT_LEN);
+  // at the pole: pointing along the first leg
+  return [PT_LEN, 0, 0];
 }
 
 function ptSignedAngle(a, b, n) {
@@ -260,8 +346,8 @@ function ptShow() {
   var deg = 180 / Math.PI;
   document.getElementById('ptRead').innerHTML =
     '<div class="row"><span>enclosed area (unit sphere)</span><b>' + area.toFixed(4) + ' = ' + (area * deg).toFixed(1) + '°</b></div>' +
-    '<div class="row"><span>same, modulo a full turn</span><b>' + (areaMod * deg).toFixed(1) + '°</b></div>' +
-    '<div class="row"><span>rotation of the vector after the loop</span><b>' + (rot * deg).toFixed(1) + '°</b></div>' +
+    '<div class="row"><span>the same, without full turns</span><b>' + (areaMod * deg).toFixed(1) + '°</b></div>' +
+    '<div class="row"><span>turn of the arrow after the loop</span><b>' + (rot * deg).toFixed(1) + '°</b></div>' +
     (pt.mode === 1 ? '<div class="row"><span>triangle angle sum</span><b>90° + 90° + ' + (a * deg).toFixed(0) + '° = ' + (180 + a * deg).toFixed(0) + '°</b></div>' : '');
   pt.scene.requestDraw();
 }
@@ -351,8 +437,8 @@ function ptInit() {
   document.getElementById('ptA').addEventListener('input', ptOnA);
   fgRange('ptP', ptFmtP, ptShow);
   document.getElementById('ptPlay').addEventListener('click', ptTogglePlay);
-  fgButtons(['ptPar', 'ptTri'], ptSetMode, 0);
-  ptSetMode(0);
+  fgButtons(['ptPar', 'ptTri'], ptSetMode, 1);
+  ptSetMode(1);
 }
 
 // ---------------------------------------------------------------- Figure 2: the unrolled cone

@@ -20,137 +20,323 @@
 </nav>
 
 <h1>Coordinates and basis vectors</h1>
-<p class="sub">Cartesian, polar and spherical coordinates, and the basis vectors that come with them. In polar coordinates the basis turns as you move, which is why a point moving in a perfectly straight line has a changing $r$ with a nonzero second derivative.</p>
+<p class="sub">How to say where a point is with a distance and an angle, which way "outward" is, and why a point that moves in a perfectly straight line seems to be pushed when you look only at its distance.</p>
 
-<p class="lead">A black hole is round, so the natural way to describe positions around it is by a distance $r$ from the center and one or two angles. The price is that the directions "outward" and "around" change from point to point. This page works out what that means for velocity and acceleration. The result, the acceleration in polar coordinates, is the first half of the derivation that leads to the shader's equation of motion; the second half (gravity) comes in chapter B.</p>
+<p class="lead">A black hole is round. So it is natural to describe a place by its distance from the center and an angle. This makes many formulas shorter, but it has a price: "outward" is a different direction in every place. On this page we find out what that means for a velocity and for an acceleration. We keep following the light ray of lesson A1. The final result is half of the equation that the shader solves. The other half, gravity, comes in chapter B.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Dot product</b> (<a href="A_01_vectors_and_derivatives.html#2">A1</a>): multiply the components in pairs and add. With a unit vector it gives the length of the shadow in that direction.</li>
+<li><b>Angular momentum</b> (<a href="A_01_vectors_and_derivatives.html#3">A1</a>): $h = |\vect r\times\vect v|$, the area spanned by position and velocity. It stays the same on a straight line.</li>
+<li><b>Dots</b> (<a href="A_01_vectors_and_derivatives.html#4">A1</a>): $\dot r$ is how fast $r$ changes with time, $\ddot r$ is how fast $\dot r$ changes.</li>
+<li><b>Product rule</b> (<a href="A_01_vectors_and_derivatives.html#4">A1</a>): $(fg)' = f'g + fg'$, one term for each factor that changes.</li>
+<li><b>Chain rule</b> (<a href="A_01_vectors_and_derivatives.html#chain1">A1</a>): if $f$ depends on $\phi$ and $\phi$ changes at the rate $\dot\phi$, then $f$ changes at the rate $f'(\phi)\,\dot\phi$.</li>
+</ul>
+</div>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> In polar coordinates the unit vectors $\uvec r$ and $\uvec\phi$ rotate as the point moves, so the acceleration picks up two extra terms, $-r\dot\phi^2$ outward and $2\dot r\dot\phi$ sideways, and a straight line, which has no acceleration at all, satisfies $\ddot r = r\dot\phi^2 = h^2/r^3$.
+<strong>One-sentence summary.</strong> In polar coordinates the arrows "outward" and "sideways" turn as you move, and because of that a velocity has the parts $\dot r$ and $r\dot\phi$, an acceleration gets two extra terms, and a point on a straight line has $\ddot r = h^2/r^3$ although nothing pushes it.
 </div>
 
 <h2 id="1">1. Coordinates are just labels</h2>
 
-<p>A coordinate system is a rule that gives every point a list of numbers. The same point has different labels in different systems:</p>
+<p>In lesson A1 the ray was at $(3, 4)$: 3 to the right and 4 up. These are its <b>Cartesian coordinates</b> $x$ and $y$. We can describe the same point in another way, by answering two questions:</p>
 <ul>
-<li><b>Cartesian</b> $(x, y)$: distances along two perpendicular axes.</li>
-<li><b>Polar</b> $(r, \phi)$: distance from the origin and angle from the $x$ axis, with
-$$x = r\cos\phi,\quad y = r\sin\phi, \qquad r = \sqrt{x^2 + y^2},\quad \phi = \operatorname{atan2}(y, x).$$</li>
-<li><b>Spherical</b> $(r, \theta, \phi)$ in three dimensions: distance, the angle $\theta$ down from the $z$ axis (the colatitude: 0 at the north pole, $90°$ at the equator) and the longitude $\phi$:
-$$x = r\sin\theta\cos\phi,\quad y = r\sin\theta\sin\phi,\quad z = r\cos\theta.$$</li>
+<li><b>How far is it from the origin $O$?</b> The distance is $r = \sqrt{3^2 + 4^2} = 5$.</li>
+<li><b>In which direction is it?</b> The angle from the $x$ axis, counted counterclockwise, is $\phi = 53.1°$. (The Greek letter $\phi$ is called phi.)</li>
 </ul>
-<p>The Schwarzschild black hole of chapter B is described in coordinates $(t, r, \theta, \phi)$ that are spherical coordinates plus time, and the HLSL shader that renders it works in Cartesian $(x, y, z)$. Moving between the two is a large part of what makes the derivation look complicated, so it is worth getting comfortable with it here, in a flat plane where everything can be drawn.</p>
+<p>The pair $(r, \phi) = (5,\ 53.1°)$ are the <b>polar coordinates</b> of the point. The point is the same. Only its label is different. You can translate in both directions:</p>
+<div class="tablewrap"><table>
+<tr><th>from</th><th>to</th><th>formula</th><th>our point</th></tr>
+<tr><td>polar</td><td>Cartesian</td><td>$x = r\cos\phi, \quad y = r\sin\phi$</td><td>$x = 5\cdot0.6 = 3, \quad y = 5\cdot0.8 = 4$</td></tr>
+<tr><td>Cartesian</td><td>polar</td><td>$r = \sqrt{x^2 + y^2}, \quad \phi = \operatorname{atan2}(y, x)$</td><td>$r = 5, \quad \phi = 53.1°$</td></tr>
+</table></div>
+<p><code>atan2(y, x)</code> is a function in HLSL and C# that gives the angle of the point $(x, y)$. Note that $y$ comes first.</p>
 
-<p>Notice that polar coordinates have a flaw: at the origin, $r = 0$ and every value of $\phi$ names the same point. Nothing is wrong with the plane there; the labels just stop being unique. This is our first <b>coordinate singularity</b>. The black hole's horizon will turn out to be one too.</p>
+<h3>Angles in radians</h3>
+<p>Formulas and code measure angles in <b>radians</b>. Walk along a circle around $O$. The angle in radians is the distance you walked, divided by the radius of the circle. A full circle is $2\pi r$ long, so 360° are $2\pi \approx 6.283$ radians. A right angle is $\pi/2 \approx 1.571$, and the angle of our point, 53.1°, is 0.927.</p>
+<p>Radians make one thing very easy, and we will need it all the time:</p>
+<div class="callout math">
+<b>Distance along a circle = radius times angle.</b> If the angle changes by $\Delta\phi$ (in radians) at the distance $r$, you move $r\,\Delta\phi$ along the circle.
+</div>
+<p>At $r = 5$, a change of 0.1 is a walk of 0.5. At $r = 100$, the same change is a walk of 10. (There is a second reason for radians: only with them is the derivative of $\sin$ simply $\cos$.)</p>
+
+<h3>A point with many names</h3>
+<p>Polar coordinates have one weak spot. What is the angle of the origin itself? There $r = 0$, and every $\phi$ gives the same point. Nothing is wrong with the plane at this place. Only the labels fail. Such a place is called a <b>coordinate singularity</b>. Remember the name: the horizon of a black hole looks like a place where something terrible happens, but it turns out to be only a problem of the labels, too (lesson B6).</p>
 
 <h2 id="2">2. Basis vectors: which way is "outward"?</h2>
 
-<p>In Cartesian coordinates, the directions of increasing $x$ and increasing $y$ are the same everywhere: $\uvec x$ and $\uvec y$. In polar coordinates, the direction of increasing $r$ (straight out from the origin) and the direction of increasing $\phi$ (around the origin, counterclockwise) depend on where you are:</p>
+<p>With $x$ and $y$, directions are simple. $x$ grows to the right and $y$ grows upward, everywhere. With $r$ and $\phi$ it depends on where you are. $r$ grows straight away from $O$. If you stand to the right of $O$, that is to the right. If you stand above $O$, it is up.</p>
+<p>Take the place of our ray, $(3, 4)$:</p>
+<ul>
+<li><b>Outward</b> is the direction of the arrow $(3, 4)$ itself. Divide by its length to get a unit vector: $\uvec r = (0.6, 0.8)$.</li>
+<li><b>Sideways</b>, the direction in which $\phi$ grows, is at a right angle to that, counterclockwise. A quarter turn counterclockwise changes an arrow $(a, b)$ into $(-b, a)$. So $\uvec\phi = (-0.8, 0.6)$.</li>
+</ul>
+<p>Since $\cos\phi = 0.6$ and $\sin\phi = 0.8$ here, the general formulas are</p>
 $$\uvec r = (\cos\phi,\ \sin\phi), \qquad \uvec\phi = (-\sin\phi,\ \cos\phi).$$
-<p>These are unit vectors, perpendicular to each other, and they rotate with $\phi$. There is a second, equally natural choice that becomes important in general relativity: the <b>coordinate basis</b>, defined as the change of position per unit change of each coordinate:</p>
-$$\vect e_r = \pd{\vect r}{r} = (\cos\phi,\ \sin\phi) = \uvec r, \qquad \vect e_\phi = \pd{\vect r}{\phi} = (-r\sin\phi,\ r\cos\phi) = r\,\uvec\phi.$$
-<p>$\vect e_\phi$ has length $r$: one radian of $\phi$ moves you by $r$ along the circle, more far out, less near the origin, and nothing at all at the origin, where $\vect e_\phi = \vect 0$. Lesson A3 turns these lengths into the metric. Drag the point:</p>
+<div class="tablewrap"><table>
+<tr><th>where you stand</th><th>outward, $\uvec r$</th><th>sideways, $\uvec\phi$</th></tr>
+<tr><td>right of $O$, $\phi = 0$</td><td>$(1, 0)$, to the right</td><td>$(0, 1)$, up</td></tr>
+<tr><td>at our ray, $\phi = 53.1°$</td><td>$(0.6, 0.8)$</td><td>$(-0.8, 0.6)$</td></tr>
+<tr><td>above $O$, $\phi = 90°$</td><td>$(0, 1)$, up</td><td>$(-1, 0)$, to the left</td></tr>
+</table></div>
+<p>Two such arrows are called a <b>basis</b>, because every other arrow at this place can be put together from them.</p>
+
+<h3>How far does one step of a coordinate take you?</h3>
+<p>The unit vectors show only directions. Now let us also measure how far we get. Stand at $(3, 4)$ again and change one coordinate a little:</p>
+<div class="tablewrap"><table>
+<tr><th>change</th><th>new point</th><th>you moved by</th><th>divided by the change</th><th>length</th></tr>
+<tr><td>$r$ grows by 0.1</td><td>$(3.06,\ 4.08)$</td><td>$(0.06,\ 0.08)$</td><td>$(0.6,\ 0.8)$</td><td class="num">1</td></tr>
+<tr><td>$\phi$ grows by 0.01</td><td>$(2.96,\ 4.03)$</td><td>$(-0.04,\ 0.03)$</td><td>$(-4,\ 3)$</td><td class="num">5</td></tr>
+</table></div>
+<p>(The numbers in the second row are rounded.) One arrow is 1 long, the other is 5 long. That is the rule about circles again: one radian at the distance 5 is a walk of 5.</p>
+<p>These two arrows are called the <b>coordinate basis vectors</b>, $\vect e_r$ and $\vect e_\phi$. Each says how the position changes per unit step of one coordinate while the other stays fixed. In the language of lesson A1, they are the partial derivatives of the position:</p>
+$$\vect e_r = \pd{\vect r}{r} = (\cos\phi,\ \sin\phi), \qquad \vect e_\phi = \pd{\vect r}{\phi} = (-r\sin\phi,\ r\cos\phi).$$
+<p>(On top is the bold $\vect r$, the position. The plain $r$ below is the distance.) Compare them with the unit vectors:</p>
+<ul>
+<li>$\vect e_r$ is the same arrow as $\uvec r$. Its length is always 1.</li>
+<li>$\vect e_\phi$ points the same way as $\uvec\phi$, but it is $r$ times as long. A quick way to compute it is $\vect e_\phi = (-y, x)$, which is $(-4, 3)$ at our point.</li>
+<li>At the origin, $\vect e_\phi$ has the length 0. If you turn there, you do not get anywhere.</li>
+</ul>
 
 <figure>
 <div class="svgfig dragfig" id="basBox"><svg id="basFig" role="img" aria-label="A polar grid with a draggable point showing the polar unit vectors and the coordinate basis vector e phi of length r."></svg></div>
 <div class="panel" id="basRead"></div>
 <div class="legend">
-  <span><i class="swatch" style="border-color:var(--blue)"></i> $\uvec r = \vect e_r$</span>
-  <span><i class="swatch" style="border-color:var(--orange)"></i> $\uvec\phi$ (unit)</span>
-  <span><i class="swatch dash" style="border-color:var(--orange)"></i> $\vect e_\phi = r\,\uvec\phi$</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> $\uvec r = \vect e_r$ (outward)</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> $\uvec\phi$ (sideways, length 1)</span>
+  <span><i class="swatch dash" style="border-color:var(--orange)"></i> $\vect e_\phi = r\,\uvec\phi$ (length $r$)</span>
   <span><i class="swatch" style="border-color:var(--axis)"></i> $\uvec x, \uvec y$</span>
 </div>
-<figcaption>Figure 1. The polar basis at a point. $\uvec x$ and $\uvec y$ (gray) are the same everywhere; $\uvec r$ and $\uvec\phi$ turn as the point moves around the origin, and the coordinate basis vector $\vect e_\phi$ grows with $r$.</figcaption>
+<figcaption>Figure 1. The figure starts at our point $(3, 4)$. Drag it around. The gray arrows $\uvec x$ and $\uvec y$ never change. The blue and the orange arrow turn with the point, and the dashed $\vect e_\phi$ also gets longer when you go farther out.</figcaption>
 </figure>
 
-<h3>Why bother with a non-unit basis?</h3>
+<h2 id="3">3. The arrows turn as you move</h2>
 
-<p>At first glance, unit vectors look cleaner: $\uvec r$ and $\uvec\phi$ always have length 1, so the components of a velocity written in $(\uvec r, \uvec\phi)$ are directly physical speeds (meters per second outward and sideways). So why does general relativity prefer the coordinate basis $(\vect e_r, \vect e_\phi)$?</p>
+<p>When a point moves around $O$, its arrows $\uvec r$ and $\uvec\phi$ turn. How fast? Stand to the right of $O$, at $\phi = 0$, and take a small step around to $\phi = 0.1$:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>at $\phi = 0$</th><th>at $\phi = 0.1$</th><th>change</th><th>so about</th></tr>
+<tr><td>$\uvec r$</td><td>$(1, 0)$</td><td>$(0.995,\ 0.100)$</td><td>$(-0.005,\ 0.100)$</td><td>$0.1$ times $\uvec\phi$</td></tr>
+<tr><td>$\uvec\phi$</td><td>$(0, 1)$</td><td>$(-0.100,\ 0.995)$</td><td>$(-0.100,\ -0.005)$</td><td>$-0.1$ times $\uvec r$</td></tr>
+</table></div>
+<p>The picture shows why. When an arrow of length 1 turns by a small angle, its tip moves along a circle of radius 1. So it moves by the angle, and it moves <i>sideways</i>, at a right angle to the arrow:</p>
 
-<ul>
-<li><b>The components are just the coordinate derivatives.</b> By the chain rule with several variables (lesson A1), a small displacement is
-$$\dd\vect r = \pd{\vect r}{r}\,\dd r + \pd{\vect r}{\phi}\,\dd\phi = \dd r\,\vect e_r + \dd\phi\,\vect e_\phi,$$
-and dividing by $\dd t$ gives the velocity immediately:
-$$\vect v = \dot r\,\vect e_r + \dot\phi\,\vect e_\phi.$$
-No extra factors of $r$ appear in the components; the geometry lives inside the basis vectors instead.</li>
-<li><b>It works in any coordinate system, even skewed or curved ones.</b> A coordinate basis vector $\vect e_\mu = \pd{\vect r}{x^\mu}$ is simply the tangent vector to the curve you trace by varying $x^\mu$ while holding all other coordinates fixed. It does not need to have unit length, and different basis vectors do not even need to be perpendicular.</li>
-<li><b>It hands the geometry directly to the metric.</b> Because $\vect e_r$ and $\vect e_\phi$ carry the scale of the coordinates, their dot products record all lengths and angles at that point:
-$$\vect e_r \cdot \vect e_r = 1, \qquad \vect e_\phi \cdot \vect e_\phi = r^2, \qquad \vect e_r \cdot \vect e_\phi = 0.$$
-In lesson A3, this table of dot products $\vect e_\mu \cdot \vect e_\nu$ becomes the metric tensor $g_{\mu\nu}$.</li>
-</ul>
+<figure>
+<svg viewBox="0 0 640 262" role="img" aria-label="Left: the outward unit vector before and after a small turn; its tip moves toward the sideways direction. Right: the sideways unit vector before and after the same turn; its tip moves toward the inward direction." style="display:block; width:100%; max-width:640px; margin:0 auto">
+  <defs>
+    <marker id="tnB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--blue)"/></marker>
+    <marker id="tnO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--orange)"/></marker>
+    <marker id="tnR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--red)"/></marker>
+  </defs>
+  <g stroke-width="2.6">
+    <line x1="60" y1="225" x2="250" y2="225" stroke="var(--blue)" stroke-opacity="0.45" marker-end="url(#tnB)"/>
+    <line x1="60" y1="225" x2="238.5" y2="160" stroke="var(--blue)" marker-end="url(#tnB)"/>
+    <line x1="252" y1="222" x2="240.5" y2="162" stroke="var(--red)" marker-end="url(#tnR)"/>
+    <line x1="520" y1="225" x2="520" y2="35" stroke="var(--orange)" stroke-opacity="0.45" marker-end="url(#tnO)"/>
+    <line x1="520" y1="225" x2="455" y2="46.5" stroke="var(--orange)" marker-end="url(#tnO)"/>
+    <line x1="517" y1="33" x2="458" y2="43.5" stroke="var(--red)" marker-end="url(#tnR)"/>
+  </g>
+  <path d="M 140 225 A 80 80 0 0 0 135.2 197.6" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
+  <path d="M 520 145 A 80 80 0 0 0 492.6 149.8" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
+  <circle cx="60" cy="225" r="3.5" fill="var(--ink)"/>
+  <circle cx="520" cy="225" r="3.5" fill="var(--ink)"/>
+  <g font-size="13.5" fill="var(--muted)">
+    <text x="146" y="215">small turn</text>
+    <text x="528" y="142">small turn</text>
+    <text x="160" y="245" text-anchor="middle">before</text>
+    <text x="128" y="180" text-anchor="middle">after</text>
+    <text x="528" y="95">before</text>
+    <text x="466" y="120" text-anchor="end">after</text>
+  </g>
+  <g font-size="14" fill="var(--red)">
+    <text x="258" y="196">the change: sideways</text>
+    <text x="446" y="28" text-anchor="end">the change: inward</text>
+  </g>
+  <g font-size="14.5" font-weight="600" fill="var(--ink)">
+    <text x="60" y="130">the outward arrow</text>
+    <text x="300" y="225">the sideways arrow</text>
+  </g>
+</svg>
+<figcaption>Figure 2. Both arrows make the same small turn. The tip of the outward arrow moves sideways. The tip of the sideways arrow moves inward.</figcaption>
+</figure>
 
-<div class="callout">
-<strong>Unit basis vs. coordinate basis.</strong> Use the <b>unit (orthonormal) basis</b> $\{\uvec r, \uvec\phi\}$ when you want physical measurements as seen by a local observer. Use the <b>coordinate basis</b> $\{\vect e_r, \vect e_\phi\}$ when you want clean coordinate equations—especially in curved spacetime, where a global set of straight, perpendicular unit axes does not exist.
+<p>So for every radian of turning, $\uvec r$ changes by $\uvec\phi$, and $\uvec\phi$ changes by $-\uvec r$. If the point turns by $\dot\phi$ radians per unit of time, the chain rule says to multiply by $\dot\phi$:</p>
+<div class="eqbox">
+$$\tder{\uvec r}{t} = \dot\phi\,\uvec\phi, \qquad\qquad \tder{\uvec\phi}{t} = -\dot\phi\,\uvec r.$$
 </div>
+<p>Only turning matters here. If you walk straight outward, neither of the two arrows changes.</p>
 
-<h2 id="3">3. A basis that moves with you</h2>
-
-<p>When a point moves, its angle $\phi$ changes with time, and so do $\uvec r$ and $\uvec\phi$. Differentiating their components with the chain rule ($\frac{\dd}{\dd t}\cos\phi = -\sin\phi\,\dot\phi$):</p>
-$$\dot{\uvec r} = \dot\phi\,(-\sin\phi,\ \cos\phi) = \dot\phi\,\uvec\phi, \qquad \dot{\uvec\phi} = \dot\phi\,(-\cos\phi,\ -\sin\phi) = -\dot\phi\,\uvec r.$$
-<p>Each unit vector turns toward the other at the rate $\dot\phi$, which is what you expect of two perpendicular arrows rotating together.</p>
+<details class="worked"><summary>The same with formulas</summary>
+<p>Start from $\uvec r = (\cos\phi, \sin\phi)$, where $\phi$ changes with time. The derivative of $\cos$ is $-\sin$, and the chain rule adds the factor $\dot\phi$:</p>
+$$\tder{\uvec r}{t} = (-\sin\phi\;\dot\phi,\ \cos\phi\;\dot\phi) = \dot\phi\,(-\sin\phi,\ \cos\phi) = \dot\phi\,\uvec\phi.$$
+<p>In the same way, from $\uvec\phi = (-\sin\phi, \cos\phi)$:</p>
+$$\tder{\uvec\phi}{t} = \dot\phi\,(-\cos\phi,\ -\sin\phi) = -\dot\phi\,\uvec r.$$
+</details>
 
 <h2 id="4">4. Velocity and acceleration in polar coordinates</h2>
 
-<p>The position is $\vect r = r\,\uvec r$. Its time derivative, by the product rule, has two terms: one from the change of length, one from the turning of $\uvec r$:</p>
-$$\vect v = \dot{\vect r} = \dot r\,\uvec r + r\,\dot{\uvec r} = \dot r\,\uvec r + r\dot\phi\,\uvec\phi.$$
-<p>Differentiating once more, again with the product rule on each term and the two turning rates above:</p>
-$$\vect a = \dot{\vect v} = \ddot r\,\uvec r + \dot r\dot\phi\,\uvec\phi + \dot r\dot\phi\,\uvec\phi + r\ddot\phi\,\uvec\phi - r\dot\phi^2\,\uvec r.$$
-<p>Grouping by direction:</p>
+<h3>Velocity: one part outward, one part sideways</h3>
+<p>Our ray is at $(3, 4)$ and has the velocity $\vect v = (-2, 0.5)$. How much of that goes outward, and how much sideways? This is a question about shadows, so take dot products with the two unit vectors:</p>
+<ul>
+<li>outward: $\vect v\cdot\uvec r = -2\cdot0.6 + 0.5\cdot0.8 = -0.8$;</li>
+<li>sideways: $\vect v\cdot\uvec\phi = -2\cdot(-0.8) + 0.5\cdot0.6 = 1.9$.</li>
+</ul>
+<p>We know the first number from lesson A1: the distance shrinks by 0.8 per unit of time. So the outward speed is simply $\dot r$. The second one is a motion along a circle of radius 5, so it is the radius times the change of the angle: $1.9 = 5\cdot\dot\phi$. That gives $\dot\phi = 0.38$ radians per unit of time. In letters:</p>
 <div class="eqbox">
-$$\vect a = \left(\ddot r - r\dot\phi^2\right)\uvec r + \left(r\ddot\phi + 2\dot r\dot\phi\right)\uvec\phi.$$
+$$\vect v = \dot r\,\uvec r + r\dot\phi\,\uvec\phi.$$
 </div>
-<p>The extra terms have names. $r\dot\phi^2$ is the <b>centripetal</b> term: a point going around in a circle ($\dot r = 0$) at angular speed $\dot\phi$ needs an inward acceleration $r\dot\phi^2$ to stay on it. $2\dot r\dot\phi$ is the <b>Coriolis</b> term: moving outward while turning pushes you sideways. Neither is a force; both come from describing motion with a basis that rotates.</p>
+<p>The product rule gives the same result. The position is "$r$ steps outward", $\vect r = r\,\uvec r$. Both factors can change: the length $r$, and the direction $\uvec r$, which changes at the rate $\dot\phi\,\uvec\phi$ (section 3).</p>
+<p><b>The angular momentum becomes simple, too.</b> Only the sideways speed counts, because the outward part is parallel to $\vect r$ and spans no area with it. So $h$ is the distance times the sideways speed, without its sign:</p>
+$$h = r\cdot r\dot\phi = r^2\dot\phi = 25\cdot0.38 = 9.5.$$
+<p>This is the number we found in lesson A1 with the cross product.</p>
+
+<h3>Two ways to write the same velocity</h3>
+<p>We have two kinds of basis arrows, so we can write the velocity of our ray in two ways:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>with unit vectors</th><th>with the coordinate basis</th></tr>
+<tr><td>formula</td><td>$\dot r\,\uvec r + r\dot\phi\,\uvec\phi$</td><td>$\dot r\,\vect e_r + \dot\phi\,\vect e_\phi$</td></tr>
+<tr><td>our ray</td><td>$-0.8\,\uvec r + 1.9\,\uvec\phi$</td><td>$-0.8\,\vect e_r + 0.38\,\vect e_\phi$</td></tr>
+<tr><td>what the numbers are</td><td>real speeds, as you would measure them with a ruler and a clock</td><td>how fast the coordinates $r$ and $\phi$ change</td></tr>
+<tr><td>where the factor $r = 5$ is</td><td>in the number: $1.9 = 5\cdot0.38$</td><td>in the arrow: $\vect e_\phi$ is 5 long</td></tr>
+</table></div>
+<p>Both describe the same arrow. The first way is closer to what you can measure. The second way has simpler numbers, just $\dot r$ and $\dot\phi$, and it works in the same way for every kind of coordinates. The lengths then sit in the basis arrows, and lesson A3 collects them in one table, the metric. This is why general relativity uses the second way.</p>
+
+<h3>Acceleration: two easy cases first</h3>
+<p>The acceleration says how fast the velocity <i>arrow</i> changes. An arrow can change in two ways: it gets longer or shorter, or it turns.</p>
+<p><b>Case 1: a stone on a string.</b> It goes around in a circle with $r = 2$ and $\dot\phi = 3$ radians per second. Its speed is $r\dot\phi = 6$ and never changes. But the velocity arrow turns, by 3 radians per second. We know from section 3 what the tip of a turning arrow does: it moves by the length times the angle, $6\cdot3 = 18$ per second, at a right angle to the arrow. Here this is straight toward $O$. So the acceleration is 18, <b>inward</b>. In letters it is the speed $r\dot\phi$ times the turning $\dot\phi$, which is $r\dot\phi^2$.</p>
+<p><b>Case 2: walking outward on a merry-go-round.</b> You walk outward at $\dot r = 1$ m/s, and the floor turns at $\dot\phi = 0.5$ radians per second. The floor has to push you <b>sideways</b>, for two reasons:</p>
+<ul>
+<li>Your outward velocity of 1 turns with you. That gives $1\cdot0.5 = 0.5$.</li>
+<li>Farther out, the floor moves faster, and you have to keep up. Every second you are 1 m farther out, so your sideways speed $r\dot\phi$ grows by $1\cdot0.5 = 0.5$.</li>
+</ul>
+<p>Together this is 1, or in letters $2\dot r\dot\phi$. The 2 is there because there are two reasons.</p>
+
+<h3>The full formula</h3>
+<p>In general, the motion outward and the turning can also speed up. That adds $\ddot r$ outward and $r\ddot\phi$ sideways. Here is everything together:</p>
+<div class="eqbox">
+$$\vect a = \underbrace{\left(\ddot r - r\dot\phi^2\right)}_{\text{outward}}\uvec r + \underbrace{\left(r\ddot\phi + 2\dot r\dot\phi\right)}_{\text{sideways}}\uvec\phi.$$
+</div>
+<div class="tablewrap"><table>
+<tr><th>term</th><th>direction</th><th>where it comes from</th></tr>
+<tr><td>$\ddot r$</td><td>outward</td><td>the outward speed changes</td></tr>
+<tr><td>$-r\dot\phi^2$</td><td>inward</td><td>the sideways velocity turns, as with the stone. This is the <b>centripetal</b> term</td></tr>
+<tr><td>$r\ddot\phi$</td><td>sideways</td><td>the turning speeds up</td></tr>
+<tr><td>$2\dot r\dot\phi$</td><td>sideways</td><td>moving outward while turning, as on the merry-go-round. This is the <b>Coriolis</b> term</td></tr>
+</table></div>
+<p>The main thing to remember: <b>$\ddot r$ alone is not the acceleration of the point.</b> There is a second term, $-r\dot\phi^2$, and the next section shows how much it matters.</p>
+
+<details class="worked"><summary>The full formula with the product rule</summary>
+<p>Take the derivative of $\vect v = \dot r\,\uvec r + r\dot\phi\,\uvec\phi$. The first part is a product of two factors, so it gives two terms:</p>
+$$\tder{}{t}\left(\dot r\,\uvec r\right) = \ddot r\,\uvec r + \dot r\,\tder{\uvec r}{t} = \ddot r\,\uvec r + \dot r\dot\phi\,\uvec\phi.$$
+<p>The second part is a product of three factors, $r$, $\dot\phi$ and $\uvec\phi$, so it gives three terms, one for each factor that changes:</p>
+$$\tder{}{t}\left(r\dot\phi\,\uvec\phi\right) = \dot r\dot\phi\,\uvec\phi + r\ddot\phi\,\uvec\phi + r\dot\phi\,\tder{\uvec\phi}{t} = \dot r\dot\phi\,\uvec\phi + r\ddot\phi\,\uvec\phi - r\dot\phi^2\,\uvec r.$$
+<p>Collect everything with $\uvec r$ and everything with $\uvec\phi$. The term $\dot r\dot\phi\,\uvec\phi$ appears twice, once in each part. That is the 2.</p>
+</details>
 
 <h2 id="5">5. A straight line in polar coordinates</h2>
 
-<p>Take a point moving in a straight line at constant speed. Its acceleration is zero, so both brackets above vanish:</p>
-$$\ddot r = r\dot\phi^2, \qquad r\ddot\phi + 2\dot r\dot\phi = 0.$$
-<p>Multiply the second equation by $r$: it becomes $r^2\ddot\phi + 2r\dot r\dot\phi = \frac{\dd}{\dd t}(r^2\dot\phi) = 0$. So $r^2\dot\phi$ is constant: it is the angular momentum $h = |\vect r\times\vect v|$ of lesson A1 (in polar form, $|\vect r\times\vect v| = r\cdot r\dot\phi$, since only the $\uvec\phi$ part of $\vect v$ contributes). Substituting $\dot\phi = h/r^2$ into the first equation gives the radial motion of a straight line:</p>
+<p>This is the most important example on the page. A point moves to the right along the line $y = 2$ with speed 1. Nothing pulls on it. Write down its distance from $O$ after each unit of time:</p>
+<div class="tablewrap"><table>
+<tr><th>$x$</th><td class="num">−4</td><td class="num">−3</td><td class="num">−2</td><td class="num">−1</td><td class="num">0</td><td class="num">1</td><td class="num">2</td><td class="num">3</td><td class="num">4</td></tr>
+<tr><th>distance $r$</th><td class="num">4.47</td><td class="num">3.61</td><td class="num">2.83</td><td class="num">2.24</td><td class="num">2.00</td><td class="num">2.24</td><td class="num">2.83</td><td class="num">3.61</td><td class="num">4.47</td></tr>
+<tr><th>change since the last one</th><td class="num"></td><td class="num">−0.87</td><td class="num">−0.78</td><td class="num">−0.59</td><td class="num">−0.24</td><td class="num">0.24</td><td class="num">0.59</td><td class="num">0.78</td><td class="num">0.87</td></tr>
+</table></div>
+<p>The distance shrinks fast, then slowly, then it grows again. The change climbs all the time, from −0.87 to 0.87. If you look only at $r$, it seems that something pushes the point away from $O$. <b>But nothing does.</b> The push appears only because we describe a straight line by its distance from a point.</p>
+<p>How strong is this apparent push? Nothing pulls on the point, so its true acceleration is zero. Then both brackets of the full formula must be zero:</p>
+$$\ddot r - r\dot\phi^2 = 0, \qquad\qquad r\ddot\phi + 2\dot r\dot\phi = 0.$$
+<p><b>The second equation</b> says that the angular momentum does not change. To see it, multiply by $r$: we get $r^2\ddot\phi + 2r\dot r\,\dot\phi = 0$. The left side is exactly what the product rule gives for the derivative of $r^2\dot\phi$ (remember that $r^2$ changes at the rate $2r\dot r$). So $r^2\dot\phi$ never changes. It is our $h$.</p>
+<p><b>The first equation</b> says $\ddot r = r\dot\phi^2$. Since $h = r^2\dot\phi$, we can replace $\dot\phi$ by $h/r^2$:</p>
 <div class="eqbox">
-$$\ddot r = \frac{h^2}{r^3}.$$
+$$\ddot r = r\left(\frac{h}{r^2}\right)^2 = \frac{h^2}{r^3}.$$
 </div>
-<p>A point that moves in a straight line accelerates <i>in $r$</i>: $r$ decreases, slows down, stops at the closest approach and grows again. The figure shows it. Hold on to this equation: the radial equation of a light ray around a black hole is exactly this plus one gravity term, $\ddot r = \frac{h^2}{r^3} - \frac32\frac{r_s h^2}{r^4}$ (lesson B9). The first term is the straight-line part, the second is what bends the ray.</p>
+<p>Check it with the table. The point has speed 1 and its line passes $O$ at a distance of 2, so $h = 2$. At the closest place $r = 2$, and the formula gives $\ddot r = \frac{4}{8} = 0.5$. In the table, the change goes from −0.24 to 0.24 there, so it grows by 0.47. The steps in the table are large, so we cannot expect the exact number.</p>
+<div class="callout">
+<b>Remember this equation.</b> For a light ray near a black hole we will find (lesson B9)
+$$\ddot r = \frac{h^2}{r^3} - \frac32\,\frac{r_s h^2}{r^4}.$$
+The first term is the straight line from this page. The second term is gravity, and it alone bends the ray. ($r_s$ is the size of the black hole, the radius of its horizon.)
+</div>
 
 <figure>
 <div class="svgfig" id="linBox"><svg id="linFig" role="img" aria-label="A point moving on a straight line past the origin, and plots of its distance r and angle phi over time."></svg></div>
 <div class="ctl">
   <button id="linPlay" type="button">play</button>
-  <label>time $t$ <input id="linT" type="range" min="-4" max="4" step="0.01" value="-2.2"> <b id="linTOut"></b></label>
-  <label>closest distance $b$ <input id="linB" type="range" min="0.4" max="2.5" step="0.05" value="1.2"> <b id="linBOut"></b></label>
+  <label>time $t$ <input id="linT" type="range" min="-4" max="4" step="0.01" value="-3"> <b id="linTOut"></b></label>
+  <label>closest distance $b$ <input id="linB" type="range" min="0.4" max="2.5" step="0.05" value="2"> <b id="linBOut"></b></label>
 </div>
 <div class="panel" id="linRead"></div>
-<figcaption>Figure 2. A point moving at unit speed along a straight line that passes the origin at distance $b$. Left: the plane. Right: $r(t) = \sqrt{t^2 + b^2}$ curves upward everywhere ($\ddot r \gt 0$), and the readout confirms $\ddot r = r\dot\phi^2 = h^2/r^3$ with $h = b$.</figcaption>
+<figcaption>Figure 3. Left: the point on its straight line. It starts with the line of the table, $b = 2$, and since the speed is 1, the time $t$ is the same as $x$. Right: its distance $r$ and its angle $\phi$ over time. The curve of $r$ bends upward everywhere, which means that $\ddot r$ is positive. In the readout, $\ddot r$, $r\dot\phi^2$ and $h^2/r^3$ are always the same number.</figcaption>
 </figure>
 
-<h2 id="6">6. Spherical coordinates and their basis</h2>
+<h2 id="6">6. Three dimensions: spherical coordinates</h2>
 
-<p>In three dimensions the spherical basis has three unit vectors at every point: $\uvec r$ (outward), $\uvec\theta$ (south, along a meridian) and $\uvec\phi$ (east, along a parallel). The coordinate basis vectors have lengths</p>
-$$|\vect e_r| = 1,\qquad |\vect e_\theta| = r,\qquad |\vect e_\phi| = r\sin\theta.$$
-<p>The last one shrinks to zero on the $z$ axis, where $\sin\theta = 0$: at the poles, changing $\phi$ does not move you at all, and $\phi$ is undefined, exactly like $\phi$ at the origin of the plane. Every spherical coordinate system has this flaw along its axis. The coordinates used for spinning black holes (lesson D2) inherit it, and the shader of chapter D avoids it by working in Cartesian-like coordinates (lesson D9).</p>
+<p>In space we need one more angle. You know this kind of label from the globe:</p>
+<ul>
+<li>$r$ is the distance from the center.</li>
+<li>$\theta$ (the Greek letter theta) says how far down you are from the north pole. It is 0 at the north pole, 90° at the equator and 180° at the south pole. This is not the latitude of a map, which counts from the equator: 60° north is $\theta = 30°$.</li>
+<li>$\phi$ says how far around the axis you are. This is the longitude.</li>
+</ul>
+<p>(Some math books swap the names $\theta$ and $\phi$. We follow the physics books.)</p>
+<p>To translate to $x, y, z$, take the point $r = 2$, $\theta = 30°$, $\phi = 90°$. Its height is $z = 2\cos30° = 1.73$. Its distance from the $z$ axis is $2\sin30° = 1$. In the horizontal plane we then have polar coordinates with the distance 1 and the angle 90°, so $x = 0$ and $y = 1$. In letters:</p>
+$$x = r\sin\theta\cos\phi, \qquad y = r\sin\theta\sin\phi, \qquad z = r\cos\theta.$$
+
+<p><b>How far does one step of each coordinate take you?</b> Again, a step of an angle is a walk along a circle, and what counts is the radius of that circle:</p>
+<ul>
+<li>A step in $r$ goes straight outward: $|\vect e_r| = 1$.</li>
+<li>A step in $\theta$ goes south along a meridian. This is a circle through the poles with the radius $r$: $|\vect e_\theta| = r$.</li>
+<li>A step in $\phi$ goes east along a parallel. This circle is smaller. Its radius is the distance from the axis: $|\vect e_\phi| = r\sin\theta$.</li>
+</ul>
+<p>On Earth, with $r = 6371$ km, a step of one degree (0.01745 radians) is</p>
+<div class="tablewrap"><table>
+<tr><th>where</th><th>one degree to the south</th><th>one degree to the east</th></tr>
+<tr><td>at the equator, $\theta = 90°$</td><td class="num">111 km</td><td class="num">111 km</td></tr>
+<tr><td>at 60° north, $\theta = 30°$</td><td class="num">111 km</td><td class="num">56 km</td></tr>
+<tr><td>at the north pole, $\theta = 0$</td><td class="num">111 km</td><td class="num">0 km</td></tr>
+</table></div>
+<p>At the pole, a step in longitude takes you nowhere, and the longitude has no meaning. It is the same weak spot as the origin of the plane, but now it is there along the whole axis. The coordinates of a spinning black hole have it too (lesson D2). The shader of chapter D avoids it by working with $x, y, z$ (lesson D9).</p>
 
 <figure>
 <div id="sph3d" role="img" aria-label="3D sphere with a point, its meridian and parallel, and the three spherical basis vectors."></div>
 <div class="ctl">
-  <label>$\theta$ <input id="spTh" type="range" min="0" max="180" step="1" value="55"> <b id="spThOut"></b></label>
-  <label>$\phi$ <input id="spPh" type="range" min="0" max="360" step="1" value="35"> <b id="spPhOut"></b></label>
+  <label>$\theta$ <input id="spTh" type="range" min="0" max="180" step="1" value="30"> <b id="spThOut"></b></label>
+  <label>$\phi$ <input id="spPh" type="range" min="0" max="360" step="1" value="90"> <b id="spPhOut"></b></label>
   <button id="spUnit" type="button">unit vectors</button>
   <button id="spCoord" type="button">coordinate basis</button>
 </div>
 <div class="panel" id="spRead"></div>
 <div class="legend">
-  <span><i class="swatch" style="border-color:var(--blue)"></i> $\vect e_r$</span>
-  <span><i class="swatch" style="border-color:var(--green)"></i> $\vect e_\theta$ (along the meridian)</span>
-  <span><i class="swatch" style="border-color:var(--orange)"></i> $\vect e_\phi$ (along the parallel)</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> $\vect e_r$ (outward)</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> $\vect e_\theta$ (south, along the meridian)</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> $\vect e_\phi$ (east, along the parallel)</span>
 </div>
-<figcaption>Figure 3. Spherical coordinates on a sphere of radius 2 (drag to rotate). Switch to the coordinate basis and move $\theta$ toward 0° or 180°: $\vect e_\phi$ shrinks to nothing at the poles, where the longitude stops meaning anything.</figcaption>
+<figcaption>Figure 4. Spherical coordinates on a sphere of radius 2, starting at the point from the text (drag to rotate). Switch to the coordinate basis and move $\theta$: the orange arrow is longest at the equator and shrinks to nothing at the poles.</figcaption>
 </figure>
 
-<h2 id="7">7. Takeaways</h2>
+<h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>A point is at $(0, 2)$ and has the velocity $(3, 1)$. What are $\uvec r$ and $\uvec\phi$ there? How fast does it move outward and sideways, and what is $\dot\phi$?</summary>
+<p>The point is above $O$, so $\uvec r = (0, 1)$ and $\uvec\phi = (-1, 0)$. Outward: $3\cdot0 + 1\cdot1 = 1$. Sideways: $3\cdot(-1) + 1\cdot0 = -3$. The minus sign means clockwise. With $r = 2$, $\dot\phi = -3/2 = -1.5$ radians per unit of time.</p>
+</details>
+<details class="worked"><summary>What is $\vect e_\phi$ at the same point, and how long is it?</summary>
+<p>$\vect e_\phi = (-y, x) = (-2, 0)$. It is 2 long, which is $r$.</p>
+</details>
+<details class="worked"><summary>A stone goes around in a circle with $r = 0.5$ and $\dot\phi = 10$. How fast is it, and what is its acceleration?</summary>
+<p>The speed is $r\dot\phi = 5$. The acceleration is $r\dot\phi^2 = 0.5\cdot100 = 50$, and it points inward.</p>
+</details>
+<details class="worked"><summary>Our ray has $r = 5$, $\dot r = -0.8$ and $h = 9.5$, and nothing pulls on it. What is $\ddot r$? What does its sign tell you?</summary>
+<p>$\ddot r = h^2/r^3 = 90.25/125 = 0.722$. It is positive while $\dot r$ is negative. So the ray is coming closer, but more and more slowly. Later it stops coming closer and moves away, as every straight line does that does not go through $O$.</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
 <ul>
-<li><b>Coordinates are labels.</b> Cartesian, polar and spherical coordinates describe the same points; polar and spherical ones fail to be unique at the origin and on the axis (coordinate singularities).</li>
-<li><b>The polar basis rotates:</b> $\dot{\uvec r} = \dot\phi\,\uvec\phi$ and $\dot{\uvec\phi} = -\dot\phi\,\uvec r$.</li>
-<li><b>Acceleration in polar form:</b> $\vect a = (\ddot r - r\dot\phi^2)\,\uvec r + (r\ddot\phi + 2\dot r\dot\phi)\,\uvec\phi$.</li>
-<li><b>A straight line</b> has $r^2\dot\phi = h$ constant and $\ddot r = h^2/r^3$. Gravity will add one term to this equation.</li>
-<li><b>Coordinate basis vectors</b> $\vect e_\mu = \partial\vect r/\partial x^\mu$ have lengths that depend on position ($1$, $r$, $r\sin\theta$); that dependence is what the metric of lesson A3 records.</li>
+<li><b>Coordinates are labels.</b> $(3, 4)$ and $(5,\ 53.1°)$ are the same point. In some places the labels fail although nothing is wrong there: polar coordinates at the origin, spherical ones along the axis.</li>
+<li><b>Distance along a circle</b> is the radius times the angle in radians.</li>
+<li><b>Unit vectors:</b> $\uvec r = (\cos\phi, \sin\phi)$ points outward, $\uvec\phi = (-\sin\phi, \cos\phi)$ sideways. They turn as you move around.</li>
+<li><b>Coordinate basis vectors</b> say how far one step of a coordinate takes you. Their lengths are 1 for $r$ and $r$ for $\phi$ in the plane, and 1, $r$ and $r\sin\theta$ in space. Lesson A3 turns these lengths into the metric.</li>
+<li><b>Velocity:</b> $\dot r$ outward and $r\dot\phi$ sideways. The angular momentum is $h = r^2\dot\phi$.</li>
+<li><b>Acceleration:</b> $\ddot r - r\dot\phi^2$ outward and $r\ddot\phi + 2\dot r\dot\phi$ sideways.</li>
+<li><b>A straight line</b> has constant $h$ and $\ddot r = h^2/r^3$. Gravity will add one more term to this.</li>
 </ul>
 
 <p class="small">References: M. L. Boas, <i>Mathematical Methods in the Physical Sciences</i>, 3rd edition, Wiley (2006), chapter 10, sections 8 and 9 (curvilinear coordinates and their basis vectors). Velocity and acceleration in polar coordinates: D. Kleppner and R. Kolenkow, <i>An Introduction to Mechanics</i>, 2nd edition, Cambridge University Press (2014), section 1.11.</p>
@@ -169,7 +355,7 @@ $$|\vect e_r| = 1,\qquad |\vect e_\theta| = r,\qquad |\vect e_\phi| = r\sin\thet
 <script>
 // ---------------------------------------------------------------- Figure 1: polar basis at a draggable point
 
-var basP = [2.6, 1.7];
+var basP = [3, 4];
 var basView = null;
 
 function basDraw() {
@@ -177,7 +363,7 @@ function basDraw() {
   var sz = fgSetup(svg, 1.7, { minH: 260 });
   var W = sz.W;
   var H = sz.H;
-  var unit = Math.min(W, H) / 11;
+  var unit = Math.min(W, H) / 15.4;
   var ox = W / 2;
   var oy = H / 2;
   basView = { unit: unit, ox: ox, oy: oy };
@@ -198,7 +384,7 @@ function basDraw() {
   // the point's circle and ray
   fgCircle(svg, ox, oy, r * unit, { fill: 'none', stroke: 'var(--orange)', width: 1, opacity: 0.5, dash: '3 4' });
   fgLine(svg, ox, oy, px, py, 'var(--blue)', 1, { dash: '3 4', opacity: 0.6 });
-  var L = 1.6 * unit;
+  var L = unit;
   fgArrow(svg, px, py, px + L, py, 'var(--axis)', 1.8);
   fgArrow(svg, px, py, px, py - L, 'var(--axis)', 1.8);
   var ex = Math.cos(ph);
@@ -228,8 +414,8 @@ function basDraw() {
     '<div class="row"><span>(r, φ)</span><b>(' + r.toFixed(2) + ', ' + fgFmt(deg, 1) + '°)</b></div>' +
     '<div class="row"><span>r̂ = (cos φ, sin φ)</span><b>(' + fgFmt(ex, 3) + ', ' + fgFmt(ey, 3) + ')</b></div>' +
     '<div class="row"><span><span class="hat">φ</span> = (−sin φ, cos φ)</span><b>(' + fgFmt(-ey, 3) + ', ' + fgFmt(ex, 3) + ')</b></div>' +
-    '<div class="row"><span>|e<sub>r</sub>|</span><b>1</b></div>' +
-    '<div class="row"><span>|e<sub>φ</sub>| = r</span><b>' + r.toFixed(2) + '</b></div>';
+    '<div class="row"><span>e<sub>φ</sub> = (−y, x)</span><b>(' + fgFmt(-basP[1], 2) + ', ' + fgFmt(basP[0], 2) + ')</b></div>' +
+    '<div class="row"><span>length of e<sub>φ</sub> = r</span><b>' + r.toFixed(2) + '</b></div>';
 }
 
 function basOnDrag(x, y, phase) {
@@ -240,15 +426,15 @@ function basOnDrag(x, y, phase) {
   var px = (x - v.ox) / v.unit;
   var py = (v.oy - y) / v.unit;
   var r = Math.hypot(px, py);
-  if (r > 4.8) {
-    px *= 4.8 / r;
-    py *= 4.8 / r;
+  if (r > 5.5) {
+    px *= 5.5 / r;
+    py *= 5.5 / r;
   }
-  basP = [px, py];
+  basP = [Math.round(px * 10) / 10, Math.round(py * 10) / 10];
   basDraw();
 }
 
-// ---------------------------------------------------------------- Figure 2: straight line in polar coordinates
+// ---------------------------------------------------------------- Figure 3: straight line in polar coordinates
 
 var linPlaying = false;
 var linLast = 0;
@@ -349,7 +535,7 @@ function linFmt2(v) {
   return v.toFixed(2);
 }
 
-// ---------------------------------------------------------------- Figure 3: spherical basis in 3D
+// ---------------------------------------------------------------- Figure 4: spherical basis in 3D
 
 var sp = { scene: null, coord: false, o: {} };
 var SP_R = 2;

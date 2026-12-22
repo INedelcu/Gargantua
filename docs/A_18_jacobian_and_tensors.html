@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A18 — Changing coordinates: the Jacobian and tensors — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_17_floating_point.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A17 — Floating-point numbers on the GPU</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="B_01_spacetime.html" rel="next">B1 — Spacetime and special relativity <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Changing coordinates: the Jacobian and tensors</h1>
+<p class="sub">How components change when the coordinates do: one matrix for upper indices, its inverse for lower ones. You already use both in every shader that lights a scaled mesh.</p>
+
+<p class="lead">Lesson A4 stretched a grid by a factor of 2 and watched upper components halve and lower ones double. Real coordinate changes, like going from $(x, y)$ to $(r, \phi)$, stretch and turn the grid differently at every point, so the single factor becomes a matrix: the <b>Jacobian</b>. This page builds it from a rule you know from graphics, works everything out with numbers at one point, and then says exactly what a tensor is. You can read it any time after lesson A4. It sits here because the next page, on special relativity, is about a change of coordinates.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Matrix times vector</b> (<a href="A_01_vectors_and_derivatives.html#matrix">A1</a>): one dot product per row. The inverse of a matrix undoes it, and the transpose swaps rows and columns.</li>
+<li><b>Chain rule with several variables</b> (<a href="A_01_vectors_and_derivatives.html#chain2">A1</a>): one term per variable, then add.</li>
+<li><b>Coordinate basis vectors</b> (<a href="A_02_coordinates_and_bases.html#2">A2</a>): $\vect e_r$ is 1 long and points outward. $\vect e_\phi = (-y, x)$ points sideways and is $r$ long.</li>
+<li><b>Upper and lower components</b> (<a href="A_04_index_notation.html#1">A4</a>): upper ones count steps along the grid. Lower ones are dot products with the basis vectors. If a step of the grid gets twice as long, the upper number is halved and the lower one doubles.</li>
+<li><b>Metric</b> (<a href="A_03_metric_tensor.html#2">A3</a>): the table of dot products of the basis vectors. In polar coordinates it is $\operatorname{diag}(1, r^2)$.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Near any point, a change of coordinates acts on small steps like a matrix, the Jacobian $J$; upper components are multiplied by $J$, lower ones by its inverse, one factor per index, and an object that follows this rule with nothing added is a tensor.
+</div>
+
+<h2 id="1">1. You already know the rule: tangents and normals</h2>
+
+<p>Take a circle and scale it by 2 along $x$, with the matrix $M = \operatorname{diag}(2, 1)$. It becomes an ellipse. Look at the point at 45° on the circle. Its tangent is along $(-1, 1)$ and its normal along $(1, 1)$, and they are perpendicular: $-1\cdot1 + 1\cdot1 = 0$.</p>
+<p>What happens to them on the ellipse?</p>
+<ul>
+<li><b>The tangent</b> is a small step along the curve, so it is moved like the points themselves: $M(-1, 1) = (-2, 1)$. Correct.</li>
+<li><b>The normal</b>, treated the same way, becomes $M(1, 1) = (2, 1)$. Its dot product with the tangent is $-2\cdot2 + 1\cdot1 = -3$. It is no longer perpendicular to the surface, so the lighting would be wrong.</li>
+<li><b>The normal, with the inverse matrix,</b> becomes $(\tfrac12, 1)$. The dot product is $-2\cdot\tfrac12 + 1\cdot1 = 0$. Correct.</li>
+</ul>
+<p>The stretch of 2 divides in one and multiplies in the other, so it cancels in the dot product. This is the upper and lower rule of lesson A4. The tangent is a step: an upper index. The normal is the gradient of a function whose contour line is the surface, "change per step": a lower index.</p>
+
+<figure>
+<div class="svgfig" id="nrBox"><svg id="nrFig" role="img" aria-label="A circle with a tangent and a normal, and the same circle scaled along x, with the tangent and the transformed normal."></svg></div>
+<div class="ctl">
+  <button id="nrWrong" type="button">normal times $M$</button>
+  <button id="nrRight" type="button">normal times inverse transpose</button>
+  <label>scale along $x$ <input id="nrS" type="range" min="0.4" max="2.4" step="0.1" value="2"> <b id="nrSOut"></b></label>
+  <label>point <input id="nrA" type="range" min="0" max="360" step="1" value="45"> <b id="nrAOut"></b></label>
+</div>
+<div class="panel" id="nrRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> tangent: always multiplied by $M$</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> normal</span>
+</div>
+<figcaption>Figure 1. Left: the unit circle. Right: the same circle scaled along $x$. With the first button the normals lean over; with the second they stay perpendicular to the surface. At a scale of 1 the two rules agree. (The figure starts from arrows of length 1, so at 45° its wrong dot product is −1.5, half of the −3 above.)</figcaption>
+</figure>
+
+<p>For a matrix that is not diagonal, the correct one for normals is the <b>inverse transpose</b>, $(M^{-1})^{\mathsf T}$. Unity has both rules in <code>UnityCG.cginc</code>. In short form:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// A direction along the surface: an upper index, moved by the matrix.
+float3 worldTangent = normalize(mul((float3x3)unity_ObjectToWorld, tangent));
+
+// A normal: a lower index, moved by the inverse. Writing the vector on the left of the matrix
+// is the same as multiplying by the transpose.
+float3 worldNormal = normalize(mul(normal, (float3x3)unity_WorldToObject));</code></pre>
+
+<p>In that code the object really is scaled. In a change of coordinates nothing moves, only the labels change. The algebra is the same.</p>
+
+<h2 id="2">2. The Jacobian: a table of exchange rates</h2>
+
+<p>Start in one dimension, with a change of unit from meters ($x$) to centimeters ($x' = 100\,x$; the prime means "in the new coordinates", not a derivative). A car at 2 m/s moves at 200 cm/s: its velocity is multiplied by 100. A temperature gradient of 5 °C per meter is 0.05 °C per centimeter: it is divided by 100. The temperature seen from the car changes by $2\cdot5 = 200\cdot0.05 = 10$ °C per second in both. The 100 is an exchange rate, $\dd x'/\dd x$: new units per old unit.</p>
+
+<p>Now go from $(x, y)$ to polar coordinates, $r = \sqrt{x^2 + y^2}$ and $\phi = \operatorname{atan2}(y, x)$. There are two new coordinates and each depends on two old ones, so there are four exchange rates. The chain rule with several variables (lesson A1) says how they combine for a small step:</p>
+$$\dd r = \pd{r}{x}\,\dd x + \pd{r}{y}\,\dd y, \qquad \dd\phi = \pd{\phi}{x}\,\dd x + \pd{\phi}{y}\,\dd y.$$
+<p>That is a matrix times a vector. The matrix is the <b>Jacobian</b> of the coordinate change:</p>
+$$\begin{pmatrix}\dd r\\ \dd\phi\end{pmatrix} = J\begin{pmatrix}\dd x\\ \dd y\end{pmatrix}, \qquad J = \begin{pmatrix}\partial r/\partial x & \partial r/\partial y\\ \partial\phi/\partial x & \partial\phi/\partial y\end{pmatrix} = \begin{pmatrix}x/r & y/r\\ -y/r^2 & x/r^2\end{pmatrix}.$$
+<details class="worked"><summary>Where the four entries come from</summary>
+<p><b>The first row.</b> Start from $r^2 = x^2 + y^2$ and let only $x$ change. The left side changes at the rate $2r\,\pd rx$ and the right side at the rate $2x$. So $\pd rx = x/r$. In the same way $\pd ry = y/r$.</p>
+<p><b>The second row.</b> Lesson <a href="A_02_coordinates_and_bases.html#4">A2</a> found that a moving point turns at the rate $r^2\dot\phi = x\dot y - y\dot x$. If only $x$ changes, at the rate $\dot x = 1$, then $\dot\phi = -y/r^2$. If only $y$ changes, at the rate $\dot y = 1$, then $\dot\phi = x/r^2$.</p>
+</details>
+<p>We will do everything at one point, $(x, y) = (3, 4)$, where $r = 5$. This is the point of lessons A1 and A2:</p>
+$$J = \begin{pmatrix}0.6 & 0.8\\ -0.16 & 0.12\end{pmatrix}.$$
+<p>Read it one entry at a time. The 0.6 says that moving 1 m along $x$ takes you 0.6 m farther from the origin. The −0.16 says that it turns you by −0.16 radians. Test it with a step of 0.1 along $x$, to the point $(3.1, 4)$:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th class="num">Jacobian</th><th class="num">Exact</th></tr>
+<tr><td>change of $r$</td><td class="num">0.6 · 0.1 = 0.0600</td><td class="num">0.0606</td></tr>
+<tr><td>change of $\phi$</td><td class="num">−0.16 · 0.1 = −0.0160</td><td class="num">−0.0158</td></tr>
+</table></div>
+<p>Close, not equal: the exchange rates themselves change along the way. The smaller the step, the better the match. That is the idea of the Jacobian: <b>up close, every smooth change of coordinates looks like a matrix</b>, with a different matrix at each point.</p>
+
+<figure>
+<div class="svgfig dragfig" id="jcBox"><svg id="jcFig" role="img" aria-label="Left: a small square in the x, y plane. Right: the same square in the r, phi chart, exact and as predicted by the Jacobian."></svg></div>
+<div class="ctl">
+  <label>size of the square <input id="jcD" type="range" min="0.1" max="2" step="0.05" value="2"> <b id="jcDOut"></b></label>
+</div>
+<div class="panel" id="jcRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> step in $x$ (first column of $J$)</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> step in $y$ (second column of $J$)</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> the square, exact</span>
+  <span><i class="swatch dash" style="border-color:var(--purple)"></i> the square, predicted by $J$</span>
+</div>
+<figcaption>Figure 2. Drag the corner of the square in the left panel. Right: the same square drawn with $r$ and $\phi$ as axes. The true image is curved, the Jacobian's prediction is a parallelogram. Shrink the square and they merge. Drag it toward the origin, where $J$ changes quickly, and they come apart. It opens at $(3, 4)$, the point used in the text.</figcaption>
+</figure>
+
+<h2 id="3">3. Upper indices use the Jacobian, lower ones its inverse</h2>
+
+<p>A velocity is a small step divided by a small time, so it changes like the step: multiply by $J$. In index notation, with a prime for the new coordinates,</p>
+<div class="eqbox">
+$$V'^i = \pd{x'^i}{x^j}\,V^j.$$
+</div>
+<p>At $(3, 4)$, the velocity $(v^x, v^y) = (1, 2)$ becomes</p>
+$$\begin{pmatrix}v^r\\ v^\phi\end{pmatrix} = \begin{pmatrix}0.6 & 0.8\\ -0.16 & 0.12\end{pmatrix}\begin{pmatrix}1\\ 2\end{pmatrix} = \begin{pmatrix}2.2\\ 0.08\end{pmatrix}.$$
+<p>A gradient is "per step", so it needs the exchange rates the other way around: old units per new unit. By the chain rule again, now for a function $f$ of the old coordinates,</p>
+$$\pd{f}{x'^i} = \pd{f}{x^j}\,\pd{x^j}{x'^i},$$
+<p>and every list with a lower index follows the same rule:</p>
+<div class="eqbox">
+$$W'_i = \pd{x^j}{x'^i}\,W_j.$$
+</div>
+<p>These rates form the inverse matrix $K = J^{-1}$. From $x = r\cos\phi$ and $y = r\sin\phi$:</p>
+$$K = \begin{pmatrix}\partial x/\partial r & \partial x/\partial\phi\\ \partial y/\partial r & \partial y/\partial\phi\end{pmatrix} = \begin{pmatrix}x/r & -y\\ y/r & x\end{pmatrix} = \begin{pmatrix}0.6 & -4\\ 0.8 & 3\end{pmatrix}.$$
+<p>Look at its columns: $(0.6, 0.8)$ is $\vect e_r$ and $(-4, 3)$ is $\vect e_\phi$. They are the coordinate basis vectors of lesson A2, $\vect e_i = \partial\vect r/\partial x'^i$. So "lower indices use the inverse Jacobian" and "lower components are dot products with the basis vectors" are the same statement:</p>
+$$v_r = 0.6\cdot1 + 0.8\cdot2 = 2.2, \qquad v_\phi = -4\cdot1 + 3\cdot2 = 2.$$
+<p>Two checks. The metric should turn the upper list into the lower one: $r^2v^\phi = 25\cdot0.08 = 2$. And upper times lower should not depend on the coordinates: $2.2\cdot2.2 + 0.08\cdot2 = 5$, against $1^2 + 2^2 = 5$ in Cartesian ones.</p>
+
+<div class="callout">
+<b>You do not have to memorize which matrix goes where.</b> The indices leave only one choice. In $\partial x'^i/\partial x^j$, the $j$ sits in the denominator, which counts as down, so it can only be summed with an upper $V^j$. What is left is $i$, up. In the other rule everything is flipped.
+</div>
+
+<details class="worked"><summary>Why upper times lower never changes</summary>
+<p>Put both rules into $V'^iW'_i$, using different names for the two summed indices:</p>
+$$V'^iW'_i = \left(\pd{x'^i}{x^j}V^j\right)\left(\pd{x^k}{x'^i}W_k\right) = \underbrace{\pd{x^k}{x'^i}\,\pd{x'^i}{x^j}}_{\delta^k_j}\,V^jW_k = V^jW_j.$$
+<p>The part under the brace is the inverse matrix times the matrix, which is the identity. At $(3, 4)$ you can check it by hand: $K$'s first row times $J$'s first column is $0.6\cdot0.6 + (-4)\cdot(-0.16) = 0.36 + 0.64 = 1$, and times $J$'s second column $0.6\cdot0.8 + (-4)\cdot0.12 = 0.48 - 0.48 = 0$.</p>
+</details>
+
+<h2 id="4">4. Tensors: one factor per index</h2>
+
+<p>The metric has two lower indices, so it gets the inverse rates twice. You can derive it from the fact that a length does not depend on the coordinates:</p>
+$$\dd s^2 = g_{kl}\,\dd x^k\,\dd x^l, \qquad \dd x^k = \pd{x^k}{x'^i}\,\dd x'^i.$$
+<p>Substitute the second into the first, once for each $\dd x$, with a new summed index each time:</p>
+$$\dd s^2 = g_{kl}\left(\pd{x^k}{x'^i}\,\dd x'^i\right)\left(\pd{x^l}{x'^j}\,\dd x'^j\right) = \left(\pd{x^k}{x'^i}\,\pd{x^l}{x'^j}\,g_{kl}\right)\dd x'^i\,\dd x'^j.$$
+<p>In the new coordinates the same length is $g'_{ij}\,\dd x'^i\,\dd x'^j$. So the bracket is the new metric:</p>
+<div class="eqbox">
+$$g'_{ij} = \pd{x^k}{x'^i}\,\pd{x^l}{x'^j}\,g_{kl}.$$
+</div>
+<p>There are two sums, over $k$ and $l$. In matrix form it is $g' = K^{\mathsf T}\,g\,K$. When the old metric is the Cartesian identity, that is the table of dot products of $K$'s columns. At $(3, 4)$:</p>
+$$g'_{rr} = 0.6^2 + 0.8^2 = 1, \qquad g'_{\phi\phi} = (-4)^2 + 3^2 = 25, \qquad g'_{r\phi} = 0.6\cdot(-4) + 0.8\cdot3 = 0.$$
+<p>That is $\operatorname{diag}(1, r^2)$ with $r = 5$: the polar metric of lesson A3, this time from the rule instead of a drawing. The general definition follows the same pattern:</p>
+<div class="callout math">
+<b>Tensor.</b> An object whose components change between coordinate systems by one factor per index, and nothing else: $\partial x'^i/\partial x^j$ for each upper index, $\partial x^j/\partial x'^i$ for each lower one.
+</div>
+<p>Every rule in this lesson and in lesson A4 is a case of it:</p>
+<div class="tablewrap"><table>
+<tr><th>Object</th><th>Indices</th><th>Factors</th></tr>
+<tr><td>scalar, such as a temperature or $V^iW_i$</td><td>none</td><td>none: the same number everywhere</td></tr>
+<tr><td>vector $V^i$: velocity, tangent</td><td>one up</td><td>$J$</td></tr>
+<tr><td>covector $W_i$: gradient, normal</td><td>one down</td><td>$J^{-1}$</td></tr>
+<tr><td>metric $g_{ij}$</td><td>two down</td><td>$J^{-1}$ twice</td></tr>
+<tr><td>inverse metric $g^{ij}$</td><td>two up</td><td>$J$ twice</td></tr>
+<tr><td>Riemann tensor $R^i{}_{jkl}$ (lesson A9)</td><td>one up, three down</td><td>$J$ once, $J^{-1}$ three times</td></tr>
+</table></div>
+
+<h2 id="5">5. Zero stays zero, and something that is not a tensor</h2>
+
+<p>Multiplying zeros by matrices and adding them up gives zeros. So a tensor that is zero in one coordinate system is zero in all of them, and two tensors that are equal in one are equal in all. A law of physics written as "this tensor equals that tensor" is then true for everybody, whatever labels they put on spacetime.</p>
+<p>An ordinary second derivative does not have this property. Let the point at $(3, 4)$ move in a straight line at constant velocity $(1, 2)$. In Cartesian coordinates its second derivatives are zero: $\ddot x = \ddot y = 0$. If they were the components of a tensor, $\ddot r$ would have to be zero too. But lesson A2 found $\ddot r = r\dot\phi^2$ for a straight line, and here that is</p>
+$$\ddot r = 5\cdot0.08^2 = 0.032.$$
+<p>The reason is that $J$ is not the same everywhere. The new velocity is $J$ times the old one, $\dot x'^i = \pd{x'^i}{x^j}\,\dot x^j$. So it can change for two reasons: the old velocity changes, or $J$ does. $J$ changes because the point moves, by $\dot x^k$ per unit of time in each direction $k$ (the chain rule once more). The product rule gives one term for each reason:</p>
+$$\ddot x'^i = \underbrace{\pd{x'^i}{x^j}\,\ddot x^j}_{\text{one factor per index}} + \underbrace{\frac{\partial^2x'^i}{\partial x^j\,\partial x^k}\,\dot x^j\dot x^k}_{\text{something added}}.$$
+<p>The first term is the tensor rule. The second one is added on top, and it is not zero even when $\ddot x^j$ is. In general relativity a derivative that carries such a leftover describes the coordinates as much as the motion. The Christoffel symbols of lesson A5 are the correction: they are not tensors either, and their own leftover cancels this one, so $\ddot x^i + \Gamma^i{}_{jk}\dot x^j\dot x^k$ <i>is</i> a proper vector.</p>
+
+<details class="worked"><summary>Worked example: getting 0.032 from the added term</summary>
+<p>We know $\pd rx = x/r$. Differentiate it once more with respect to $x$. The top changes at the rate 1. The bottom changes too, and the chain rule gives $-\frac{x}{r^2}\cdot\pd rx = -\frac{x^2}{r^3}$ for it. Together, $\frac1r - \frac{x^2}{r^3} = \frac{r^2 - x^2}{r^3} = \frac{y^2}{r^3}$. The others work the same way:</p>
+$$\frac{\partial^2r}{\partial x^2} = \frac{y^2}{r^3} = 0.128, \qquad \frac{\partial^2r}{\partial x\,\partial y} = -\frac{xy}{r^3} = -0.096, \qquad \frac{\partial^2r}{\partial y^2} = \frac{x^2}{r^3} = 0.072.$$
+<p>The sum over $j$ and $k$ has four terms, and the two mixed ones are equal. With $(\dot x, \dot y) = (1, 2)$:</p>
+$$0.128\cdot1\cdot1 + 2\cdot(-0.096)\cdot1\cdot2 + 0.072\cdot2\cdot2 = 0.128 - 0.384 + 0.288 = 0.032.$$
+</details>
+
+<h2 id="6">6. Where this goes next: moving observers</h2>
+
+<p>The next lesson measures time $t$ and position $x$ in spacetime, in units where light moves at speed 1. An observer moving at speed $v$ uses other coordinates, given by the Lorentz transformation:</p>
+$$t' = \gamma\,(t - v\,x), \qquad x' = \gamma\,(x - v\,t), \qquad \gamma = \frac{1}{\sqrt{1 - v^2}}.$$
+<p>That is a change of coordinates, so it has a Jacobian. This one is the same at every point. For $v = 0.6$, $\gamma = 1.25$ and $\gamma v = 0.75$:</p>
+$$J = \begin{pmatrix}1.25 & -0.75\\ -0.75 & 1.25\end{pmatrix}, \qquad K = J^{-1} = \begin{pmatrix}1.25 & 0.75\\ 0.75 & 1.25\end{pmatrix}.$$
+<p>Apply the rule for the metric to flat spacetime, $g = \operatorname{diag}(-1, 1)$:</p>
+$$\begin{aligned}
+g'_{tt} &= -1.25^2 + 0.75^2 = -1,\\
+g'_{xx} &= -0.75^2 + 1.25^2 = 1,\\
+g'_{tx} &= -1.25\cdot0.75 + 0.75\cdot1.25 = 0.
+\end{aligned}$$
+<p>The metric comes out unchanged. Both observers use the same formula for the interval, and light has $\dd s^2 = 0$ for both of them. Later, lesson D9 uses a change of coordinates to remove the place where the usual description of a spinning black hole breaks down.</p>
+
+<h2 id="7">7. In code</h2>
+
+<p>One function for each kind of index. The only trap is the order of the arguments of <code>mul</code>: with the vector on the left, it sums over the rows of the matrix, which is the transpose that lower indices need.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// J: row = new coordinate (r, phi), column = old coordinate (x, y).
+float2x2 PolarJacobian(float2 p)
+{
+    float r2 = dot(p, p);
+    float r  = sqrt(r2);
+    return float2x2( p.x / r,  p.y / r,
+                    -p.y / r2, p.x / r2);
+}
+
+// K, the inverse of J. Its columns are the basis vectors e_r and e_phi.
+float2x2 PolarJacobianInverse(float2 p)
+{
+    float r = length(p);
+    return float2x2(p.x / r, -p.y,
+                    p.y / r,  p.x);
+}
+
+float2 TransformUpper(float2x2 J, float2 V)
+{
+    return mul(J, V);
+}
+
+float2 TransformLower(float2x2 K, float2 W)
+{
+    return mul(W, K);                        // W on the left: K's transpose times W
+}
+
+float2x2 TransformMetric(float2x2 K, float2x2 g)
+{
+    return mul(transpose(K), mul(g, K));     // one factor of K for each lower index
+}</code></pre>
+
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>At $(x, y) = (0, 2)$, what is the Jacobian to polar coordinates? What do its four numbers say?</summary>
+<p>With $r = 2$: $J = \begin{pmatrix}0 & 1\\ -0.5 & 0\end{pmatrix}$. Straight above the origin, moving along $x$ does not change the distance (0) but turns you clockwise, by half a radian per meter (−0.5). Moving along $y$ takes you straight out (1) and does not turn you (0).</p>
+</details>
+<details class="worked"><summary>At the same point, a velocity is $(v^x, v^y) = (4, 0)$. Find its upper and lower polar components and check the speed.</summary>
+<p>Upper: $J(4, 0) = (0, -2)$. The basis vectors, the columns of $K$, are $\vect e_r = (0, 1)$ and $\vect e_\phi = (-2, 0)$, so the lower components are $(0, -8)$. Upper times lower: $(-2)\cdot(-8) = 16 = 4^2$.</p>
+</details>
+<details class="worked"><summary>A colleague lights a sphere scaled to $(1, 1, 1)$, then to $(3, 3, 3)$, using $M$ for the normals. Both look right. Why? When will it break?</summary>
+<p>For the same scale $s$ on every axis, $M$ multiplies the normal by $s$ and the inverse transpose divides it by $s$. The direction is the same and normalizing removes the length. It breaks with a different scale on each axis, such as $(3, 1, 1)$, or with a shear.</p>
+</details>
+<details class="worked"><summary>In some coordinates, the difference of two tensors $A_{ij} - B_{ij}$ is zero at a point. Can it be nonzero there in other coordinates?</summary>
+<p>No. The difference of two tensors of the same kind is a tensor: both get the same factors. Zero stays zero.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li><b>The Jacobian</b> $\partial x'^i/\partial x^j$ holds the exchange rates between old and new coordinates. Near a point, the coordinate change is that matrix.</li>
+<li><b>Upper components</b> are multiplied by the Jacobian (steps, velocities, tangents). <b>Lower components</b> use its inverse (gradients, normals).</li>
+<li><b>The columns of the inverse Jacobian</b> are the coordinate basis vectors.</li>
+<li><b>Tensors</b> get one factor per index and nothing added, so zero stays zero and tensor equations hold in all coordinates.</li>
+<li><b>Second derivatives of coordinates are not tensors,</b> because the Jacobian changes from point to point. Christoffel symbols make up for it.</li>
+<li><b>A Lorentz boost</b> is a coordinate change whose Jacobian leaves the flat metric unchanged.</li>
+</ul>
+
+<p class="small">References: B. Schutz, <i>A First Course in General Relativity</i>, 2nd edition, Cambridge University Press (2009), chapter 3 (tensors) and section 5.2 (the Jacobian from Cartesian to polar coordinates). D. Fleisch, <i>A Student's Guide to Vectors and Tensors</i>, Cambridge University Press (2011), chapters 4 and 5. Normals and the inverse transpose: K. Turkowski, "Properties of surface-normal transformations", in <i>Graphics Gems</i>, Academic Press (1990).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_17_floating_point.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A17 — Floating-point numbers on the GPU</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="B_01_spacetime.html" rel="next">B1 — Spacetime and special relativity <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+function a18Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function a18Pair(a, b, digits) {
+  return '(' + fgFmt(a, digits) + ', ' + fgFmt(b, digits) + ')';
+}
+
+// ---------------------------------------------------------------- Figure 1: tangents and normals under a scale
+
+var nr = { right: false };
+
+// The normal of the scaled circle, by either rule, as a unit vector.
+function nrNormal(a, s) {
+  var n = nr.right ? [Math.cos(a) / s, Math.sin(a)] : [Math.cos(a) * s, Math.sin(a)];
+  var len = Math.hypot(n[0], n[1]);
+  return [n[0] / len, n[1] / len];
+}
+
+function nrPanel(svg, cx, cy, unit, s, a, scaled) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 120; i++) {
+    var t = 2 * Math.PI * i / 120;
+    pts.push([cx + s * Math.cos(t) * unit, cy - Math.sin(t) * unit]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--ink)', width: 2, fill: 'var(--fill-a)', fillOpacity: 0.55 });
+  for (i = 0; i < 16; i++) {
+    var b = 2 * Math.PI * i / 16;
+    var m = scaled ? nrNormal(b, s) : [Math.cos(b), Math.sin(b)];
+    var bx = cx + s * Math.cos(b) * unit;
+    var by = cy - Math.sin(b) * unit;
+    fgLine(svg, bx, by, bx + m[0] * unit * 0.32, by - m[1] * unit * 0.32, 'var(--orange)', 1.4, { opacity: 0.55 });
+  }
+  var px = cx + s * Math.cos(a) * unit;
+  var py = cy - Math.sin(a) * unit;
+  var tan = [-s * Math.sin(a), Math.cos(a)];
+  var tl = Math.hypot(tan[0], tan[1]);
+  tan = [tan[0] / tl, tan[1] / tl];
+  var n = scaled ? nrNormal(a, s) : [Math.cos(a), Math.sin(a)];
+  var len = 0.75 * unit;
+  fgLine(svg, px - tan[0] * len, py + tan[1] * len, px, py, 'var(--blue)', 1.6, { dash: '4 4' });
+  fgArrow(svg, px, py, px + tan[0] * len, py - tan[1] * len, 'var(--blue)', 3);
+  fgArrow(svg, px, py, px + n[0] * len, py - n[1] * len, 'var(--orange)', 3);
+  // a small square marks a right angle
+  if (Math.abs(tan[0] * n[0] + tan[1] * n[1]) < 1e-3) {
+    var q = 0.13 * unit;
+    fgPath(svg, [
+      [px + tan[0] * q, py - tan[1] * q],
+      [px + (tan[0] + n[0]) * q, py - (tan[1] + n[1]) * q],
+      [px + n[0] * q, py - n[1] * q]
+    ], { stroke: 'var(--muted)', width: 1.4 });
+  }
+  fgCircle(svg, px, py, 4.5, { fill: 'var(--ink)' });
+  return { tan: tan, n: n };
+}
+
+function nrDraw() {
+  var svg = document.getElementById('nrFig');
+  var sz = fgSetup(svg, 2.5, { minH: 270 });
+  var W = sz.W;
+  var H = sz.H;
+  var s = fgValue('nrS');
+  var a = fgValue('nrA') * Math.PI / 180;
+  var unit = Math.min(W / 9.6, H / 4);
+  var cy = H / 2 - 6;
+  var c1 = 1.9 * unit;
+  var c2 = W - 3.3 * unit;
+  nrPanel(svg, c1, cy, unit, 1, a, false);
+  var r = nrPanel(svg, c2, cy, unit, s, a, true);
+  var ax0 = c1 + 1.95 * unit;
+  fgArrow(svg, ax0 - 6, cy, ax0 + 0.55 * unit, cy, 'var(--muted)', 1.8);
+  fgText(svg, ax0 + 0.2 * unit, cy - 10, '*M*', { fill: 'var(--muted)', size: 14, anchor: 'middle' });
+  fgText(svg, c1, H - 6, 'original', { fill: 'var(--muted)', size: 12.5, anchor: 'middle' });
+  fgText(svg, c2, H - 6, 'scaled along x', { fill: 'var(--muted)', size: 12.5, anchor: 'middle' });
+  var t = [-s * Math.sin(a), Math.cos(a)];
+  var raw = nr.right ? [Math.cos(a) / s, Math.sin(a)] : [Math.cos(a) * s, Math.sin(a)];
+  var angle = Math.acos(fgClamp(r.tan[0] * r.n[0] + r.tan[1] * r.n[1], -1, 1)) * 180 / Math.PI;
+  document.getElementById('nrRead').innerHTML =
+    a18Row('tangent, times M', a18Pair(t[0], t[1], 2)) +
+    a18Row(nr.right ? 'normal, times inverse transpose' : 'normal, times M', a18Pair(raw[0], raw[1], 2)) +
+    a18Row('their dot product', fgFmt(t[0] * raw[0] + t[1] * raw[1], 2)) +
+    a18Row('angle between them', fgFmt(angle, 1) + '°');
+}
+
+function nrSetRule(k) {
+  nr.right = k === 1;
+  nrDraw();
+}
+
+function nrFmtScale(v) {
+  return v.toFixed(1);
+}
+
+function nrFmtDeg(v) {
+  return Math.round(v) + '°';
+}
+
+// ---------------------------------------------------------------- Figure 2: a small square through the coordinate change
+
+var jc = { P: [3, 4], view: null };
+var JC_RMAX = 9;
+var JC_PMAX = 1.6;
+
+function jcPolar(x, y) {
+  return [Math.hypot(x, y), Math.atan2(y, x)];
+}
+
+function jcDraw() {
+  var svg = document.getElementById('jcFig');
+  var sz = fgSetup(svg, 2.2, { minH: 320 });
+  var W = sz.W;
+  var H = sz.H;
+  var d = fgValue('jcD');
+  var P = jc.P;
+  // left: the plane, with the polar grid drawn faintly
+  var unit = Math.min(W * 0.45 / 7, (H - 60) / 6.2);
+  var ox = 34;
+  var oy = H - 42;
+  jc.view = { unit: unit, ox: ox, oy: oy };
+  function X(x) { return ox + x * unit; }
+  function Y(y) { return oy - y * unit; }
+  var i;
+  var k;
+  var lx = 6.6;
+  var ly = 6.2;
+  for (i = 1; i <= 6; i++) {
+    fgLine(svg, X(i), Y(0), X(i), Y(ly), 'var(--faint)', 1, { opacity: 0.5 });
+    fgLine(svg, X(0), Y(i), X(lx), Y(i), 'var(--faint)', 1, { opacity: 0.5 });
+    fgText(svg, X(i), Y(0) + 16, String(i), { fill: 'var(--muted)', size: 11.5, anchor: 'middle' });
+    fgText(svg, X(0) - 7, Y(i) + 4, String(i), { fill: 'var(--muted)', size: 11.5, anchor: 'end' });
+  }
+  fgArrow(svg, X(0), Y(0), X(lx) + 8, Y(0), 'var(--axis)', 1.3);
+  fgArrow(svg, X(0), Y(0), X(0), Y(ly) - 8, 'var(--axis)', 1.3);
+  fgText(svg, X(lx) + 6, Y(0) + 17, '*x*', { fill: 'var(--muted)', size: 13.5 });
+  fgText(svg, X(0) + 9, Y(ly) + 2, '*y*', { fill: 'var(--muted)', size: 13.5 });
+  // right: the chart
+  var box = { x: W * 0.57, y: 24, w: W * 0.41, h: H - 74 };
+  var sx = fgScale(0, JC_RMAX, box.x, box.x + box.w);
+  var sy = fgScale(0, JC_PMAX, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 3, 6, 9], yTicks: [0, 0.4, 0.8, 1.2, 1.6], yFmt: jcFmt1, xLabel: '*r*', yLabel: '*φ* (radians)' });
+  // the square with a 4 x 4 grid of lines, exact in both panels
+  var n = 4;
+  var m = 16;
+  for (i = 0; i <= n; i++) {
+    var a1 = [];
+    var a2 = [];
+    var b1 = [];
+    var b2 = [];
+    var edge = i === 0 || i === n;
+    for (k = 0; k <= m; k++) {
+      var u = d * i / n;
+      var v = d * k / m;
+      a1.push([X(P[0] + u), Y(P[1] + v)]);
+      a2.push([X(P[0] + v), Y(P[1] + u)]);
+      var q1 = jcPolar(P[0] + u, P[1] + v);
+      var q2 = jcPolar(P[0] + v, P[1] + u);
+      b1.push([sx(q1[0]), sy(q1[1])]);
+      b2.push([sx(q2[0]), sy(q2[1])]);
+    }
+    var style = { stroke: 'var(--green)', width: edge ? 2 : 1, opacity: edge ? 1 : 0.6 };
+    fgPath(svg, a1, style);
+    fgPath(svg, a2, style);
+    fgPath(svg, b1, style);
+    fgPath(svg, b2, style);
+  }
+  var r = Math.hypot(P[0], P[1]);
+  var ph = Math.atan2(P[1], P[0]);
+  var J = [[P[0] / r, P[1] / r], [-P[1] / (r * r), P[0] / (r * r)]];
+  // the Jacobian's prediction: a parallelogram spanned by the columns of J times the size
+  var c0 = [r, ph];
+  var c1 = [r + J[0][0] * d, ph + J[1][0] * d];
+  var c2 = [r + J[0][1] * d, ph + J[1][1] * d];
+  var c3 = [c1[0] + c2[0] - r, c1[1] + c2[1] - ph];
+  fgPath(svg, [[sx(c1[0]), sy(c1[1])], [sx(c3[0]), sy(c3[1])], [sx(c2[0]), sy(c2[1])]], { stroke: 'var(--purple)', width: 1.8, dash: '6 4' });
+  fgArrow(svg, sx(c0[0]), sy(c0[1]), sx(c1[0]), sy(c1[1]), 'var(--blue)', 3);
+  fgArrow(svg, sx(c0[0]), sy(c0[1]), sx(c2[0]), sy(c2[1]), 'var(--orange)', 3);
+  fgCircle(svg, sx(c0[0]), sy(c0[1]), 4.5, { fill: 'var(--ink)' });
+  fgLine(svg, X(0), Y(0), X(P[0]), Y(P[1]), 'var(--muted)', 1.2, { dash: '3 4' });
+  fgArrow(svg, X(P[0]), Y(P[1]), X(P[0] + d), Y(P[1]), 'var(--blue)', 3);
+  fgArrow(svg, X(P[0]), Y(P[1]), X(P[0]), Y(P[1] + d), 'var(--orange)', 3);
+  fgCircle(svg, X(P[0]), Y(P[1]), 5.5, { fill: 'var(--ink)', cls: 'drag' });
+  fgCircle(svg, X(P[0]), Y(P[1]), 16, { fill: 'var(--ink)', opacity: 0.08, cls: 'drag' });
+  // compare the far corner of the square
+  var ex = jcPolar(P[0] + d, P[1] + d);
+  var er = [ex[0] - r, ex[1] - ph];
+  var pr = [(J[0][0] + J[0][1]) * d, (J[1][0] + J[1][1]) * d];
+  document.getElementById('jcRead').innerHTML =
+    a18Row('point (x, y)', a18Pair(P[0], P[1], 2)) +
+    a18Row('point (r, φ)', a18Pair(r, ph, 2)) +
+    a18Row('J, first row (∂r/∂x, ∂r/∂y)', a18Pair(J[0][0], J[0][1], 3)) +
+    a18Row('J, second row (∂φ/∂x, ∂φ/∂y)', a18Pair(J[1][0], J[1][1], 3)) +
+    a18Row('to the far corner, exact (Δr, Δφ)', a18Pair(er[0], er[1], 4)) +
+    a18Row('to the far corner, from J', a18Pair(pr[0], pr[1], 4));
+}
+
+function jcFmt1(v) {
+  return v.toFixed(1);
+}
+
+function jcFmtD(v) {
+  return v.toFixed(2);
+}
+
+function jcOnDrag(x, y, phase) {
+  if (phase === 'up') {
+    return;
+  }
+  var v = jc.view;
+  var px = Math.round((x - v.ox) / v.unit * 10) / 10;
+  var py = Math.round((v.oy - y) / v.unit * 10) / 10;
+  jc.P = [fgClamp(px, 0.8, 4.5), fgClamp(py, 0.2, 4)];
+  jcDraw();
+}
+
+// ---------------------------------------------------------------- start
+
+function a18Init() {
+  fgOnResize(document.getElementById('nrBox'), nrDraw);
+  fgButtons(['nrWrong', 'nrRight'], nrSetRule, 0);
+  fgRange('nrS', nrFmtScale, nrDraw);
+  fgRange('nrA', nrFmtDeg, nrDraw);
+  fgOnResize(document.getElementById('jcBox'), jcDraw);
+  fgDrag(document.getElementById('jcFig'), jcOnDrag);
+  fgRange('jcD', jcFmtD, jcDraw);
+}
+
+learnWhenReady(a18Init);
+</script>
+</body>
+</html>

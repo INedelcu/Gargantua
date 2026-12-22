@@ -26,31 +26,55 @@
 </nav>
 
 <h1>Billowing gas: procedural 3D noise</h1>
-<p class="sub">Perlin–Worley noise baked into a tiling 3D texture, wrapped around the disk in polar coordinates, pushing its surface into billows.</p>
+<p class="sub">The disk of lesson C6 is as smooth as a cheese wheel. We want clouds. For that we need a function that looks random but is smooth, and one that makes round puffs.</p>
 
-<p class="lead">The volumetric disk of lesson C6 is a smooth slab: its glow has streaks, but its shape is a flat-topped wedge. The disk in <i>Interstellar</i> looks like a layer of cloud seen from the side, puffy and lumpy, with billows catching the light. Cloud renderers in games have a recipe for exactly that shape: Perlin–Worley noise, a blend of smooth gradient noise and the round cells of Worley noise. This lesson builds that noise, bakes it once into a 3D texture that tiles in every direction, wraps it around the disk so that it repeats a whole number of times, and uses it to push the disk's top and bottom surfaces up and down.</p>
+<p class="lead">The gas around the black hole in <i>Interstellar</i> looks like a layer of clouds seen from an airplane: lumpy, puffy, with hills and valleys. Clouds in games are made with <b>noise</b>, a random pattern that a program can calculate. In this lesson we first make noise by hand in one dimension, then we mix two kinds of it to get something that looks like a cloud. We store it in a 3D texture, wrap it around the disk, and use it to push the surface of the disk up and down.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Coordinates of the disk</b> (<a href="C_05_thin_disk.html#3">C5</a>): $u$ goes once around it from 0 to 1, and $v$ goes from the inner edge (0) to the outer edge (1). $y$ is the height.</li>
+<li><b>Density</b> (<a href="C_06_volumetric_disk.html#1">C6</a>): $\rho = \text{saturate}\big(4\,(1 - |y|/H)\big)$, from 0 (no gas) to 1 (full). $H$ is the half thickness of the disk, 0.05 inside and 0.18 outside.</li>
+<li><b>Ray march</b> (<a href="C_06_volumetric_disk.html#3">C6</a>): we walk through the gas in small steps and look at the density at each one.</li>
+</ul>
+</div>
+<p>(Lesson <a href="C_11_profiling_and_precomputation.html">C11</a> will measure how much time the noise costs.)</p>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> A 3D texture holds billow noise $n \in [0, 1]$ made from Perlin noise for connected structure and Worley noise for round puffs, both built on periodic lattices so the texture tiles; the shader reads it at $(6u, 3v, y/1.7)$, so that 6 tiles fit around the disk exactly, and replaces the smooth density of lesson C6 with $\rho = \text{saturate}\big((1 - |y|/H + A\,(n - \bar n))\,s\big)$, which moves the surface by up to $A = 1.6$ half thicknesses around its mean $\bar n \approx 0.63$ while the mid plane stays solid; a finer second read adds small puffs, and is skipped whenever the first read already decides the density.
+<strong>One-sentence summary.</strong> Mix Perlin noise (connected hills) with Worley noise (round puffs) into a 3D texture with values $n$ from 0 to 1 that repeats without a seam; read it with 6 whole tiles around the disk; and let it move the surface of the gas, $\rho = \text{saturate}\big((1 - |y|/H + 1.6\,(n - 0.63))\cdot4\big)$, so that a large $n$ makes a hill and a small $n$ a valley, while the middle of the disk stays full.
 </div>
 
-<h2 id="1">1. Gradient noise: Perlin</h2>
+<h2 id="1">1. Noise, by hand</h2>
 
-<p>Procedural noise is a function that looks random but is smooth and repeatable: the same point always gives the same value. Ken Perlin's gradient noise (1985, improved in 2002) puts a random gradient vector at every point of an integer lattice. For a point $\vect p$ in a lattice cell, each of the cell's 8 corners $\vect c$ contributes the plane through zero with its gradient, $\vect g_c\cdot(\vect p - \vect c)$, and the 8 values are blended with a smooth weight $w(t) = 6t^5 - 15t^4 + 10t^3$ along each axis, whose first and second derivatives vanish at the corners so that the cells join seamlessly. The result is a smooth landscape of hills and valleys about one cell wide, zero at every lattice point.</p>
-<p>One layer looks blobby. Adding copies at double the frequency and half the amplitude, a fractal sum or <b>fBm</b> ("fractional Brownian motion"), gives the self-similar detail of natural shapes:</p>
-$$\text{fbm}(\vect p) = \sum_{k=0}^{K-1} \frac{\text{noise}(2^k \vect p)}{2^k}.$$
+<p><code>rand()</code> gives a new number at every call, and two neighbors have nothing to do with each other. That is not a cloud but the snow of an old television. For a cloud we need <b>smooth</b> randomness: near each other, the values should be similar. And the same place must always give the same value, or the cloud would flicker.</p>
 
-<h2 id="2">2. Cellular noise: Worley</h2>
+<h3>Perlin noise: random slopes</h3>
+<p>Ken Perlin invented this in the 1980s, after he had worked on the film <i>Tron</i>, and later got a technical Oscar for it. Take the whole numbers 0, 1, 2, 3, … on a line. Give each of them a random <b>slope</b>, for example $+1$ or $-1$. At the whole numbers themselves the noise is zero. In between, each neighbor makes a suggestion: "if you only follow my slope, your value would be …". Then blend the two suggestions.</p>
+<p>What is the value at 0.5, exactly between 0 and 1?</p>
+<ul>
+<li>0 has the slope $+1$: its suggestion is $+1\cdot0.5 = 0.5$.</li>
+<li>1 has the slope $-1$: seen from there, 0.5 is a half step to the left, so $-1\cdot(-0.5) = 0.5$.</li>
+<li>In the middle, both count the same. The value is $0.5$. A <b>hill</b>.</li>
+</ul>
+<p>And at 0.25? The suggestions are $+1\cdot0.25 = 0.25$ and $-1\cdot(-0.75) = 0.75$. Now 0 is closer, so its suggestion counts more. The weight of the other neighbor is $6t^5 - 15t^4 + 10t^3$, where $t$ is the distance from 0. This curve starts at 0, ends at 1, and is flat at both ends, so the noise has no kinks. At $t = 0.25$ it is 0.10. So the value is $0.90\cdot0.25 + 0.10\cdot0.75 = 0.30$.</p>
+<p>If both slopes were $+1$, the suggestions at 0.5 would be $+0.5$ and $-0.5$, and the value would be 0: the curve goes up, comes back through zero, and goes down. So random slopes make random hills and valleys, each about as wide as the distance of the whole numbers.</p>
+<p>In 3D it works in the same way. There are the 8 corners of a cube instead of 2 neighbors, and little arrows (gradients) instead of slopes.</p>
 
-<p>Steven Worley's cellular noise (1996) scatters one random feature point in every lattice cell and returns the distance from $\vect p$ to the nearest one, which only needs a search of the 27 cells around $\vect p$. Inverted, $1 - d$, it is a field of round bumps, one per cell, with sharp creases where two cells meet: the shape of cauliflower, or of a cumulus cloud's puffs. Its fBm (here three layers with weights $0.625$, $0.25$, $0.125$) puts smaller puffs on the big ones.</p>
+<h3>Worley noise: distance to the nearest point</h3>
+<p>Steven Worley's idea (1996) is even simpler. Scatter points at random, one in each cell. The value is the distance to the nearest point. Turn it around, $1 - \text{distance}$, and there is a round bump at every point. Where two bumps meet, there is a sharp crease. It looks like cauliflower, and also like the top of a summer cloud.</p>
+<p>An example: the points lie at 0.3, 1.8 and 2.4. At the place 1, the distances are 0.7, 0.8 and 1.4. The nearest is 0.7 away, so the value is $1 - 0.7 = 0.3$. At the place 0.3 it is 1, the top of a bump.</p>
 
-<h2 id="3">3. Perlin–Worley, and eroding it</h2>
+<h3>Several sizes at once</h3>
+<p>Real clouds have large lumps, with smaller ones on them, and even smaller ones on those. So we add the same noise again with half the size and half the height, and again. This sum is called <b>fBm</b> (fractional Brownian motion). If the three noises have the values 0.4, 0.2 and $-0.4$ at some place, the sum is $0.4 + \frac12\cdot0.2 + \frac14\cdot(-0.4) = 0.4$.</p>
 
-<p>Perlin noise is connected but shapeless; Worley noise is puffy but looks like a field of separate balls. Andrew Schneider's clouds for <i>Horizon Zero Dawn</i> (2015) combined them by remapping one into the range of the other:</p>
-$$\text{pw} = \text{remap}(\text{perlin}, 0, 1, \text{worley}, 1) = \text{worley} + \text{perlin}\,(1 - \text{worley}),$$
-<p>Perlin's structure, lifted onto Worley's round bumps. A second remap with the Worley fBm erodes the edges into billows:</p>
-$$n = \text{saturate}\big(\text{remap}(\text{pw}, \text{fbm}_W - 1, 1, 0, 1)\big) = \text{saturate}\!\left(\frac{\text{pw} - \text{fbm}_W + 1}{2 - \text{fbm}_W}\right),$$
-<p>then normalized to $[0, 1]$. Figure 1 shows each stage on a slice through the texture.</p>
+<h2 id="2">2. From noise to clouds</h2>
+
+<p>Perlin noise is well connected, but it has no clear shapes. Worley noise has nice puffs, but it looks like a pile of single balls. In 2015 Andrew Schneider mixed the two for the clouds in the game <i>Horizon Zero Dawn</i>, and this recipe is used everywhere today:</p>
+<ol>
+<li>Lift the Worley noise with the Perlin noise: $\text{worley} + \text{perlin}\cdot(1 - \text{worley})$. With 0.6 and 0.5, this is $0.6 + 0.5\cdot0.4 = 0.8$. The puffs stay, but they are connected now.</li>
+<li>Use finer Worley noise to eat away the edges. This gives many small puffs on the big ones.</li>
+<li>Stretch the result, so that it goes from 0 to 1.</li>
+</ol>
 
 <figure>
 <canvas id="nzCanvas" class="c7canvas" width="1000" height="300" role="img" aria-label="Four slices of the 3D noise side by side: Perlin fBm, Worley fBm, Perlin-Worley, and the eroded billow noise."></canvas>
@@ -59,15 +83,23 @@ $$n = \text{saturate}\big(\text{remap}(\text{pw}, \text{fbm}_W - 1, 1, 0, 1)\big
   <label><input id="nzT" type="checkbox"> show 2 × 2 tiles</label>
 </div>
 <div class="panel" id="nzRead"></div>
-<figcaption>Figure 1. One slice of the 64³ noise texture the live figures use, generated by this page in JavaScript, at each stage: Perlin fBm (4 octaves, from 4 cells across), Worley fBm (from 4 cells), Perlin–Worley, and the eroded billow noise the disk reads. "2 × 2 tiles" draws four copies side by side: there is no seam, because every lattice repeats across the texture.</figcaption>
+<figcaption>Figure 1. The steps of the recipe, on one slice through the 3D noise: Perlin, Worley, the mix, and the final result with eaten edges. This page has just calculated it. Move through the slices, and switch on "2 × 2 tiles": four copies lie next to each other, and you cannot see where they meet.</figcaption>
 </figure>
 
-<h2 id="4">4. A noise that tiles, baked into a 3D texture</h2>
+<details class="worked"><summary>The formula for step 2</summary>
+<p>With the fBm of the Worley noise, $w$, and the mix of step 1, $m$:</p>
+$$n = \text{saturate}\!\left(\frac{m - w + 1}{2 - w}\right).$$
+<p>Read it like this: take the range from $w - 1$ to 1, and stretch it so that it goes from 0 to 1. The width of this range is $1 - (w - 1) = 2 - w$, and $m$ lies $m - (w - 1) = m - w + 1$ above its lower end.</p>
+<p>For $m = 0.8$ and $w = 0.5$ it is $1.3/1.5 = 0.87$. With $w = 1$ it would be $m$ itself, and with $w = 0$ it would be higher, $(m + 1)/2$. So $n$ is lower where the fine noise is strong. There it eats small round dents into the big puffs.</p>
+</details>
 
-<p>Evaluating Perlin and Worley noise per sample in the shader would cost dozens of hash computations and the 27-cell search, for every gas sample of every pixel. Instead the noise is computed once and stored in a 3D texture, which the GPU then reads with free trilinear filtering. For the texture to repeat without seams, every lattice must repeat across it: with $C$ cells across the texture, the lattice point $(i, j, k)$ uses the gradient or feature point of $(i \bmod C, j \bmod C, k \bmod C)$, and every octave has a whole number of cells. Then the value at one face of the texture continues smoothly into the opposite face.</p>
-<p>In Unity, an editor script fills a <code>Texture3D</code> and saves it as an asset. 128³ voxels of one byte each is 2 MB (2.3 MB with mipmaps), and is enough for billows; this page uses 64³ to generate faster in the browser.</p>
+<h2 id="3">3. Baking it into a texture</h2>
 
-<details class="worked"><summary>The editor script: generating the billow noise in C#</summary>
+<p>To calculate this for every step of every ray would be far too slow. One value needs dozens of random numbers. So we calculate it only once, for $128\times128\times128$ points, and save it as a 3D texture. With one byte per point it takes 2 MB. The GPU can read it very quickly, and it even blends neighboring points for free.</p>
+<p>The texture must repeat without a seam. The trick is easy: the random slopes and points themselves repeat. If the texture has 4 cells, cell number 4 gets the same random numbers as cell number 0. Then the right edge fits the left edge.</p>
+<p>In Unity, a small editor script makes the texture. You run it once from the menu:</p>
+
+<details class="worked"><summary>The editor script (C#)</summary>
 <pre class="language-csharp"><code class="language-csharp">using UnityEditor;
 using UnityEngine;
 
@@ -97,7 +129,7 @@ public static class BillowNoiseGenerator
             {
                 for (int x = 0; x &lt; kSize; x++)
                 {
-                    Vector3 p = new Vector3(x + 0.5f, y + 0.5f, z + 0.5f) / kSize;    // one tile = 0..1
+                    Vector3 p = new Vector3(x + 0.5f, y + 0.5f, z + 0.5f) / kSize;    // 0..1
                     int i = (z * kSize + y) * kSize + x;
                     perlin[i] = PerlinFbm(p, 4, 4);
                     worley4[i] = WorleyFbm(p, 4);
@@ -114,9 +146,9 @@ public static class BillowNoiseGenerator
         float[] billow = new float[count];
         for (int i = 0; i &lt; count; i++)
         {
-            float perlinWorley = worley4[i] + perlin[i] * (1.0f - worley4[i]);       // remap(perlin, 0, 1, worley, 1)
+            float perlinWorley = worley4[i] + perlin[i] * (1.0f - worley4[i]);
             float fbm = 0.625f * worley4[i] + 0.25f * worley8[i] + 0.125f * worley16[i];
-            billow[i] = Mathf.Clamp01((perlinWorley - (fbm - 1.0f)) / (2.0f - fbm));  // remap(pw, fbm - 1, 1, 0, 1)
+            billow[i] = Mathf.Clamp01((perlinWorley - (fbm - 1.0f)) / (2.0f - fbm));
         }
         Normalize(billow);
 
@@ -166,9 +198,14 @@ public static class BillowNoiseGenerator
         {
             Vector3Int o = new Vector3Int(c &amp; 1, (c &gt;&gt; 1) &amp; 1, (c &gt;&gt; 2) &amp; 1);
             Vector3Int lattice = corner + o;
-            float h = Hash(Wrap(lattice.x, cells), Wrap(lattice.y, cells), Wrap(lattice.z, cells), seed);
+            int lx = Wrap(lattice.x, cells);
+            int ly = Wrap(lattice.y, cells);
+            int lz = Wrap(lattice.z, cells);
+            float h = Hash(lx, ly, lz, seed);
             Vector3 gradient = kGradients[(int)(h * 12.0f)];
-            float weight = (o.x == 1 ? w.x : 1.0f - w.x) * (o.y == 1 ? w.y : 1.0f - w.y) * (o.z == 1 ? w.z : 1.0f - w.z);
+            float weight = (o.x == 1 ? w.x : 1.0f - w.x)
+                         * (o.y == 1 ? w.y : 1.0f - w.y)
+                         * (o.z == 1 ? w.z : 1.0f - w.z);
             result += weight * Vector3.Dot(gradient, f - (Vector3)o);
         }
         return result;
@@ -204,7 +241,10 @@ public static class BillowNoiseGenerator
                     int wx = Wrap(cell.x, cells);
                     int wy = Wrap(cell.y, cells);
                     int wz = Wrap(cell.z, cells);
-                    Vector3 feature = cell + new Vector3(Hash(wx, wy, wz, seed), Hash(wx, wy, wz, seed + 1), Hash(wx, wy, wz, seed + 2));
+                    Vector3 random = new Vector3(Hash(wx, wy, wz, seed),
+                                                 Hash(wx, wy, wz, seed + 1),
+                                                 Hash(wx, wy, wz, seed + 2));
+                    Vector3 feature = cell + random;
                     best = Mathf.Min(best, (feature - q).sqrMagnitude);
                 }
             }
@@ -237,22 +277,34 @@ public static class BillowNoiseGenerator
 }</code></pre>
 </details>
 
-<h2 id="5">5. Wrapping the noise around the disk</h2>
+<h2 id="4">4. Wrapping it around the disk</h2>
 
-<p>The disk's natural coordinates are polar, so the noise is read at</p>
-$$\vect q = \big(N_\text{around}\,u,\ \ N_\text{radial}\,v,\ \ y / L\big), \qquad N_\text{around} = 6, \quad N_\text{radial} = 3, \quad L = 1.7,$$
-<p>in units of texture tiles. $u$ jumps from 1 to 0 behind the black hole; with a whole number of tiles around the disk, $6u$ jumps by exactly 6 tiles and the texture reads the same value on both sides, so there is no seam. The tiles get wider toward the outer edge, as the circumference grows: at $r = 3$ a tile around the disk spans $\pi$, at $r = 9$ it spans $3\pi$, which suits gas that is calmer farther out. Vertically the noise is in world units, one tile per $1.7\,r_s$, ten times the disk's thickness: the billows are columns that change slowly with height, so each one acts like a hill on the surface. $u$ includes the rotation of lesson C5, so the billows orbit with the streaks.</p>
-
-<h2 id="6">6. Pushing the surface into billows</h2>
-
-<p>The smooth disk of lesson C6 has a density $\text{saturate}((1 - |y|/H)\,s)$: the depth below the surface, $1 - |y|/H$ in half thicknesses, turned into density over $1/s$ of a half thickness. The noise moves the surface by adding to that depth:</p>
-$$\rho = \text{saturate}\Big(\big(1 - |y|/H + A\,(n - \bar n)\big)\,s\Big), \qquad A = 1.6, \quad s = 4.$$
+<p>We have a cube of noise, and we need it on a ring. So we use the coordinates of the disk to look into the texture:</p>
 <ul>
-<li>Subtracting the noise's mean $\bar n$ centers the push on the nominal surface: as much gas is added as removed. The mean depends on the generated noise (0.63 for the 128³ texture, 0.625 for this page's), so the editor script logs it.</li>
-<li>The surface moves between $1 - A\bar n$ and $1 + A(1 - \bar n)$ half thicknesses, here about $0$ to $1.6$: where $n$ is near its minimum the surface comes down to the mid plane, where it is near its maximum it rises to $1.6H$. The ray-marched slab must grow to that highest surface, $1.6\,H_\text{out} = 0.29$.</li>
-<li>The mid plane stays solid ($\rho = 1$ at $y = 0$) unless $n &lt; \bar n - \frac{3}{4A} = 0.16$, which happens in 0.1% of the texture, and empty only if $n &lt; \bar n - 1/A \approx 0$, never. So the billows never open holes through the disk. Larger amplitudes do: at $A = 2.5$ the mid plane is empty in 0.5% of the texture, at $A = 4$ in 5%.</li>
+<li><b>around</b> the disk: $6\,u$, so 6 copies of the texture for one turn;</li>
+<li><b>across</b> it: $3\,v$, so 3 copies from the inner to the outer edge;</li>
+<li><b>up</b>: $y/1.7$. One copy is 1.7 high, much higher than the disk. So the noise hardly changes with the height, and a bump goes through the whole disk like a column.</li>
 </ul>
-<p>A second read at 5 times the frequency (a whole number, so the detail tiles too) adds smaller puffs: $n = \text{lerp}(n_\text{coarse}, n_\text{detail}, 0.35)$. That doubles the texture reads, but the detail can only move the blend between $\text{lerp}(n_\text{coarse}, 0, 0.35)$ and $\text{lerp}(n_\text{coarse}, 1, 0.35)$: if the depth is below zero even with the largest value, the sample is empty; if it gives full density even with the smallest, it is solid. In both cases the detail read is skipped and the result is exact. Over the slab, that skips it for about half of the samples.</p>
+<p>Why 6 and not 6.3? Because $u$ jumps from 1 to 0 at one place. With a whole number, the texture coordinate jumps from 6 to 0, and there the texture has the same value. With 6.3 you would see a cut through the disk.</p>
+<p>$u$ contains the rotation of the disk, so the clouds move with the gas.</p>
+
+<h2 id="5">5. Hills and valleys</h2>
+
+<p>Now we come to the heart of the lesson. In lesson C6 the density was $\text{saturate}\big(4\cdot(1 - |y|/H)\big)$. Read $1 - |y|/H$ as "how deep are we below the surface". In the middle it is 1, at the surface 0, and above it is negative.</p>
+<p>The noise simply adds something to this depth:</p>
+<div class="eqbox">
+$$\rho = \text{saturate}\Big(4\cdot\big(1 - |y|/H + 1.6\cdot(n - 0.63)\big)\Big).$$
+</div>
+<p>0.63 is the average of our noise. Where the noise has its average, nothing changes. Where it is larger, the gas reaches higher, and where it is smaller, the surface sinks. The surface is where the bracket becomes zero, so at $|y|/H = 1 + 1.6\,(n - 0.63)$. For $n = 0.2$ this is $1 - 1.6\cdot0.43 = 0.31$:</p>
+<div class="tablewrap"><table>
+<tr><th>Noise $n$</th><td class="num">0.2</td><td class="num">0.4</td><td class="num">0.63</td><td class="num">0.8</td><td class="num">1.0</td></tr>
+<tr><th>The surface is at (in units of $H$)</th><td class="num">0.31</td><td class="num">0.63</td><td class="num">1.00</td><td class="num">1.27</td><td class="num">1.59</td></tr>
+</table></div>
+<p>Two things follow from the table:</p>
+<ul>
+<li>The highest hill reaches 1.6 $H$. So the ray march has to search in a <b>thicker</b> layer than before: up to $1.6\cdot0.18 = 0.29$ from the middle.</li>
+<li>Even in a deep valley, there is still gas in the middle of the disk. Nowhere do we get a hole. If you make the 1.6 much larger, holes appear.</li>
+</ul>
 
 <figure>
 <canvas id="bsCanvas" class="c7canvas" width="1000" height="320" role="img" aria-label="A vertical cross-section through the disk along one noise tile around it, showing the gas density with the billowing surface, the nominal surface and the mid plane."></canvas>
@@ -269,8 +321,12 @@ $$\rho = \text{saturate}\Big(\big(1 - |y|/H + A\,(n - \bar n)\big)\,s\Big), \qqu
   <span><i class="swatch" style="border-color:var(--orange)"></i> gas density, 0 to 1</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> nominal surface $\pm H$ and mid plane</span>
 </div>
-<figcaption>Figure 2. A vertical cross-section through the disk at one radius, along one noise tile around it (60° of the disk), height exaggerated as the readout says. The opacity ramp of lesson C5 is left out, so that the shape shows at every radius. Raise the amplitude to 3 or 4 and holes open through the mid plane where the noise is low (try a radius of 3); lower the sharpness and the surface turns to haze.</figcaption>
+<figcaption>Figure 2. A cut through the disk from top to bottom, along a part of its circumference. The dashed lines are the old surface and the middle. Set the amplitude to 0: the smooth disk of lesson C6. Then raise it slowly. Above 3, holes open where the noise is low.</figcaption>
 </figure>
+
+<h3>Small puffs on the big ones</h3>
+<p>To get finer details, we read the same texture a second time, 5 times as fine, and mix in 35% of it. That would double the work. But often we know the answer after the first read. If we are far above every possible hill, there is no gas, whatever the fine noise says. If we are deep inside, it is full. In both cases we can skip the second read. This is so for about half of all points, and the picture does not change at all.</p>
+<p>An example. The first read gives $n = 0.3$. The mix is $0.65\cdot0.3 = 0.195$ plus 35% of the second read. The second read is between 0 and 1, so the mix is between 0.195 and 0.545. We are at $|y| = 1.2\,H$. Even with the highest mix, the depth is $1 - 1.2 + 1.6\,(0.545 - 0.63) = -0.34$. That is negative, so there is no gas, and we do not need the second read. In the code, <code>lowest</code> and <code>highest</code> are the depths for these two extremes.</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">Texture3D&lt;float&gt; g_BillowTex;        // the baked noise, wrap mode Repeat, trilinear
 SamplerState sampler_g_BillowTex;
@@ -282,8 +338,10 @@ SamplerState sampler_g_BillowTex;
 #define kBillowMean         0.63     // mean of the noise texture: the generator logs it
 #define kBillowDetailScale  5        // whole number, so the detail tiles too
 #define kBillowDetailWeight 0.35
-#define kBillowMaxSurface   (1.0 + kBillowAmplitude * (1.0 - kBillowMean))    // highest surface, in half thicknesses
-#define kDiskSlabHalfThickness (kDiskHalfThickness * kBillowMaxSurface)       // the slab the march visits
+
+// The highest surface, in half thicknesses, and the slab that the march has to visit.
+#define kBillowMaxSurface      (1.0 + kBillowAmplitude * (1.0 - kBillowMean))
+#define kDiskSlabHalfThickness (kDiskHalfThickness * kBillowMaxSurface)
 
 // Density 0..1 of the billowing gas at height y, before the opacity ramp of lesson C5.
 float BillowSurfaceDensity(float y, float u, float v, float halfThickness)
@@ -308,11 +366,17 @@ float BillowSurfaceDensity(float y, float u, float v, float halfThickness)
     return saturate(depth * kDiskSharpness);
 }</code></pre>
 
-<p>In the ray march of lesson C6, the slab test uses <code>kDiskSlabHalfThickness</code> and <code>abs(height) &lt; kBillowMaxSurface</code>, <code>u</code> is computed before the density, and the density line becomes</p>
+<p>In the ray march of lesson C6, change three things. From now on we call this function <code>SampleBillowingDisk</code>.</p>
+<ul>
+<li>At the top, where segments above and below the disk are skipped, use the thicker layer, <code>kDiskSlabHalfThickness</code>.</li>
+<li>Inside the loop, replace the test <code>abs(height) &lt; 1.0</code> by <code>abs(p.y) &lt; kDiskSlabHalfThickness</code>. Otherwise the hills would be cut off flat.</li>
+<li>Calculate <code>u</code> first, since the noise needs it, and then take the new density:</li>
+</ul>
+
 <pre class="language-hlsl"><code class="language-hlsl">float density = BillowSurfaceDensity(p.y, u, v, halfThickness);
 if (density &gt; 0.0)
 {
-    float4 ramp = DiskRamp(v);        // read only for samples with gas: most samples above the billows are empty
+    float4 ramp = DiskRamp(v);        // only for samples with gas: most samples are empty
     density *= ramp.a;
     // ... emission and compositing as in lesson C6
 }</code></pre>
@@ -339,16 +403,29 @@ if (density &gt; 0.0)
   <button id="lvP" type="button">play rotation</button>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 3. Live: the billowing disk (drag to orbit, scroll to move, double-click to reset). The billows show best close to the disk and along its upper edge in front of the shadow. From above, 6 tiles around the disk can read as a repeating pattern; 3 makes it more obvious, 12 makes the billows smaller.</figcaption>
+<figcaption>Figure 3. Live: drag to fly, scroll to move closer, double-click to reset. Compare "smooth" and "billows" with the camera "close". Then look from above with 3 tiles around the disk: you can see the pattern repeat. With 6 tiles it is less obvious, with 12 the clouds become small.</figcaption>
 </figure>
+
+<h2 id="6">6. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>Perlin noise in 1D: the slope at 0 is $-1$ and the slope at 1 is $+1$. What is the value at 0.5?</summary>
+<p>The suggestions are $-1\cdot0.5 = -0.5$ and $+1\cdot(-0.5) = -0.5$. The value is $-0.5$, a valley.</p>
+</details>
+<details class="worked"><summary>We are at the height $y = 0.8\,H$. Is there gas for $n = 0.63$? For $n = 0.4$? For $n = 0.8$?</summary>
+<p>The depth without noise is 0.2. For $n = 0.63$: $\rho = 4\cdot0.2 = 0.8$. For $n = 0.4$: $0.2 - 0.37 \lt 0$, no gas. For $n = 0.8$: $0.2 + 0.27 = 0.47$, times 4 is more than 1, so it is full.</p>
+</details>
+<details class="worked"><summary>You make new noise with other settings, and suddenly the disk is thicker everywhere. What did you forget?</summary>
+<p>The new noise has another average. <code>kBillowMean</code> has to be set to it. The editor script prints the value.</p>
+</details>
 
 <h2 id="7">7. Takeaways</h2>
 <ul>
-<li>Perlin noise gives connected structure, Worley noise round puffs; Perlin–Worley, eroded by a Worley fBm, gives cloud-like billows.</li>
-<li>Periodic lattices make the noise tile; it is baked once into a 3D texture and read with trilinear filtering.</li>
-<li>Polar coordinates with a whole number of tiles around the disk wrap without a seam; vertical tiles in world units make the billows columns.</li>
-<li>The noise moves the surface: $\rho = \text{saturate}((1 - |y|/H + A(n - \bar n))\,s)$, with the slab grown to the highest surface and an amplitude small enough that the mid plane stays solid.</li>
-<li>A finer second read adds puffs; skip it when the first read already decides the density, which is exact.</li>
+<li><b>Perlin noise</b> blends random slopes into smooth hills. <b>Worley noise</b> is the distance to the nearest random point, and makes round puffs.</li>
+<li><b>Clouds</b> are a mix of both, with fine Worley noise eating the edges.</li>
+<li><b>Bake it</b> into a 3D texture that repeats, and use a whole number of copies around the disk.</li>
+<li><b>Move the surface:</b> add $1.6\,(n - 0.63)$ to the depth below the surface. The layer for the ray march has to be thick enough for the highest hill.</li>
+<li><b>Skip the second read</b> when the first one already decides.</li>
 </ul>
 
 <p class="small">References: K. Perlin, "An image synthesizer", <i>SIGGRAPH</i> (1985), and "Improving noise", <i>SIGGRAPH</i> (2002). S. Worley, "A cellular texture basis function", <i>SIGGRAPH</i> (1996). A. Schneider, "The real-time volumetric cloudscapes of Horizon Zero Dawn", SIGGRAPH Advances in Real-Time Rendering (2015), and "Nubis: authoring real-time volumetric cloudscapes with the Decima engine" (2017). D. S. Ebert, F. K. Musgrave, D. Peachey, K. Perlin and S. Worley, <i>Texturing and Modeling: A Procedural Approach</i>, 3rd ed., Morgan Kaufmann (2003).</p>

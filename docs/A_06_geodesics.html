@@ -23,31 +23,62 @@
 </nav>
 
 <h1>Geodesics: the straightest possible paths</h1>
-<p class="sub">A geodesic is a curve that never turns: its velocity, carried along the curve, stays its own velocity. In flat space that is a straight line, on a sphere a great circle, and in spacetime the path of a falling body or a ray of light. Tracing geodesics is what a black hole renderer does.</p>
+<p class="sub">What "straight" means on a curved surface, and how to compute such a path one small step at a time. In the plane it is a straight line, on a sphere a great circle, and in spacetime the path of a falling apple or a ray of light.</p>
 
-<p class="lead">Lesson A5 ended with an equation: $\ddot x^k + \Gamma^k{}_{ij}\dot x^i\dot x^j = 0$. In polar coordinates it reproduced the straight lines of the plane. The same equation, with the Christoffel symbols of another metric, defines the straightest paths of any space. This page solves it numerically, the way the shader will, first in the plane, where we can check the answer, then on a sphere, where the answer is a great circle, and finally explains what changes in spacetime.</p>
+<p class="lead">Lesson A5 arrived at an equation, $\ddot x^k + \Gamma^k{}_{ij}\dot x^i\dot x^j = 0$, which says "no acceleration" in any coordinates. This page puts it to work. First we take a few steps with it by hand and watch a straight line come out. Then we let the computer do the same on a sphere. At the end we look at what changes in spacetime, where this equation is what a black hole renderer solves for every pixel.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>A path and its parameter</b> (<a href="A_03_metric_tensor.html#4">A3</a>): $\lambda$ (lambda) numbers the points of a path. Read it as a time. $\dot x$ is the speed of the coordinate $x$, and $\ddot x$ is its acceleration.</li>
+<li><b>Christoffel symbols</b> (<a href="A_05_christoffel_symbols.html#3">A5</a>): the numbers $\Gamma^k{}_{ij}$ say how the basis vectors change from place to place. In the polar plane only $\Gamma^r{}_{\phi\phi} = -r$ and $\Gamma^\phi{}_{r\phi} = \Gamma^\phi{}_{\phi r} = 1/r$ are not zero.</li>
+<li><b>Geodesic equation</b> (<a href="A_05_christoffel_symbols.html#5">A5</a>): $\ddot x^k + \Gamma^k{}_{ij}\dot x^i\dot x^j = 0$. It says that the true acceleration is zero. $i$ and $j$ are summed.</li>
+<li><b>Angles on a sphere</b> (<a href="A_02_coordinates_and_bases.html#6">A2</a>): $\theta$ is measured from the north pole, $\phi$ around the axis. The equator is at $\theta = 90°$.</li>
+</ul>
+</div>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> A geodesic satisfies $\ddot x^k = -\Gamma^k{}_{ij}\,\dot x^i\dot x^j$: given a starting point and a direction, this second-order equation determines the whole path, and stepping it forward numerically from the camera along each pixel's direction is exactly how a ray tracer for curved spacetime works.
+<strong>One-sentence summary.</strong> A geodesic is a path that never steers; given a starting point and a starting direction, the equation $\ddot x^k = -\Gamma^k{}_{ij}\,\dot x^i\dot x^j$ gives the acceleration of each coordinate, and following it in small steps draws the whole path, which is exactly how a ray tracer for curved spacetime works.
 </div>
 
-<h2 id="1">1. Two definitions that agree</h2>
+<h2 id="1">1. What does "straight" mean on a ball?</h2>
 
-<p>A straight line in the plane can be defined in two ways: the <b>straightest</b> curve (it never turns: its direction is constant) or the <b>shortest</b> curve between two points. On a curved surface both ideas survive and still pick out the same curves, called <b>geodesics</b>:</p>
+<p>Take a toy car whose wheels cannot steer, and push it. On a flat floor it draws a straight line. Now put it on a large ball. It draws some curve. Seen from outside the curve is bent, because the ball is, but the car never turned left or right. On the ball, this is what "straight" means. Such a path is called a <b>geodesic</b>.</p>
+
+<p>The wheels give a good test. If the car does not turn, its left and right wheels roll the same distance. Try it on a unit sphere, with a car 0.02 wide:</p>
 <ul>
-<li><b>Straightest:</b> the covariant derivative of the velocity along the curve is zero (lesson A5). An ant walking on the surface, never turning left or right, traces a geodesic. This gives the <b>geodesic equation</b> below.</li>
-<li><b>Shortest:</b> among nearby curves joining two points, the geodesic has the stationary length (lesson A7 shows how to get the same equation from this definition).</li>
+<li><b>Along the equator,</b> one wheel is a little north of it and the other equally far south. Both roll along circles of the same size. The equator is a geodesic.</li>
+<li><b>Along the parallel at 45°,</b> the wheel on the pole's side rolls along a circle of radius 0.700, the other one along a circle of radius 0.714. The outer wheel rolls 2% farther. The car has to steer toward the pole all the time to stay on that parallel, so the parallel is <b>not</b> a geodesic.</li>
 </ul>
+
+<p>There is a second description. Stretch a rubber band between two points on the ball. It finds the shortest path, and that path is again a geodesic. So a geodesic is the <b>straightest</b> curve, and between points that are close enough it is also the <b>shortest</b>. This page uses the first description. Lesson A7 starts from the second one and arrives at the same equation.</p>
+
+<h2 id="2">2. The equation as a recipe</h2>
+
+<p>Solve the geodesic equation for the accelerations:</p>
 <div class="eqbox">
-$$\frac{\dd^2 x^k}{\dd\lambda^2} + \Gamma^k{}_{ij}\,\frac{\dd x^i}{\dd\lambda}\,\frac{\dd x^j}{\dd\lambda} = 0.$$
+$$\ddot x^k = -\Gamma^k{}_{ij}\;\dot x^i\,\dot x^j.$$
 </div>
-<p>Written out, it is one second-order equation per coordinate: the acceleration of each coordinate is a quadratic function of the coordinate velocities, with coefficients that depend on the position. Like Newton's law, it needs a starting position and a starting velocity, and then the path is determined. That is the setting of a ray tracer: the camera is the starting position, the pixel's direction is the starting velocity.</p>
+<p>Read it like a function in a program. The input is where you are (the $\Gamma$'s depend on the position) and how fast each coordinate is changing. The output is how those speeds change next. Newton's laws have the same form: position and velocity in, acceleration out.</p>
+<p>So the whole path follows from two things: a <b>starting point</b> and a <b>starting velocity</b>. For a camera ray, those are the camera's position and the direction of the pixel.</p>
 
-<h2 id="2">2. A geodesic in polar coordinates</h2>
+<h2 id="3">3. By hand, in the polar plane</h2>
 
-<p>With the polar Christoffel symbols ($\Gamma^r{}_{\phi\phi} = -r$, $\Gamma^\phi{}_{r\phi} = 1/r$), the geodesic equation is</p>
-$$\ddot r = r\,\dot\phi^2, \qquad \ddot\phi = -\frac{2}{r}\,\dot r\,\dot\phi.$$
-<p>The figure integrates these two equations with small steps (using the RK4 method of lesson A15) from a point and a direction you choose, and draws the result twice: in the coordinate chart, where it is a curve, and in the plane, where it lands exactly on the straight line through the same point (dashed). The equation knows nothing about straight lines; it only knows the metric $\operatorname{diag}(1, r^2)$, and that is enough.</p>
+<p>In polar coordinates there are two equations (lesson A5):</p>
+$$\ddot r = r\,\dot\phi^2, \qquad \ddot\phi = -\frac2r\,\dot r\,\dot\phi.$$
+<p>Start at $r = 2$, $\phi = 0$, which is the point $(2, 0)$, and go straight up at speed 1. Going up there does not change $r$, so $\dot r = 0$. The speed is $r\dot\phi = 1$, so $\dot\phi = 0.5$.</p>
+<p>Now take small steps of 0.1. At each one, compute the two accelerations, then move everything along: each coordinate changes by its speed times 0.1, and each speed by its acceleration times 0.1.</p>
+<div class="tablewrap"><table>
+<tr><th>Step</th><th>$r$</th><th>$\phi$</th><th>$\dot r$</th><th>$\dot\phi$</th><th>$\ddot r = r\dot\phi^2$</th><th>$\ddot\phi = -\tfrac2r\dot r\dot\phi$</th></tr>
+<tr><td class="num">0</td><td class="num">2.000</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0.500</td><td class="num">0.500</td><td class="num">0.000</td></tr>
+<tr><td class="num">1</td><td class="num">2.000</td><td class="num">0.050</td><td class="num">0.050</td><td class="num">0.500</td><td class="num">0.500</td><td class="num">−0.025</td></tr>
+<tr><td class="num">2</td><td class="num">2.005</td><td class="num">0.100</td><td class="num">0.100</td><td class="num">0.498</td><td class="num">0.496</td><td class="num">−0.050</td></tr>
+<tr><td class="num">3</td><td class="num">2.015</td><td class="num">0.150</td><td class="num">0.150</td><td class="num">0.493</td><td class="num">0.489</td><td class="num">−0.073</td></tr>
+<tr><td class="num">…</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td class="num">10</td><td class="num">2.218</td><td class="num">0.472</td><td class="num">0.460</td><td class="num">0.405</td><td></td><td></td></tr>
+</table></div>
+<p>Where are we after ten steps? $x = r\cos\phi = 1.97$ and $y = r\sin\phi = 1.01$. A particle going straight up from $(2, 0)$ for one second at speed 1 is at $(2, 1)$. The recipe got there, almost. The small miss is the price of large steps: with 100 steps of 0.01 the result is $(1.998, 1.001)$.</p>
+<p>Look at what happened. Nowhere did we say "straight line". We used $r$, $\phi$ and two Christoffel symbols, and those came from the metric. The metric alone knows what straight is.</p>
 
 <figure>
 <div class="svgfig dragfig" id="polBox"><svg id="polFig" role="img" aria-label="A geodesic computed in polar coordinates, drawn in the coordinate chart and in the plane, where it coincides with a straight line."></svg></div>
@@ -59,14 +90,20 @@ $$\ddot r = r\,\dot\phi^2, \qquad \ddot\phi = -\frac{2}{r}\,\dot r\,\dot\phi.$$
   <span><i class="swatch" style="border-color:var(--blue)"></i> geodesic from the polar equations</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> straight line through the same point</span>
 </div>
-<figcaption>Figure 1. Drag the starting point in the plane (right) and turn the direction. Left: the same geodesic in the $(r, \phi)$ chart. The readout shows the largest distance between the integrated path and the true straight line, and the conserved $r^2\dot\phi$.</figcaption>
+<figcaption>Figure 1. The same calculation with much smaller and better steps (the RK4 method of lesson A15). Drag the starting point in the plane (right) and turn the direction. Left: the same path in the $(r, \phi)$ chart, where it is curved. The readout shows the largest distance from the true straight line, and $r^2\dot\phi$, which never changes (lesson A2).</figcaption>
 </figure>
 
-<h2 id="3">3. On a sphere: great circles</h2>
+<h2 id="4">4. On a sphere: great circles</h2>
 
-<p>On a unit sphere with the Christoffel symbols of lesson A5 ($\Gamma^\theta{}_{\phi\phi} = -\sin\theta\cos\theta$, $\Gamma^\phi{}_{\theta\phi} = \cot\theta$), the geodesic equation becomes</p>
-$$\ddot\theta = \sin\theta\cos\theta\,\dot\phi^2, \qquad \ddot\phi = -2\cot\theta\;\dot\theta\,\dot\phi.$$
-<p>Its solutions are the great circles: the intersections of the sphere with planes through its center. The figure compares a geodesic with a curve that is not one: the <b>rhumb line</b> (loxodrome), the path that keeps a constant compass heading. A ship holding a heading of north-east does not follow a geodesic; it spirals into the pole, because "north-east" turns relative to the straightest path as the meridians converge.</p>
+<p>On a unit sphere only the symbols are different: $\Gamma^\theta{}_{\phi\phi} = -\sin\theta\cos\theta$ and $\Gamma^\phi{}_{\theta\phi} = \cot\theta$ (lesson A5). The recipe becomes</p>
+$$\ddot\theta = \sin\theta\cos\theta\;\dot\phi^2, \qquad \ddot\phi = -2\cot\theta\;\dot\theta\,\dot\phi.$$
+<p>Start on the parallel at $\theta = 45°$ and head due east at speed 1. A step $\dd\phi$ east covers the distance $\sin\theta\,\dd\phi = 0.707\,\dd\phi$, so speed 1 means $\dot\phi = 1/0.707 = 1.414$. The first equation gives</p>
+$$\ddot\theta = 0.707\cdot0.707\cdot1.414^2 = 1.$$
+<p>$\theta$ starts to grow: the path leaves the parallel and drifts toward the equator. That is the car of section 1 with nobody steering.</p>
+
+<p><b>Why great circles?</b> A great circle is where a plane through the center cuts the sphere. That plane cuts the sphere into two halves that are mirror images. A car that starts along the great circle has no reason to prefer the left half over the right one, so it stays on the line between them. For any other circle, such as the parallel at 45°, the two sides are different.</p>
+
+<p>The figure also draws a path that looks straight but is not: the <b>rhumb line</b>, which keeps a constant compass heading. A ship that always sails north-east must keep steering, because "north-east" turns relative to a straight path as the meridians come together.</p>
 
 <figure>
 <div id="geo3d" role="img" aria-label="A sphere with a great circle computed from the geodesic equation and a rhumb line of constant heading from the same point."></div>
@@ -80,18 +117,28 @@ $$\ddot\theta = \sin\theta\cos\theta\,\dot\phi^2, \qquad \ddot\phi = -2\cot\thet
   <span><i class="swatch" style="border-color:var(--blue)"></i> geodesic (great circle)</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> rhumb line (constant heading)</span>
 </div>
-<figcaption>Figure 2. Both curves start at the black point with the same heading, measured clockwise from north. The geodesic closes on itself after a length of $2\pi$; the rhumb line winds toward a pole. Set the heading to 0° or 180° (straight north or south): both coincide with a meridian, and the geodesic passes through the poles, where the $(\theta, \phi)$ equations divide by $\sin\theta = 0$. Try a heading of 1°: the readout shows $\dot\phi$ spiking near the pole, where a numerical integrator in these coordinates struggles.</figcaption>
+<figcaption>Figure 2. Both curves start at the black point with the same heading, measured clockwise from north. The geodesic closes on itself after a length of $2\pi$. The rhumb line winds toward a pole. At 0° or 180° (straight north or south) both follow a meridian. Set the start latitude to 0° and the heading to 90°: now both follow the equator, the one parallel that is a geodesic.</figcaption>
 </figure>
 
-<h2 id="4">4. The parameter λ and the speed</h2>
+<h2 id="5">5. Constant speed, and the parameter λ</h2>
 
-<p>The geodesic equation is not satisfied for any parametrization of the curve, only for an <b>affine parameter</b>: one proportional to the length along the curve. A geodesic run at a speed that changes would have a tangential acceleration, which the equation does not allow. A consequence, which the figures' readouts can confirm, is that the squared speed is constant along a geodesic:</p>
-$$\frac{\dd}{\dd\lambda}\left(g_{ij}\,\dot x^i\dot x^j\right) = 0.$$
-<p>This is a useful check on a numerical integration: if $g_{ij}\dot x^i\dot x^j$ drifts, the steps are too large. For light in spacetime the same quantity is zero ($\dd s^2 = 0$, lesson A3), so the parameter $\lambda$ cannot be the length along the ray, but it is still an affine parameter, and keeping $g_{\mu\nu}\dot x^\mu\dot x^\nu = 0$ along the ray is still the check. The Kerr tracer of lesson D10 monitors exactly this.</p>
+<p>"No acceleration" says two things: do not turn, and do not speed up. So the geodesic equation fixes more than the shape of the path. It also fixes the pace.</p>
+<p>A quick example. Move along the $x$ axis with $x = 3\lambda$. Then $\ddot x = 0$, and the equation is satisfied. Move along the same axis with $x = \lambda^2$. The path is the same straight line, but $\ddot x = 2$. The equation is not satisfied, because the motion speeds up.</p>
+<p>A parameter that works, like the first one, is called an <b>affine parameter</b>. You can think of it as a clock that ticks evenly along the path. Starting the clock at another moment or measuring in other units is fine: $\lambda' = a\lambda + b$ works too.</p>
+<p>The constant pace gives a handy check. The squared speed, measured with the metric, must stay the same along the whole path:</p>
+$$g_{ij}\,\dot x^i\dot x^j = \text{constant}.$$
+<p><b>Why?</b> Call the velocity $\vect v$. Its squared length is $\vect v\cdot\vect v$. By the product rule, this changes at the rate $2\,\vect v\cdot\frac{\dd\vect v}{\dd\lambda}$. The geodesic equation says that the true change $\frac{\dd\vect v}{\dd\lambda}$ is zero, so the rate is zero.</p>
+<p>Check it with the example of section 3. After a time of 1 the exact point is $(2, 1)$, so $r^2 = 5$ and $r = 2.236$. The velocity is still $(0, 1)$. Its outward part is $\dot r = 1/2.236 = 0.447$ (dot product with $\uvec r = (2, 1)/2.236$). The angular momentum is still $2\cdot1 = 2$, so $\dot\phi = 2/r^2 = 0.4$. The squared speed is $\dot r^2 + r^2\dot\phi^2 = 0.2 + 5\cdot0.16 = 1$, the same as at the start. If this number drifts in a program, the steps are too large.</p>
+<p>For light in spacetime there is a twist: this quantity is <b>zero</b> (lesson A3, $\dd s^2 = 0$). So $\lambda$ cannot be a length along the ray, or a time on a clock that rides with it. It is only an even counter. The check still works: the value has to stay zero. The Kerr tracer of lesson D10 watches exactly this.</p>
 
-<h2 id="5">5. Geodesics in spacetime</h2>
+<h2 id="6">6. In spacetime: why an apple falls</h2>
 
-<p>General relativity's central claim (lesson B3) is that a body on which no force acts, including a falling body, moves along a geodesic of spacetime, and light moves along a <b>null geodesic</b>, one with $\dd s^2 = 0$. Gravity is not a force in the equation; it is in the Christoffel symbols. A renderer for a black hole therefore does what figures 1 and 2 do, with the four coordinates $(t, x, y, z)$ and the black hole's metric:</p>
+<p>The central claim of general relativity (lesson B3) is that a falling body is not pushed by anything. It moves on a geodesic, the straightest path there is, but of <b>spacetime</b>. Light does the same.</p>
+<p>That raises a question. Let go of an apple. At first it is at rest. If nothing pushes it, and it is not moving, why does it start to fall?</p>
+<p>Because in spacetime nothing is ever at rest. The apple stands still in space, but it moves through time, one second per second. In the recipe, $\dot t$ is a velocity like any other, and it is not zero. For an apple at rest, all the other velocities vanish, and one term is left:</p>
+$$\ddot r = -\Gamma^r{}_{tt}\;\dot t\,\dot t.$$
+<p>At the surface of the Earth this one symbol gives the familiar 9.8 m/s² (lesson B3 computes it). So a Christoffel symbol with two time indices <i>is</i> what Newton called the force of gravity. Compare it with $\ddot r = r\dot\phi^2$ in section 3. There, too, a coordinate accelerated with nobody pushing.</p>
+<p>A renderer for a black hole does what figures 1 and 2 do, with four coordinates and the black hole's metric:</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">// Generic geodesic tracing loop (schematic). x = position, v = dx/dlambda.
 // Christoffel() would return the acceleration -Gamma^k_ij v^i v^j for the metric in use.
@@ -104,19 +151,35 @@ for (int i = 0; i &lt; kMaxSteps; i++)
     if (Captured(x)) return float3(0, 0, 0);
 }</code></pre>
 
-<p>The renderers in this series use shortcuts that avoid evaluating the 40 Christoffel symbols of a four-dimensional metric at every step: the Schwarzschild shader uses a conserved quantity to reduce the geodesic equation to a single three-dimensional acceleration (lesson B9), and the Kerr shader uses the Hamiltonian form (lessons A12 and D10). Both produce the same geodesics.</p>
+<p>The renderers in this series use shortcuts, so that they do not have to evaluate 40 Christoffel symbols at every step. The Schwarzschild shader uses a conserved quantity to get one short three-dimensional acceleration (lesson B9). The Kerr shader uses the Hamiltonian form (lessons A12 and D10). Both produce the same geodesics.</p>
 
 <div class="callout warn">
-<b>Coordinate singularities bite integrators.</b> Figure 2 shows what happens near the pole of spherical coordinates: the equations contain $\cot\theta$, the coordinate velocity $\dot\phi$ becomes huge, and a fixed step size is suddenly far too large. Nothing physical happens there. Black hole metrics in their textbook coordinates have the same problem at the rotation axis and, worse, at the horizon. This is why both shaders in this series work in Cartesian-like coordinates (lessons B9 and D9).
+<b>Bad coordinates cause trouble where nothing happens.</b> Set the heading in figure 2 to 1°. The path passes about 1° from the pole, and there $\dot\phi$ jumps to about 60: close to the pole, a short walk crosses many meridians. Nothing special happens to the path, but steps that were fine elsewhere are suddenly much too large. The usual coordinates of a black hole have the same problem at the rotation axis and, worse, at the horizon. This is why both shaders in this series use Cartesian-like coordinates (lessons B9 and D9).
 </div>
 
-<h2 id="6">6. Takeaways</h2>
+<h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>You drive along a parallel close to the north pole, say a circle 10 m around it. Are you steering?</summary>
+<p>Yes, and hard: you are driving around a small, nearly flat circle. The parallels get closer and closer to geodesics toward the equator, and only the equator is one.</p>
+</details>
+<details class="worked"><summary>In polar coordinates, a particle moves straight away from the origin at speed 2. What do the two equations say?</summary>
+<p>$\dot\phi = 0$, so $\ddot r = r\cdot0 = 0$ and $\ddot\phi = 0$. $r$ grows steadily by 2 per second. Along this line the coordinates do not bend, and the equations show it.</p>
+</details>
+<details class="worked"><summary>On a sphere, someone starts on the equator heading due north. What are $\ddot\theta$ and $\ddot\phi$?</summary>
+<p>$\dot\phi = 0$, so both are zero. They follow a meridian at constant speed. Meridians are great circles.</p>
+</details>
+<details class="worked"><summary>A path is traced correctly, but the program reports that the squared speed went from 1.000 to 1.300. What happened?</summary>
+<p>On a true geodesic it cannot change. The steps were too large somewhere, so the "correct" path is not to be trusted. Use smaller steps or a better method (lessons A13 to A16).</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
 <ul>
-<li><b>Geodesics</b> are the straightest curves, and also the locally shortest ones. Plane: straight lines. Sphere: great circles.</li>
-<li><b>Geodesic equation:</b> $\ddot x^k = -\Gamma^k{}_{ij}\dot x^i\dot x^j$, one second-order equation per coordinate. A starting point and direction determine the path.</li>
-<li><b>Affine parameter:</b> along a geodesic, $g_{ij}\dot x^i\dot x^j$ is constant, which makes a good accuracy check. For light it is zero.</li>
-<li><b>In general relativity,</b> free bodies and light follow geodesics of spacetime; a black hole renderer integrates null geodesics from the camera.</li>
-<li><b>Coordinate singularities</b> (poles, axes, horizons) make the equations stiff even where nothing physical happens.</li>
+<li><b>A geodesic</b> is a path that never steers. Plane: straight lines. Sphere: great circles. Between nearby points it is also the shortest path.</li>
+<li><b>Geodesic equation as a recipe:</b> $\ddot x^k = -\Gamma^k{}_{ij}\dot x^i\dot x^j$. Position and velocity in, accelerations out. A starting point and a starting velocity determine the whole path.</li>
+<li><b>Affine parameter:</b> an even clock along the path. The squared speed $g_{ij}\dot x^i\dot x^j$ stays constant, which makes a good accuracy check. For light it is zero.</li>
+<li><b>In spacetime,</b> falling bodies and light follow geodesics. Even a body at rest moves through time, and that is why it starts to fall.</li>
+<li><b>Poles, axes and horizons</b> can make the equations difficult even where nothing physical happens.</li>
 </ul>
 
 <p class="small">References: S. Carroll, <i>Spacetime and Geometry</i>, Addison-Wesley (2004), section 3.3 (geodesics, affine parameters). J. B. Hartle, <i>Gravity</i>, Addison-Wesley (2003), chapter 8. Rhumb lines: J. P. Snyder, <i>Map Projections: A Working Manual</i>, USGS Professional Paper 1395 (1987), section 7.</p>

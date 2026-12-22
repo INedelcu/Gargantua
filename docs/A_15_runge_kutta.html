@@ -23,43 +23,92 @@
 </nav>
 
 <h1>Runge–Kutta methods, and why the renderer uses RK4</h1>
-<p class="sub">Sample the slope at a few cleverly chosen points inside the step and average them, and the error drops from order $\Delta t$ to order $\Delta t^4$. The classical fourth-order Runge–Kutta method, RK4, is the integrator of the black hole renderers in chapters C and D. This lesson builds it, measures its order, and compares it with Størmer–Verlet on real light rays.</p>
+<p class="sub">Look at the slope in a few places inside the step before taking it. With four looks and the right average, one step of 1 gives $e$ to within 0.4%. This method, RK4, drives the renderers of chapters C and D.</p>
 
-<p class="lead">Euler's method (lesson A13) uses the slope at the start of the step, so it misses the curvature of the solution within the step. Størmer–Verlet (lesson A14) fixes the second-order error by symmetry and adds exact conservation of phase-space area. Runge–Kutta methods take a different route: they probe the slope at a few trial points inside the step, then combine the probes so that the Taylor expansion of the result agrees with the true solution to as many orders as possible. They give up the geometric guarantees of Verlet in exchange for higher accuracy per step and complete generality, and for the short, adaptively stepped light rays of a renderer that is the better trade.</p>
+<p class="lead">Before you cross an unknown field, you can walk a few steps ahead, look at the ground, come back, and then decide. That costs time, but the crossing is better. Runge–Kutta methods do this with slopes. They probe the slope at a few trial points inside the step, go back to the start, and take the step with a good average. This page does it by hand, measures how much the probes are worth, and then compares the result with Verlet on real light rays. Verlet was better over many orbits. For a renderer, the answer turns out to be different.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>State and rule</b> (<a href="A_13_odes_and_euler.html#3">A13</a>): $\vect y$ is the list of all numbers that describe the motion, and $\dot{\vect y} = \vect f(\vect y)$ gives their rates of change. This page calls such a rate a slope.</li>
+<li><b>Euler's method</b> (<a href="A_13_odes_and_euler.html#2">A13</a>): $\vect y_{\text{new}} = \vect y + \Delta t\,\vect f(\vect y)$, with the slope from the start of the step.</li>
+<li><b>Order</b> (<a href="A_13_odes_and_euler.html#4">A13</a>): a method has order $p$ if its total error shrinks like $\Delta t^p$. With order 4, half the step gives $2^4 = 16$ times less error.</li>
+<li><b>Verlet</b> (<a href="A_14_stormer_verlet.html#2">A14</a>): kick, drift, kick. It has order 2 and keeps the energy close for a long time, but only with a constant step.</li>
+<li><b>The number</b> $e = 2.718\dots$ (<a href="A_13_odes_and_euler.html#1">A13</a>): $e^t$ is the function that is its own slope. It is the exact solution of $\dot y = y$ from 1.</li>
+</ul>
+</div>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> RK4 evaluates the slope four times per step (at the start, twice at the midpoint, at the end) and averages them with weights $\frac16, \frac26, \frac26, \frac16$, which makes it fourth order: half the step gives 16 times less error; for light rays near a black hole it beats Verlet by one to two orders of magnitude at the same cost, works with step sizes that change along the ray, and applies unchanged to the Kerr Hamiltonian, where Verlet would have to become implicit.
+<strong>One-sentence summary.</strong> RK4 looks at the slope four times per step (at the start, twice in the middle, at the end) and averages with the weights $\frac16, \frac26, \frac26, \frac16$; half the step gives 16 times less error (order 4), it works with changing step sizes and with any equation, and for light near a black hole it is far more accurate than Verlet at the same cost.
 </div>
 
-<h2 id="1">1. The midpoint method: probing the slope</h2>
+<h2 id="1">1. One look ahead: the midpoint method</h2>
 
-<p>The slope at the start of the step is not the best slope to follow across it: the average slope over the step is. A first estimate of the average is the slope at the midpoint, and an Euler half step gets there:</p>
-$$\vect k_1 = \vect f(\vect y_n), \qquad \vect k_2 = \vect f\!\left(\vect y_n + \tfrac12\Delta t\,\vect k_1\right), \qquad \vect y_{n+1} = \vect y_n + \Delta t\,\vect k_2.$$
-<p>This is the <b>midpoint method</b>, Runge's method of 1895. The first half step is only first-order accurate, but the error it makes in the trial point enters the result multiplied by $\Delta t$ once more, so the step is second order. Each step costs two evaluations of $\vect f$.</p>
+<p>Take the rule $\dot y = y$: the larger it is, the faster it grows. Start at $y = 1$. After $t = 1$ the true value is $e = 2.718$. We want to get there in <b>one step</b> of $\Delta t = 1$.</p>
+<p><b>Euler.</b> The slope at the start is 1. So $y = 1 + 1\cdot1 = 2$. Much too small, since the slope grows on the way.</p>
+<p><b>With one look ahead.</b> Lesson A14 taught us that the middle of the step is the best place to take the slope from. We do not know $y$ in the middle, but we can estimate it with half an Euler step:</p>
+<ol>
+<li>Slope at the start: $k_1 = 1$.</li>
+<li>Walk half a step with it, to $1 + 0.5\cdot1 = 1.5$. The slope there is $k_2 = 1.5$.</li>
+<li>Go back to the start, and take the full step with $k_2$: $y = 1 + 1\cdot1.5 = 2.5$.</li>
+</ol>
+<p>The error dropped from 0.72 to 0.22. This is the <b>midpoint method</b> (Carl Runge, 1895):</p>
+$$\vect k_1 = \vect f(\vect y), \qquad \vect k_2 = \vect f\!\left(\vect y + \tfrac12\Delta t\,\vect k_1\right), \qquad \vect y_{\text{new}} = \vect y + \Delta t\,\vect k_2.$$
+<p>The point in the middle was only a rough guess. That is fine. We do not keep it, we only take a slope from it, and a small error in the place makes a small error in the slope.</p>
 
-<details class="worked"><summary>Why the midpoint method is second order</summary>
-<p>For a scalar autonomous equation $\dot y = f(y)$, the exact solution has $\ddot y = f'(y)\,\dot y = f' f$, so</p>
-$$y(t + \Delta t) = y + \Delta t\, f + \tfrac12\Delta t^2 f' f + O(\Delta t^3).$$
-<p>Expand the midpoint step: $k_2 = f\!\left(y + \frac12\Delta t f\right) = f + \frac12\Delta t\, f' f + O(\Delta t^2)$, so</p>
-$$y_{n+1} = y + \Delta t\,k_2 = y + \Delta t\, f + \tfrac12\Delta t^2 f' f + O(\Delta t^3).$$
-<p>The first three terms agree: the local error is $O(\Delta t^3)$ and the global error $O(\Delta t^2)$. Matching more terms of the Taylor series with more probes is the whole idea of Runge–Kutta methods.</p>
-</details>
+<h2 id="2">2. Four looks: RK4</h2>
 
-<h2 id="2">2. The classical RK4</h2>
-
-<p>Wilhelm Kutta (1901) worked out the general recipe and the method now simply called RK4:</p>
+<p>Why stop there? The slope in the middle gives a better estimate of the middle, which gives a better slope. And then we can look at the end, too.</p>
+<div class="tablewrap"><table>
+<tr><th>Look</th><th>Walk from the start …</th><th>and arrive at $y$ =</th><th>Slope there</th></tr>
+<tr><td>1</td><td>not at all</td><td class="num">1</td><td>$k_1 = 1$</td></tr>
+<tr><td>2</td><td>half a step with $k_1$</td><td class="num">1 + 0.5·1 = 1.5</td><td>$k_2 = 1.5$</td></tr>
+<tr><td>3</td><td>half a step with $k_2$</td><td class="num">1 + 0.5·1.5 = 1.75</td><td>$k_3 = 1.75$</td></tr>
+<tr><td>4</td><td>a full step with $k_3$</td><td class="num">1 + 1·1.75 = 2.75</td><td>$k_4 = 2.75$</td></tr>
+</table></div>
+<p>Now average the four slopes. The two in the middle count double:</p>
+$$\frac{1 + 2\cdot1.5 + 2\cdot1.75 + 2.75}{6} = \frac{10.25}{6} = 1.7083, \qquad y = 1 + 1\cdot1.7083 = 2.7083.$$
+<p>The true value is 2.7183. With a single step across the whole distance, the error is 0.01. This is the classical Runge–Kutta method, <b>RK4</b> (Wilhelm Kutta, 1901):</p>
 <div class="eqbox">
 $$\begin{aligned}
-\vect k_1 &= \vect f(\vect y_n) && \text{slope at the start}\\
-\vect k_2 &= \vect f\!\left(\vect y_n + \tfrac12\Delta t\,\vect k_1\right) && \text{slope at a first midpoint estimate}\\
-\vect k_3 &= \vect f\!\left(\vect y_n + \tfrac12\Delta t\,\vect k_2\right) && \text{slope at a better midpoint estimate}\\
-\vect k_4 &= \vect f\!\left(\vect y_n + \Delta t\,\vect k_3\right) && \text{slope at an end estimate}\\
-\vect y_{n+1} &= \vect y_n + \tfrac{\Delta t}{6}\left(\vect k_1 + 2\vect k_2 + 2\vect k_3 + \vect k_4\right)
+\vect k_1 &= \vect f(\vect y) && \text{slope at the start}\\
+\vect k_2 &= \vect f\!\left(\vect y + \tfrac12\Delta t\,\vect k_1\right) && \text{slope in the middle, first estimate}\\
+\vect k_3 &= \vect f\!\left(\vect y + \tfrac12\Delta t\,\vect k_2\right) && \text{slope in the middle, better estimate}\\
+\vect k_4 &= \vect f\!\left(\vect y + \Delta t\,\vect k_3\right) && \text{slope at the end}\\
+\vect y_{\text{new}} &= \vect y + \tfrac{\Delta t}{6}\left(\vect k_1 + 2\vect k_2 + 2\vect k_3 + \vect k_4\right)
 \end{aligned}$$
 </div>
-<p><b>Where the weights come from.</b> If $\vect f$ depends only on $t$, the problem is just an integral, $\vect y(t + \Delta t) = \vect y(t) + \int \vect f\,\dd t$, and RK4 becomes <b>Simpson's rule</b>: $\frac{\Delta t}{6}(f_{\text{start}} + 4 f_{\text{mid}} + f_{\text{end}})$, with the midpoint weight 4 shared between the two midpoint probes. Simpson's rule is exact for cubic polynomials, which is why the method is fourth order. When $\vect f$ depends on $\vect y$, the two midpoint probes are different and their combination cancels the remaining error terms; checking this requires matching the Taylor series up to $\Delta t^4$, which gives eight conditions on the coefficients. RK4 is the simplest solution.</p>
 
-<p>Runge–Kutta methods are summarized in a <b>Butcher tableau</b>: row $i$ gives the fraction of the step where probe $i$ is taken and how the earlier slopes are combined to reach it; the bottom row gives the final weights.</p>
+<figure>
+<div class="svgfig dragfig" id="stBox"><svg id="stFig" role="img" aria-label="One RK4 step on the equation dy/dt = y cos t: the four probe points with their slopes, and the result compared with Euler, the midpoint method and the exact solution."></svg></div>
+<div class="ctl">
+  <label>step $\Delta t$ <input id="stDt" type="range" min="0.3" max="2.2" step="0.05" value="1.4"> <b id="stDtOut"></b></label>
+</div>
+<div class="panel" id="stRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> exact solution, $y = y_0\,e^{\sin t - \sin t_0}$</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> probes $\vect k_1 \dots \vect k_4$ and their slopes</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> RK4 result</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> Euler result</span>
+</div>
+<figcaption>Figure 1. One step of RK4 for the rule $\dot y = y\cos t$. The purple points are the four looks, and the short line through each is the slope found there. Every one of them starts again from the first point. Look at the readout: Euler is far off, one look ahead repairs most of it, and RK4 is nearly exact. Drag the starting point, and make the step larger until RK4 fails too.</figcaption>
+</figure>
+
+<h3>Why these weights?</h3>
+<p>Suppose the slope depends only on the time and not on $y$. Say you drive with the speed $t^3$ from $t = 0$ to $t = 2$. How far do you get? The exact answer is $\tfrac{2^4}{4} = 4$. RK4 only looks at the speed at the start (0), in the middle (1, twice) and at the end (8):</p>
+$$\tfrac26\left(0 + 2\cdot1 + 2\cdot1 + 8\right) = \tfrac{2\cdot12}{6} = 4.$$
+<p>Exactly right, from three values. Weighting start, middle and end with 1, 4, 1 is an old trick, called <b>Simpson's rule</b>. It is exact for $t$, $t^2$ and $t^3$. RK4 splits the 4 in the middle between its two middle looks.</p>
+
+<details class="worked"><summary>Why the midpoint method has order 2</summary>
+<p>For $\dot y = f(y)$, the chain rule gives $\ddot y = f'(y)\,\dot y = f'f$. So Taylor's formula for the true solution is</p>
+$$y(t + \Delta t) = y + \Delta t\,f + \tfrac12\Delta t^2 f'f + \dots$$
+<p>And the midpoint method, with $k_2 = f(y + \tfrac12\Delta t\,f) \approx f + \tfrac12\Delta t\,f'f$, gives</p>
+$$y_{\text{new}} = y + \Delta t\,k_2 = y + \Delta t\,f + \tfrac12\Delta t^2 f'f + \dots$$
+<p>The two agree up to $\Delta t^2$. The look ahead delivered the second derivative without anybody having to compute one. RK4 agrees with Taylor's formula up to $\Delta t^4$. To check that, eight conditions for the numbers have to be met, and Kutta found all solutions. RK4 is the simplest of them.</p>
+</details>
+
+<details class="worked"><summary>How books write such methods: the Butcher tableau</summary>
+<p>Each row is one look. The number on the left says how far into the step it is, and the numbers on the right say which earlier slopes are used to get there. The bottom row has the weights of the final average.</p>
 $$\begin{array}{c|cccc}
 0 & & & & \\
 \tfrac12 & \tfrac12 & & & \\
@@ -73,26 +122,28 @@ $$\begin{array}{c|cccc}
 \tfrac12 & \tfrac12 & \\ \hline
  & 0 & 1
 \end{array}$$
-<p class="small" style="text-align:center">RK4 (left) and the midpoint method (right).</p>
+<p>RK4 is on the left and the midpoint method on the right.</p>
+</details>
 
-<figure>
-<div class="svgfig dragfig" id="stBox"><svg id="stFig" role="img" aria-label="One RK4 step on the equation dy/dt = y cos t: the four probe points with their slopes, and the result compared with Euler, the midpoint method and the exact solution."></svg></div>
-<div class="ctl">
-  <label>step $\Delta t$ <input id="stDt" type="range" min="0.3" max="2.2" step="0.05" value="1.6"> <b id="stDtOut"></b></label>
-</div>
-<div class="panel" id="stRead"></div>
-<div class="legend">
-  <span><i class="swatch" style="border-color:var(--blue)"></i> exact solution, $y = y_0\,e^{\sin t - \sin t_0}$</span>
-  <span><i class="swatch" style="border-color:var(--purple)"></i> probes $\vect k_1 \dots \vect k_4$ and their slopes</span>
-  <span><i class="swatch" style="border-color:var(--green)"></i> RK4 result</span>
-  <span><i class="swatch" style="border-color:var(--orange)"></i> Euler result</span>
-</div>
-<figcaption>Figure 1. One step of RK4 on $\dot y = y\cos t$, which has an exact solution. Each probe point (purple) is reached from the start by following the previous slope; the short segment through it is the slope measured there. Even with a step as large as the solution's own bend, the weighted average lands close to the exact value. Drag the starting point.</figcaption>
-</figure>
+<h2 id="3">3. What four looks are worth</h2>
 
-<h2 id="3">3. Measuring the order</h2>
-
-<p>The order of a method shows up as the slope of its error on a log-log plot against the step size, or against the cost. Cost is the fairer axis: a step of RK4 costs four evaluations of $\vect f$, a step of Verlet one. The test below integrates one full revolution of an eccentric Kepler orbit and measures how far from its starting point the planet ends.</p>
+<p>Go to $t = 1$ again, but with more steps. The table shows the error compared to $e$:</p>
+<div class="tablewrap"><table>
+<tr><th>Steps</th><th>Euler</th><th>Midpoint</th><th>RK4</th></tr>
+<tr><td class="num">1</td><td class="num">0.72</td><td class="num">0.22</td><td class="num">0.0099</td></tr>
+<tr><td class="num">2</td><td class="num">0.47</td><td class="num">0.078</td><td class="num">0.00094</td></tr>
+<tr><td class="num">4</td><td class="num">0.28</td><td class="num">0.023</td><td class="num">0.000072</td></tr>
+<tr><td class="num">8</td><td class="num">0.15</td><td class="num">0.0064</td><td class="num">0.0000050</td></tr>
+</table></div>
+<p>From row to row, the steps are halved. For small steps, Euler's error is divided by 2, the midpoint error by 4, and RK4's error by 16. That is $2^1$, $2^2$ and $2^4$: orders 1, 2 and 4.</p>
+<p>But RK4 works harder per step. A fair comparison gives every method the same number of looks. With 8 looks:</p>
+<div class="tablewrap"><table>
+<tr><th>Method</th><th>8 looks are</th><th>Error</th></tr>
+<tr><td>Euler</td><td>8 steps</td><td class="num">0.15</td></tr>
+<tr><td>Midpoint</td><td>4 steps</td><td class="num">0.023</td></tr>
+<tr><td>RK4</td><td>2 steps</td><td class="num">0.00094</td></tr>
+</table></div>
+<p>The next figure makes this comparison for a planet's orbit, over a large range. Both of its axes are logarithmic: equal distances are equal factors. If doubling the work always divides the error by 16, you move one unit to the right and four units down. So on such a plot <b>every method becomes a straight line, and its steepness is the order</b>.</p>
 
 <figure>
 <div class="svgfig" id="cvBox"><svg id="cvFig" role="img" aria-label="Log-log plot of position error after one Kepler orbit against evaluations per orbit for Euler, midpoint, Verlet and RK4, with slopes 1, 2, 2 and 4."></svg></div>
@@ -106,19 +157,18 @@ $$\begin{array}{c|cccc}
   <span><i class="swatch" style="border-color:var(--green)"></i> Størmer–Verlet (order 2)</span>
   <span><i class="swatch" style="border-color:var(--blue)"></i> RK4 (order 4)</span>
 </div>
-<figcaption>Figure 2. Position error after one orbit (eccentricity 0.5), against the number of force evaluations per orbit, both on log scales. Each doubling of the cost divides the error by about 2 for Euler, 4 for the second-order methods and 16 for RK4, once the steps are small enough for the asymptotic behavior. Verlet beats the midpoint method because it costs half as much per step.</figcaption>
+<figcaption>Figure 2. The error in the planet's position after one orbit (eccentricity 0.5), against the number of looks per orbit. The lines get straight once the steps are small enough. On the left side of the plot the steps are so large that no method works well, and a high order is no help there.</figcaption>
 </figure>
 
-<h2 id="4">4. RK4 against Verlet on light rays</h2>
+<h2 id="4">4. RK4 or Verlet for light rays?</h2>
 
-<p>Lesson A14 showed Verlet's great strength: over many orbits its energy error stays bounded, while RK4's grows. So why do the renderers of chapters C and D use RK4? Because a renderer's problem is different from a planetary simulation's in four ways.</p>
+<p>In lesson A14, Verlet kept the energy of a planet in its band for hundreds of orbits, and RK4 did not. Why, then, do the renderers of chapters C and D use RK4? Because a light ray is not a planet.</p>
 <ol>
-<li><b>Rays are short.</b> A camera ray needs a few hundred steps, not billions. Verlet's long-term advantage needs very many steps to show; over one ray, what matters is the error per step, and RK4's is $O(\Delta t^5)$ against Verlet's $O(\Delta t^3)$.</li>
-<li><b>Errors near the photon sphere explode.</b> A ray that skims the photon sphere is unstable: a deviation is multiplied by about $e^{\pi} \approx 23$ for every extra half turn it makes. A method that is merely good enough elsewhere fails at the edge of the shadow, which is exactly the region that defines the image.</li>
-<li><b>The step size changes along the ray</b> (lesson A16): tiny near the photon sphere, large in empty space. A variable step breaks Verlet's symplectic structure, so its main advantage is lost anyway; RK4 takes any step at any time.</li>
-<li><b>Kerr is not separable.</b> Verlet needs an acceleration that depends on position only, $H = T(p) + V(x)$. The Kerr Hamiltonian of chapter D mixes positions and momenta, and a symplectic integrator for it is implicit: each step would iterate. RK4 only needs a function that returns $\dot{\vect y}$, whatever it is.</li>
+<li><b>A ray is short.</b> It passes the black hole once, in a few hundred steps, and is gone. Verlet's advantage only shows after many orbits. Over one pass, the error per step matters, and there RK4 is far ahead.</li>
+<li><b>Near the photon sphere, errors explode.</b> The orbit there is like a ball on the top of a hill. A ray that is slightly off gets about 23 times farther off with every half turn (lesson B8 finds this number). This is the edge of the shadow and the photon ring, the most interesting part of the picture.</li>
+<li><b>The steps change size.</b> They are small near the black hole and large in empty space (lesson A16). That breaks Verlet's special properties. RK4 has none to lose.</li>
+<li><b>Rotating black holes.</b> There, the rule for the momentum contains the momentum itself, and Verlet cannot be used without solving an equation in every step. RK4 only asks for a function that returns the slope, whatever is in it.</li>
 </ol>
-<p>The figure traces the same light ray with Euler, Verlet and RK4, each given the same number of evaluations of the acceleration, with fixed steps, and compares the outgoing direction with a reference computed with RK4 and much smaller steps.</p>
 
 <figure>
 <div class="svgfig" id="phBox"><svg id="phFig" role="img" aria-label="A light ray passing close to a black hole traced with Euler, Verlet and RK4 at equal cost, compared with an accurate reference."></svg></div>
@@ -133,16 +183,16 @@ $$\begin{array}{c|cccc}
   <span><i class="swatch" style="border-color:var(--green)"></i> Størmer–Verlet</span>
   <span><i class="swatch" style="border-color:var(--blue)"></i> RK4</span>
 </div>
-<figcaption>Figure 3. Light rays from a source 40 $r_s$ to the left, with the acceleration of lesson B9 ($r_s = 1$). All methods use fixed steps and the same budget of acceleration evaluations: RK4 takes a quarter as many steps, each four times longer. With about 800 evaluations RK4's outgoing direction is 30 to 200 times more accurate than Verlet's (5 to 7 times with 400), and the advantage grows as the ray approaches the critical impact parameter $b_c = 2.598\,r_s$. With very few evaluations both fail: the steps are then as large as the bend itself.</figcaption>
+<figcaption>Figure 3. A ray that starts 40 $r_s$ to the left of a black hole ($r_s = 1$). All methods get the same number of looks and use fixed steps, so RK4 takes a quarter as many steps, each four times as long. With about 800 looks, RK4's outgoing direction is 30 to 200 times more accurate than Verlet's. Move $b$ toward 2.598 and watch all errors grow. With very few looks both methods fail, because one step is then as long as the bend itself.</figcaption>
 </figure>
 
 <div class="callout">
-<b>When Verlet is the better choice.</b> For a fixed-step tracer of the Schwarzschild black hole, Verlet is simpler, uses less state, and its per-ray accuracy may be good enough, which is why chapter B uses it for its first images. In simulations that run for a very long time, such as planetary systems or molecular dynamics, the symplectic methods win clearly. The renderer's needs (short rays, adaptive steps, a non-separable Kerr Hamiltonian, high accuracy at the shadow's edge) are what tip the balance to RK4.
+<b>When Verlet is the better choice.</b> For a simple renderer of a non-rotating black hole with a constant step size, Verlet is shorter and often good enough. Chapter B uses it for its first images. For planets over millions of years, or molecules over billions of steps, Verlet and its relatives win clearly.
 </div>
 
 <h2 id="5">5. RK4 in HLSL</h2>
 
-<p>For a light ray the state is position and velocity, six numbers. Each stage builds a trial state from the previous slope and evaluates the derivative there. The acceleration uses the squared angular momentum $h^2$, which is conserved and computed once at the camera; evaluating it from the trial state instead is equally valid, because the central force conserves it either way.</p>
+<p>The state of a light ray is its position and its velocity. The code has three small functions: one that returns the slope of a state, one that walks a state along a slope, and the step itself.</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">struct RayState
 {
@@ -183,14 +233,33 @@ RayState RK4Step(RayState s, float h2, float rs, float stepSize)
     return o;
 }</code></pre>
 
-<p>The Kerr tracer of chapter D uses exactly the same <code>RK4Step</code>; only <code>Derivative</code> changes, to Hamilton's equations for the Kerr Hamiltonian (lesson A12).</p>
+<p>The number <code>h2</code> is the squared angular momentum. It is constant along the ray, so it is computed once, at the camera.</p>
+<p>Look at <code>RK4Step</code> again: it knows nothing about black holes. The renderer for the rotating black hole uses the same function. Only <code>Derivative</code> is replaced, by Hamilton's equations from lesson A12.</p>
 
-<h2 id="6">6. Takeaways</h2>
+<h2 id="6">6. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>Take one RK4 step of $\Delta t = 0.5$ for the coffee of lesson A13, $\dot y = -y$ from $y = 1$. (True: 0.60653. Euler: 0.5.)</summary>
+<p>$k_1 = -1$. Then $y = 0.75$, $k_2 = -0.75$. Then $y = 1 - 0.25\cdot0.75 = 0.8125$, $k_3 = -0.8125$. Then $y = 1 - 0.5\cdot0.8125 = 0.59375$, $k_4 = -0.59375$.</p>
+<p>The average is $-(1 + 1.5 + 1.625 + 0.59375)/6 = -0.78646$, so $y = 1 - 0.39323 = 0.60677$. The error is 0.0002.</p>
+</details>
+<details class="worked"><summary>RK4 with 100 steps gives an error of $10^{-4}$. What do you expect with 200 steps? With 1000?</summary>
+<p>With 200: 16 times less, about $6\times10^{-6}$. With 1000: $10^4$ times less, about $10^{-8}$. (With 32-bit floats you will not see that any more. Lesson A17 explains why.)</p>
+</details>
+<details class="worked"><summary>Why does the first look not count more, since it is the only one at a point that is exactly right?</summary>
+<p>It is the exact slope, but at the edge of the step. What we need is the average slope over the whole step, and the middle represents that better. In the example of Simpson's rule the start contributes 0, although it is exactly right.</p>
+</details>
+<details class="worked"><summary>You simulate the Solar System for a million years. Which method do you choose?</summary>
+<p>A symplectic one such as Verlet, with a constant step. RK4 would slowly lose or gain energy, and over millions of orbits the planets would drift to other orbits.</p>
+</details>
+
+<h2 id="7">7. Takeaways</h2>
 <ul>
-<li><b>Runge–Kutta:</b> probe the slope at trial points inside the step, combine to match the Taylor series. Midpoint: 2 probes, order 2.</li>
-<li><b>RK4:</b> slopes at start, midpoint (twice), end; weights $\frac16(1, 2, 2, 1)$, Simpson's rule in disguise. Order 4: halving the step divides the error by 16.</li>
-<li><b>Verlet vs RK4:</b> Verlet wins over very long runs with fixed steps and separable forces. RK4 wins on short rays, with adaptive steps, near the unstable photon sphere, and for Kerr, which is everything a renderer needs.</li>
-<li>In code, RK4 needs one function returning the derivative of the state; changing the physics means changing only that function.</li>
+<li><b>Runge–Kutta methods</b> look at the slope at a few trial points, return to the start, and step with an average. The midpoint method uses 2 looks and has order 2.</li>
+<li><b>RK4:</b> start, middle, middle, end, with the weights $\frac16(1, 2, 2, 1)$. Order 4: half the step gives 16 times less error.</li>
+<li><b>Compare at equal cost,</b> that is, at the same number of slope evaluations. RK4 still wins by a large margin, unless the steps are very large.</li>
+<li><b>Verlet</b> wins over very long times with constant steps. <b>RK4</b> wins for a renderer: short rays, changing steps, the unstable region at the photon sphere, and rotating black holes.</li>
+<li><b>In code,</b> new physics means a new function for the slope. The step stays the same.</li>
 </ul>
 
 <p class="small">References: C. Runge, "Über die numerische Auflösung von Differentialgleichungen", <i>Mathematische Annalen</i> 46, 167 (1895). W. Kutta, "Beitrag zur näherungsweisen Integration totaler Differentialgleichungen", <i>Zeitschrift für Mathematik und Physik</i> 46, 435 (1901). J. C. Butcher, <i>Numerical Methods for Ordinary Differential Equations</i>, 3rd ed., Wiley (2016). W. H. Press et al., <i>Numerical Recipes</i>, 3rd ed., Cambridge (2007), chapter 17. The instability of orbits near the photon sphere: V. Cardoso et al., "Geodesic stability, Lyapunov exponents and quasinormal modes", <i>Physical Review D</i> 79, 064016 (2009).</p>
@@ -214,7 +283,7 @@ RayState RK4Step(RayState s, float h2, float rs, float stepSize)
 <script>
 // ---------------------------------------------------------------- Figure 1: the four RK4 probes
 
-var st = { t0: 0.2, y0: 0.7, sx: null, sy: null };
+var st = { t0: 0.8, y0: 1.2, sx: null, sy: null };
 var ST_T = 3.2;
 var ST_Y = 3.0;
 

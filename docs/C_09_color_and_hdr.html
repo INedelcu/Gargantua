@@ -23,39 +23,61 @@
 </nav>
 
 <h1>Color, HDR, tone mapping and bloom</h1>
-<p class="sub">A color ramp, a brightness falloff and texture contrast; why the render is HDR; a tone curve with a soft shoulder; and bloom.</p>
+<p class="sub">Our gas is 23 times brighter than the whitest white of your screen. How do you show that? With a curve, and with a little glow around bright things.</p>
 
-<p class="lead">Everything so far computed how much light reaches each pixel. This lesson is about how that light looks. The disk's gas is far brighter than a screen can show, about 28 times "white" at its hottest, so the shader writes an HDR image of floats and a final pass squeezes it into the screen's range. The squeeze decides the look: clipped, the inner disk becomes a flat white blob and the colors of the bright gas are lost; through a curve with a soft shoulder, the hottest gas still reads white-hot but the gas around it keeps gold and orange tones, as in the black hole of <i>Interstellar</i>. Bloom then lets the brightest light bleed into its surroundings, the way it does in a camera lens or an eye, which is what makes a bright thing on a screen read as dazzling rather than just white.</p>
+<p class="lead">All lessons so far were about how much light arrives at a pixel. This one is about how it looks. The numbers that our shader writes go from 0.001 in the dark outer disk to more than 20 at the inner edge. A screen can only show 0 to 1. If you simply cut off everything above 1, the most beautiful part of the picture becomes a flat white spot. In this lesson we squeeze the numbers together with a curve, so that the hot gas is white and the gas around it stays golden. Then we add the soft glow that a camera would show.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> The gas's color is a ramp across the disk, $(3.5,\ 3e^{-2v},\ 2.8e^{-5v})$, times the thin-disk brightness raised to a power, times the texture luminance squared, times an emission scale of 8, giving HDR values from about 25 at the inner edge down to 0.01 at the outer one; the HDR image is exposed, tone-mapped per channel by a curve with a soft shoulder that reaches white only near 5 instead of clipping at 1, so that hot gas whitens while warmer tones survive, encoded to sRGB, and given a bloom made from the light above a threshold of 1, blurred and added back before the tone curve.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Brightness of the disk</b> $B(r)$ (<a href="C_05_thin_disk.html#3">C5</a>): 1 near the inner edge, 0.27 at $r = 4$, 0.02 at $r = 6$.</li>
+<li><b>Ramp</b> (<a href="C_05_thin_disk.html#5">C5</a>): the color across the disk. $v$ goes from 0 at the inner edge ($r = 2$) to 1 at the outer edge ($r = 10$).</li>
+<li><b>Float texture</b> (<a href="C_01_unity_setup.html#3">C1</a>): our shader writes real float numbers, so a pixel can be brighter than 1.</li>
+</ul>
 </div>
 
-<h2 id="1">1. Where the colors come from</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> The color of the gas is a ramp from nearly white to red, times the brightness at this distance, times the texture squared, times 8, and this gives numbers far above 1; keep them as floats to the very end; then add a blurred copy of everything above 1 (bloom), squeeze each of the three channels with a curve that gets flat slowly near white (tone mapping), and convert the result for the screen (sRGB), always in this order.
+</div>
 
-<p>The disk has no physics of color yet: hot gas emits a blackbody spectrum whose color depends on temperature, and its motion shifts that color (chapter E). Here the color is designed, from three ingredients set in lessons C5 and C6:</p>
-<ul>
-<li><b>A ramp across the disk</b>, $v = 0$ at the inner edge to $1$ at the outer edge: red $3.5$, green $3e^{-2v}$, blue $2.8e^{-5v}$. All three channels are large at the inner edge, and green and blue fade outward faster than red, so the color warms from near-white to deep orange.</li>
-<li><b>A brightness</b>: the thin-disk profile of lesson C5 raised to the power $k = 3$, the same for all channels, so it dims the outer disk without changing its hue. Fading only one channel, say red, would turn the dim gas olive.</li>
-<li><b>The texture's luminance</b> $L$, between about 0.46 and 1, raised to a contrast exponent of 2: $0.46^2 = 0.21$, so dim streaks glow at about a fifth of the brightest ones. The texture changes only how bright the gas glows, never its color.</li>
-</ul>
-$$\vect e = \text{ramp}(v)\cdot B(r)\cdot L^2\cdot 8.$$
-<p>The scale of 8 puts the inner gas at about 23 in red, 18 in green and 14 in blue: every channel far above 1. The hue there is set by the tone curve, not by the ramp: all three channels land on the curve's flat top, and the gas reads white. A little farther out, the channels sit on different parts of the curve, red high on the shoulder, blue lower, and the gas reads gold; farther still, only red is still bright, and the gas is orange to brown. This is how a white-hot center with warm surroundings comes out of one ramp.</p>
+<h2 id="1">1. The color of a piece of gas</h2>
 
-<h2 id="2">2. HDR: keep the light, decide later</h2>
+<p>We calculate one color by hand, for gas at $r = 4$ where the texture has the value 0.8. There are four factors:</p>
+<ol>
+<li><b>The ramp</b> gives the color. Red is always 3.5. Green and blue get smaller toward the outside, blue faster than green. At $r = 4$ we are at $v = \frac{4 - 2}{8} = 0.25$. Green is $3e^{-0.5} = 1.82$ and blue is $2.8e^{-1.25} = 0.80$. The ramp is $(3.5,\ 1.82,\ 0.80)$: orange.</li>
+<li><b>The brightness</b> of lesson C5 at $r = 4$ is 0.27.</li>
+<li><b>The texture</b>, squared: $0.8^2 = 0.64$. Squaring makes the difference between dark and bright streaks larger. The darkest value in the texture is 0.46, and $0.46^2$ is only 0.21.</li>
+<li><b>The strength</b>, one number for the whole disk: 8.</li>
+</ol>
+<p>Here $L$ is the value of the texture. Multiply: $0.27\cdot0.64\cdot8 = 1.38$, times the ramp. The color is <b>(4.8, 2.5, 1.1)</b>.</p>
+<div class="eqbox">
+$$\text{color} = (3.5,\ 3e^{-2v},\ 2.8e^{-5v})\cdot B(r)\cdot L^2\cdot 8.$$
+</div>
+<p>Only the ramp has a color. The other three factors are the same for red, green and blue, so they only change how bright the gas is. This is a good rule. If you make only the red channel darker, for example, the dim gas suddenly turns olive green.</p>
 
-<p>The compute shader writes to a 32-bit float texture (lesson C1), so the values are physical amounts of light without an upper limit. That keeps two decisions apart: the renderer computes light, the final pass decides how it is displayed. In Unity, the camera's "Allow HDR" keeps the image in floats until the end, and the black hole pass, marked <code>[ImageEffectOpaque]</code>, runs before the post-processing stack, which therefore receives the HDR image.</p>
-<p>The final pass does three things, in this order: multiply by an <b>exposure</b> (like a camera's shutter time), apply a <b>tone curve</b> that maps $[0, \infty)$ to $[0, 1]$, and <b>encode</b> the result for the screen. The tone curve and everything before it work on linear light; the screen expects sRGB, a roughly $x^{1/2.2}$ encoding that spends more of its 256 levels on dark tones. Applying a curve to already-encoded values, or forgetting the encoding, are the classic ways to get colors that look wrong.</p>
+<div class="callout">
+<b>Is this physics?</b> Not really. We have chosen the ramp because it looks like the film. In reality the color depends on the temperature of the gas and on its speed. That comes in chapter E.
+</div>
 
-<h2 id="3">3. Tone curves</h2>
+<h2 id="2">2. Numbers above 1</h2>
 
-<p>The simplest curve is to clip at 1: everything brighter becomes white, and the colors of all the bright gas are lost. Better curves keep a nearly straight part for dark and middle tones and bend over in a <b>shoulder</b> that approaches 1 slowly:</p>
-<ul>
-<li><b>Reinhard</b>, $x/(1 + x)$: smooth, never reaches 1, so highlights look gray rather than white; 0.9 is reached only at $x = 9$.</li>
-<li><b>ACES</b> (the fitted curve by Narkowicz, 2015, of the film industry's color system): an S curve with a toe that deepens the darks; 0.9 at about $x = 3$.</li>
-<li><b>Filmic</b> (John Hable's curve for <i>Uncharted 2</i>, 2010): a toe, a straight part and a long shoulder, scaled so that $x = 5.6$ maps to white; 0.9 at $x = 3.8$.</li>
-</ul>
-<p>Applied to each channel separately, every one of these curves desaturates bright colors: the brightest channel saturates first and the others catch up, so a bright orange drifts toward yellow and white. For the disk that is wanted, it is what makes the hot gas white-hot. Figure 1 shows the curves and what they do to the disk's colors.</p>
+<p>(4.8, 2.5, 1.1) is a problem, since the screen can show at most (1, 1, 1). Still, it is right to write this number! An image that can store more than 1 is called <b>HDR</b>, high dynamic range. Our texture has 32-bit floats (lesson C1), so nothing is lost.</p>
+<p>It separates two questions. The shader answers: how much light is there? And at the very end, somebody decides: how do we show it? It is the same with a camera. The light is what it is, and the photographer chooses the exposure.</p>
+<p>In Unity, "Allow HDR" on the camera must be on. Then the image stays in floats until the post-processing.</p>
+
+<h2 id="3">3. Tone mapping: a curve instead of a cut</h2>
+
+<p>What does our color look like if we cut everything above 1? $(4.8, 2.5, 1.1)$ becomes $(1, 1, 1)$. White! The orange is lost. And the same happens to every piece of gas inside of $r = 4$, so there you get one flat white area.</p>
+<p>A <b>tone curve</b> does it more gently. Dark values stay nearly as they are. Bright values are pressed together, more and more the brighter they are, and only very bright ones reach 1. This soft bend is called the shoulder. Here are three famous curves:</p>
+<div class="tablewrap"><table>
+<tr><th>Light</th><td class="num">0.1</td><td class="num">0.5</td><td class="num">1</td><td class="num">2.5</td><td class="num">5</td><td class="num">10</td><td class="num">23</td></tr>
+<tr><th>Cut at 1</th><td class="num">0.10</td><td class="num">0.50</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">1</td></tr>
+<tr><th>Reinhard, $x/(1 + x)$</th><td class="num">0.09</td><td class="num">0.33</td><td class="num">0.50</td><td class="num">0.71</td><td class="num">0.83</td><td class="num">0.91</td><td class="num">0.96</td></tr>
+<tr><th>ACES (used in films)</th><td class="num">0.06</td><td class="num">0.44</td><td class="num">0.67</td><td class="num">0.88</td><td class="num">0.95</td><td class="num">0.99</td><td class="num">1</td></tr>
+<tr><th>Filmic (John Hable, for <i>Uncharted 2</i>)</th><td class="num">0.07</td><td class="num">0.30</td><td class="num">0.49</td><td class="num">0.78</td><td class="num">0.97</td><td class="num">1</td><td class="num">1</td></tr>
+</table></div>
+<p>With the filmic curve, our color becomes about $(0.97, 0.78, 0.53)$. That is a pale gold. It is still very bright, but it has a color.</p>
+<p>We use the curve on red, green and blue <b>separately</b>, and this has a wonderful side effect. For very hot gas, like $(22.7, 17.6, 14.1)$, all three channels are on the flat part of the curve and become 1. So it turns white. A bit farther out, red is at the top but blue is not, and the gas is golden. Even farther out, only red is left: orange, then brown. One ramp and one curve give us "white-hot in the middle, warm around it".</p>
 
 <figure>
 <div class="svgfig" id="tmBox"><svg id="tmFig" role="img" aria-label="Four tone curves, clip, Reinhard, ACES and filmic, plotted against HDR input on a log scale, with the disk's colors across its radius mapped by each curve shown as color strips below."></svg></div>
@@ -70,21 +92,53 @@ $$\vect e = \text{ramp}(v)\cdot B(r)\cdot L^2\cdot 8.$$
   <span><i class="swatch" style="border-color:var(--green)"></i> ACES (fit)</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> filmic (Hable)</span>
 </div>
-<figcaption>Figure 1. Top: displayed value (linear, before sRGB encoding) against HDR input, on a log scale. The dashed lines mark the red channel of the disk's gas at three radii. Bottom: the disk's color from its inner edge (left) to its outer edge (right), for one texture luminance, through each curve. Clipping turns everything inside $r \approx 4$ white, then a flat yellow; the filmic curve keeps a gold band between the white center and the orange outer disk.</figcaption>
+<figcaption>Figure 1. Top: the four curves. Bottom: the colors of the disk from the inner edge (left) to the outer edge (right), once for each curve. Compare the first strip (cut) with the last (filmic): where the first is plain white and yellow, the last has a golden part. Then change the exposure.</figcaption>
 </figure>
 
-<p>In Unity's Built-in pipeline the tone curve comes from the Post Processing package (<code>com.unity.postprocessing</code>): a <code>PostProcessLayer</code> on the camera and a global <code>PostProcessVolume</code> whose profile has Color Grading in HDR mode, with the ACES, Neutral or Custom tone mapper. The Custom one is Hable's piecewise curve with editable toe and shoulder. A complete black hole renderer used a long, soft shoulder there (shoulder strength 0.45, length 4, angle 0.1), which matches a plain curve within 0.01 below 0.75 but compresses highlights up to about 3 instead of clipping every channel above about 1.4. One trap: in that package the shoulder angle's overshoot grows with the shoulder length, so a large angle with a long shoulder darkens the whole image.</p>
+<details class="worked"><summary>The curves as formulas</summary>
+<p>$x$ is the light of one channel. Everything above 1 is cut off at the end.</p>
+<ul>
+<li><b>Reinhard:</b> $\frac{x}{1 + x}$. For $x = 1$ it is $\frac12$. It never reaches 1.</li>
+<li><b>ACES</b>, in the short version by Krzysztof Narkowicz, with $y = 0.6x$: $\frac{y\,(2.51y + 0.03)}{y\,(2.43y + 0.59) + 0.14}$. For $x = 1$: $\frac{0.6\cdot1.536}{0.6\cdot2.048 + 0.14} = 0.67$.</li>
+<li><b>Filmic:</b> $\frac{F(2x)}{F(11.2)}$ with $F(y) = \frac{y\,(0.15y + 0.05) + 0.004}{y\,(0.15y + 0.5) + 0.06} - 0.0667$. For $x = 1$: $F(2) = 0.357$ and $F(11.2) = 0.725$, so $0.49$.</li>
+</ul>
+<p>Nobody derives the numbers in the last two. They were chosen so that the curve looks like photographic film.</p>
+</details>
+<h2 id="4">4. One more step: the screen</h2>
 
-<h2 id="4">4. Bloom</h2>
+<p>There is a trap here that nearly everyone falls into once. If you send half of the light, 0.5, to a screen, you do not write $0.5\cdot255 = 128$ into the image, but <b>188</b>. Screens and image files do not store the light itself. They use a scale called <b>sRGB</b>, which has more steps for dark tones, because our eyes see small differences there much better.</p>
+<p>(For light $x$ above 0.003, the value to write is $1.055\,x^{1/2.4} - 0.055$. For 0.5 this is 0.735, and $0.735\cdot255 = 188$.)</p>
+<p>Unity does this conversion for you if the project is set to <i>Linear</i> (lesson C1). Just keep the order in mind:</p>
+<div class="eqbox">
+light &rarr; bloom &rarr; exposure &rarr; tone curve &rarr; sRGB &rarr; screen
+</div>
+<p>All calculations with light come before the conversion. If you add or blur colors after it, the result looks wrong, usually too dark at the edges.</p>
+<p>Here are four pieces of gas on their way through all this:</p>
+<div class="tablewrap"><table>
+<tr><th>Gas</th><th>Light (R, G, B)</th><th>Cut at 1, on the screen</th><th>Filmic, on the screen</th></tr>
+<tr><td>$r = 2.4$, texture 0.9</td><td class="num">22.7, 17.6, 14.1</td><td>255, 255, 255</td><td>255, 255, 255: white</td></tr>
+<tr><td>$r = 4$, texture 0.8</td><td class="num">4.8, 2.5, 1.1</td><td>255, 255, 255</td><td>251, 229, 192: pale gold</td></tr>
+<tr><td>$r = 6$, texture 0.7</td><td class="num">0.29, 0.09, 0.02</td><td>146, 85, 38</td><td>122, 74, 32: orange-brown</td></tr>
+<tr><td>$r = 8$, texture 0.7</td><td class="num">0.036, 0.007, 0.001</td><td>53, 20, 2</td><td>46, 16, 2: dark brown</td></tr>
+</table></div>
 
-<p>Real lenses and eyes scatter a little of the light of every bright point into a wide, faint halo. On a screen, which cannot show brightness above white, that halo is what tells the eye that something is brighter than white. Bloom fakes it in four steps, all before the tone curve, on linear HDR values:</p>
-<ol>
-<li>keep only the light above a <b>threshold</b> (here 1), so that ordinary tones don't glow: $\max(c - t, 0)$;</li>
-<li>downsample (here to a quarter of the resolution), which makes the blur cheap and wide;</li>
-<li>blur with a wide Gaussian, done as one horizontal and one vertical pass, since a 2D Gaussian separates into two 1D ones;</li>
-<li>add the result back, scaled by an <b>intensity</b>.</li>
-</ol>
-<p>The Post Processing package's Bloom does the same with a chain of progressively smaller images, which gives a halo with a long tail; intensity 0.69 with threshold 1 is a good start for the disk. Bloom has a side effect worth knowing: it spreads any bright pixel, including aliasing. The photon ring's thin images flicker from pixel to pixel (lesson C10), and bloom turns each bright pixel into a visible dot.</p>
+<h2 id="5">5. Bloom: things that dazzle</h2>
+
+<p>Look at a street lamp at night. There is a glow around it. This light is scattered a little in your eye. In a photo, the lens does the same. Your brain has learned: something with a glow around it is <b>very</b> bright. A screen cannot be brighter than white, but we can paint this glow. It is called <b>bloom</b>.</p>
+<p>An example with a row of five pixels, and one very bright one in the middle:</p>
+<div class="tablewrap"><table>
+<tr><th>The image</th><td class="num">0.5</td><td class="num">0.5</td><td class="num">10</td><td class="num">0.5</td><td class="num">0.5</td></tr>
+<tr><th>1. Keep only what is above 1</th><td class="num">0</td><td class="num">0</td><td class="num">9</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><th>2. Blur it (here with ¼, ½, ¼)</th><td class="num">0</td><td class="num">2.25</td><td class="num">4.5</td><td class="num">2.25</td><td class="num">0</td></tr>
+<tr><th>3. Add 60% of it to the image</th><td class="num">0.5</td><td class="num">1.85</td><td class="num">12.7</td><td class="num">1.85</td><td class="num">0.5</td></tr>
+</table></div>
+<p>Row 1: from 10 we subtract the limit 1, and 9 is left. Row 2: each pixel takes half of itself and a quarter of each neighbor, so the middle one keeps 4.5 and its neighbors get 2.25. Row 3: for a neighbor, $0.5 + 0.6\cdot2.25 = 1.85$.</p>
+<p>The neighbors of the bright pixel now glow, too. Real bloom does this with a much wider blur. To save time, it works on a smaller copy of the image, and it blurs first from left to right and then from top to bottom.</p>
+<p>Two things are important:</p>
+<ul>
+<li>Bloom needs the numbers above 1. So it must come <b>before</b> the tone curve. After it, there is nothing brighter than 1 left.</li>
+<li>Bloom makes single bright pixels larger. If your picture has flickering pixels, bloom turns them into flickering spots. This is the case for the thin rings at the shadow (lesson C10).</li>
+</ul>
 
 <figure>
 <div id="lv9" role="img" aria-label="A live render of the black hole with the billowing disk, with controls for the tone curve, exposure, bloom, emission, brightness falloff and texture contrast."></div>
@@ -109,27 +163,42 @@ $$\vect e = \text{ramp}(v)\cdot B(r)\cdot L^2\cdot 8.$$
   <label>brightness power k <input id="lvK" type="range" min="1" max="5" step="0.1" value="3"> <b id="lvKOut"></b></label>
   <label>texture contrast <input id="lvX" type="range" min="0.5" max="4" step="0.1" value="2"> <b id="lvXOut"></b></label>
 </div>
-<figcaption>Figure 2. Live: the complete scene of this chapter, the billowing disk of lesson C7 with the tone curve and bloom of this lesson (drag to orbit, scroll to move, double-click to reset). Compare clip with filmic, then turn the bloom off. Exposure is in stops: +1 doubles the light.</figcaption>
+<figcaption>Figure 2. Live: the finished scene. Drag to fly, scroll to move closer, double-click to reset. First compare "clip" and "filmic". Then set the bloom intensity to 0, and up to 2. An exposure of +1 means twice as much light.</figcaption>
 </figure>
 
-<details class="worked"><summary>Worked example: three samples of gas, from HDR to screen</summary>
-<p>For a texel of luminance $L$, the emitted color is $\text{ramp}(v)\cdot B(r)\cdot L^2\cdot 8$, then tone-mapped by the filmic curve and encoded to 8-bit sRGB:</p>
-<table>
-<tr><th>sample</th><th>HDR color (R, G, B)</th><th>clip</th><th>filmic</th></tr>
-<tr><td>$r = 2.4$, $L = 0.9$</td><td>22.7, 17.6, 14.1</td><td>255, 255, 255</td><td>255, 255, 255: white-hot</td></tr>
-<tr><td>$r = 4$, $L = 0.8$</td><td>4.8, 2.5, 1.1</td><td>255, 255, 255</td><td>251, 229, 192: pale gold</td></tr>
-<tr><td>$r = 6$, $L = 0.7$</td><td>0.29, 0.091, 0.019</td><td>146, 85, 38</td><td>122, 74, 32: orange-brown</td></tr>
-<tr><td>$r = 8$, $L = 0.7$</td><td>0.036, 0.007, 0.001</td><td>53, 20, 2</td><td>46, 16, 2: dark brown</td></tr>
-</table>
-<p>At $r = 4$ all three channels are above 1, so clipping makes the gas white; the filmic curve maps 4.8, 2.5 and 1.1 to different heights on its shoulder and keeps the gold. At $r = 6$ everything is below 1 and the two agree closely (the filmic curve is a little darker in its straight part). The bloom threshold of 1 means that only gas inside about $r = 5$ glows.</p>
+<h2 id="6">6. The settings in Unity</h2>
+
+<p>You do not have to write any of this. The package <i>Post Processing</i> has both effects. Put a <code>PostProcessLayer</code> on the camera and a <code>PostProcessVolume</code> in the scene (switch on <i>Is Global</i>), and add two effects:</p>
+<ul>
+<li><b>Bloom</b> with the threshold 1 and the intensity 0.69.</li>
+<li><b>Color Grading</b> in the mode <i>High Definition Range</i>, with the tone mapping ACES or Custom.</li>
+</ul>
+
+<details class="worked"><summary>Good values for the tone curve "Custom"</summary>
+<p>This is a curve like the filmic one, with sliders. For the disk, a long and soft shoulder works well: shoulder strength 0.45, length 4, angle 0.1. Dark and middle tones then stay as they were, and highlights are pressed together up to a light of about 3, instead of being cut at about 1.4.</p>
+<p>Be careful with the angle. With a long shoulder, a large angle makes the whole picture darker.</p>
 </details>
 
-<h2 id="5">5. Takeaways</h2>
+<h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>What does the Reinhard curve make of the color (3, 1, 0)? Which color do you see?</summary>
+<p>$(3/4,\ 1/2,\ 0) = (0.75, 0.5, 0)$, a golden orange. If you cut at 1, you get $(1, 1, 0)$: yellow. So cutting has changed the color!</p>
+</details>
+<details class="worked"><summary>Somebody applies the tone curve first and then bloom with the threshold 1. What happens?</summary>
+<p>Nothing glows. After the curve, no pixel is above 1.</p>
+</details>
+<details class="worked"><summary>You make the exposure one stop brighter. What happens to the color (4.8, 2.5, 1.1)?</summary>
+<p>It becomes $(9.6, 5, 2.2)$. Now red and green are both almost at the top of the curve, and blue comes closer. The gas looks whiter.</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
 <ul>
-<li>Color = ramp across the disk × brightness for all channels × texture luminance squared × emission scale; the texture sets brightness, never color.</li>
-<li>Render HDR floats; the final pass exposes, tone-maps per channel and encodes to sRGB, in that order, on linear light.</li>
-<li>A curve with a soft shoulder whitens the hottest gas while the gas around it keeps its warm tones; clipping turns everything above 1 white.</li>
-<li>Bloom: light above a threshold, downsampled, blurred, added back before the tone curve; it also spreads aliasing.</li>
+<li><b>Color</b> = ramp · brightness · texture² · 8. Only the ramp has a color.</li>
+<li><b>HDR:</b> write the true amount of light, also above 1. Decide at the end how to show it.</li>
+<li><b>Tone curve:</b> squeeze each channel with a soft shoulder. The hottest gas becomes white, and the gas around it stays golden.</li>
+<li><b>Bloom:</b> take what is above 1, blur it, add it, before the tone curve.</li>
+<li><b>Order:</b> light, bloom, exposure, curve, sRGB.</li>
 </ul>
 
 <p class="small">References: E. Reinhard, M. Stark, P. Shirley and J. Ferwerda, "Photographic tone reproduction for digital images", <i>SIGGRAPH</i> (2002). J. Hable, "Uncharted 2: HDR lighting", GDC (2010), and "Filmic tonemapping with piecewise power curves" (2017). K. Narkowicz, "ACES filmic tone mapping curve" (2015). Academy of Motion Picture Arts and Sciences, the ACES system. M. Kawase, "Frame buffer postprocessing effects in DOUBLE-S.T.E.A.L", GDC (2003), and J. Jimenez, "Next generation post processing in Call of Duty: Advanced Warfare", SIGGRAPH (2014), for bloom. Unity Technologies, Post Processing Stack v2 documentation.</p>
@@ -259,7 +328,7 @@ function tmDraw() {
       var c = tmDisk(r, lum);
       c = [c[0] * exposure, c[1] * exposure, c[2] * exposure];
       var b8 = tmTo8(c, TM_CURVES[k].fn);
-      fgEl('rect', { x: sx0 + sw * i / n, y: y0, width: sw / n + 0.6, height: stripH, fill: 'rgb(' + b8[0] + ',' + b8[1] + ',' + b8[2] + ')' }, svg);
+      fgEl('rect', { x: sx0 + sw * i / n, y: y0, width: sw / n + 0.6, height: stripH, 'shape-rendering': 'crispEdges', fill: 'rgb(' + b8[0] + ',' + b8[1] + ',' + b8[2] + ')' }, svg);
     }
     fgText(svg, sx0 + sw + 8, y0 + stripH / 2 + 4, TM_CURVES[k].name, { fill: 'var(--ink)', size: 12 });
   }

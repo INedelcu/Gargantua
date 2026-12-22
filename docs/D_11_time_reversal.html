@@ -26,35 +26,56 @@
 </nav>
 
 <h1>Tracing backward in time</h1>
-<p class="sub">Rays go from the camera into the past; a static black hole does not care, a spinning one does. Why the tracer must use the opposite spin, a forward–backward experiment, and what the wrong sign looks like.</p>
+<p class="sub">A ray tracer follows the light backward, from the camera to the lamp. For a spinning black hole, this has a surprising consequence: the shader must let the hole turn the wrong way, so that the picture shows it turning the right way.</p>
 
-<p class="lead">Every ray tracer, this one included, runs light backward: it starts at the camera and follows each ray out into the scene, although the light the camera sees traveled the other way, from the scene to the camera. For a Schwarzschild black hole that is harmless, and part C never had to think about it. For a spinning black hole it is not. Get it wrong and the renderer still produces a convincing image, of a black hole spinning the other way. This lesson explains why, proves it with an experiment, and shows the one sign in the shader that fixes it.</p>
+<p class="lead">In the listing of lesson D10 there was a minus sign in front of the spin, and we promised an explanation. Here it is. This is a short lesson with one idea. But it is an idea that is easy to miss. If you forget the minus sign, nothing crashes and nothing looks strange. You get a perfect picture of the wrong black hole.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> Reversing time turns the Kerr metric of spin $a$ into the one of spin $-a$ (only the cross term $g_{t\phi}$ is odd in $t$), so the path of light reaching the camera, followed backward, is the path of a photon moving forward around a hole with the opposite spin; the tracer therefore integrates its rays with $a = -\text{spin}\cdot M$, and with the wrong sign every spin renders as its opposite, flattened shadow edge on the wrong side.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Film test</b> (<a href="D_02_kerr_metric.html#1">D2</a>): a film of a spinning hole, played backward, shows a hole that turns the other way.</li>
+<li><b>Mixed term</b> (<a href="D_02_kerr_metric.html#3">D2</a>): the entry $g_{t\phi}$ of the metric connects time and angle. It is the part that makes space turn, at the rate $\omega$.</li>
+<li><b>Moving walkway</b> (<a href="D_03_horizons_ergosphere.html#3">D3</a>, <a href="D_04_frame_dragging.html#2">D4</a>): light goes around faster with the spin than against it. At $r = 3$ and for a spin of 0.9 the rates are 0.247 and $-0.131$.</li>
+<li><b>Flat side</b> (<a href="D_08_kerr_shadow.html#3">D8</a>): the shadow is flat on the side of the hole that comes toward the camera.</li>
+<li><b>Tracer</b> (<a href="D_10_hamiltonian_tracer.html#6">D10</a>): it follows position and momentum from the camera outward, around a hole with the spin parameter <code>a</code>.</li>
+</ul>
 </div>
 
-<h2 id="1">1. Why Schwarzschild did not care</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> Our rays run from the camera into the past, so they see the world like a film played backward; in this film, a hole with the spin $a$ turns with the spin $-a$; therefore the shader uses $-a$; and to notice a mistake here, check that the flat side of the shadow is on the side that comes toward the camera.
+</div>
 
-<p>Film a ball thrown past a planet and play the film backward: the ball follows the same path the other way, and the reversed film obeys the same law of gravity. Physicists say the law is <b>invariant under time reversal</b>. Light around a Schwarzschild black hole is the same: the metric of lesson B5 contains $\dd t$ only as $\dd t^2$, so replacing $t$ by $-t$ changes nothing. A light ray that came from the disk to the camera, played backward, is a light ray that leaves the camera and arrives at the disk along the same path. That is what the part C tracer computes, and it is right.</p>
+<h2 id="1">1. Light runs one way, we run the other way</h2>
 
-<h2 id="2">2. A spinning hole played backward</h2>
+<p>Light leaves the disk, travels past the black hole, and ends in the camera. A ray tracer starts at the camera and goes the opposite way, because it does not want to waste time on light that never arrives. We have done this since lesson C2, without thinking about it. Was it correct?</p>
+<p>Imagine a film of a photon that travels from the disk to the camera. Now play the film backward. The photon leaves the camera and travels to the disk, on the same path. If the backward film also shows something that is possible in nature, then we may calculate with it.</p>
+<p>For a black hole without spin, everything is fine. The hole just sits there. In the backward film it also just sits there. So the backward photon moves around the same hole, by the same rules. All pictures of chapter C were right.</p>
 
-<p>Now film a spinning black hole and play the film backward: the hole spins the other way. The Kerr metric of lesson D2 shows it in one term. In Boyer–Lindquist coordinates,</p>
-$$\dd s^2 = -\Big(1 - \frac{2Mr}{\Sigma}\Big)\dd t^2 - \frac{4Mar\sin^2\theta}{\Sigma}\,\dd t\,\dd\phi + \frac{\Sigma}{\Delta}\dd r^2 + \Sigma\,\dd\theta^2 + \frac{A\sin^2\theta}{\Sigma}\dd\phi^2,$$
-<p>and $\Sigma$, $\Delta$ and $A$ contain $a$ only as $a^2$. Replacing $t$ by $-t$ flips the sign of the $\dd t\,\dd\phi$ term only, which is the same as replacing $a$ by $-a$. (Replacing $\phi$ by $-\phi$ does the same, so the metric is unchanged when both are reversed, like a spinning top filmed backward in a mirror.)</p>
+<h2 id="2">2. The walkway runs the other way</h2>
 
-<p>So the light that reached the camera, followed backward from the camera, does not move like light around the real hole. It moves like light around a hole with the <i>opposite</i> spin, moving forward in time. A ray that came to the camera going around with the hole's rotation, helped along by frame dragging (lesson D4), is followed backward going around the other way, and to be helped along it needs a hole turning the other way. Hence the rule: <b>trace with $-a$</b>.</p>
+<p>Now think of the moving walkway from lesson D3. It moves to the right with 1 meter per second. You walk on it to the right with 2 meters per second, so you pass the shop windows with 3 meters per second. Somebody films you.</p>
+<p>In the backward film you move to the left with 3 meters per second. You still walk with 2 on the walkway. So <b>in the film, the walkway moves to the left</b>. On the real walkway you could not do this. If you walk to the left with 2, you only get $2 - 1 = 1$ meter per second.</p>
+<p>A spinning black hole is such a walkway. Let us look at the numbers from lesson D4, for light on the equator at $r = 3$ with a spin of 0.9:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>hole with spin $+0.9$</th><th>hole with spin $-0.9$</th></tr>
+<tr><td>light that goes around in the $+$ direction</td><td class="num"><b>0.247</b></td><td class="num">0.131</td></tr>
+<tr><td>light that goes around in the $-$ direction</td><td class="num">$-0.131$</td><td class="num"><b>$-0.247$</b></td></tr>
+</table></div>
+<p>A photon comes to us with the rotation, at the rate $0.247$. We follow it backward, so our ray must move at the rate $-0.247$. Look for this number in the table. It is not in the first column. The real hole does not allow it. It is in the second column: <b>we need a hole with the opposite spin.</b></p>
+<div class="eqbox">
+$$\text{light forward in time around the spin } a \;=\; \text{our ray, backward, around the spin } -a.$$
+</div>
 
-<h2 id="3">3. What happens to the coordinates</h2>
+<h2 id="3">3. The same with the metric</h2>
 
-<p>The Kerr–Schild coordinates of lesson D9 are not quite symmetric under the reversal. They were built from the ingoing light rays, with $\tilde t = t + \int 2Mr/\Delta\,\dd r$ and $\tilde\phi = \phi + \int a/\Delta\,\dd r$; reversing $t$ and $a$ turns them into the <b>outgoing</b> Kerr–Schild coordinates, built from the outgoing rays instead, which are smooth on the <i>past</i> horizon rather than the future one. That is exactly where a ray followed backward from the camera goes when it "falls in": in the real spacetime, such light would have come out of the past horizon. For an eternal black hole that is the white hole; for a real one, formed by a collapsing star, it is the star's surface, redshifted to nothing. Either way the pixel is black.</p>
+<p>Lesson D2 had a table with two "no". The second one said: "a film of the hole looks different when it is played backward". In the metric, only one term is responsible for this:</p>
+$$\dd s^2 = \dots - \frac{4Mar\sin^2\theta}{\Sigma}\,\dd t\,\dd\phi + \dots$$
+<p>To play a film backward means to replace $t$ by $-t$. All other terms contain $\dd t^2$, or no $\dd t$ at all, so they do not change. The mixed term changes its sign. And what else could change this sign? Replacing $a$ by $-a$. All other terms contain only $a^2$. So both changes have exactly the same effect.</p>
+<p>At $r = 3$ for $a = 0.9$ the numbers are: $g_{t\phi} = -0.6$, and space turns at $\omega = +0.058$. In the backward film $g_{t\phi} = +0.6$ and $\omega = -0.058$. These are the numbers for $a = -0.9$. Everything else, $g_{tt} = -0.333$, $g_{rr} = 2.36$ and $g_{\phi\phi} = 10.35$, stays the same.</p>
 
-<p>Far from the hole the ingoing and outgoing grids agree. Close in, they are twisted against each other by $2\int a/\Delta\,\dd r$ around the axis, about $2a/r$ radians far out. The renderer simply places its camera, disk and planet on the grid it traces in, which is a fine choice of coordinates. An experiment that compares paths at a finite distance has to undo the twist, and Figure 1 does.</p>
+<h2 id="4">4. An experiment</h2>
 
-<h2 id="4">4. The experiment</h2>
-
-<p>Send a photon past a spinning hole, forward in time, with the real spin $a$. Where it ends up, reverse its direction and integrate again, once with the opposite spin and once with the same spin. If the reasoning above is right, the first retrace comes back to the starting point along the same path, and the second one does not.</p>
+<p>We do not have to believe this. We can try it. Send a photon past the hole, forward in time, with the real spin. When it is far away, stop it, turn it around, and let it fly back. We try it twice, once with the opposite spin and once with the same spin. Which one comes home?</p>
 
 <figure>
 <div class="svgfig" id="rvBox"><svg id="rvFig" role="img" aria-label="A light ray passing a spinning black hole and two attempts to retrace it backward: with the opposite spin the retrace follows the original path back, with the same spin it goes elsewhere."></svg></div>
@@ -68,21 +89,19 @@ $$\dd s^2 = -\Big(1 - \frac{2Mr}{\Sigma}\Big)\dd t^2 - \frac{4Mar\sin^2\theta}{\
   <span><i class="swatch dash" style="border-color:var(--green)"></i> retraced with spin $-a$</span>
   <span><i class="swatch" style="border-color:var(--red)"></i> retraced with spin $+a$</span>
 </div>
-<figcaption>Figure 1. A photon arrives from $x = -30M$ moving right, in the equatorial plane of a hole with $M = 1$ turning counterclockwise, and is traced forward (black) until it is 1 $M$ farther out than it started. From there it is sent back along its reversed direction. Traced with the opposite spin (green dashed, in the outgoing coordinates of section 3 and drawn back on the original grid), it retraces the black path to within a few hundredths of a degree. Traced with the same spin (red), it misses, often falling into the hole. At $a = 0$ both retraces coincide with the original. Offsets near $-2.8$ and $+6.8$ wind the photon around the hole, which magnifies any difference.</figcaption>
+<figcaption>Figure 1. The hole turns counterclockwise. Black: a photon comes from the left and is traced forward with the spin $a$. Green, dashed: sent back with the spin $-a$. It returns on the same path. Red: sent back with the spin $+a$. It misses, and often it falls into the hole. Set the spin to 0, and all three lines are the same. Offsets near $-2.8$ and $6.8$ are the most dramatic, because there the photon circles the hole.</figcaption>
 </figure>
 
-<h2 id="5">5. The fix, and what the wrong sign looks like</h2>
+<h2 id="5">5. One minus sign</h2>
 
-<p>In the shader the whole correction is one minus sign where the spin enters:</p>
+<p>In the shader, the correction is this:</p>
 
-<pre class="language-hlsl"><code class="language-hlsl">// The rays are traced from the camera forward in the affine parameter, but the light the camera sees
-// travels the other way. Reversing time turns the Kerr metric of spin a into the one of spin -a, so the
-// traced metric has the opposite spin: what comes out is the image of the black hole spinning with
-// g_KerrSpin. Read back in that black hole's spacetime, these Kerr-Schild coordinates are its outgoing
-// ones, regular on the past horizon that the reversed rays approach.
+<pre class="language-hlsl"><code class="language-hlsl">// We follow the light backward in time, and in a film played backward the hole turns the other way.
+// So we trace with the opposite spin, and the picture shows a hole that turns with g_KerrSpin.
 float a = -clamp(g_KerrSpin, -kMaxSpin, kMaxSpin) * kMass;</code></pre>
 
-<p>Without it the renderer still works, and nothing looks broken: it draws a perfectly valid Kerr black hole, the one with the opposite spin. That makes the mistake easy to miss. The tell is the shadow's flattened edge, which must be on the side of the hole that comes toward the camera (lesson D8), the same side on which the disk's gas approaches when disk and hole turn together. Figure 2 renders both. In the far view the outline is lesson D8's analytic curve for the chosen spin: the correct sign matches it, the wrong one gives its mirror image. A complete renderer made exactly this mistake for its first versions: every test of its dynamics passed, at both spin signs, because the dynamics were right; only the comparison with the direction of rotation showed it.</p>
+<p>What happens without the minus? You get a black hole that turns the other way. That is a valid black hole. All tests of the motion pass: $H$ stays zero, $L$ and $Q$ stay constant, the shadow has the right size. Only one thing is wrong. The disk turns to one side, and the hole turns to the other.</p>
+<p>How can you notice it? With the rule from lesson D8: <b>the flat side of the shadow is on the side that comes toward the camera.</b> Look at your disk. On which side does the gas come toward you? The flat side must be there, if disk and hole turn the same way.</p>
 
 <figure>
 <div id="tr11" role="img" aria-label="A live render of a spinning black hole traced with the correct or the wrong sign of the spin, with the exact outline of the shadow drawn over it."></div>
@@ -98,20 +117,38 @@ float a = -clamp(g_KerrSpin, -kMaxSpin, kMaxSpin) * kMass;</code></pre>
   <button id="tsC1" type="button">default view, with the disk</button>
 </div>
 <div class="panel" id="tsRead"></div>
-<figcaption>Figure 2. A live render (WebGPU) of a hole with $r_s = 1$ whose spin turns from world $+z$ toward $+x$ for positive values, the same way as the procedural disk, so its left side comes toward the camera. <i>Far</i> puts the camera 400 $r_s$ away and shows where the rays end (horizon dark blue), with lesson D8's critical curve dashed; <i>default view</i> shows the image from just outside the disk. With the wrong sign the flattened edge moves to the side that moves away.</figcaption>
+<figcaption>Figure 2. Live, with the hole and the disk turning the same way, so that the left side comes toward the camera. "Far" shows where the rays end, with the exact outline of lesson D8 as a dashed line. Press "wrong". The shadow becomes its own mirror image, and it does not fit the dashed line anymore. Then switch to the normal view and try to see the difference there. It is not easy!</figcaption>
 </figure>
 
-<details class="worked"><summary>Worked example: the cross term at one point</summary>
-<p>Lesson D2's worked example had $M = 1$, $a = 0.9$, $r = 3$ on the equator: $\Sigma = 9$ and $g_{t\phi} = -2Mar\sin^2\theta/\Sigma = -2 \times 0.9 \times 3/9 = -0.600$ (half the coefficient of $\dd t\,\dd\phi$, since the term appears twice in $g_{\mu\nu}\dd x^\mu\dd x^\nu$). Frame dragging there turns at $\omega = -g_{t\phi}/g_{\phi\phi} = 0.600/10.35 = 0.058$ radians per unit of $M$. Replace $t$ by $-t$: $\dd t\,\dd\phi$ changes sign, so the reversed metric has $g_{t\phi} = +0.600$ and $\omega = -0.058$, exactly the values for $a = -0.9$, while $g_{tt} = -0.333$, $g_{rr} = 2.362$ and $g_{\phi\phi} = 10.35$ do not change. In the reversed film the space around the hole is dragged the other way at the same rate.</p>
+<p>This mistake really happens. A complete renderer, written with exactly these equations, had it in its first versions. All tests had passed. Only the question "which side is flat?" showed that something was wrong. Lesson D13 comes back to this.</p>
+
+<details class="worked"><summary>One more detail: what happens to the coordinates?</summary>
+<p>The coordinates of lesson D9 were built with light that falls <i>in</i>. Play the film backward, and this becomes light that comes <i>out</i>. So the grid in which our shader works is, for the real hole, a grid built with outgoing light. Such a grid is smooth at the horizon for things that come out of it. Our backward rays are exactly of this kind. When a backward ray "falls into the hole", then real light would have to come out of it. No light does, so the pixel is black.</p>
+<p>The two grids are twisted against each other near the hole, by an angle of about $2a/r$. Far away they agree. We simply place the camera, the disk and the planet on the grid that the shader uses. This is a free choice, and it is a good one. But the experiment in Figure 1 compares two paths, one from each grid. So the figure has to undo the twist before it draws the green line.</p>
 </details>
 
-<h2 id="6">6. Takeaways</h2>
+<h2 id="6">6. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>Why did we not need a minus sign anywhere in chapter C?</summary>
+<p>The metric without spin contains only $\dd t^2$. It is the same forward and backward.</p>
+</details>
+<details class="worked"><summary>On the walkway (1 m/s to the right) you walk to the left with 3 m/s. How fast do you pass the windows? What does the backward film show?</summary>
+<p>You pass with $3 - 1 = 2$ to the left. The backward film shows you moving to the right with 2, on a walkway that moves to the left with 1.</p>
+</details>
+<details class="worked"><summary>Your render shows the flat side of the shadow on the right. The gas of the disk comes toward you on the left, and disk and hole should turn together. What is wrong?</summary>
+<p>The sign of the spin. The rays were traced with $+a$.</p>
+</details>
+<details class="worked"><summary>Would tracing light forward, from the disk to the camera, avoid the problem?</summary>
+<p>Yes. Then you would use the real spin. But almost all of this light would miss the camera, so nobody does it.</p>
+</details>
+
+<h2 id="7">7. Takeaways</h2>
 <ul>
-<li><b>Ray tracers run light backward.</b> That is free for a static spacetime like Schwarzschild's, which is unchanged by $t \to -t$.</li>
-<li><b>Kerr reversed is Kerr with $-a$</b>: only $g_{t\phi}$ is odd in $t$, and it is odd in $a$ too.</li>
-<li><b>So trace with $-a$.</b> The traced Kerr–Schild coordinates are then the real spacetime's outgoing ones; far away they match the ingoing ones.</li>
-<li><b>The experiment</b> confirms it: retraced with $-a$ a photon returns along its path; with $+a$ it misses or falls in.</li>
-<li><b>The wrong sign</b> renders a valid hole with the opposite spin. Check that the flattened shadow edge is on the side coming toward the camera.</li>
+<li><b>Ray tracers run backward in time.</b> Without spin this does not matter, because the metric is the same in both directions.</li>
+<li><b>With spin</b>, a film played backward shows the hole turning the other way. In the metric, only $g_{t\phi}$ changes its sign.</li>
+<li><b>So the shader uses $-a$.</b> The picture then shows a hole with the spin $a$.</li>
+<li><b>The mistake is silent.</b> Check that the flat side of the shadow is on the side that comes toward the camera.</li>
 </ul>
 
 <p class="small">References: B. Carter, "Global structure of the Kerr family of gravitational fields", <i>Physical Review</i> 174, 1559 (1968), for the symmetry $(t, \phi) \to (-t, -\phi)$. O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie <i>Interstellar</i>", <i>Classical and Quantum Gravity</i> 32, 065001 (2015), which traces light backward from the camera in Boyer–Lindquist coordinates. S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford University Press (1983), section 58. C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), section 33.2.</p>

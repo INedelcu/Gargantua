@@ -23,56 +23,108 @@
 </nav>
 
 <h1>The redshift factor</h1>
-<p class="sub">Light's energy measured where it is emitted and at the camera, $g = (\vect p\cdot\vect u)_\text{cam}/(\vect p\cdot\vect u)_\text{gas}$; gravitational and Doppler shifts in one number, computed from the momentum the ray tracer already has.</p>
+<p class="sub">How much energy does a photon lose or gain on its way from the gas to the camera? One number says it. We first calculate it by hand, and then find a shortcut that needs only one multiplication for each piece of gas.</p>
 
-<p class="lead">Lesson B2 showed that an observer moving with four-velocity $\vect u$ measures the energy $E = -\vect p\cdot\vect u$ for a photon of four-momentum $\vect p$. That one dot product holds in curved spacetime too, because at any single event spacetime looks flat. This lesson applies it twice, once at the gas where the light is emitted and once at the camera, and turns the ratio into a formula a shader can evaluate in a few lines, using a number the ray tracer already carries.</p>
+<p class="lead">Two things change the light of the disk: gravity and motion. You already know both from chapter B, but separately. Here they come together. The good news is that they simply multiply. The even better news is that the ray tracer already knows almost everything it needs. The photon carries a number with it that never changes on the way, and this number says how strong the effect of the motion will be.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Four-velocity</b> $\vect u$ (<a href="B_02_four_vectors.html#1">B2</a>): how much $t$, $r$, $\theta$ and $\phi$ change in one second of your own clock. Its first part, $u^t$, says how many seconds pass far away in one of your seconds.</li>
+<li><b>Measured energy</b> (<a href="B_02_four_vectors.html#4">B2</a>): somebody with the four-velocity $\vect u$ measures the energy $-\vect p\cdot\vect u$ for a photon with the momentum $\vect p$.</li>
+<li><b>Slow clocks</b> (<a href="B_05_schwarzschild_solution.html#5">B5</a>): a clock at rest near a hole without spin runs slow by $\sqrt{1 - 2M/r}$.</li>
+<li><b>Two conserved numbers</b> (<a href="A_11_symmetries_conserved.html#5">A11</a>): $E = -p_t$ and $L = p_\phi$ stay the same along the whole ray.</li>
+<li><b>Impact parameter</b> (<a href="B_08_light_around_black_hole.html#1">B8</a>): the ratio $L/E$. It says how far to the side of the hole a ray aims. On the screen, seen from the side of the disk, it is the horizontal position (<a href="D_08_kerr_shadow.html#1">D8</a>).</li>
+</ul>
+</div>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> The redshift factor $g = E_\text{cam}/E_\text{gas}$ is the ratio of the photon energies measured by the camera and by the gas; because the Kerr metric does not change with time or around the spin axis, the photon carries two constants, its energy at infinity $E$ and its angular momentum $L$, and for gas on a circular orbit with angular velocity $\Omega$ and time dilation $u^t$, seen from a camera at rest far away, $g = 1/\big(u^t\,(1 - \Omega\lambda)\big)$ with $\lambda = L/E$, a constant the tracer computes once per pixel.
+<strong>One-sentence summary.</strong> The redshift factor $g$ is the energy of a photon at the camera divided by its energy at the gas; it is the product of a gravity part and a Doppler part; and for gas on a circular orbit it is $g = \frac{1}{u^t(1 - \Omega\lambda)}$, where $u^t$ says how slow the gas's clock is, $\Omega$ how fast the gas goes around, and $\lambda$ is the angular momentum of the photon, one fixed number for each pixel.
 </div>
 
-<h2 id="1">1. One photon, two observers</h2>
+<h2 id="1">1. One photon, two measurements</h2>
 
-<p>A photon leaves a bit of gas in the disk and, after bending around the hole, reaches the camera. It is the same photon all the way: the geodesic equation carries its four-momentum $\vect p$ from one event to the other, and that is exactly what the ray tracer integrates (backward, from the camera). What differs is who measures it. The gas, moving with four-velocity $\vect u_\text{gas}$, measures the energy $E_\text{gas} = -\vect p\cdot\vect u_\text{gas}$ at the emission event. The camera, with $\vect u_\text{cam}$, measures $E_\text{cam} = -\vect p\cdot\vect u_\text{cam}$ at the reception event. Their ratio is the <b>redshift factor</b>:</p>
-$$g = \frac{E_\text{cam}}{E_\text{gas}} = \frac{\nu_\text{cam}}{\nu_\text{gas}} = \frac{(\vect p\cdot\vect u)_\text{cam}}{(\vect p\cdot\vect u)_\text{gas}}.$$
-<p>A photon's energy is proportional to its frequency, $E = h\nu$ (here $h$ is Planck's constant; in the rest of this tutorial $h$ is angular momentum, so it will not appear again), so $g$ is also the ratio of frequencies, and the wavelength is divided by $g$. When $g &gt; 1$ the light arrives bluer than it left (a blueshift), when $g &lt; 1$ redder (a redshift). Astronomers usually quote the redshift $z = 1/g - 1$; in rendering $g$ is the natural number, because colors and brightnesses scale with powers of it (lesson E3).</p>
-
-<p>Everything that shifts the light is inside this one ratio. There is no separate "gravitational redshift" and "Doppler shift" to add up: the four-velocities and the curved geometry between the two events decide $g$ together. Section 4 shows how the familiar effects fall out as special cases.</p>
-
-<h2 id="2">2. What stays the same along the ray</h2>
-
-<p>Evaluating $\vect p\cdot\vect u$ at the gas seems to need the photon's full four-momentum there, which a shader would have to convert from the tracer's coordinates. It does not, thanks to two conserved quantities. The Kerr metric in Boyer–Lindquist coordinates (lesson D2) does not depend on $t$ or on $\phi$. Lesson A11 showed that when a metric does not depend on a coordinate, the matching lower component of the momentum is constant along every geodesic. For the photon that gives two constants:</p>
-$$p_t = -E \quad\text{(the energy measured by an observer at rest far away)}, \qquad p_\phi = L \quad\text{(its angular momentum about the spin axis)}.$$
-<p>Only their ratio matters for the path and for $g$, so the shader keeps $\lambda = L/E$. In the Kerr–Schild coordinates of lesson D9 both are just as easy: the Kerr–Schild time differs from $t$ and the Kerr–Schild angle from $\phi$ by functions of $r$ alone, so the same two components are conserved, and in Cartesian form the angular momentum is the familiar $L = x\,p_y - y\,p_x$. The tracer starts every ray with $E = 1$ (lesson D10), so $\lambda$ is simply $x\,p_y - y\,p_x$ at the camera.</p>
-
-<div class="callout math">
-<p><b>Why $\lambda$ is something you can see.</b> For a camera far away at inclination $i$ from the spin axis, a photon arriving at horizontal position $\alpha$ on the sky (measured from the hole's center, in units of $M$) has $\lambda = -\alpha \sin i$ exactly (with the sign set by which way the hole turns). The angular momentum of a photon is its lever arm about the spin axis, and the lever arm is visible on the sky. Seen from the pole ($i = 0$), every photon has $\lambda = 0$.</p>
+<p>A photon leaves the gas. Somebody who moves with the gas measures its energy. Later the same photon arrives at the camera, and the camera measures its energy too. The two results are different. We call the ratio $g$:</p>
+<div class="eqbox">
+$$g = \frac{\text{energy at the camera}}{\text{energy at the gas}}.$$
 </div>
+<p>The energy of a photon is its color. So for a yellow photon with a wavelength of 580 nm:</p>
+<div class="tablewrap"><table>
+<tr><th>$g$</th><th>energy</th><th>wavelength</th><th>the yellow light arrives as</th></tr>
+<tr><td class="num">1</td><td>the same</td><td class="num">580 nm</td><td>yellow</td></tr>
+<tr><td class="num">1.3</td><td>30% more</td><td class="num">580 / 1.3 = 446 nm</td><td>blue</td></tr>
+<tr><td class="num">0.8</td><td>20% less</td><td class="num">580 / 0.8 = 725 nm</td><td>dark red</td></tr>
+<tr><td class="num">0.5</td><td>half</td><td class="num">1160 nm</td><td>infrared, invisible</td></tr>
+</table></div>
+<p>If $g$ is larger than 1, we say "blueshift", and if it is smaller, "redshift". Astronomers often use $z = \frac1g - 1$ instead. For a renderer, $g$ is more practical.</p>
 
-<h2 id="3">3. Gas on a circular orbit</h2>
+<h2 id="2">2. Only gravity</h2>
 
-<p>Gas in a thin disk orbits in circles (lesson D5; lesson E4 covers the gas that does not). An orbit at radius $r$ with angular velocity $\Omega = \dd\phi/\dd t$ has, in Boyer–Lindquist coordinates, only a time and an angle component:</p>
-$$\vect u_\text{gas} = u^t\,(1,\ 0,\ 0,\ \Omega), \qquad \Omega = \frac{\sqrt M}{r^{3/2} + a\sqrt M}, \qquad u^t = \frac{\dd t}{\dd\tau} = \frac{r^{3/2} + a\sqrt M}{r^{3/4}\sqrt{r^{3/2} - 3M\sqrt r + 2a\sqrt M}},$$
-<p>for gas turning the same way as the hole when $a &gt; 0$ (put $a &lt; 0$ for gas turning against it). The time dilation $u^t$ follows from $\vect u\cdot\vect u = -1$ and the metric; lesson E4 derives both formulas. The dot product with the photon now uses only the two conserved components:</p>
-$$\vect p\cdot\vect u_\text{gas} = p_t u^t + p_\phi u^\phi = u^t\,(p_t + \Omega\,p_\phi) = -E\,u^t\,(1 - \Omega\lambda).$$
-<p>A camera at rest far away has $\vect u_\text{cam} = (1, 0, 0, 0)$, so $\vect p\cdot\vect u_\text{cam} = p_t = -E$. The energies cancel and</p>
-$$\boxed{\,g = \frac{1}{u^t\,(1 - \Omega\lambda)}\,}$$
-<p>Two numbers belong to the gas and depend only on its radius ($u^t$ and $\Omega$), one belongs to the photon and is fixed for the whole pixel ($\lambda$). A camera at rest closer in, at a place where $g_{tt} = -(1 - 2Mr/\Sigma)$, measures $E_\text{cam} = E/\sqrt{1 - 2Mr/\Sigma}$ instead of $E$, which multiplies $g$ by $1/\sqrt{1 - 2Mr/\Sigma}$ at the camera: the camera sits in the gravity well too, and sees everything slightly bluer. For the default camera of part C, about $22\,M$ from the hole, that factor is 1.049. A camera that moves is lesson E8.</p>
+<p>First, a lamp that hovers at rest near a hole without spin. Its clock is slow, by the factor $\sqrt{1 - 2M/r}$ (lesson B3). A light wave is a kind of clock too: it swings a certain number of times per second. So from far away it swings slower, and</p>
+$$g_\text{gravity} = \sqrt{1 - \frac{2M}{r}}.$$
+<div class="tablewrap"><table>
+<tr><th>$r$</th><td class="num">$100M$</td><td class="num">$20M$</td><td class="num">$10M$</td><td class="num">$6M$</td><td class="num">$4M$</td><td class="num">$2.2M$</td></tr>
+<tr><th>$g_\text{gravity}$</th><td class="num">0.990</td><td class="num">0.949</td><td class="num">0.894</td><td class="num">0.816</td><td class="num">0.707</td><td class="num">0.302</td></tr>
+</table></div>
+<p>It is always less than 1, and it is the same in all directions.</p>
 
-<h2 id="4">4. Gravity times Doppler</h2>
+<h2 id="3">3. Only motion</h2>
 
-<p>The boxed formula contains three effects you may have met separately.</p>
-<ul>
-<li><b>Gravitational redshift.</b> Gas at rest ($\Omega = 0$, possible only outside the ergosphere) has $u^t = 1/\sqrt{1 - 2Mr/\Sigma}$, so $g = \sqrt{1 - 2Mr/\Sigma}$, which is $\sqrt{1 - r_s/r}$ without spin: light loses energy climbing out of the well, the same in every direction.</li>
-<li><b>Time dilation.</b> A photon with $\lambda = 0$ (one a camera on the spin axis receives) has $g = 1/u^t$: the gas's clock runs slow by $u^t$, from gravity and from its speed together, so it emits slowly as seen from far away.</li>
-<li><b>The Doppler shift.</b> Far from the hole $u^t \approx \gamma = 1/\sqrt{1 - v^2}$, with $v = \Omega r$ the orbital speed. A photon leaving at angle $\theta$ from the direction of motion has angular momentum $L = r\,E\cos\theta$ (its momentum along the orbit, times the lever arm $r$), so $\Omega\lambda = v\cos\theta$ and $g = 1/\big(\gamma\,(1 - v\cos\theta)\big)$, lesson B2's Doppler formula.</li>
-</ul>
+<p>Now a lamp that flies past you with the speed $v$, far away from any hole. Lesson B2 has the formula:</p>
+$$g_\text{motion} = \frac{\sqrt{1 - v^2}}{1 - v\cos\theta},$$
+<p>where $\theta$ is the angle between its motion and the direction to you. There are three interesting cases:</p>
+<div class="tablewrap"><table>
+<tr><th>$v$</th><th>straight toward you</th><th>sideways</th><th>straight away</th></tr>
+<tr><td class="num">0.1</td><td class="num">1.106</td><td class="num">0.995</td><td class="num">0.905</td></tr>
+<tr><td class="num">0.35</td><td class="num">1.441</td><td class="num">0.937</td><td class="num">0.694</td></tr>
+<tr><td class="num">0.5</td><td class="num">1.732</td><td class="num">0.866</td><td class="num">0.577</td></tr>
+</table></div>
+<p>Look at the middle column. Even if the lamp goes sideways, its light gets redder. That is not a normal Doppler effect. It is the slow clock of something that moves.</p>
 
-<p>Close to the hole the effects cannot be pulled apart cleanly, but there is a useful split. The zero-angular-momentum observer of lesson D4 hovers at the gas's radius and turns with the dragged space at $\omega$, with clock rate $\alpha$ relative to far away (lesson E8 builds its frame). It measures the photon's energy $E\,(1 - \omega\lambda)/\alpha$ and the gas passing at speed $v$, and the gas sees the photon Doppler shifted relative to it in the ordinary flat-space way:</p>
-$$g = \underbrace{\frac{\alpha}{1 - \omega\lambda}}_\text{gravity and frame dragging} \times \underbrace{\frac{1}{\gamma\,(1 - v\cos\theta)}}_\text{Doppler, measured locally},$$
-<p>with $\theta$ the angle between the photon and the gas's motion in that observer's frame. At the innermost stable orbit of spin 0.6 the gas passes at $v = 0.58$; for the photon leaving straight ahead the two factors are $0.776 \times 1.93 = 1.50$, for the one leaving straight backward $0.615 \times 0.518 = 0.32$.</p>
+<h2 id="4">4. Both together</h2>
 
-<p>Figure 1 plots $g$ against radius for four cases: light from the approaching and the receding edge of a ring seen edge-on, light with $\lambda = 0$, and light from gas held at rest.</p>
+<p>Gas on the circle at $r = 6M$, without spin, has the speed $0.5$ (lesson B7). To get the total, think of a person who hovers right next to the gas. For this person space looks normal, so the light changes by $g_\text{motion}$. Then the light climbs out to you, and changes by $g_\text{gravity}$. So the two factors multiply, because the energy at the person in the middle cancels:</p>
+$$g = \frac{E_\text{camera}}{E_\text{gas}} = \frac{E_\text{person}}{E_\text{gas}}\cdot\frac{E_\text{camera}}{E_\text{person}} = g_\text{motion}\cdot g_\text{gravity}.$$
+<div class="tablewrap"><table>
+<tr><th>the gas …</th><th>motion</th><th>gravity</th><th>total $g$</th></tr>
+<tr><td>comes toward you</td><td class="num">1.732</td><td class="num">0.816</td><td class="num"><b>1.414</b></td></tr>
+<tr><td>moves sideways</td><td class="num">0.866</td><td class="num">0.816</td><td class="num"><b>0.707</b></td></tr>
+<tr><td>goes away</td><td class="num">0.577</td><td class="num">0.816</td><td class="num"><b>0.471</b></td></tr>
+</table></div>
+<p>The result is easy to remember: $\sqrt2$, $\frac{1}{\sqrt2}$ and $\frac{\sqrt2}{3}$.</p>
+<p>With spin the same idea works. Only the person who hovers must be Ben from lesson D4, who turns along with space.</p>
+
+<h2 id="5">5. The shortcut</h2>
+
+<p>In a shader, this would be inconvenient. For every piece of gas we would need the angle $\theta$ between its motion and the light, measured by a person who hovers there. But the light is bent! At the gas, it leaves in a different direction from the one in which it arrives.</p>
+<p>Here the conserved numbers help. A photon carries two numbers with it which never change (lesson A11): its energy as measured far away, $E$, and its angular momentum around the axis, $L$. What does the gas measure? Gas that goes around with $\Omega$ measures (lesson B2, $-\vect p\cdot\vect u$)</p>
+$$E_\text{gas} = u^t\,(E - \Omega L).$$
+<p>Two things are in this formula. $u^t$ says how many seconds pass far away in one second of the gas. This is the effect of all slow clocks together. And $E - \Omega L$ is the effect of the direction. If the photon goes around in the same direction as the gas ($L$ positive), they run together, and the gas sees less energy in it.</p>
+<p>A camera far away measures $E$. So $g = \frac{E}{u^t(E - \Omega L)}$. We divide the top and the bottom by $E$ and call $\lambda = L/E$:</p>
+<div class="eqbox">
+$$g = \frac{1}{u^t\,(1 - \Omega\lambda)}$$
+</div>
+<p><b>Careful with the letter $\lambda$ (lambda).</b> In other lessons it was the counter along a path (<a href="A_03_metric_tensor.html#4">A3</a>). Here it is something else: the angular momentum of the photon divided by its energy. Both uses are common in books. In chapter E, $\lambda$ always means $L/E$.</p>
+<p>Two of these numbers belong to the gas, $u^t$ and $\Omega$. They depend only on the radius. $\lambda$ belongs to the photon. <b>It is the same number along the whole ray.</b> The shader calculates it once per pixel, at the camera. No angle is needed.</p>
+
+<p>Test it with $r = 6M$ and no spin. The gas has $\Omega = \frac{1}{6^{3/2}} = 0.0680$, and $u^t = \frac{1}{\sqrt{1 - 3/r}} = \frac{1}{\sqrt{0.5}} = 1.414$. (Lesson E4 shows where this comes from.) The ray that leaves the gas straight forward has $\lambda = \frac{6}{\sqrt{1 - 2/6}} = 7.35$, by the formula of lesson B8. So</p>
+$$\Omega\lambda = 0.0680\cdot7.35 = 0.5, \qquad g = \frac{1}{1.414\cdot(1 - 0.5)} = 1.414.$$
+<p>The same as before. For the light that leaves backward, $\lambda = -7.35$ and $g = \frac{1}{1.414\cdot1.5} = 0.471$. And for $\lambda = 0$ we get $\frac{1}{1.414} = 0.707$. All three agree.</p>
+
+<p><b>You can even see $\lambda$.</b> If you look at the hole from the side, a ray with the angular momentum $\lambda$ arrives at the horizontal position $\alpha = -\lambda$ on the screen (lesson D8). So the shift belongs to the column of the pixel, no matter how the light went around the hole. If you look from a tilted direction, the rule is $\lambda = -\alpha\sin i$, where $i$ is the angle between your view and the axis.</p>
+
+<details class="worked"><summary>Why both ways must agree (without spin)</summary>
+<p>Set $M = 1$. The person who hovers sees the gas go by with the speed $v = \frac{r\,\Omega}{\sqrt{1 - 2/r}}$, because the clock there is slow. So $\Omega = \frac{v\sqrt{1 - 2/r}}{r}$. A photon that leaves at the angle $\theta$ to the motion has only the part $\cos\theta$ of its momentum in the direction around the hole. So its impact parameter is $\lambda = \frac{r\cos\theta}{\sqrt{1 - 2/r}}$. Multiply: the roots and $r$ cancel, and $\Omega\lambda = v\cos\theta$.</p>
+<p>The clock of the gas is slow for two reasons, the well and the motion, so $u^t = \frac{1}{\sqrt{1 - 2/r}}\cdot\frac{1}{\sqrt{1 - v^2}}$. Together:</p>
+$$\frac{1}{u^t\,(1 - \Omega\lambda)} = \sqrt{1 - \frac2r}\cdot\frac{\sqrt{1 - v^2}}{1 - v\cos\theta} = g_\text{gravity}\cdot g_\text{motion}.$$
+</details>
+<details class="worked"><summary>From the dot product to the formula</summary>
+<p>An observer with the four-velocity $\vect u$ measures the energy $-\vect p\cdot\vect u$. Gas on a circle has only two components, $u^t$ and $u^\phi = \Omega\,u^t$. So</p>
+$$-\vect p\cdot\vect u = -(p_t\,u^t + p_\phi\,u^\phi) = -u^t\,(p_t + \Omega\,p_\phi).$$
+<p>The Kerr metric does not depend on $t$ or on $\phi$. So $p_t$ and $p_\phi$ are conserved, and their names are $p_t = -E$ and $p_\phi = L$. Put them in, and you get $u^t(E - \Omega L)$.</p>
+</details>
+
+<h2 id="6">6. How $g$ depends on the radius and the spin</h2>
 
 <figure>
 <div class="svgfig" id="grBox"><svg id="grFig" role="img" aria-label="Plot of the redshift factor g against radius on a log scale for four cases: the approaching edge of a ring above 1, the receding edge below 1, zero angular momentum photons and gas at rest just below 1, with a vertical line at the innermost stable orbit."></svg></div>
@@ -86,14 +138,20 @@ $$g = \underbrace{\frac{\alpha}{1 - \omega\lambda}}_\text{gravity and frame drag
   <label>spin $a/M$ <input id="grA" type="range" min="-0.99" max="0.998" step="0.001" value="0"> <b id="grAOut"></b></label>
 </div>
 <div class="panel" id="grRead"></div>
-<figcaption>Figure 1. The redshift factor of light from gas on circular orbits, for a camera at rest far away (hover for values). The curves are solid where orbits are stable, outside the innermost stable circular orbit (ISCO), and faint inside it, down to the photon orbit, where circular orbits end. The edge photons leave the ring tangentially and have the largest and smallest $\lambda$ any photon from that radius can carry, so the blue and red curves bound $g$ at each radius for an edge-on view. Negative spins are gas turning against the hole.</figcaption>
+<figcaption>Figure 1. The factor $g$ for gas on circular orbits, seen exactly from the side. Blue: the light that leaves forward. Red: the light that leaves backward. Between them are light with $\lambda = 0$ and light from a lamp that hovers. The vertical line is the innermost stable orbit. All light from the gas lies between the blue and the red curve. Raise the spin and watch the line move to the left.</figcaption>
 </figure>
 
-<p>Far out, the edge curves approach the Doppler shift of slow orbits and the two middle curves approach 1. Moving inward, the gravity part pulls everything down: at the Schwarzschild ISCO ($r = 6\,M$) the gas at rest would show $g = 0.82$ and the zero angular momentum photons $g = 0.71$, while the Doppler part spreads the edges apart, to 1.41 and 0.47. Raise the spin and the ISCO moves in: the approaching edge gains a little, to 1.6 at spin 0.9, while the receding edge and the middle collapse toward zero. Near a fast-spinning hole, most of the inner disk's light arrives with a small fraction of its energy.</p>
+<p>Far away from the hole all curves go to 1. Toward the hole, two things happen. Gravity pulls all curves down. The motion pulls them apart. At the innermost stable orbit, the result is:</p>
+<div class="tablewrap"><table>
+<tr><th>spin</th><th>innermost stable orbit</th><th>$g$ toward you</th><th>$g$ sideways</th><th>$g$ away</th></tr>
+<tr><td class="num">0</td><td class="num">$6M$</td><td class="num">1.41</td><td class="num">0.71</td><td class="num">0.47</td></tr>
+<tr><td class="num">0.6</td><td class="num">$3.83M$</td><td class="num">1.50</td><td class="num">0.57</td><td class="num">0.32</td></tr>
+<tr><td class="num">0.9</td><td class="num">$2.32M$</td><td class="num">1.60</td><td class="num">0.37</td><td class="num">0.15</td></tr>
+<tr><td class="num">0.998</td><td class="num">$1.24M$</td><td class="num">1.72</td><td class="num">0.09</td><td class="num">0.02</td></tr>
+</table></div>
+<p>The first column of $g$ grows a little with the spin. The other two fall quickly. Near a fast hole most of the light loses nearly all of its energy.</p>
 
-<h2 id="5">5. Around one ring</h2>
-
-<p>An edge-on view shows the extremes. Figure 2 colors one ring of gas by $g$ for any inclination, with the same colors as the map view of the renderer: white for $g = 1$, blue for more energy, red for less.</p>
+<h2 id="7">7. Around a ring</h2>
 
 <figure>
 <div class="svgfig" id="rgBox"><svg id="rgFig" role="img" aria-label="Left: a ring of gas seen at an angle, drawn as an ellipse colored by the redshift factor, blue on the left where the gas approaches and red on the right where it recedes, with a color bar. Right: g against position around the ring."></svg></div>
@@ -103,58 +161,86 @@ $$g = \underbrace{\frac{\alpha}{1 - \omega\lambda}}_\text{gravity and frame drag
   <label>spin $a/M$ <input id="rgA" type="range" min="-0.99" max="0.998" step="0.001" value="0"> <b id="rgAOut"></b></label>
 </div>
 <div class="panel" id="rgRead"></div>
-<figcaption>Figure 2. A ring of gas on a circular orbit, seen by a camera far away at inclination $i$ (0° looks down the spin axis, 90° is edge-on); the gas turns counterclockwise seen from above, so it comes toward the camera on the left. The ring is drawn with straight lines of sight, and each point's photon is given $\lambda = \sin i\,|\cos\varphi|$ times the angular momentum of the tangential photon of Figure 1 on that side ($\varphi$ is the angle around the ring from its right end). That is exact at the two ends seen edge-on and at $i = 0$; lesson E5 shows the traced map, where the far side's image is bent over the shadow. The black disk is the horizon, to scale. The colors saturate at $g = 2$ and $g = 1/2$. The radius slider stops at the photon orbit, below which no circular orbit exists.</figcaption>
+<figcaption>Figure 2. One ring of gas, colored by $g$: blue for more energy, red for less, white for 1. The gas turns counterclockwise as seen from above, so on the left it comes toward you. $i = 0°$ looks down on the ring, $90°$ looks from the side. (The ring is drawn with straight lines of sight, so you do not see the bending here. Lesson E5 has the true picture.)</figcaption>
 </figure>
 
-<p>Looking straight down ($i = 0$), the whole ring has one color, $g = 1/u^t$: no gas moves toward or away from the camera, and only gravity and time dilation remain. Tilting the ring turns on the Doppler part, blue on the approaching side and red on the receding side. The near and far points stay at nearly the face-on value, because their motion is across the line of sight. The ratio of brightnesses in the readout uses the $g^4$ law of lesson E3: at the Schwarzschild ISCO seen at 75°, already about 70 between the two sides.</p>
+<p>Start with $i = 0°$. The whole ring has one color. No gas comes toward you, so $\lambda = 0$ everywhere and $g = 1/u^t$. Now tilt the ring. The left side turns blue and the right side deep red. The front and the back stay nearly as they were, because there the gas moves sideways.</p>
 
-<details class="worked">
-<summary>Worked example: the Schwarzschild ISCO, edge-on</summary>
-<p>Take $a = 0$ and $r = 6\,M$. Then $\Omega = 1/6^{3/2} = 0.0680/M$ and $u^t = 6^{3/2} / \big(6^{3/4}\sqrt{6^{3/2} - 3\sqrt 6}\big) = 14.70/(3.834 \times 2.711) = \sqrt 2 = 1.414$.</p>
-<p>The photon that leaves the approaching edge tangentially has its turning point at $r = 6\,M$, where (lesson B8) its impact parameter is $\lambda = r/\sqrt{1 - 2M/r} = 6/\sqrt{2/3} = 7.348\,M$. So $\Omega\lambda = 0.0680 \times 7.348 = 0.500$ and</p>
-$$g_\text{approaching} = \frac{1}{1.414 \times (1 - 0.500)} = 1.414, \qquad g_\text{receding} = \frac{1}{1.414 \times (1 + 0.500)} = 0.471.$$
-<p>Check with the split of section 4: $\alpha = \sqrt{1 - 2/6} = 0.816$, $\omega = 0$, $v = 0.5$, $\gamma = 1.155$, and the tangential photon has $\cos\theta = \pm 1$, so $g = 0.816/(1.155 \times 0.5) = 1.414$ and $0.816/(1.155 \times 1.5) = 0.471$. The same numbers.</p>
-</details>
+<h2 id="8">8. The camera is in the well, too</h2>
 
-<h2 id="6">6. In HLSL</h2>
+<p>So far the camera was far away. Our camera is not. In the standard view it is at $22M$. Its own clock is slow as well, so all light looks a little bluer to it. For a camera at rest the factor is</p>
+$$\frac{1}{\sqrt{1 - f}}, \qquad\text{for } r = 22M: \quad \frac{1}{\sqrt{1 - \frac{2}{22}}} = 1.049.$$
+<p>($f$ is the number from lesson D9.) Every $g$ in the picture gets multiplied by it. Lesson E8 does the same for cameras that move.</p>
 
-<p>The tracer of lesson D10 already has what the formula needs: the photon's momentum at the camera gives $\lambda$ once per pixel, and every disk sample knows its radius. Lesson D11's time reversal adds one sign: the tracer follows the light backward, and reversing the photon's direction flips its angular momentum, so the physical $\lambda$ is minus the traced one (the traced spin is the opposite of the physical one too, so pass the physical spin to the redshift function).</p>
+<h2 id="9">9. In HLSL</h2>
 
-<pre class="language-hlsl"><code class="language-hlsl">// The photon's angular momentum about the spin axis per unit energy, lambda = L / E. The tracer starts every
-// ray with E = 1, and lambda is conserved, so this is evaluated once, at the camera. The traced photon runs
-// backward in time (lesson D11), which flips the sign of L.
+<p>$\lambda$ comes from the position and the momentum at the camera: $L = x\,p_y - y\,p_x$, and the tracer uses $E = 1$. There is one trap. Our ray runs backward in time (lesson D11), and a photon that runs backward has the opposite angular momentum. So we need a minus.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// The true spin parameter, as a length. (The tracer uses the opposite one, lesson D11.)
+float DiskSpin()
+{
+    return clamp(g_KerrSpin, -kMaxSpin, kMaxSpin) * kMass;
+}
+
+// The photon's angular momentum around the spin axis, for energy 1. It never changes along
+// the ray, so once per pixel is enough. Our rays run backward in time, hence the minus.
 float PhotonLambda(float3 q, float3 p)
 {
     return -(q.x * p.y - q.y * p.x);
 }
 
-// Redshift factor g = E_camera / E_gas of light from gas on a circular orbit at radius r in the equatorial
-// plane, for a camera at rest far away. a is the physical spin; a &gt; 0 means the gas turns with the hole.
+// Redshift factor of light from gas on a circular orbit in the equatorial plane, for a camera
+// at rest far away. a is the true spin; a > 0 means that the gas turns with the hole.
 float RedshiftFactor(float r, float a, float lambda)
 {
     float sqrtM = sqrt(kMass);
     float r12 = sqrt(r);
     float r32 = r * r12;
-    float omega = sqrtM / (r32 + a * sqrtM);                                          // dphi / dt
-    float ut = (r32 + a * sqrtM) / (pow(r, 0.75f) * sqrt(r32 - 3.0f * kMass * r12 + 2.0f * a * sqrtM));
-    return 1.0f / (ut * (1.0f - omega * lambda));
-}
+    float omega = sqrtM / (r32 + a * sqrtM);
+    float ut = (r32 + a * sqrtM)
+             / (pow(r, 0.75) * sqrt(r32 - 3.0 * kMass * r12 + 2.0 * a * sqrtM));
+    return 1.0 / (ut * (1.0 - omega * lambda));
+}</code></pre>
 
-// At the camera, after the starting momentum p is known (lesson D10):
-float lambda = PhotonLambda(q, p);
-float cameraEnergy = rsqrt(1.0f - cameraF);   // the camera at rest sits in the well too
+<p>In <code>CSMain</code>, after the first momentum is known, we need two lines. Then each piece of gas needs one more:</p>
 
-// For each disk sample at Boyer-Lindquist radius r:
-float g = cameraEnergy * RedshiftFactor(r, physicalSpin * kMass, lambda);</code></pre>
+<pre class="language-hlsl"><code class="language-hlsl">float lambda = PhotonLambda(q, p);
+float cameraEnergy = rsqrt(1.0 - f);        // the camera is in the well, too
 
-<p>The formula is for gas in the equatorial plane. Samples of a volumetric disk lie above and below it, the gas inside the ISCO falls inward instead of orbiting, and the camera may move. Lesson E4 extends $u^t$ and $\Omega$ to every sample and to the plunging gas, lesson E8 replaces <code>cameraEnergy</code> for moving cameras, and lesson E10 assembles the final shader.</p>
+// for each piece of gas at the radius r:
+float g = cameraEnergy * RedshiftFactor(r, DiskSpin(), lambda);</code></pre>
 
-<h2 id="7">7. Takeaways</h2>
+<h2 id="10">10. What a black hole renderer takes from this</h2>
+
 <ul>
-<li><b>$g = E_\text{cam}/E_\text{gas}$,</b> the ratio of two dot products $-\vect p\cdot\vect u$, contains every shift at once: gravity, time dilation, Doppler and frame dragging.</li>
-<li><b>Two constants of the photon,</b> $E = -p_t$ and $L = p_\phi$, mean the shader needs only $\lambda = L/E$, computed once per pixel at the camera.</li>
-<li><b>For circular orbits</b> $g = 1/\big(u^t(1 - \Omega\lambda)\big)$, times $1/\sqrt{1 - 2Mr/\Sigma}$ for a camera at rest closer in.</li>
-<li><b>At the inner edge</b> $g$ runs from about 1.4 to 1.7 on the approaching side down to well below 0.5 on the receding side, and the spread grows with spin.</li>
+<li><b>Once per pixel:</b> $\lambda$ and the factor of the camera.</li>
+<li><b>Once per piece of gas:</b> $u^t$, $\Omega$ and one division.</li>
+<li><b>Still missing:</b> gas above and below the middle of the disk, and gas that falls in (lesson E4). And what to do with $g$ (lesson E3).</li>
+</ul>
+
+<h2 id="11">11. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>Without spin, gas at $r = 10M$ has the speed 0.354. It comes straight toward you. What is $g$?</summary>
+<p>$g_\text{motion} = \frac{\sqrt{1 - 0.125}}{1 - 0.354} = \frac{0.935}{0.646} = 1.447$ and $g_\text{gravity} = 0.894$. Together $1.29$.</p>
+</details>
+<details class="worked"><summary>And with the shortcut? ($\Omega = 0.0316$, $u^t = 1.195$, $\lambda = 11.18$)</summary>
+<p>$\Omega\lambda = 0.354$, so $g = \frac{1}{1.195\cdot0.646} = 1.29$. The same.</p>
+</details>
+<details class="worked"><summary>Two pixels lie in the same column of the screen, in a view from the side. One shows the front of the disk, the other one the lensed image of the back. The gas is at the same radius. Are the values of $g$ different?</summary>
+<p>No. The same column means the same $\lambda$, and the same radius means the same $\Omega$ and $u^t$.</p>
+</details>
+<details class="worked"><summary>Is it possible that gas comes toward you and still looks redder?</summary>
+<p>Yes. If it comes toward you only a little, gravity and the slow clock win.</p>
+</details>
+
+<h2 id="12">12. Takeaways</h2>
+<ul>
+<li><b>$g$ = energy at the camera / energy at the gas.</b> The wavelength is divided by $g$.</li>
+<li><b>Gravity times motion:</b> seen by a person who hovers next to the gas, the two factors multiply.</li>
+<li><b>The shortcut:</b> $g = \frac{1}{u^t(1 - \Omega\lambda)}$. $\lambda$ is one number per pixel.</li>
+<li><b>At the innermost stable orbit</b> $g$ goes from 1.41 to 0.47 without spin, and from 1.72 to 0.02 for a spin of 0.998.</li>
+<li><b>In the shader</b> $\lambda$ gets a minus, because the rays run backward in time.</li>
 </ul>
 
 <p class="small">References: J. M. Bardeen, W. H. Press and S. A. Teukolsky, "Rotating black holes: locally nonrotating frames, energy extraction, and scalar synchrotron radiation", <i>Astrophysical Journal</i> 178, 347 (1972), the circular orbits and the zero-angular-momentum frame. C. T. Cunningham and J. M. Bardeen, "The optical appearance of a star orbiting an extreme Kerr black hole", <i>Astrophysical Journal</i> 183, 237 (1973). C. T. Cunningham, "The effects of redshifts and focusing on the spectrum of an accretion disk around a Kerr black hole", <i>Astrophysical Journal</i> 202, 788 (1975). C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), §22.5 and §33.</p>

@@ -31,28 +31,41 @@ table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
 </nav>
 
 <h1>Checking it's right</h1>
-<p class="sub">How to know the picture is right: the spin-0 limit against Schwarzschild, the shadow's edges against the analytic formula, every pixel's fate against Carter's constant, and conservation laws with fourth-order convergence.</p>
+<p class="sub">Our picture looks great. A wrong picture would look just as great. So how do we find out whether it is right? With four tests, and three of them run live on this page.</p>
 
-<p class="lead">A black hole renderer produces a beautiful image whether or not it is correct, and nobody has seen the real thing up close to compare. Lesson D11 showed how a tracer with every equation right still drew the wrong black hole. The cure is to test the code against things that are known exactly. Kerr is generous here: lessons D5 to D8 gave closed-form results the tracer never uses, and the constants of motion of lesson D6 give a check on every single ray. This lesson runs four such tests on the renderer of this chapter, three of them live in the page.</p>
+<p class="lead">If you program a cube and it is wrong, you see it. Everybody knows how a cube looks. Nobody has ever seen a spinning black hole from close by. In lesson D11 we had a tracer in which every formula was right, and it still drew the wrong hole. So "it looks good" is not a test. We need something that we know for sure, from another source, and then we compare. Luckily we collected a lot of such knowledge in lessons D5 to D8, and the tracer does not use any of it.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> Four independent checks pin a Kerr tracer down: at spin 0 it must reproduce the Schwarzschild image; the shadow's equatorial edges must sit at $\alpha = a \mp 6M\cos\!\big(\tfrac13\arccos(\mp a/M)\big)$; each pixel's ray must be captured exactly when its constants $L$ and $Q$ allow no radial turning point; and $H$, $L$ and $Q$ must stay constant along each ray, their drift falling 16 times per halving of the step, the signature of RK4.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Edges of the shadow</b> (<a href="D_08_kerr_shadow.html#6">D8</a>): seen from far away above the equator, they are at $\alpha = a - 3\sqrt{r}$ and $\alpha = a + 3\sqrt{r}$, with the radius $r$ of the light circle with the spin and against it, and $M = 1$. $\alpha$ is the position to the right of the center.</li>
+<li><b>Constants of a ray</b> (<a href="D_06_carter_constant.html#5">D6</a>): $L$ (around the axis) and $Q$ (up and down) stay the same along the ray. The ray can only be where $R(r) \ge 0$, and it turns around where $R = 0$.</li>
+<li><b>The number</b> $H$ (<a href="D_10_hamiltonian_tracer.html#1">D10</a>): it is zero for light, along the whole ray.</li>
+<li><b>Order of RK4</b> (<a href="A_15_runge_kutta.html#3">A15</a>): with half the step, the error is about $2^4 = 16$ times smaller.</li>
+<li><b>Opposite spin</b> (<a href="D_11_time_reversal.html#5">D11</a>): the tracer uses $-a$, because it follows light backward in time.</li>
+</ul>
 </div>
 
-<h2 id="1">1. What makes a good test</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> Four tests check a Kerr tracer: with spin 0 it must give the picture of chapter C; the edges of the shadow must be where the formula says; every pixel must be black exactly if the constants $L$ and $Q$ of its ray say "falls in"; and $H$, $L$ and $Q$ must stay constant along each ray, with an error that becomes 16 times smaller when the steps are halved.
+</div>
 
-<p>A useful test compares the code against a result obtained some other way, and fails loudly when something is wrong. Looking at the image and finding it plausible is not a test. The four below each use knowledge the tracer does not contain:</p>
-<ul>
-<li><b>A limit.</b> At $a = 0$ Kerr is Schwarzschild, and part C's tracer integrates the same light rays by a different method (planar orbits and the acceleration of lesson B9).</li>
-<li><b>A closed-form result.</b> The equatorial edges of the shadow come from the circular photon orbits of lesson D5.</li>
-<li><b>An exact classification.</b> Carter's constant decides, for every ray, whether it falls in (lesson D8).</li>
-<li><b>Conservation and convergence.</b> $H$, $L$ and $Q$ are constant along exact rays; RK4's error must shrink as the fourth power of the step (lesson A15).</li>
-</ul>
-<p>None of them would catch the sign error of lesson D11 alone, because that bug draws a valid black hole. What catches it is checking the result against the direction the hole is supposed to turn: the analytic outline overlaid in lesson D8 is drawn for the intended spin.</p>
+<h2 id="1">1. What is a good test?</h2>
 
-<h2 id="2">2. Spin 0 against Schwarzschild</h2>
+<p>Imagine that you wrote a function that calculates square roots. How would you test it? You could read the code again. But you would probably overlook the same mistake twice. It is better to use something that you know from elsewhere:</p>
+<div class="tablewrap"><table>
+<tr><th>kind of test</th><th>for the square root</th><th>for our black hole</th></tr>
+<tr><td>an easy case</td><td>$\sqrt{1}$ must be 1</td><td>spin 0 must give the old picture (section 2)</td></tr>
+<tr><td>a known result</td><td>$\sqrt2 = 1.41421\ldots$ from a book</td><td>the edges of the shadow (section 3)</td></tr>
+<tr><td>the opposite way</td><td>square the result again</td><td>$L$ and $Q$ decide who falls in (section 4)</td></tr>
+<tr><td>more work, better result</td><td>one more step must change less</td><td>smaller steps, smaller error (section 5)</td></tr>
+</table></div>
+<p>A good test has a clear answer, yes or no. And it uses knowledge that is not in the code.</p>
 
-<p>Kerr–Schild coordinates at $a = 0$ differ from Schwarzschild's only in the time coordinate (they are the Eddington–Finkelstein coordinates of lesson B6, in Cartesian form), so the spatial paths of light are the same curves. The two tracers place their RK4 steps differently, so the images can differ slightly where a step lands on either side of a thin feature. Figure 1 renders both and shows the difference.</p>
+<h2 id="2">2. The easy case: spin 0</h2>
+
+<p>Without spin, the new tracer must draw the same picture as the one from chapter C. The two have almost nothing in common. One calculates in the plane of the ray, the other with a Hamiltonian in Kerr–Schild coordinates. It would be a strange accident if both had the same mistake.</p>
+<p>They will not agree to the last digit. The steps along the ray are in slightly different places, and so are the samples in the disk. Let us see how large the difference is:</p>
 
 <figure>
 <div class="pair">
@@ -65,33 +78,38 @@ table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
   <button id="dfC2" type="button">from above</button>
 </div>
 <div class="panel" id="dfRead"></div>
-<figcaption>Figure 1. Left: the scene of part C traced with the Kerr tracer at spin 0, live. Right: the absolute difference from the Schwarzschild tracer's image, per channel, multiplied by 60 so that 1/255 shows as 60/255. Only a few percent of the pixels differ at all, nearly all by 1/255, a single step of rounding; the few larger differences sit where the RK4 steps of the two tracers fall differently, on thin bright features such as the photon ring and the stars.</figcaption>
+<figcaption>Figure 1. Left: the scene of chapter C, drawn live by the Kerr tracer with spin 0. Right: the difference from the old tracer, multiplied by 60, because otherwise you would see only black. Most pixels are exactly the same. Nearly all others differ by 1/255, which is a rounding step. Only on very thin bright things, such as the photon ring and stars, is it sometimes more.</figcaption>
 </figure>
 
-<p>The live renderer's two tracers agree to about 0.01/255 on average. A complete renderer, written separately in HLSL, measured 0.6 to 0.8/255 mean difference between its two tracers at 1920×1080 over five camera views, with larger differences only in a few hundred pixels where stars and disk samples shift. Either is far below what the eye can see, and far below what any real bug would produce.</p>
+<p>The average difference in the live picture is about 0.01/255. A complete renderer in HLSL had 0.6 to 0.8/255 at 1920×1080. You cannot see either of them. A real mistake would be very visible here.</p>
 
-<h2 id="3">3. The shadow's edges</h2>
+<h2 id="3">3. The known result: the edges of the shadow</h2>
 
-<p>Lesson D8 gave the edges of the shadow in the equatorial direction, for a distant camera in the equatorial plane, from the circular photon orbits: $\alpha_\text{pro} = a - 3\sqrt{M r_\text{pro}}$ and $\alpha_\text{retro} = a + 3\sqrt{M r_\text{retro}}$, or in closed form</p>
-$$\alpha_\pm = a \mp 6M\cos\!\Big(\tfrac13\arccos\big(\mp\tfrac{a}{M}\big)\Big).$$
-<p>To measure them, put the camera far away (here 200 $r_s$, with a narrow field of view), render the outcome view and find where the run of captured pixels starts and ends in the middle row of the image. Converted to units of $M$ with the camera's distance and field of view:</p>
+<p>Spin 0 says nothing about the spin, of course. So we need a test with spin. Lesson D8 has one. For an observer who is far away on the equator, the left and the right edge of the shadow are at</p>
+$$\alpha_\text{left} = a - 3\sqrt{M\,r_\text{pro}}, \qquad \alpha_\text{right} = a + 3\sqrt{M\,r_\text{retro}},$$
+<p>where $r_\text{pro}$ and $r_\text{retro}$ are the two circles of light on the equator (lesson D5). For a spin of 0.9 they are at $1.558M$ and $3.910M$. So the edges are at $0.9 - 3\cdot1.248 = -2.84$ and $0.9 + 3\cdot1.977 = 6.83$.</p>
+<p>To measure the same in the picture, put the camera far away ($200\,r_s$) and zoom in. Go through the middle row of the picture, and note where the black part begins and ends. Then convert pixels into units of $M$:</p>
+<div class="tablewrap"><table class="sizes">
+<tr><th>spin</th><th>left edge, measured</th><th>formula</th><th>right edge, measured</th><th>formula</th></tr>
+<tr><td class="num">0</td><td class="num">−5.195</td><td class="num">−5.196</td><td class="num">5.195</td><td class="num">5.196</td></tr>
+<tr><td class="num">0.9</td><td class="num">−2.849</td><td class="num">−2.844</td><td class="num">6.829</td><td class="num">6.832</td></tr>
+<tr><td class="num">0.99</td><td class="num">−2.253</td><td class="num">−2.252</td><td class="num">6.981</td><td class="num">6.983</td></tr>
+<tr><td class="num">−0.6</td><td class="num">−6.315</td><td class="num">−6.316</td><td class="num">3.841</td><td class="num">3.838</td></tr>
+</table></div>
+<p>One pixel is about $0.007M$ wide here. All differences are smaller than one pixel.</p>
+<p>This test also finds the mistake of lesson D11. With the wrong sign of the spin, the measured edges for 0.9 would be $-6.83$ and $2.84$. But the test finds it only if you compare left with left. If you compare only the <i>width</i>, everything looks fine.</p>
 
-<table class="sizes">
-<tr><th>spin $a/M$</th><th>measured edges $\alpha$</th><th>analytic edges $\alpha$</th></tr>
-<tr><td class="num">0</td><td class="num">−5.195, 5.195</td><td class="num">−5.196, 5.196</td></tr>
-<tr><td class="num">0.9</td><td class="num">−2.849, 6.829</td><td class="num">−2.844, 6.832</td></tr>
-<tr><td class="num">0.99</td><td class="num">−2.253, 6.981</td><td class="num">−2.252, 6.983</td></tr>
-<tr><td class="num">−0.6</td><td class="num">−6.315, 3.841</td><td class="num">−6.316, 3.838</td></tr>
-</table>
-<p class="small">Measured with the live renderer of this chapter (WebGPU, single precision, 1400 pixels wide), camera 200 $r_s$ away. The differences are under one pixel, about 0.007 $M$.</p>
+<h2 id="4">4. Ask every single pixel</h2>
 
-<p>The renderer gets the edges right to a fraction of a pixel at every spin, including the side of the flattened edge, which a sign error would swap. A complete renderer measured within 0.17% of the analytic edges, under one pixel, at spins 0, ±0.6, ±0.9 and 0.99.</p>
-
-<h2 id="4">4. Every pixel against Carter's constant</h2>
-
-<p>The strongest test checks every ray, not just a row. For each pixel, take the ray's starting position and momentum, exactly as the shader computes them (lesson D10), and compute its constants of motion: $L = x p_y - y p_x$ and</p>
-$$Q = p_\theta^2 + \cos^2\theta\left(\frac{L^2}{\sin^2\theta} - a^2\right), \qquad p_\theta = \cot\theta\,(x p_x + y p_y) - r\sin\theta\,p_z,$$
-<p>the Kerr–Schild form of lesson D6's definition, with energy 1. The ray falls in exactly when it starts inward and $R(r) = (r^2 + a^2 - aL)^2 - \Delta\,[Q + (L - a)^2]$ stays positive from the camera all the way down to the horizon, so that it never turns around. That decision uses no integration at all: only the minimum of a fourth-degree polynomial. Figure 2 compares it with the tracer's outcome for a grid of pixels.</p>
+<p>The last test checked only one row. Now we test every pixel, for any camera. For this we use the most surprising result of this chapter: from $L$ and $Q$ alone one can say whether a ray falls in, without tracing it (lesson D6).</p>
+<p>Take two rays, with a spin of 0.9. Both come from far away and have $Q = 16$. One has $L = 3$ (it goes with the spin), the other $L = -3$ (against it). For the observer of lesson D8, they arrive at $\alpha = -3$ and $\alpha = +3$, both at the height $\beta = 4$. So both are at the same distance from the center of the screen, 5. Put the numbers into $R(r) = (r^2 + a^2 - aL)^2 - \Delta\,[Q + (L - a)^2]$:</p>
+<div class="tablewrap"><table>
+<tr><th>$r$</th><th class="num">10</th><th class="num">6</th><th class="num">5</th><th class="num">4</th><th class="num">3.5</th><th class="num">3</th><th class="num">2.5</th><th class="num">2</th><th class="num">1.5</th></tr>
+<tr><td>$R$ for $L = 3$</td><td class="num">7976</td><td class="num">657</td><td class="num">211</td><td class="num">19</td><td class="num"><b>−16</b></td><td class="num">−27</td><td class="num">−23</td><td class="num">−12</td><td class="num">−1</td></tr>
+<tr><td>$R$ for $L = -3$</td><td class="num">8192</td><td class="num">787</td><td class="num">319</td><td class="num">106</td><td class="num">59</td><td class="num">38</td><td class="num">31</td><td class="num">31</td><td class="num">31</td></tr>
+</table></div>
+<p>A ray can be only where $R$ is not negative (lesson D5). The first ray comes in, reaches the place between 4 and 3.5 where $R = 0$, and must turn around. It escapes. The second ray finds no such place, all the way down to the horizon at $1.44$. It falls in. No tracing was needed.</p>
+<p>Now do this for every pixel. The position and the momentum at the start give $L$ and $Q$. If the ray starts inward and $R$ is positive down to the horizon, the pixel must be black. Then compare with what the tracer says.</p>
 
 <figure>
 <canvas id="capCanvas" width="160" height="90" role="img" aria-label="A map of pixels colored by whether the ray tracer and the constants of motion agree on which rays fall into the black hole."></canvas>
@@ -112,14 +130,37 @@ $$Q = p_\theta^2 + \cos^2\theta\left(\frac{L^2}{\sin^2\theta} - a^2\right), \qqu
   <span><i class="swatch" style="border-color:#e03b3b"></i> tracer: falls in; constants: escapes</span>
   <span><i class="swatch" style="border-color:#f0a020"></i> tracer: escapes; constants: falls in</span>
 </div>
-<figcaption>Figure 2. A grid of 160 × 90 pixels of the live renderer (no disk, so every ray ends at the horizon or in the sky), each classified twice: by the tracer's outcome, read back from the GPU, and by its constants of motion computed in JavaScript from the same starting ray. Any disagreement shows in red or orange; with the grid this coarse, there are usually none.</figcaption>
+<figcaption>Figure 2. 14 400 pixels, each checked in two ways. The tracer runs on the graphics card, and its result is read back. $L$, $Q$ and $R(r)$ are calculated in JavaScript. Dark blue and gray: both say the same. Red or orange: they disagree. Try to find a camera and a spin with a red or orange pixel. Usually there is none.</figcaption>
 </figure>
 
-<p>A complete renderer ran this test on every pixel of 1920×1080 images from the same five viewpoints, at positive and negative spin, and found the two classifications identical apart from a few pixels lying within 1/50 of a pixel of the critical curve, where single-precision rounding decides.</p>
+<details class="worked"><summary>L and Q from x, y, z and the momentum</summary>
+<p>With the Kerr–Schild position and momentum of lesson D10 (energy 1):</p>
+$$L = x\,p_y - y\,p_x, \qquad p_\theta = \frac{\cos\theta}{\sin\theta}\,(x\,p_x + y\,p_y) - r\sin\theta\,p_z, \qquad Q = p_\theta^2 + \cos^2\theta\left(\frac{L^2}{\sin^2\theta} - a^2\right).$$
+<p>The second formula is the rule of lesson <a href="A_18_jacobian_and_tensors.html#3">A18</a> for lower numbers: $p_\theta = \pd x\theta\,p_x + \pd y\theta\,p_y + \pd z\theta\,p_z$. In lesson D9, $x$ and $y$ contain the factor $\sin\theta$. Its slope is $\cos\theta$, so $\pd x\theta = \frac{\cos\theta}{\sin\theta}\,x$, and the same for $y$. And $z = r\cos\theta$ has the slope $-r\sin\theta$.</p>
+<p>Here $\cos\theta = z/r$. Remember that the tracer uses the opposite spin (lesson D11). So the test must do it as well.</p>
+</details>
 
-<h2 id="5">5. Conservation and convergence</h2>
+<p>The complete renderer ran this test on all pixels of 1920×1080 pictures, from five cameras and with positive and negative spins. Only a few pixels disagreed. All of them lay within 1/50 of a pixel of the edge of the shadow. There the rounding of 32-bit numbers decides, and nobody can do better.</p>
 
-<p>Along an exact ray, $H = 0$, $L$ and $Q$ never change. The integrator does not know that, so their drift measures its error. And because RK4 is a fourth-order method, the error per unit length scales as the fourth power of the step: halve every step and the drift must fall about 16-fold. A drift that falls slower points to a bug in the derivatives (an error in $\nabla f$, say, which would make the method only first order in that term); a drift that does not fall at all points to the exits or to the step rule. Figure 3 measures it for ten rays at the spin you choose, scaling the shader's whole step rule up and down.</p>
+<h2 id="5">5. Smaller steps, smaller error</h2>
+
+<p>In the last test only the final result counted: in or out. Now we look at how exact the way there is. $H$, $L$ and $Q$ must not change along a ray. Of course they do change a little, because we make steps. How much is allowed?</p>
+<p>There is no fixed limit. But there is a very good question: <b>what happens if we halve all steps?</b> For RK4 the error should become $2^4 = 16$ times smaller (lesson A15). Here is what we measure for $H$, for ten rays at a spin of 0.9:</p>
+<div class="tablewrap"><table>
+<tr><th>step size (1 = the shader's)</th><th>largest $|H|$</th><th>better by the factor</th></tr>
+<tr><td class="num">4</td><td class="num">0.000 36</td><td class="num"></td></tr>
+<tr><td class="num">2</td><td class="num">0.000 026</td><td class="num">13.6</td></tr>
+<tr><td class="num">1</td><td class="num">0.000 002 2</td><td class="num">12.1</td></tr>
+<tr><td class="num">1/2</td><td class="num">0.000 000 14</td><td class="num">15.4</td></tr>
+<tr><td class="num">1/4</td><td class="num">0.000 000 008 5</td><td class="num">16.5</td></tr>
+<tr><td class="num">1/8</td><td class="num">0.000 000 000 54</td><td class="num">15.9</td></tr>
+</table></div>
+<p>The factor goes to 16. This is a fingerprint of a correct RK4. Why is it such a good test? Suppose there is a small mistake in the slope of $f$ (lesson D10). Then the shader follows some other rule, for which $H$ is not constant at all. If you halve the steps, the error stays the same. No amount of work makes it smaller. So:</p>
+<ul>
+<li><b>The error falls by 16:</b> the formulas are right, and what is left is only the step size.</li>
+<li><b>The error falls more slowly, for example by 2:</b> the step itself is wrong, such as a wrong weight in RK4.</li>
+<li><b>The error does not fall:</b> a formula is wrong.</li>
+</ul>
 
 <figure>
 <div class="svgfig" id="cvBox"><svg id="cvFig" role="img" aria-label="Log-log plot of the drift of the Hamiltonian, the angular momentum and Carter's constant against the step size, falling with slope four."></svg></div>
@@ -133,19 +174,45 @@ $$Q = p_\theta^2 + \cos^2\theta\left(\frac{L^2}{\sin^2\theta} - a^2\right), \qqu
   <span><i class="swatch" style="border-color:var(--green)"></i> largest change of $Q$</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> slope 4</span>
 </div>
-<figcaption>Figure 3. Ten rays arriving from 25 $M$, slightly inclined to the equatorial plane, around a hole with $M = 1$, traced with the shader's equations and step rule multiplied by the factor on the horizontal axis (1 is the shader's own). The drifts are the largest over the rays that escape. The dashed line has slope 4: the measured points follow it once the steps are small enough, falling about 16 times per halving. At the shader's own step the drifts are around $10^{-6}$, far below anything visible.</figcaption>
+<figcaption>Figure 3. The same measurement for a spin of your choice. The horizontal axis is the step size, from 1/8 to 8 times the one in the shader. The vertical axis is the error. Both have powers as marks, so "16 times better for each halving" is a straight line, the dashed one. The points follow it as soon as the steps are small enough.</figcaption>
 </figure>
 
-<p>A complete renderer measured the conservation of $L$ over every pixel of its validation images: a mean relative drift of about $4 \times 10^{-7}$, in single precision on the GPU.</p>
+<p>In the shader there is one more source of errors, the rounding of 32-bit numbers (lesson A17). It limits what one can reach. In the complete renderer, $L$ changed by a factor of only 0.000 000 4 on average.</p>
 
-<h2 id="6">6. Takeaways</h2>
+<h2 id="6">6. What a black hole renderer takes from this</h2>
+
 <ul>
-<li><b>Test against independent knowledge</b>: limits, closed forms, exact classifications and conservation laws, never plausibility.</li>
-<li><b>Spin 0</b> must reproduce the Schwarzschild tracer, up to step placement.</li>
-<li><b>The equatorial edges</b> must match $\alpha_\pm$ to a fraction of a pixel, on the right sides.</li>
-<li><b>Every pixel's fate</b> must match the verdict of its $L$ and $Q$; disagreements, if any, hug the critical curve.</li>
-<li><b>Drifts of $H$, $L$ and $Q$</b> must fall about 16-fold per halving of the step, the fingerprint of a correct RK4.</li>
+<li><b>Keep the old tracer.</b> It is the best test for the new one.</li>
+<li><b>Build debug views</b> into the shader: "in or out", "steps per pixel". They cost nothing when they are switched off, and all tests on this page use them.</li>
+<li><b>Test again after every change.</b> If you make the shader faster, the four tests tell you in a minute whether it is still right.</li>
+<li><b>Know what a test cannot see.</b> $H$, $L$ and $Q$ do not notice the wrong sign of the spin. The width of the shadow does not either. Only a comparison with "left" and "right" finds it.</li>
 </ul>
+
+<h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>Your tracer passes the test with spin 0 perfectly. Is it right?</summary>
+<p>Not proven. All terms with $a$ are zero in this test. A mistake in one of them would not be noticed.</p>
+</details>
+<details class="worked"><summary>You halve the steps, and the error of $H$ is 0.000 31 before and 0.000 30 after. What do you do?</summary>
+<p>Look for a mistake in a formula. Smaller steps do not help, so the steps are not the problem.</p>
+</details>
+<details class="worked"><summary>A ray has $R(r) &gt; 0$ from the camera down to the horizon. But its pixel is not black. Is this a mistake?</summary>
+<p>Look at the start first. If the ray starts outward, it never comes to the hole. The sky is correct then.</p>
+</details>
+<details class="worked"><summary>Why do the few wrong pixels in section 4 not disappear with smaller steps?</summary>
+<p>They are so close to the edge that the rounding of 32-bit numbers decides. Smaller steps mean more steps, and even more rounding.</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
+<ul>
+<li><b>"It looks good" is not a test.</b> Compare with something you know from another source.</li>
+<li><b>Spin 0</b> must give the picture of chapter C.</li>
+<li><b>The edges of the shadow</b> must be at $a \mp 3\sqrt{Mr}$, on the correct side.</li>
+<li><b>Every pixel</b> must agree with what $L$ and $Q$ say.</li>
+<li><b>Halve the steps:</b> the error must become 16 times smaller. If it does not fall at all, a formula is wrong.</li>
+</ul>
+<p>This is the end of chapter D. Our light now moves correctly around a spinning black hole. But the disk still shines as if its gas were standing still. In chapter E we give the light its true color and brightness.</p>
 
 <p class="small">References: J. M. Bardeen, "Timelike and null geodesics in the Kerr metric", in <i>Black Holes (Les Astres Occlus)</i>, Gordon and Breach (1973). B. Carter, "Global structure of the Kerr family of gravitational fields", <i>Physical Review</i> 174, 1559 (1968). A. Chan, D. Psaltis and F. Özel, "GRay: a massively parallel GPU-based code for ray tracing in relativistic spacetimes", <i>Astrophysical Journal</i> 777, 13 (2013), and H.-Y. Pu et al., "ODYSSEY: a public GPU-based code for general relativistic radiative transfer in Kerr spacetime", <i>Astrophysical Journal</i> 820, 105 (2016), which validate their tracers in similar ways. E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I</i>, Springer (1993), on measuring the order of a method.</p>
 

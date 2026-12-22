@@ -23,58 +23,45 @@
 </nav>
 
 <h1>RK4 with adaptive steps in HLSL</h1>
-<p class="sub">RK4 over explicit pos/vel, a step size that follows the photon sphere, the step budget, and what goes wrong when it runs out.</p>
+<p class="sub">Small steps where the ray bends, large steps where it is straight. The new version needs 90 steps per ray instead of 600, and the noise around the shadow is gone.</p>
 
-<p class="lead">The Verlet loop of lesson C2 spends the same step everywhere: some 600 steps per ray, most of them far from the black hole where the ray is almost straight, and still not enough near the photon sphere, where rays that skim the shadow come out degrees off. This lesson changes two things. The integrator becomes classical Runge–Kutta (RK4), whose error falls with the fourth power of the step instead of the second. And the step follows the ray: tiny near the photon sphere, half a unit in the middle distance and three units far away. The result renders the same picture with about 90 steps per ray instead of 600, and is ten thousand times more accurate where the image is hardest: in the thin ring around the shadow.</p>
+<p class="lead">The shader of lesson C2 works, but it has two weaknesses. Far from the black hole it takes hundreds of tiny steps along a nearly straight line. Close to the photon sphere its steps are too coarse, and rays end up in the wrong place. In this lesson we change two things. We choose the size of each step by the distance to the black hole. And we use a better integrator, RK4, which gets much more out of every step.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> Advance $(\vect r, \vect v)$ with an RK4 step that evaluates $\vect a = -\frac32 h^2\vect r/r^5$ four times, with a step that rises linearly from $\Delta\lambda = 0.02$ at the photon sphere ($r_\text{eff} = 1.5$) to $0.5$ at $r_\text{eff} = 10$, where $r_\text{eff} = \max(r, h)$, and is $3$ beyond $r = 15$; from a camera at $r = 11$ this takes 60 to about 250 steps per ray, about 90 on average, with errors below a twentieth of a pixel except in the one-pixel band at the shadow's edge, and a budget of 500 steps leaves room for the rays that circle the black hole.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The loop</b> (<a href="C_02_bending_rays.html#3">C2</a>): <code>pos</code> and <code>vel</code> are the position and the velocity of the ray. In each step, <code>GetAcceleration</code> bends the velocity. The loop ends inside $r = 1$ (black) or outside $r = 50$ (sky).</li>
+<li><b>Angular momentum</b> $h = |\vect r\times\vect v|$ (<a href="B_09_acceleration_3d.html#1">B9</a>): it is calculated once at the camera, and it is nearly the same number as the impact parameter $b$.</li>
+<li><b>RK4</b> (<a href="A_15_runge_kutta.html#2">A15</a>): one step looks at the slope at four places and uses their average, with the weights 1, 2, 2, 1. Half the step gives about 16 times less error.</li>
+<li><b>Adaptive steps</b> (<a href="A_16_adaptive_steps.html#2">A16</a>): small steps where the path bends strongly, large ones where it is nearly straight.</li>
+<li><b>Photon sphere</b> (<a href="B_08_light_around_black_hole.html#2">B8</a>): at $r = 1.5$ light can circle, and every error grows quickly.</li>
+</ul>
 </div>
 
-<h2 id="1">1. Where the Verlet loop wastes its steps</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> Move <code>pos</code> and <code>vel</code> with RK4, four accelerations per step, and let the step grow from 0.02 at the photon sphere ($r = 1.5$) to 0.5 at $r = 10$, controlled by $\max(r, h)$, with steps of 3 beyond $r = 15$; this needs about 90 steps per ray on average, stays below a twentieth of a pixel everywhere except in a band of one pixel at the edge of the shadow, and a limit of 500 steps is enough.
+</div>
 
-<p>Lesson C2 measured both problems of a fixed step. The cost is about $(r_\text{camera} + R)/\Delta\lambda$ steps for every ray, so a ray that passes far from the black hole pays as much as one that grazes it. And the error, which for Verlet grows with $\Delta\lambda^2$ times how sharply the ray turns, is concentrated near the photon sphere: at $\Delta\lambda = 0.1$ a ray with $b = 2.7$ came out 25 pixels off. A ray's path bends on a length scale that changes by a factor of a hundred along it, from about $1\,r_s$ near the photon sphere to tens of $r_s$ far away, and the step should follow that scale.</p>
-<p>Once the step varies, Verlet's main advantage is gone: it is symplectic only with a fixed step (lesson A16). A higher-order method then pays off: RK4 costs four accelerations per step instead of one, but its error falls with $\Delta\lambda^4$, so it can take steps ten times larger for the same accuracy.</p>
+<h2 id="1">1. The right size for each step</h2>
 
-<h2 id="2">2. RK4 over position and velocity</h2>
-
-<p>RK4 (lesson A15) works on a first-order system. The ray's state is the pair $(\vect r, \vect v)$ with $\dot{\vect r} = \vect v$ and $\dot{\vect v} = \vect a(\vect r)$, and one step samples the slope four times: at the start, twice at the midpoint and once at the end.</p>
-$$\begin{aligned}
-\vect k_1 &= \big(\vect v,\ \vect a(\vect r)\big), &
-\vect k_2 &= \big(\vect v + \tfrac{\Delta\lambda}2 \vect a_1,\ \vect a(\vect r + \tfrac{\Delta\lambda}2 \vect v)\big),\\
-\vect k_3 &= \big(\vect v + \tfrac{\Delta\lambda}2 \vect a_2,\ \vect a(\vect r + \tfrac{\Delta\lambda}2 \vect v_2)\big), &
-\vect k_4 &= \big(\vect v + \Delta\lambda\,\vect a_3,\ \vect a(\vect r + \Delta\lambda\,\vect v_3)\big),
-\end{aligned}$$
-$$(\vect r, \vect v) \mathrel{+}= \tfrac{\Delta\lambda}6\left(\vect k_1 + 2\vect k_2 + 2\vect k_3 + \vect k_4\right),$$
-<p>where $\vect v_i$ and $\vect a_i$ are the two halves of $\vect k_i$. Every stage uses the same $h^2$, the ray's constant: the intermediate states are off the true path, and recomputing $h$ from them would add their error to the acceleration (lesson B9 measured that fixed $h$ is 3 to 5 times more accurate near the photon sphere; both are far below a pixel with the step rule below).</p>
-
-<pre class="language-hlsl"><code class="language-hlsl">// One classical RK4 step of the ray's state (pos, vel); h2 is the ray's constant |pos x vel|^2.
-void RK4Step(inout float3 pos, inout float3 vel, float h2, float stepSize)
-{
-    float halfStep = 0.5 * stepSize;
-
-    float3 p1 = vel;
-    float3 a1 = GetAcceleration(pos, h2);
-    float3 p2 = vel + halfStep * a1;
-    float3 a2 = GetAcceleration(pos + halfStep * p1, h2);
-    float3 p3 = vel + halfStep * a2;
-    float3 a3 = GetAcceleration(pos + halfStep * p2, h2);
-    float3 p4 = vel + stepSize * a3;
-    float3 a4 = GetAcceleration(pos + stepSize * p3, h2);
-
-    pos += (stepSize / 6.0) * (p1 + 2.0 * p2 + 2.0 * p3 + p4);
-    vel += (stepSize / 6.0) * (a1 + 2.0 * a2 + 2.0 * a3 + a4);
-}</code></pre>
-
-<h2 id="3">3. A step that follows the photon sphere</h2>
-
-<p>How sharply a ray turns depends on how close it is to the black hole: the acceleration $\frac32 h^2/r^4$ grows sixteen times each time $r$ halves, and at the photon sphere a ray turns by a radian every $1.5\,r_s$ of path. The step rule follows that with three zones:</p>
+<p>How far can you go straight ahead without making a mistake? On a straight road, far. In a tight curve, only a little. For our rays, the curve depends on the distance to the black hole. The acceleration contains $1/r^4$, so at half the distance it is 16 times stronger.</p>
+<p>So we want small steps near the photon sphere and large ones far away. Here is a simple rule with three zones:</p>
 <ul>
-<li><b>Near the black hole</b> the step rises linearly from <code>kStepMin</code> $= 0.02$ at $r_\text{eff} = 1.5$ (the photon sphere) to <code>kStepMax</code> $= 0.5$ at $r_\text{eff} = 10$.</li>
-<li><b>In the middle distance</b>, out to $r = 15$, it stays at $0.5$.</li>
-<li><b>Far away</b>, past $r = 15$, the path is nearly straight and the step is <code>kStepFar</code> $= 3$: about a dozen steps to the escape radius at 50.</li>
+<li><b>Near:</b> 0.02 at $r = 1.5$, and from there it grows evenly up to 0.5 at $r = 10$.</li>
+<li><b>In the middle:</b> 0.5, up to $r = 15$.</li>
+<li><b>Far away:</b> 3. The ray is nearly straight there, and a dozen steps take it to the escape radius at 50.</li>
 </ul>
-<p>The distance that drives it is $r_\text{eff} = \max(r, h)$, not $r$ alone. Every ray's closest approach is at least about its impact parameter $b \approx h$ when $b$ is large, so for most rays $\max(r, h) = r$. The difference is for the rays that skim the photon sphere: they come down to $r \approx 1.5$ to $2$ but have $h \ge b_c \approx 2.6$, so their step never drops below about $0.08$. That halves the number of steps of the longest rays (from about 390 to 215 from the default camera) and costs visible accuracy only for rays within about $10^{-3}r_s$ of $b_c$, a band a tenth of a pixel wide just outside the shadow (figure 2). Rays that fall in, with $h &lt; b_c$, still get the smallest step as they approach the horizon, which matters once there is a disk to hit there (lesson C5). This rule is a tuned heuristic, measured rather than derived; lesson A16 discusses error-controlled alternatives such as Dormand–Prince, which estimate the error at every step and need no tuning but spend six or seven accelerations per step and reject some steps, which makes neighboring threads diverge on a GPU.</p>
+<div class="tablewrap"><table>
+<tr><th>Distance $r$</th><td class="num">1.5</td><td class="num">2</td><td class="num">3</td><td class="num">4</td><td class="num">6</td><td class="num">8</td><td class="num">10</td><td class="num">12</td><td class="num">20</td></tr>
+<tr><th>Step</th><td class="num">0.02</td><td class="num">0.05</td><td class="num">0.10</td><td class="num">0.16</td><td class="num">0.27</td><td class="num">0.39</td><td class="num">0.5</td><td class="num">0.5</td><td class="num">3</td></tr>
+</table></div>
+<p>One value by hand, for $r = 4$. The first zone goes from 1.5 to 10, so it is 8.5 wide. At 4 we have done 2.5 of it, and $2.5/8.5 = 0.29$. The step grows from 0.02 to 0.5, by 0.48. So it is $0.02 + 0.29\cdot0.48 = 0.16$. (In the code, <code>saturate</code> cuts the 0.29 to the range 0 to 1, and <code>lerp</code> does the last line.)</p>
+<p>The old step, 0.1, was right only at $r = 3$. Closer in it was too large, and farther out it was too small.</p>
+
+<h3>One small trick: use $\max(r, h)$</h3>
+<p>Look at a ray with $h = 2.7$, which just misses the black hole. Its closest point is at about $r = 1.8$. By the rule it gets steps of 0.04 there, and it stays there for a while, because it circles. These are the most expensive rays of the picture.</p>
+<p>But a ray that escapes does not need such tiny steps. So we do not use $r$ in the rule, but the larger one of $r$ and $h$. Then the step of this ray never goes below 0.09. For rays that pass far away nothing changes, because for them $r$ is always larger than $h$ or nearly the same. For the longest rays the number of steps drops from about 390 to 215, and the difference in the picture is smaller than a tenth of a pixel.</p>
+<p>A ray that falls in has a small $h$, so it still gets the small steps near the horizon.</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">#define kStepMin        0.02    // RK4 step at the photon sphere, in kRs
 #define kStepMax        0.5     // RK4 step from kStepMaxRadius out to kFarFieldRadius
@@ -82,7 +69,7 @@ void RK4Step(inout float3 pos, inout float3 vel, float h2, float stepSize)
 #define kFarFieldRadius 15.0    // past this radius the path is nearly straight
 #define kStepFar        3.0
 
-// The step follows how sharply the ray can turn: small near the photon sphere (r = 1.5 kRs), large far away.
+// Small steps near the photon sphere (r = 1.5 kRs), large ones far away.
 // h = |pos x vel| is constant along the ray and close to its impact parameter.
 float GetStepSize(float3 pos, float h)
 {
@@ -115,12 +102,58 @@ float GetStepSize(float3 pos, float h)
   <span><i class="swatch" style="border-color:var(--orange)"></i> selected ray, a dot per step</span>
   <span><i class="swatch dash" style="border-color:var(--green)"></i> its exact path</span>
 </div>
-<figcaption>Figure 1. Rays from the camera at $r = 10.98$ across a $60°$ frame, with the step rule of this section ($r_s = 1$). The dots on the selected ray mark each RK4 step: half a unit apart in the middle distance, crowding together near the photon sphere (dashed circle), and three units apart past $r = 15$ (outside the figure). Compare the step counts and errors of the three rules in the readout.</figcaption>
+<figcaption>Figure 1. Rays from the camera at $r = 10.98$. The points on the orange ray are its steps: far apart outside, close together near the photon sphere. Compare the three rules, and look at the number of steps and the error below the figure.</figcaption>
 </figure>
 
-<h2 id="4">4. The kernel</h2>
+<p>This rule is not derived from a theorem. It was found by trying and measuring. There are methods that choose the step by themselves (lesson A16). They need no tuning, but every step costs more, and on a GPU neighboring rays then do different things and have to wait for each other.</p>
 
-<p>The loop of lesson C2 keeps its shape; the Verlet lines become one call, and the color is decided after the loop:</p>
+<h2 id="2">2. RK4: more out of every step</h2>
+
+<p>Verlet's best property was that energy does not drift. This holds only if all steps have the same size (lesson A16). Now they do not, so nothing keeps us with Verlet.</p>
+<p>RK4 looks at the acceleration four times in each step: at the start, twice in the middle, and at the end. Then it mixes the four with the weights 1, 2, 2, 1. Is it worth it? Let a ray start at $r = 3$ and fly past the black hole for a stretch of 2, and compare the direction at the end:</p>
+<div class="tablewrap"><table>
+<tr><th>Step</th><td class="num">1</td><td class="num">0.5</td><td class="num">0.25</td><td class="num">0.125</td></tr>
+<tr><th>Error with Verlet</th><td class="num">0.78°</td><td class="num">0.19°</td><td class="num">0.047°</td><td class="num">0.012°</td></tr>
+<tr><th>Error with RK4</th><td class="num">0.0012°</td><td class="num">0.00009°</td><td class="num">0.00001°</td><td class="num">0.000001°</td></tr>
+</table></div>
+<p>With half the step, Verlet's error is divided by 4, and RK4's by about 10. (In theory it is 16. Such small errors are never quite regular.) Two steps of RK4 calculate the acceleration 8 times and are ten times better than sixteen steps of Verlet, which calculate it 16 times.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// One classical RK4 step of the ray's state (pos, vel); h2 is the ray's constant |pos x vel|^2.
+void RK4Step(inout float3 pos, inout float3 vel, float h2, float stepSize)
+{
+    float halfStep = 0.5 * stepSize;
+
+    float3 p1 = vel;
+    float3 a1 = GetAcceleration(pos, h2);
+    float3 p2 = vel + halfStep * a1;
+    float3 a2 = GetAcceleration(pos + halfStep * p1, h2);
+    float3 p3 = vel + halfStep * a2;
+    float3 a3 = GetAcceleration(pos + halfStep * p2, h2);
+    float3 p4 = vel + stepSize * a3;
+    float3 a4 = GetAcceleration(pos + stepSize * p3, h2);
+
+    pos += (stepSize / 6.0) * (p1 + 2.0 * p2 + 2.0 * p3 + p4);
+    vel += (stepSize / 6.0) * (a1 + 2.0 * a2 + 2.0 * a3 + a4);
+}</code></pre>
+
+<p><code>pos</code> and <code>vel</code> have to move together. That is why there are two sets of four values: <code>p1</code> to <code>p4</code> are velocities, which move <code>pos</code>, and <code>a1</code> to <code>a4</code> are accelerations, which move <code>vel</code>. Each stage uses the values of the stage before. The number <code>h2</code> is the same in all of them, because the points in between are not exactly on the ray (lesson B9).</p>
+<details class="worked"><summary>One RK4 step by hand</summary>
+<p>We use the ray of lesson C2: $\vect r = (0, 0, 4)$, $\vect v = (0.8, 0, -0.6)$, $h^2 = 10.24$. At $r = 4$ the step is 0.16, and half of it is 0.08. In all vectors the middle number is 0, so we write only $x$ and $z$.</p>
+<table>
+<tr><th>Look</th><th>Where</th><th>Velocity there</th><th>Acceleration there</th></tr>
+<tr><td>1. at the start</td><td>$(0,\ 4)$</td><td>$(0.8,\ -0.6)$</td><td>$(0,\ -0.0600)$</td></tr>
+<tr><td>2. half a step, with velocity 1</td><td>$(0.064,\ 3.952)$</td><td>$(0.8,\ -0.6048)$</td><td>$(-0.0010,\ -0.0629)$</td></tr>
+<tr><td>3. half a step, with velocity 2</td><td>$(0.064,\ 3.9516)$</td><td>$(0.7999,\ -0.6050)$</td><td>$(-0.0010,\ -0.0630)$</td></tr>
+<tr><td>4. a whole step, with velocity 3</td><td>$(0.128,\ 3.9032)$</td><td>$(0.7998,\ -0.6101)$</td><td>$(-0.0022,\ -0.0660)$</td></tr>
+</table>
+<p>For example, look 2 is at $4 + 0.08\cdot(-0.6) = 3.952$, and its velocity is $-0.6 + 0.08\cdot(-0.0600) = -0.6048$.</p>
+<p>Now add the four with the weights 1, 2, 2, 1, and multiply by $0.16/6$. For $z$, the velocities give $-0.6 - 1.2096 - 1.2100 - 0.6101 = -3.6297$, and $-3.6297\cdot0.16/6 = -0.0968$. So the new $z$ is $4 - 0.0968 = 3.9032$. The other three numbers work in the same way. After the step:</p>
+$$\vect r = (0.1280,\ 0,\ 3.9032), \qquad \vect v = (0.7998,\ 0,\ -0.6101).$$
+</details>
+
+<h2 id="3">3. The new loop</h2>
+
+<p>In the shader, three lines of Verlet become one call:</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">#define kEscapeRadius 50.0
 #define kMaxSteps     500
@@ -157,9 +190,27 @@ void CSMain(uint3 id : SV_DispatchThreadID)
     }
 
     // An escaped ray, or one that ran out of steps: the sky along its last direction.
-    float3 color = fellIn ? float3(0.0, 0.0, 0.0) : g_Sky.SampleLevel(sampler_g_Sky, normalize(vel), 0).rgb;
+    float3 color = 0.0;
+    if (!fellIn)
+    {
+        color = g_Sky.SampleLevel(sampler_g_Sky, normalize(vel), 0).rgb;
+    }
     g_Output[id.xy] = float4(color, 1.0);
 }</code></pre>
+
+<p>Here are the two versions side by side, for single rays. The error is given in pixels:</p>
+<div class="tablewrap"><table>
+<tr><th>$b$</th><th>Bent by</th><th>C2: Verlet, step 0.1</th><th></th><th>C3: RK4, adaptive</th><th></th></tr>
+<tr><td class="num">10</td><td class="num">11°</td><td class="num">0.003 px</td><td class="num">574 steps</td><td class="num">0.003 px</td><td class="num">51 steps</td></tr>
+<tr><td class="num">6</td><td class="num">26°</td><td class="num">0.016 px</td><td class="num">611 steps</td><td class="num">0.003 px</td><td class="num">81 steps</td></tr>
+<tr><td class="num">4</td><td class="num">49°</td><td class="num">0.19 px</td><td class="num">621 steps</td><td class="num">0.0006 px</td><td class="num">109 steps</td></tr>
+<tr><td class="num">3</td><td class="num">99°</td><td class="num">2.8 px</td><td class="num">629 steps</td><td class="num">0.0008 px</td><td class="num">141 steps</td></tr>
+<tr><td class="num">2.7</td><td class="num">167°</td><td class="num">25 px</td><td class="num">639 steps</td><td class="num">0.0003 px</td><td class="num">166 steps</td></tr>
+<tr><td class="num">2.62</td><td class="num">252°</td><td class="num">155 px</td><td class="num">650 steps</td><td class="num">0.016 px</td><td class="num">185 steps</td></tr>
+<tr><td class="num">2.60</td><td class="num">390°</td><td class="num">1170 px</td><td class="num">663 steps</td><td class="num">0.35 px</td><td class="num">212 steps</td></tr>
+</table></div>
+<p>Look at the last rows. The new version is thousands of times more accurate exactly where the old one was bad.</p>
+<p>A fair comparison of the cost must count accelerations, because one step of RK4 needs four of them. On average a ray takes 92 steps, so 370 accelerations, against 600 with Verlet. That is a third less work, for a much better picture.</p>
 
 <figure>
 <div class="svgfig" id="cmBox"><svg id="cmFig" role="img" aria-label="Two plots against the impact parameter minus the critical one: left, the error in the final direction for Verlet with a fixed step and RK4 with the adaptive step; right, the number of steps per ray for both."></svg></div>
@@ -173,13 +224,19 @@ void CSMain(uint3 id : SV_DispatchThreadID)
   <span><i class="swatch dash" style="border-color:var(--teal)"></i> RK4, adaptive, r_eff = r</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> one pixel (60° over 1080 pixels)</span>
 </div>
-<figcaption>Figure 2. Left: error in a ray's final direction against its impact parameter above $b_c$ (log scales, camera at $r = 10.98$, escape radius 50, compared with RK4 at a tiny fixed step). Right: steps per ray; each RK4 step costs four accelerations, each Verlet step one. Below $b - b_c \approx 10^{-1.3}$ (where Verlet's error passes a pixel) the rays circle the photon sphere, and each further half-turn needs $b - b_c$ about 23 times smaller and costs about 33 more adaptive steps.</figcaption>
+<figcaption>Figure 2. Left: the error of the direction, right: the number of steps, both against how close $b$ is to the critical value (small on the left). Each step on the horizontal axis is a factor of 10. The step count grows slowly toward the left: each further half turn around the black hole needs an aim that is 23 times better, and costs about 33 more steps.</figcaption>
 </figure>
 
-<h2 id="5">5. The step budget</h2>
+<h2 id="4">4. The step limit</h2>
 
-<p>With the adaptive step the cost depends strongly on the ray. Rays that pass far from the black hole take about 60 steps at the image's corners and 85 at $30°$ from the center, most of them in the middle distance at $0.5$. Rays that fall in take 80 to 110: they creep up on the horizon at the smallest step, although nothing there can change their color (lesson C4 stops them early). Rays that circle the photon sphere take more the closer they pass to $b_c$: each extra half-turn needs $b - b_c$ about 23 times smaller and about 33 more steps. In float32 a ray's $b$ is known to about $10^{-7}$ relative, so no ray from outside the photon sphere circles more than about two and a half times (lesson B8), and the longest rays take around 250 to 300 steps. A budget of 500 leaves a margin for cameras close to the black hole, where more rays skim the photon sphere.</p>
-<p><b>When the budget runs out</b>, the ray is somewhere on its way, usually in orbit around the photon sphere, and the kernel above samples the sky along its current direction. For a ray that was nearly out, that is almost right; for one in mid-orbit, it is a random direction, and the pixel takes the color of some other part of the sky. Rays that would have fallen in show the sky instead of black. Since the budget-limited rays all lie in the thin ring around the shadow, a too-small budget shows as a ring of noise and a shadow edge that sparkles. Figure 3 makes it visible: lower the budget to 120 with the magenta marking on and off.</p>
+<p>How many steps may a ray take? Look at the live picture below, with "steps per pixel":</p>
+<ul>
+<li><b>In the corners:</b> about 60 steps.</li>
+<li><b>Inside the shadow:</b> 80 to 110. These rays creep toward the horizon in tiny steps, only to become black. That is a waste, and lesson C4 stops it.</li>
+<li><b>In the ring around the shadow:</b> 200 to 300. These rays circle the black hole. More than two or three rounds are not possible, because a float is not precise enough (lesson B8).</li>
+</ul>
+<p>So a limit of 500 is on the safe side, also for a camera close to the black hole.</p>
+<p>And if a ray reaches the limit? It is then somewhere on a circle, and its direction is random. The shader reads the sky there, so the pixel gets a random color. With a limit that is too low, you see noise around the shadow. Try it with 120.</p>
 
 <figure>
 <div id="lv3" role="img" aria-label="A live render of the black hole with RK4 and adaptive steps, with views of the image, the number of steps per pixel, and the outcome of each ray."></div>
@@ -199,40 +256,39 @@ void CSMain(uint3 id : SV_DispatchThreadID)
   <button id="lvT" type="button">time both on this GPU</button>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 3. Live: the kernel of section 4 against lesson C2's (drag to orbit, scroll to move in, double-click to reset). In "steps per pixel" the color runs from 0 (dark) to 250 steps (white) for RK4 and to 1000 for Verlet; the ring of rays that circle the photon sphere stands out, and the shadow is not cheap: its rays creep up on the horizon at the smallest step. "Time both" renders each version 20 times at this size and reports the time per frame, from submission to completion.</figcaption>
+<figcaption>Figure 3. Live: the shader of section 3, and the one of lesson C2 to compare. Drag to fly, scroll to move closer, double-click to reset. In "steps per pixel", dark means 0 steps and white 250 (or 1000 for Verlet). "Time both" measures the two versions on your graphics card.</figcaption>
 </figure>
 
-<details class="worked"><summary>Worked example: accuracy and cost, Verlet against adaptive RK4</summary>
-<p>Rays from a camera at $r = 10.98$ with escape radius 50; errors in the final direction in pixels ($60°$ over 1080 pixels), against RK4 with a fixed step of $0.001$:</p>
-<table>
-<tr><th>$b$</th><th>turned by</th><th>Verlet 0.1: error, steps</th><th>RK4, $\max(r, h)$: error, steps</th><th>RK4, $r$: error, steps</th></tr>
-<tr><td>2.6</td><td>390°</td><td>1170 px, 663</td><td>0.35 px, 212</td><td>0.06 px, 383</td></tr>
-<tr><td>2.62</td><td>252°</td><td>155 px, 650</td><td>0.016 px, 185</td><td>0.006 px, 279</td></tr>
-<tr><td>2.7</td><td>167°</td><td>25 px, 639</td><td>0.0003 px, 166</td><td>0.0014 px, 215</td></tr>
-<tr><td>3</td><td>98.5°</td><td>2.8 px, 629</td><td>0.0008 px, 141</td><td>0.0006 px, 161</td></tr>
-<tr><td>4</td><td>49.1°</td><td>0.19 px, 621</td><td>0.0006 px, 109</td><td>0.0006 px, 115</td></tr>
-<tr><td>6</td><td>25.6°</td><td>0.016 px, 611</td><td>0.003 px, 81</td><td>0.003 px, 83</td></tr>
-<tr><td>10</td><td>11.4°</td><td>0.003 px, 574</td><td>0.003 px, 51</td><td>0.003 px, 51</td></tr>
-</table>
-<p>Along a line from the center of the frame to its corner, RK4 with $\max(r, h)$ takes 92 steps per ray on average and 214 at most, so 370 accelerations per ray against Verlet's 600, a third fewer, while the error drops from up to 1170 pixels to under a twentieth of a pixel for every ray with $b - b_c > 0.01$, all but the one-pixel band at the shadow's edge. With $r_\text{eff} = r$ the average is 100 and the longest ray takes 392 steps, for accuracy nobody can see. Both put the shadow's edge within $0.001$ pixel of the exact $13.652°$.</p>
-<p>The remaining error at large $b$, $0.003$ pixel, comes from the far-field step of 3, and the escape radius of 50 adds a few thousandths of a degree on top (lesson B9). With escape radius 20 the rays with $b = 10$ take 40 steps instead of 51, but come out $0.15°$ (2.6 pixels) off: the escape radius, not the step, then limits the accuracy of the outer sky.</p>
-</details>
-
-<h2 id="6">6. Checks</h2>
+<h2 id="5">5. Is it right?</h2>
 <ul>
-<li><b>Same picture as lesson C2 at a small step</b>: the shadow's edge at $13.65°$ from $r = 10.98$, and a ring that is sharp instead of noisy.</li>
-<li><b>Steps per pixel</b>: about 60 at the image's corners, 80 to 110 inside the shadow, up to a few hundred in the ring. Uniform counts mean the step is not adapting.</li>
-<li><b>No rays out of budget</b> in normal views; if a few appear close to the black hole, raise <code>kMaxSteps</code> rather than the steps.</li>
-<li><b>Tuning</b>: halving <code>kStepMin</code> and <code>kStepMax</code> should change nothing visible. If it does, the steps were too large.</li>
+<li><b>The picture looks like the one of lesson C2</b>, but the ring around the shadow is sharp instead of noisy. The edge is still at 13.65°.</li>
+<li><b>The number of steps is different from pixel to pixel.</b> If it is the same everywhere, the rule does not work.</li>
+<li><b>Half the steps, same picture.</b> Divide <code>kStepMin</code> and <code>kStepMax</code> by 2. If you see a difference, your steps were too large. This is the best test for any ray marcher.</li>
 </ul>
+
+<h2 id="6">6. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>What is the step at $r = 5.75$, for a ray with a small $h$?</summary>
+<p>5.75 is exactly halfway between 1.5 and 10, so the step is halfway between 0.02 and 0.5: 0.26.</p>
+</details>
+<details class="worked"><summary>A ray with $h = 6$ is at $r = 5.5$. Which distance goes into the rule?</summary>
+<p>$\max(5.5, 6) = 6$. The step is 0.27.</p>
+</details>
+<details class="worked"><summary>You halve all steps. How do the cost and the error of RK4 change?</summary>
+<p>Twice the cost, and about 16 times less error. With Verlet it would be 4 times less.</p>
+</details>
+<details class="worked"><summary>Why is a step of 3 fine at $r = 20$, but not at $r = 2$?</summary>
+<p>At $r = 20$ the acceleration is $10^4 = 10{,}000$ times weaker than at $r = 2$. The ray is almost straight. At $r = 2$, a step of 3 would jump right across the black hole.</p>
+</details>
 
 <h2 id="7">7. Takeaways</h2>
 <ul>
-<li>RK4 over $(\vect r, \vect v)$ with the ray's constant $h^2$ in all four stages: four accelerations per step, error $\propto \Delta\lambda^4$.</li>
-<li>Step: $0.02$ at the photon sphere rising to $0.5$ at $r_\text{eff} = 10$, $r_\text{eff} = \max(r, h)$; $3$ past $r = 15$.</li>
-<li>About 90 steps per ray, a third fewer accelerations than Verlet's, and errors below a twentieth of a pixel except in the one-pixel band at the shadow's edge.</li>
-<li>Budget: 500 steps; a ray that runs out samples the sky along its current direction, which shows as noise around the shadow when the budget is too small.</li>
-<li>For this black hole the same paths can be traced with far less math in each ray's orbital plane, with the same step rule: lesson C12.</li>
+<li><b>The step follows the distance:</b> 0.02 at the photon sphere, growing to 0.5 at $r = 10$, and 3 beyond 15. Use $\max(r, h)$ instead of $r$.</li>
+<li><b>RK4</b> needs four accelerations per step, but its error drops 16 times with half the step.</li>
+<li><b>Together:</b> about 90 steps per ray instead of 600, a third less work, and an error below a twentieth of a pixel nearly everywhere.</li>
+<li><b>The limit</b> of 500 steps is enough. If it is too low, you see noise around the shadow.</li>
+<li><b>Even less work:</b> lesson C12 does the same in the plane of each ray, with the same step rule.</li>
 </ul>
 
 <p class="small">References: C. Runge, "Über die numerische Auflösung von Differentialgleichungen", <i>Math. Ann.</i> 46, 167 (1895); W. Kutta, "Beitrag zur näherungsweisen Integration totaler Differentialgleichungen", <i>Z. Math. Phys.</i> 46, 435 (1901). E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I</i>, Springer (1993), chapters II.1 and II.4. J. R. Dormand and P. J. Prince, "A family of embedded Runge–Kutta formulae", <i>J. Comput. Appl. Math.</i> 6, 19 (1980). O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie Interstellar", <i>Class. Quantum Grav.</i> 32, 065001 (2015).</p>

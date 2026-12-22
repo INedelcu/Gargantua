@@ -28,43 +28,75 @@
 </nav>
 
 <h1>Brightness and color under a shift</h1>
-<p class="sub">Liouville's theorem: $I_\nu/\nu^3$ is constant along a ray, so the observed brightness scales as $g^3$ or $g^4$, and a blackbody stays a blackbody at temperature $gT$.</p>
+<p class="sub">Every photon arrives with $g$ times its energy. How much brighter or darker is the picture then, and which color does it have? The first answer is $g^4$. The second one is beautiful: hot gas simply looks hotter or cooler.</p>
 
-<p class="lead">Lesson E2 found how much energy each photon gains or loses on its way to the camera. A pixel does not count photons one at a time, though: it records a brightness and a color, built from many photons of many frequencies arriving per second from a patch of sky. This lesson works out how those change when every photon's frequency is multiplied by $g$. The answer is one of the most useful facts in relativistic rendering: the quantity $I_\nu/\nu^3$ does not change along a ray, whatever the gravity and whatever the observers.</p>
+<p class="lead">In lesson E2 we followed a single photon. But a pixel does not see single photons. It sees a stream of them, with many colors, and turns it into a brightness and a color. So we need a step from "one photon" to "a pixel". We take it slowly. First we count photons, then we look at glowing gas, and at the end we ask what the eye makes of it. The eye gives a different answer from the physicist.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> A pixel measures specific intensity $I_\nu$ (power per area, per solid angle, per frequency), and Liouville's theorem makes $I_\nu/\nu^3$ the same at the camera as at the gas, so $I_{\nu,\text{cam}}(\nu) = g^3 I_{\nu,\text{gas}}(\nu/g)$, the total brightness scales as $g^4$, and a blackbody at temperature $T$ is seen as a blackbody at $gT$, which a shader handles with one table lookup.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Redshift factor</b> $g$ (<a href="E_02_redshift_factor.html#1">E2</a>): the energy of a photon at the camera, divided by its energy at the gas. More than 1 is bluer, less than 1 is redder.</li>
+<li><b>Headlight effect</b> (<a href="B_02_four_vectors.html#6">B2</a>): something that moves sends most of its light forward, in a narrow cone.</li>
+<li><b>Linear color</b> (<a href="C_09_color_and_hdr.html#1">C9</a>): the renderer calculates with amounts of light. Twice the number is twice the light.</li>
+<li><b>Lookup table</b> (<a href="C_05_thin_disk.html#3">C5</a>): a small texture that holds the values of a function, so that the shader only has to read it.</li>
+</ul>
 </div>
 
-<h2 id="1">1. What a pixel measures</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> If all photons arrive with $g$ times their energy, the total brightness of a pixel changes by $g^4$: one factor for the energy of each photon, one for how often they arrive, and two for the directions; glowing gas with the temperature $T$ looks exactly like glowing gas with the temperature $gT$; and since the eye sees only a small part of the light, the visible brightness changes much more than $g^4$ for cool gas and much less for very hot gas.
+</div>
 
-<p>Walk away from a white wall and it does not get dimmer; it only covers less of your view. The quantity that stays the same is the <b>specific intensity</b> (radiance, in rendering language): the power arriving per unit area, per unit solid angle, per unit frequency,</p>
-$$I_\nu = \frac{\dd E}{\dd t\,\dd A\,\dd\Omega\,\dd\nu}.$$
-<p>A camera pixel sees a small, fixed solid angle, so its value is proportional to $I_\nu$ of whatever fills that angle. This is why a ray tracer can return "the radiance found at the end of the ray" without any distance falloff: in empty flat space, $I_\nu$ is constant along a ray. Lensing changes how large a patch of disk looks, and with it the total light received from that patch (a magnified image delivers more), but not the radiance in each pixel. Lensing magnification therefore comes for free from tracing the rays.</p>
+<h2 id="1">1. What does a pixel measure?</h2>
 
-<p>In curved spacetime, with an emitter and a camera moving relative to each other, $I_\nu$ is no longer constant. What is constant is $I_\nu/\nu^3$.</p>
+<p>Look at a white wall from one meter away. Now go back to five meters. Does the wall get darker? No. It gets <i>smaller</i> in your view, but each point of it stays as bright as before. Less light reaches you from each square centimeter, but more square centimeters fit into the same pixel. The two cancel exactly.</p>
+<p>So a pixel measures "how much light comes from this direction". In rendering this is called <b>radiance</b>. It does not change along a ray in empty space. That is why our ray tracer can simply return the color it finds, no matter how far away it is.</p>
+<p>Bent light does not change this either. The hole can make the image of a piece of disk larger or smaller, but not brighter. More pixels show it, that is all. Our tracer does this automatically.</p>
+<p>Only if $g$ is not 1 does the radiance change.</p>
 
-<h2 id="2">2. Liouville's theorem</h2>
+<h2 id="2">2. Counting photons: the fourth power</h2>
 
-<p>Think of the photons in a beam as a gas of particles. Describe them by their density in <b>phase space</b>, the six dimensional space of positions and momenta: $\dd N = f\,\dd^3x\,\dd^3p$ photons in a small box of positions and momenta. Liouville's theorem, the same one that makes the symplectic integrators of lesson A14 preserve areas, says that the phase-space volume a group of particles occupies does not change as they move under a Hamiltonian (lesson A12; the photon's motion in curved spacetime is one, as lesson D10 used). The number of photons does not change either, so their density $f$ is constant along the ray. The phase-space volume element $\dd^3x\,\dd^3p$ is moreover the same for every observer at a given event, so $f$ is a number all observers agree on.</p>
+<p>Take gas that comes toward you, and let $g = 2$, so that the numbers are simple. We compare it with the same gas at rest. What is different? There are three things:</p>
+<ol>
+<li><b>Each photon has twice the energy.</b> This is the meaning of $g$. Factor 2.</li>
+<li><b>The photons arrive twice as often.</b> The gas sends, let us say, 1000 photons in one of its seconds. A light wave that swings twice as fast is a clock that runs twice as fast. Everything that the gas does looks twice as fast to you, also the sending of photons. Factor 2.</li>
+<li><b>The photons are squeezed into a smaller cone.</b> We know this from lesson B2: something that moves sends its light mostly forward. A photon that is a little off the middle has a small sideways part in its momentum. The motion does not change this part, but it makes the forward part twice as large. So the angle to the middle becomes half as large, and the same photons cover only a quarter of the area on the sky. So from each direction we get four times as many. Factor $2\cdot2 = 4$, one 2 for the width and one for the height.</li>
+</ol>
+<p>Together this is $2\cdot2\cdot4 = 16 = 2^4$. In general:</p>
+<div class="eqbox">
+$$\text{total brightness at the camera} = g^4\cdot\text{total brightness at the gas}.$$
+</div>
+<div class="tablewrap"><table>
+<tr><th>$g$</th><td class="num">0.1</td><td class="num">0.32</td><td class="num">0.5</td><td class="num">0.71</td><td class="num">1</td><td class="num">1.2</td><td class="num">1.41</td><td class="num">1.5</td></tr>
+<tr><th>$g^4$</th><td class="num">0.0001</td><td class="num">0.010</td><td class="num">0.063</td><td class="num">0.25</td><td class="num">1</td><td class="num">2.1</td><td class="num">4</td><td class="num">5.1</td></tr>
+</table></div>
+<p>We argued with motion, but the rule is true for gravity as well, and for both together. That is not obvious, and it has a deep reason, which is in the box below.</p>
 
-<p>Now connect $f$ to $I_\nu$. Photons of frequency $\nu$ in a beam of solid angle $\dd\Omega$ have momenta of size $p = h\nu/c$ in a shell of volume $\dd^3p = p^2\,\dd p\,\dd\Omega$. They move at $c$, so through an area $\dd A$ in a time $\dd t$ pass the photons in the volume $\dd^3x = c\,\dd t\,\dd A$, each carrying the energy $h\nu$:</p>
-$$\dd E = h\nu\,f\,(c\,\dd t\,\dd A)\,\Big(\frac{h}{c}\Big)^3\nu^2\,\dd\nu\,\dd\Omega \quad\Longrightarrow\quad I_\nu = \frac{h^4}{c^2}\,\nu^3 f.$$
-<p>(Here $h$ is Planck's constant.) Since $f$ is constant and the same for everyone, so is $I_\nu/\nu^3$. A photon received at frequency $\nu$ left the gas at $\nu/g$ (lesson E2), so</p>
-$$\boxed{\,I_{\nu,\text{cam}}(\nu) = g^3\,I_{\nu,\text{gas}}(\nu/g)\,}$$
-<p>Each frequency is moved by the factor $g$ and its intensity multiplied by $g^3$.</p>
+<details class="worked"><summary>Why it always works: a crowd that cannot be squeezed</summary>
+<p>Take a small group of photons that fly together. Write down where they are (a small volume in space) and which momenta they have (a small volume in the space of momenta). The product of the two volumes is called the volume in <b>phase space</b>. Liouville's theorem says: when things move by Hamilton's equations, this volume never changes. (Lesson A14 used the same fact in two dimensions: a good integrator keeps areas.) The group can be squeezed in space, but then it spreads out in momentum.</p>
+<p>The number of photons does not change either. So the density, photons per volume of phase space, stays the same along the ray. And all observers agree on it.</p>
+<p>Now the volume in momentum space. $\nu$ (the Greek letter nu) is the frequency, how often the wave swings per second. The size of a photon's momentum is proportional to $\nu$. Photons in a small cone with a frequency between $\nu$ and $\nu + \dd\nu$ fill a piece of a spherical shell. Its area is proportional to $\nu^2$ and its thickness is $\dd\nu$, so its volume is proportional to $\nu^2\,\dd\nu$. Each photon has an energy proportional to $\nu$. So the light per frequency, called $I_\nu$, is the density times $\nu^3$. Since the density stays the same,</p>
+$$\frac{I_\nu}{\nu^3} \text{ is the same at the gas and at the camera, so}\qquad I_\text{camera}(\nu) = g^3\,I_\text{gas}\!\left(\frac\nu g\right).$$
+<p>This is the exact rule for each single frequency. Now add up all frequencies. Write $\nu = g\,\nu'$, where $\nu'$ is the frequency at the gas. Then a small step is $\dd\nu = g\,\dd\nu'$, and one more $g$ appears:</p>
+$$\int g^3\,I_\text{gas}\!\left(\frac\nu g\right)\dd\nu = \int g^3\,I_\text{gas}(\nu')\;g\,\dd\nu' = g^4\int I_\text{gas}(\nu')\,\dd\nu'.$$
+</details>
 
-<h2 id="3">3. $g^3$, $g^4$, and what lies between</h2>
+<h2 id="3">3. Glowing things: only the temperature changes</h2>
 
-<p>Integrating over all frequencies gives the total (bolometric) intensity. Substituting $\nu = g\nu'$ adds one more factor of $g$:</p>
-$$I_\text{cam} = \int I_{\nu,\text{cam}}\,\dd\nu = \int g^3 I_{\nu,\text{gas}}(\nu')\,g\,\dd\nu' = g^4\,I_\text{gas}.$$
-<p>The four powers have a simple reading: one for the energy of each photon, one for the rate at which they arrive (the emitter's clock seen from the camera runs at rate $g$), and two for the solid angle, which aberration squeezes or stretches by $g^2$ (lesson B2's aberration figure shows the squeeze). A camera that measures only a fixed band of frequencies, like a filter or the eye, sees something between $g^3$ and higher powers, depending on the spectrum: for $I_\nu \propto \nu^{-\alpha}$ in that band, the band brightness scales as $g^{3+\alpha}$.</p>
-
-<h2 id="4">4. A blackbody stays a blackbody</h2>
-
-<p>Hot gas in a disk glows roughly like a blackbody, with Planck's spectrum</p>
-$$B_\nu(T) = \frac{2h\nu^3/c^2}{e^{h\nu/kT} - 1}.$$
-<p>Apply the shift: $g^3 B_{\nu/g}(T) = \dfrac{2h\nu^3/c^2}{e^{h\nu/(k\,gT)} - 1} = B_\nu(gT)$. The $g^3$ is absorbed into the $\nu^3$ and the $g$ into the temperature. A blackbody at $T$ is seen as a <b>blackbody at $gT$</b>, exactly. Its color is the color of a blackbody at $gT$, and its total brightness is $\sigma(gT)^4/\pi$, the $g^4$ law again (Stefan–Boltzmann). For rendering this is a gift: no spectrum has to be shifted; a table of blackbody colors indexed by temperature does color and brightness in one lookup.</p>
+<p>Heat a piece of iron. First it glows dark red, then orange, then yellow-white. Its color depends only on its temperature, and hot dense gas behaves in the same way. Such a glow is called a <b>blackbody spectrum</b>. A few examples:</p>
+<div class="tablewrap"><table>
+<tr><th>temperature</th><th>looks</th><th>most light at the wavelength</th></tr>
+<tr><td class="num">1500 K</td><td>deep red (glowing coal)</td><td class="num">1930 nm, infrared</td></tr>
+<tr><td class="num">3000 K</td><td>orange (light bulb)</td><td class="num">970 nm, infrared</td></tr>
+<tr><td class="num">5000 K</td><td>warm white</td><td class="num">580 nm, yellow</td></tr>
+<tr><td class="num">6500 K</td><td>white</td><td class="num">450 nm, blue</td></tr>
+<tr><td class="num">20 000 K</td><td>light blue</td><td class="num">145 nm, ultraviolet</td></tr>
+</table></div>
+<p>The last column follows a simple law: temperature times wavelength is always 2.9 million (in K and nm). Double the temperature, and the peak is at half the wavelength.</p>
+<p>Now the gas moves, and each photon arrives with $g$ times its energy. All wavelengths get divided by $g$, also the wavelength of the peak. Which temperature has its peak there? $g$ times the old one! And how much brighter is something with the temperature $gT$? By the law of Stefan and Boltzmann, the total light grows with $T^4$, so it is $g^4$ times brighter. That is exactly the factor from section 2. Everything fits:</p>
+<div class="eqbox">
+$$\text{glowing gas with the temperature } T \text{ looks exactly like glowing gas with the temperature } g\,T.$$
+</div>
+<p>Not only roughly. The whole spectrum is the same. For a renderer this is a present. For gas at 5000 K with $g = 1.5$, we look up the color of 7500 K. For $g = 0.5$ we look up 2500 K. The color and the brightness are right.</p>
 
 <figure>
 <div class="svgfig" id="spBox"><svg id="spFig" role="img" aria-label="Plot of a blackbody spectrum against wavelength: the emitted spectrum dashed and the observed, shifted spectrum solid, over a strip of the visible colors from 380 to 780 nanometers."></svg></div>
@@ -74,12 +106,29 @@ $$B_\nu(T) = \frac{2h\nu^3/c^2}{e^{h\nu/kT} - 1}.$$
 </div>
 <div class="swatches" id="spSw"></div>
 <div class="panel" id="spRead"></div>
-<figcaption>Figure 1. Planck's spectrum per unit wavelength of gas at temperature $T$ (dashed) and the spectrum the camera receives, $B(gT)$ (solid), on the same scale. The colored strip is the visible range. The swatches show each spectrum's color with its brightness divided out (its chromaticity, computed from the CIE color matching functions); the readout compares the brightness the eye sees with the total. Sliders are logarithmic; $g = 1.5$ is the approaching inner edge of lesson E5.</figcaption>
+<figcaption>Figure 1. The light of glowing gas at each wavelength. Dashed: as the gas sends it. Solid: as the camera sees it. The colored strip is the light that the eye can see. The two squares show the colors, without the brightness. Put $T$ to 5000 K and move $g$ slowly from 0.3 to 1.5.</figcaption>
 </figure>
 
-<h2 id="5">5. What the eye sees is not $g^4$</h2>
+<details class="worked"><summary>The proof in one line</summary>
+<p>Planck's formula for a blackbody is $B_\nu(T) = \dfrac{2h\nu^3/c^2}{e^{h\nu/kT} - 1}$. ($h$ is Planck's constant here, and $k$ is Boltzmann's.) Apply the rule of the last box. In the top, $g^3$ cancels against $(1/g)^3$. In the exponent, $g$ moves over to the temperature:</p>
+$$g^3\,B_{\nu/g}(T) = g^3\cdot\frac{2h(\nu/g)^3/c^2}{e^{h\nu/(g\,kT)} - 1} = \frac{2h\nu^3/c^2}{e^{h\nu/k(gT)} - 1} = B_\nu(gT).$$
+</details>
 
-<p>The $g^4$ law is for the total power at all frequencies. The eye, and an sRGB pixel, only respond to visible light, and a blackbody's visible brightness (its luminance $Y$) depends on temperature very differently from $T^4$. Below about 6500 K the peak of the spectrum is in the infrared and a hotter blackbody pushes its steep short-wavelength edge into the visible: luminance rises faster than $T^4$, about as $T^8$ at 3000 K and $T^{13}$ at 2000 K. Above about 6500 K the peak has moved into the ultraviolet and the visible band sits on the gentle long-wavelength side, where intensity grows only in proportion to $T$: luminance rises as $T^{2.8}$ at 10 000 K and approaches $T^1$ for very hot gas. Figure 2 shows what that does to the brightness ratio.</p>
+<h2 id="4">4. The eye does not see $g^4$</h2>
+
+<p>$g^4$ is the change of <i>all</i> the light, including infrared and ultraviolet. A camera chip or an eye sees only a small window. What happens in this window?</p>
+<div class="tablewrap"><table>
+<tr><th>temperature of the gas</th><th>visible brightness for $g = 1.5$</th><th>visible brightness for $g = 0.5$</th></tr>
+<tr><td class="num">3000 K</td><td class="num">× 17</td><td class="num">÷ 3900</td></tr>
+<tr><td class="num">4500 K</td><td class="num">× 6.9</td><td class="num">÷ 280</td></tr>
+<tr><td class="num">20 000 K</td><td class="num">× 1.9</td><td class="num">÷ 4.7</td></tr>
+<tr><td class="num">100 000 K</td><td class="num">× 1.6</td><td class="num">÷ 2.3</td></tr>
+<tr><td>all light, $g^4$</td><td class="num">× 5.1</td><td class="num">÷ 16</td></tr>
+</table></div>
+<p>The differences are enormous. Why?</p>
+<p><b>Cool gas</b> shines mostly in the infrared. Only the last little bit of its spectrum reaches into the visible window, like the tip of a wave that just reaches your feet on the beach. If the wave moves a little toward you, you stand in the water. If it moves a little away, your feet are dry. So a small shift has a huge effect.</p>
+<p><b>Very hot gas</b> shines mostly in the ultraviolet. The visible window is far out on the other side, where the spectrum is flat. A shift changes little there.</p>
+<p>So for a picture, the temperature of the gas decides how lopsided the disk looks. At 5000 K the dark side disappears completely. At 100 000 K one would hardly notice a difference.</p>
 
 <figure>
 <div class="svgfig" id="brBox"><svg id="brFig" role="img" aria-label="Log-log plot of the brightness ratio against the redshift factor: the bolometric g to the fourth line, the g cubed line, and three curves for the visible luminance of blackbodies at 3000, 6500 and 20000 kelvin, steepest for the coolest."></svg></div>
@@ -90,14 +139,10 @@ $$B_\nu(T) = \frac{2h\nu^3/c^2}{e^{h\nu/kT} - 1}.$$
   <span><i class="swatch" style="border-color:var(--green)"></i> visible, gas at 6500 K</span>
   <span><i class="swatch" style="border-color:var(--blue)"></i> visible, gas at 20 000 K</span>
 </div>
-<figcaption>Figure 2. How much brighter or dimmer shifted light looks, $Y(gT)/Y(T)$, against $g$, for three gas temperatures, next to the total power $g^4$ (hover for values). For gas cooler than about 6500 K the visible brightness changes faster than $g^4$; for hotter gas, slower.</figcaption>
+<figcaption>Figure 2. How the visible brightness changes with $g$, for three temperatures. The dashed line is $g^4$, the change of all light. Move the pointer over the figure to read the values.</figcaption>
 </figure>
 
-<p>The consequences for a black hole disk are large. Gas at 4500 K, the temperature used for the disk in Interstellar, seen with $g = 1.5$ looks 6.9 times brighter, not 5.1; seen with $g = 0.5$ it looks 280 times dimmer, not 16. A cool disk is far more lopsided to the eye than to a bolometer, which is part of why the film's team found the physically shifted disk so hard to read. Hot gas at 30 000 K is much more even: 1.8 times brighter and 3.4 times dimmer for the same shifts.</p>
-
-<h2 id="6">6. Color only, or color and brightness</h2>
-
-<p>The paper that describes the film's renderer illustrates the shifts in stages: the disk unshifted, then with only its colors shifted, then with color and brightness together. Figure 3 does the same with the live renderer. "Color only" keeps each sample's unshifted luminance and changes its chromaticity to that of a blackbody at $gT$; it is not physical, but it shows how much of the change is color and how much is brightness.</p>
+<h2 id="5">5. Color and brightness, separately</h2>
 
 <figure>
 <div id="csHost"></div>
@@ -111,51 +156,81 @@ $$B_\nu(T) = \frac{2h\nu^3/c^2}{e^{h\nu/kT} - 1}.$$
   <label>hottest temperature <input id="csT" type="range" min="3000" max="20000" step="100" value="5000"> <b id="csTOut"></b></label>
 </div>
 <div class="panel" id="csRead"></div>
-<figcaption>Figure 3. The disk shaded as a blackbody at the Novikov–Thorne temperature (lesson E7), its hottest radius at the temperature chosen, inner edge at the ISCO (drag to orbit, scroll to zoom). "Color only" changes each sample's color to a blackbody at $gT$ but keeps its unshifted brightness; "color and brightness" is the physical result. The exposure keeps the hottest gas, unshifted, equally bright at every temperature. Try a hot disk (20 000 K) and a cool one (3000 K). Rendered live on your GPU.</figcaption>
+<figcaption>Figure 3. The disk, glowing at its temperature (lesson E7), live. "Color only" gives each piece of gas the color of the temperature $gT$ but keeps the brightness that it would have without the shift. This is not physics, but it shows what each part does. Try 3000 K and 20 000 K.</figcaption>
 </figure>
 
-<p>With color only, the approaching side turns bluish-white and the receding side orange, but the disk keeps its overall shape and balance. Adding the brightness change is what makes the disk lopsided. At 20 000 K even the redshifted side is still bluish: a blackbody at $0.4 \times 20\,000 = 8000$ K is still slightly blue. At 3000 K everything is orange to begin with and the receding side all but disappears.</p>
+<p>With "color only" the left side gets white or bluish and the right side orange, but the disk still looks balanced. When you add the brightness, it becomes lopsided. At 20 000 K even the right side stays bluish. Why? For $g = 0.4$ it looks like 8000 K, and that is still more blue than white.</p>
 
-<h2 id="7">7. In HLSL</h2>
+<h2 id="6">6. In HLSL</h2>
 
-<p>For gas that glows as a blackbody, the shifted color is one lookup in a table of blackbody colors over temperature (lesson E7 builds the table; lesson E10 bakes it as a texture). A color that is not a spectrum, such as the painted gradient of part C, cannot be shifted in hue honestly, because there is no spectrum to move; the brightness law $g^4$ is the defensible part, and lesson E10 exposes its exponent as an artistic control.</p>
+<p>We need a table: the color for each temperature. Lesson E7 fills it and lesson E10 sends it to the shader. It is a texture with one row of 512 pixels. The temperatures go from 631 K to 10 million K. That is a wide range, so the table is even in the <i>logarithm</i> of the temperature. Each pixel holds a color and, in <code>w</code>, the visible brightness.</p>
 
-<pre class="language-hlsl"><code class="language-hlsl">// Linear sRGB color and luminance (w) of a blackbody at temperature T, from a 1D table over log10(T).
+<pre class="language-hlsl"><code class="language-hlsl">Texture2D&lt;float4> g_BlackbodyLUT;        // 512 x 1
+SamplerState sampler_g_BlackbodyLUT;     // bilinear, clamp
+
+#define kLogTMin 2.8                     // log10 of the lowest and highest temperature
+#define kLogTMax 7.0
+
+// Linear color (rgb) and visible brightness (w) of glowing gas with the temperature T.
 float4 Blackbody(float T)
 {
     float x = saturate((log10(T) - kLogTMin) / (kLogTMax - kLogTMin));
-    float u = (x * 511.0f + 0.5f) / 512.0f;   // centers of the 512 texels
-    return g_BlackbodyLUT.SampleLevel(sampler_g_BlackbodyLUT, float2(u, 0.5f), 0);
+    float u = (x * 511.0 + 0.5) / 512.0;      // from the center of the first texel to the last
+    return g_BlackbodyLUT.SampleLevel(sampler_g_BlackbodyLUT, float2(u, 0.5), 0);
 }
 
-// Gas glowing as a blackbody at temperature T, seen with redshift factor g: g^3 B_{nu/g}(T) = B_nu(g T), so the
-// camera sees a blackbody at g T. Color and brightness come out of the same lookup.
+// Gas with the temperature T, seen with the redshift factor g: it looks like gas at g T.
 float3 ShiftedBlackbody(float T, float g)
 {
     return Blackbody(g * T).rgb;
 }
 
-// The same color but with the unshifted luminance (the "color only" view of Figure 3; not physical).
+// Only the color changes, the brightness stays ("color only" in Figure 3; not physical).
 float3 ShiftedBlackbodyColorOnly(float T, float g)
 {
     float4 shifted = Blackbody(g * T);
-    return shifted.rgb * (Blackbody(T).w / max(shifted.w, 1e-30f));
+    return shifted.rgb * (Blackbody(T).w / max(shifted.w, 1e-30));
 }
 
-// A painted color with no spectrum behind it: only the total brightness law is exact.
+// A painted color, such as the ramp of chapter C: only the brightness can change.
 float3 ShiftedPaintedColor(float3 color, float g)
 {
-    return color * pow(g, 4.0f);
+    return color * pow(g, 4.0);
 }</code></pre>
 
-<p>The ray marcher of lesson C6 composites emission and absorption sample by sample. With a source that radiates like a blackbody at the local temperature, the invariant form of the transfer equation says the same thing as above: each sample contributes its blackbody color at its own $gT$, weighted by its opacity and the transmittance in front of it. Strictly, the optical depth of a step should use the path length measured by the gas, which differs from the world-space length by the factor $1/g$ relative to the camera's; the renderer keeps world-space lengths, a simplification that changes how translucent the fast inner gas looks but not its color.</p>
+<p>The last function is for the painted disk of chapter C. Its colors do not come from a spectrum. We do not know what is in the infrared of a painted orange, so we cannot say what color it gets. We change only the brightness, and that is honest.</p>
 
-<h2 id="8">8. Takeaways</h2>
+<h2 id="7">7. What a black hole renderer takes from this</h2>
+
 <ul>
-<li><b>A pixel records specific intensity,</b> which is constant along rays in flat space, so lensing magnification comes for free.</li>
-<li><b>$I_\nu/\nu^3$ is invariant</b> (Liouville's theorem), so $I_{\nu,\text{cam}}(\nu) = g^3 I_{\nu,\text{gas}}(\nu/g)$ and the total brightness scales as $g^4$.</li>
-<li><b>A blackbody at $T$ is seen as a blackbody at $gT$,</b> exactly: one table lookup gives the shifted color and brightness.</li>
-<li><b>The eye's brightness is not $g^4$:</b> for gas cooler than about 6500 K it changes much faster, for hotter gas slower.</li>
+<li><b>Bent light needs no brightness correction.</b> Images get larger, not brighter.</li>
+<li><b>Glowing gas:</b> look up the color at $gT$. One texture read does the color and the brightness.</li>
+<li><b>Painted gas:</b> multiply by $g^4$. Lesson E10 turns the 4 into a slider.</li>
+<li><b>The temperature is an artistic control:</b> cool gas gives a dramatic picture, hot gas a balanced one.</li>
+</ul>
+
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>Gas has 6000 K. On one side of the disk $g = 1.41$, on the other $0.47$. Which temperatures do you see?</summary>
+<p>About 8500 K, bluish white, and 2800 K, orange.</p>
+</details>
+<details class="worked"><summary>By which factor do the two sides differ in total brightness?</summary>
+<p>$(1.41/0.47)^4 = 3^4 = 81$. In visible light it is much more, because 6000 K is still on the cool side.</p>
+</details>
+<details class="worked"><summary>The black hole shows a piece of the disk three times as large as it would be without bending. How much brighter are its pixels?</summary>
+<p>Not at all. There are three times as many of them.</p>
+</details>
+<details class="worked"><summary>Why does the last factor in section 2 count twice?</summary>
+<p>The sky has two directions, left-right and up-down. The cone gets narrower in both.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li><b>A pixel measures radiance.</b> It does not depend on the distance, and bending does not change it.</li>
+<li><b>The total brightness changes by $g^4$:</b> energy, rate, and twice the directions.</li>
+<li><b>Glowing gas with the temperature $T$ looks like glowing gas with $gT$.</b> Color and brightness are both right.</li>
+<li><b>The eye sees more or less than $g^4$:</b> much more for cool gas, much less for very hot gas.</li>
 </ul>
 
 <p class="small">References: C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), §22.6 (kinetic theory in curved spacetime, the invariance of $I_\nu/\nu^3$). G. B. Rybicki and A. P. Lightman, <i>Radiative Processes in Astrophysics</i>, Wiley (1979), chapters 1 and 4. O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie Interstellar", <i>Classical and Quantum Gravity</i> 32, 065001 (2015). C. Wyman, P.-P. Sloan and P. Shirley, "Simple analytic approximations to the CIE XYZ color matching functions", <i>Journal of Computer Graphics Techniques</i> 2(2), 1 (2013), used for the colors on this page.</p>

@@ -22,37 +22,88 @@
 </nav>
 
 <h1>Vectors, derivatives and Taylor series</h1>
-<p class="sub">The calculus every later page leans on. Nothing here is about black holes yet, but each tool reappears in the shader: the dot product decides whether a ray is heading inward, the cross product is the ray's angular momentum, and Taylor series decide how accurate an integrator is.</p>
+<p class="sub">The math that every later lesson uses, built up from small numbers. There is no black hole physics here yet, but we follow one light ray through the page and do with it what the shader does later.</p>
 
-<p class="lead">A black hole renderer pushes millions of light rays through a few hundred small steps each. To understand how the next position of a ray is computed, why one integration method beats another, and where the shader's formulas come from, we need three things: vectors (with their two products, and the matrices that act on them), derivatives (including partial derivatives and the chain rule), and Taylor series. This page builds all three from scratch, with an eye on how they are used later.</p>
+<p class="lead">A light ray near a black hole bends. To draw it, the shader moves it forward in many small steps. For each step it must know where the ray is, how fast that changes, and where the ray will be a moment later. There is one tool for each of these: <b>vectors</b> say where something is and which way it goes, <b>derivatives</b> say how fast something changes, and <b>Taylor series</b> predict a value one small step ahead. You need only school algebra, Pythagoras, and sine and cosine.</p>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> The dot product measures how much two vectors point the same way, the cross product measures the area they span (and, for position and velocity, the angular momentum), derivatives measure rates of change, and a Taylor series predicts a function a small step away, with an error whose size tells you how good the prediction is.
+<strong>One-sentence summary.</strong> The dot product tells how much two vectors point the same way, the cross product tells how much area they span, a derivative tells how fast something changes, and a Taylor series uses derivatives to predict a value a small step ahead.
 </div>
 
 <h2 id="1">1. Vectors and components</h2>
 
-<p>A <b>vector</b> is a quantity with a size and a direction: a displacement, a velocity, a force. Once we pick three perpendicular axes $x, y, z$, a vector is described by three numbers, its <b>components</b>:</p>
-$$\vect a = (a_x, a_y, a_z) = a_x\,\uvec x + a_y\,\uvec y + a_z\,\uvec z,$$
-<p>where $\uvec x, \uvec y, \uvec z$ are the unit vectors along the axes (a hat marks a vector of length 1). In HLSL this is simply a <code>float3</code>. Vectors add component by component, and multiplying by a number scales every component. The length (or <b>norm</b>) comes from Pythagoras:</p>
-$$|\vect a| = \sqrt{a_x^2 + a_y^2 + a_z^2}.$$
-<p>The most important vector in this series is the <b>position</b> $\vect r = (x, y, z)$ of a point of a light ray, measured from the black hole at the origin, and its distance $r = |\vect r|$ from the center. When the position changes with a parameter $\lambda$ (think of it as time for now), its rate of change is the <b>velocity</b> $\vect v = \dd\vect r/\dd\lambda$, computed component by component.</p>
+<p>A <b>vector</b> is an arrow: it has a length and a direction. A displacement, a velocity and a force are vectors. Once we choose axes, we can write the arrow as a list of numbers, its <b>components</b>. An arrow that goes 3 to the right and 4 up is $(3, 4)$. Its length comes from Pythagoras: $\sqrt{3^2 + 4^2} = \sqrt{25} = 5$.</p>
+<p>In three dimensions there is one more number. We write vectors in bold:</p>
+$$\vect a = (a_x, a_y, a_z), \qquad |\vect a| = \sqrt{a_x^2 + a_y^2 + a_z^2}.$$
+<p>The bars $|\vect a|$ mean "the length of $\vect a$". In HLSL, $\vect a$ is a <code>float3</code> and its length is <code>length(a)</code>. Two operations work on each component separately:</p>
+<ul>
+<li><b>Adding</b> puts one arrow after the other: $(3, 4) + (1, -2) = (4, 2)$.</li>
+<li><b>Multiplying by a number</b> stretches the arrow: $2\cdot(3, 4) = (6, 8)$, the same direction and twice as long.</li>
+</ul>
+<p>A <b>unit vector</b> is a vector of length 1, and a hat marks it: $\uvec u$. Divide any vector by its length and you get the unit vector in its direction: $(3, 4)/5 = (0.6, 0.8)$. HLSL calls this <code>normalize</code>. The unit vectors along the three axes are written $\uvec x$, $\uvec y$ and $\uvec z$.</p>
+
+<h3>Position, distance and velocity</h3>
+<p>Now the light ray that we follow through this page. The black hole sits at the origin $O$. To keep the numbers simple, the ray moves in a plane, so two components are enough.</p>
+
+<figure>
+<svg viewBox="0 0 460 300" role="img" aria-label="The black hole at the origin O, the position arrow from O to the ray at (3, 4), and the velocity arrow from the ray to the point (1, 4.5), where the ray is one unit of time later." style="display:block; width:100%; max-width:460px; margin:0 auto">
+  <line x1="30" y1="260" x2="440" y2="260" stroke="var(--muted)" stroke-opacity="0.45" stroke-width="1.2"/>
+  <line x1="150" y1="290" x2="150" y2="12" stroke="var(--muted)" stroke-opacity="0.45" stroke-width="1.2"/>
+  <line x1="300" y1="260" x2="300" y2="60" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 4"/>
+  <line x1="150" y1="260" x2="289" y2="74.7" stroke="var(--blue)" stroke-width="2.6"/>
+  <path d="M 297 64 L 293 78.5 L 284.2 71.9 Z" fill="var(--blue)"/>
+  <circle cx="150" cy="260" r="13" fill="var(--hole)" stroke="var(--muted)"/>
+  <line x1="300" y1="60" x2="213" y2="38.3" stroke="var(--orange)" stroke-width="2.6"/>
+  <path d="M 200 35 L 215 32.6 L 212.1 44.2 Z" fill="var(--orange)"/>
+  <circle cx="300" cy="60" r="4.5" fill="var(--ink)"/>
+  <g font-size="14" fill="var(--ink)">
+    <text x="312" y="65">the ray now: (3, 4)</text>
+    <text x="196" y="20">one unit of time later: (1, 4.5)</text>
+    <text x="222" y="279">3</text>
+    <text x="307" y="172">4</text>
+    <text x="120" y="284">O</text>
+  </g>
+  <text x="138" y="158" font-size="14" fill="var(--blue)" text-anchor="end">position <tspan font-weight="700">r</tspan></text>
+  <line x1="144" y1="154" x2="218" y2="160" stroke="var(--blue)" stroke-width="1" stroke-opacity="0.6"/>
+  <text x="196" y="66" font-size="14" fill="var(--orange)">velocity <tspan font-weight="700">v</tspan></text>
+</svg>
+<figcaption>Figure 1. The ray of this page. The position arrow goes from the black hole to the ray. The velocity arrow shows how far the ray moves in one unit of time.</figcaption>
+</figure>
+
+<ul>
+<li>The <b>position</b> $\vect r = (3, 4)$ is a vector: the arrow from the black hole to the ray.</li>
+<li>The <b>distance</b> $r = |\vect r| = 5$ is a number: the length of that arrow. It is the same letter, so watch the font. Bold $\vect r$ is the arrow, plain $r$ is its length.</li>
+<li>The <b>velocity</b> $\vect v = (-2, 0.5)$ says how much the position changes in one unit of time. The ray moves 2 to the left and 0.5 up. One unit of time later it is at $(3 - 2,\ 4 + 0.5) = (1, 4.5)$.</li>
+</ul>
+<p>We write $t$ for the time. You can read "one unit of time" as one second.</p>
 
 <div class="callout">
-<b>A warning about components.</b> The components of a vector depend on the axes you choose; the vector itself (the arrow) does not. Rotating the axes changes the three numbers but not the length or direction of the arrow. Chapter A is largely about this distinction: in the curved coordinates needed for black holes, the components change from point to point in a more complicated way, and the formulas must be built so that the answer does not depend on the coordinates.
+<b>The numbers depend on the axes, the arrow does not.</b> The arrow $(3, 4)$ has length 5. Now turn the axes so that the new $x$ axis lies along the arrow. The same arrow is then $(5, 0)$. The numbers are different, but the arrow and its length did not change. Keep this in mind: most of chapter A is about telling the arrow apart from the numbers that describe it.
 </div>
 
 <h2 id="2">2. The dot product: how much two vectors agree</h2>
 
-<p>The <b>dot product</b> (or scalar product) of two vectors is a number:</p>
-$$\vect a\cdot\vect b = a_x b_x + a_y b_y + a_z b_z = |\vect a|\,|\vect b|\cos\theta,$$
-<p>where $\theta$ is the angle between them. The two expressions agree, and that is what makes the dot product useful: the first is easy to compute, the second tells you what it means.</p>
+<p>The <b>dot product</b> of two vectors is a number. Multiply the components in pairs and add:</p>
+$$\vect a\cdot\vect b = a_x b_x + a_y b_y + a_z b_z.$$
+<p>Take $\vect a = (4, 0)$ and $\vect b = (2, 3)$. Then $\vect a\cdot\vect b = 4\cdot2 + 0\cdot3 = 8$. What does the 8 mean?</p>
+<p>The arrow $\vect a$ is 4 long and lies along the $x$ axis. Let $\vect b$ drop its shadow straight down onto that axis. The shadow is 2 long, and $4\cdot2 = 8$. So the dot product is <b>the length of $\vect a$ times the length of the shadow of $\vect b$ on it</b>. The shadow is called the <b>projection</b> of $\vect b$ on $\vect a$. If $\theta$ is the angle between the arrows, the shadow has the length $|\vect b|\cos\theta$, so</p>
+$$\vect a\cdot\vect b = |\vect a|\,|\vect b|\cos\theta.$$
+<p>This is true for every pair of arrows, not only when $\vect a$ lies along the $x$ axis: we can always turn the axes until it does, and turning the axes does not change the dot product. So there are two formulas for the same number. The first is easy to compute. The second tells you what the number means, and above all what its sign means:</p>
+<div class="tablewrap"><table>
+<tr><th>$\vect a\cdot\vect b$</th><th>angle $\theta$</th><th>the two arrows</th></tr>
+<tr><td>positive</td><td>less than $90°$</td><td>point roughly the same way</td></tr>
+<tr><td>zero</td><td>exactly $90°$</td><td>are perpendicular: there is no shadow</td></tr>
+<tr><td>negative</td><td>more than $90°$</td><td>point roughly opposite ways: the shadow falls backward</td></tr>
+</table></div>
+<p>Two special cases are used all the time:</p>
 <ul>
-<li>It is positive when the vectors point roughly the same way ($\theta \lt 90°$), zero when they are perpendicular, and negative when they point roughly opposite ways.</li>
-<li>$\vect a\cdot\vect a = |\vect a|^2$: the squared length. A shader computes <code>dot(pos, pos)</code> to get $r^2$ without a square root.</li>
-<li>If $\uvec u$ is a unit vector, $\vect b\cdot\uvec u$ is the length of the <b>projection</b> of $\vect b$ onto the direction $\uvec u$: the shadow $\vect b$ casts on that line.</li>
+<li><b>A vector with itself</b> gives its squared length: $\vect a\cdot\vect a = |\vect a|^2$. The shader computes <code>dot(pos, pos)</code> to get $r^2$ without a square root.</li>
+<li><b>A vector with a unit vector</b> gives just the shadow: $\vect b\cdot\uvec u$ is the length of the shadow of $\vect b$ on the direction $\uvec u$, with a minus sign if it falls backward.</li>
 </ul>
-<p>The black hole shader uses the sign right away. A ray at position $\vect r$ moving with velocity $\vect v$ is heading toward the center exactly when $\vect r\cdot\vect v \lt 0$: the velocity has a component pointing back along $\vect r$. Drag the two arrows below to see the projection (green) and the sign of the dot product.</p>
+
+<p><b>Is our ray coming closer to the black hole?</b> With $\vect r = (3, 4)$ and $\vect v = (-2, 0.5)$,</p>
+$$\vect r\cdot\vect v = 3\cdot(-2) + 4\cdot0.5 = -4.$$
+<p>The arrow $\vect r$ points away from the black hole. The negative sign says that $\vect v$ goes backward along $\vect r$, so toward the black hole. Yes, the ray is coming closer. The shader uses exactly this test. (Section 5 proves that the sign is always right.)</p>
 
 <figure>
 <div class="svgfig dragfig" id="dotBox"><svg id="dotFig" role="img" aria-label="Two draggable vectors a and b, with the projection of b onto a and the parallelogram they span."></svg></div>
@@ -60,41 +111,61 @@ $$\vect a\cdot\vect b = a_x b_x + a_y b_y + a_z b_z = |\vect a|\,|\vect b|\cos\t
 <div class="legend">
   <span><i class="swatch" style="border-color:var(--blue)"></i> $\vect a$</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> $\vect b$</span>
-  <span><i class="swatch" style="border-color:var(--green)"></i> projection of $\vect b$ on $\vect a$</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> projection (shadow) of $\vect b$ on $\vect a$</span>
   <span><i class="dot" style="background:var(--purple);opacity:.45"></i> parallelogram, area $|\vect a\times\vect b|$</span>
 </div>
-<figcaption>Figure 1. Drag the tips of $\vect a$ and $\vect b$. The dot product is the length of $\vect a$ times the signed length of the green projection; the cross product (section 3) is the shaded area.</figcaption>
+<figcaption>Figure 2. Drag the tips of $\vect a$ and $\vect b$. The dot product is the length of $\vect a$ times the length of the green shadow. Move $\vect b$ until the shadow falls backward, and the sign turns negative. The shaded area belongs to the cross product, which comes in section 3.</figcaption>
 </figure>
 
-<h3>A matrix times a vector: one dot product per row</h3>
-<p>A <b>matrix</b> is a table of numbers. Multiplying it by a vector gives a new vector, and the recipe is one dot product per row: lay the vector over the row, multiply the pairs, add them up.</p>
+<h3 id="matrix">A matrix times a vector: one dot product per row</h3>
+<p>A <b>matrix</b> is a table of numbers. A matrix times a vector gives a new vector. Each row of the matrix gives one number of the result: take the dot product of that row with the vector.</p>
 $$\begin{pmatrix}2 & 1\\ 0 & 3\end{pmatrix}\begin{pmatrix}4\\ 5\end{pmatrix} = \begin{pmatrix}2\cdot4 + 1\cdot5\\ 0\cdot4 + 3\cdot5\end{pmatrix} = \begin{pmatrix}13\\ 15\end{pmatrix}.$$
-<p>Write $M_{ij}$ for the number in row $i$ and column $j$. Then number $i$ of the result is $\sum_j M_{ij}\,v_j$: stay on row $i$, run through its columns $j$, and add. In HLSL it is <code>mul(M, v)</code>.</p>
-<p>The same product can be read by columns, which shows what a matrix <i>does</i>:</p>
+<p>In general, $M_{ij}$ is the number in row $i$ and column $j$, with the row first. Number $i$ of the result is</p>
+$$M_{i1}\,v_1 + M_{i2}\,v_2 = \sum_j M_{ij}\,v_j.$$
+<p>The sign $\sum_j$ means "let $j$ run through all its values and add everything up". It is a <code>for</code> loop over $j$. In HLSL the whole product is <code>mul(M, v)</code>.</p>
+<p><b>What does a matrix do to an arrow?</b> Put in $\uvec x = (1, 0)$, and the result is $(2, 0)$, the first column. Put in $\uvec y = (0, 1)$, and the result is $(1, 3)$, the second column. So the columns show where the two axis arrows land. Our vector $(4, 5)$ is 4 steps of $\uvec x$ and 5 steps of $\uvec y$, so it lands at 4 steps of the first column and 5 steps of the second:</p>
 $$4\begin{pmatrix}2\\ 0\end{pmatrix} + 5\begin{pmatrix}1\\ 3\end{pmatrix} = \begin{pmatrix}13\\ 15\end{pmatrix}.$$
-<p>The columns are the places where $\uvec x$ and $\uvec y$ end up, and the vector says how much of each to take. So a matrix stretches, tilts and turns the whole plane, and its columns tell you where the axes land.</p>
+<p>The result is the same as before. In this way a matrix stretches, tilts and turns the whole plane.</p>
 <p>Four terms come back in the next lessons:</p>
 <ul>
-<li>A <b>diagonal</b> matrix has zeros everywhere off its diagonal. $\operatorname{diag}(4, 1)$ multiplies the first component by 4 and the second by 1, and nothing mixes.</li>
+<li>A <b>diagonal</b> matrix has zeros everywhere except on the diagonal from the top left to the bottom right. $\operatorname{diag}(4, 1)$ is short for $\begin{pmatrix}4 & 0\\ 0 & 1\end{pmatrix}$. It multiplies the first component by 4 and the second by 1.</li>
 <li>The <b>identity</b> matrix is $\operatorname{diag}(1, 1)$. It changes nothing.</li>
-<li>The <b>inverse</b> $M^{-1}$ undoes $M$. For a diagonal matrix you invert each entry: the inverse of $\operatorname{diag}(4, 1)$ is $\operatorname{diag}(\tfrac14, 1)$.</li>
-<li>The <b>transpose</b> $M^{\mathsf T}$ swaps rows and columns.</li>
+<li>The <b>inverse</b> $M^{-1}$ undoes what $M$ did. For a diagonal matrix, take one over each entry: the inverse of $\operatorname{diag}(4, 1)$ is $\operatorname{diag}(\tfrac14, 1)$.</li>
+<li>The <b>transpose</b> $M^{\mathsf T}$ swaps rows and columns: $\begin{pmatrix}2 & 1\\ 0 & 3\end{pmatrix}^{\mathsf T} = \begin{pmatrix}2 & 0\\ 1 & 3\end{pmatrix}$.</li>
 </ul>
 
-<h2 id="3">3. The cross product: area, perpendicularity and angular momentum</h2>
+<h2 id="3">3. The cross product: area and angular momentum</h2>
 
 <p>The <b>cross product</b> of two vectors in three dimensions is another vector:</p>
 $$\vect a\times\vect b = (a_y b_z - a_z b_y,\;\; a_z b_x - a_x b_z,\;\; a_x b_y - a_y b_x).$$
-<p>Again the formula hides a geometric meaning:</p>
+<p>You do not have to remember the formula, because HLSL has <code>cross(a, b)</code>. The meaning is what counts:</p>
 <ul>
-<li>Its <b>direction</b> is perpendicular to both $\vect a$ and $\vect b$, following the right-hand rule (curl the fingers of your right hand from $\vect a$ to $\vect b$; the thumb points along $\vect a\times\vect b$).</li>
-<li>Its <b>length</b> is $|\vect a|\,|\vect b|\sin\theta$, the area of the parallelogram spanned by $\vect a$ and $\vect b$.</li>
-<li>It is zero when the vectors are parallel, and it changes sign when you swap them: $\vect b\times\vect a = -\vect a\times\vect b$.</li>
+<li>Its <b>length</b> is the area of the parallelogram that $\vect a$ and $\vect b$ span. As a formula, $|\vect a\times\vect b| = |\vect a|\,|\vect b|\sin\theta$.</li>
+<li>Its <b>direction</b> is perpendicular to both. Curl the fingers of your right hand from $\vect a$ to $\vect b$, and your thumb points along $\vect a\times\vect b$.</li>
+<li>If the two arrows are <b>parallel</b>, they span no area, so the cross product is zero. In particular, $\vect a\times\vect a = \vect 0$.</li>
+<li>If you <b>swap</b> the two, the sign changes: $\vect b\times\vect a = -\,\vect a\times\vect b$.</li>
 </ul>
+<p>When both arrows lie in the $xy$ plane, only the last component is left, $a_x b_y - a_y b_x$. For $\vect a = (4, 0)$ and $\vect b = (2, 3)$ it is $4\cdot3 - 0\cdot2 = 12$. Check it with the area: the parallelogram has the base 4 and the height 3, and $4\cdot3 = 12$.</p>
 
-<p>For a moving point, the cross product of position and velocity is its <b>angular momentum</b> (per unit mass):</p>
+<h3>Angular momentum: a number that stays the same</h3>
+<p>For a moving point, the cross product of position and velocity has its own name, the <b>angular momentum</b>. We call its length $h$:</p>
 $$\vect L = \vect r\times\vect v, \qquad h = |\vect r\times\vect v|.$$
-<p>Two facts about $h$ carry through this whole series. First, for a point moving in a straight line at constant speed, $h$ does not change: as the point slides along the line, the parallelogram spanned by $\vect r$ and $\vect v$ is sheared, but its base $|\vect v|$ and its height (the distance $b$ of the line from the origin) stay the same, so $h = |\vect v|\,b$. Second, the same holds when the point is pulled toward the origin by any force that points along $\vect r$ (a <b>central force</b>): the force adds a change of velocity parallel to $\vect r$, and $\vect r\times\vect r = 0$, so $\vect L$ is constant. That is Kepler's second law (equal areas in equal times), and it is exactly the situation of a light ray passing a non-rotating black hole. The shader computes $h$ once per pixel:</p>
+<p>(Physics books also multiply by the mass. We leave it out.) For our ray, $h = 3\cdot0.5 - 4\cdot(-2) = 1.5 + 8 = 9.5$.</p>
+<p>Why give this number a name? Because in two important cases it <b>does not change</b> while the point moves.</p>
+
+<p><b>Case 1: nothing pulls on the point.</b> It moves in a straight line at constant speed. Take the velocity $(1, 0)$ and a line that passes $O$ at a distance of 2:</p>
+<div class="tablewrap"><table>
+<tr><th>position $\vect r$</th><th>velocity $\vect v$</th><th>$x\cdot v_y - y\cdot v_x$</th><th>$h$</th></tr>
+<tr><td>$(-3, 2)$</td><td>$(1, 0)$</td><td>$-3\cdot0 - 2\cdot1 = -2$</td><td class="num">2</td></tr>
+<tr><td>$(0, 2)$</td><td>$(1, 0)$</td><td>$0\cdot0 - 2\cdot1 = -2$</td><td class="num">2</td></tr>
+<tr><td>$(5, 2)$</td><td>$(1, 0)$</td><td>$5\cdot0 - 2\cdot1 = -2$</td><td class="num">2</td></tr>
+</table></div>
+<p>In a picture: the parallelogram leans over more and more, but its base (the speed, 1) and its height (the distance from $O$ to the line, 2) stay the same. So its area stays the same too.</p>
+
+<p><b>Case 2: something pulls the point straight toward $O$.</b> Such a force is called a <b>central force</b>. Give our ray at $(3, 4)$ a small kick straight toward $O$. The kick must be a multiple of $\vect r$, for example $-0.1\cdot(3, 4) = (-0.3, -0.4)$. The velocity changes from $(-2, 0.5)$ to $(-2.3, 0.1)$. The new angular momentum is</p>
+$$h = 3\cdot0.1 - 4\cdot(-2.3) = 0.3 + 9.2 = 9.5.$$
+<p>It is the same as before the kick. The reason is the rule about parallel arrows: the kick is parallel to $\vect r$, so together they span no area, and nothing is added to $\vect r\times\vect v$.</p>
+<p>Planets around the Sun are in case 2, and so is light near a black hole that does not spin (lesson B9). That is why the shader computes $h$ only once per pixel and then uses it for the whole ray:</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">float3 pos = cameraPos;                 // position of the ray, black hole at the origin
 float3 vel = rayDirection;              // unit length at the start
@@ -109,14 +180,27 @@ bool inward = dot(pos, vel) &lt; 0.0;      // heading toward the black hole?</co
   <button id="crPull" type="button">pulled toward O</button>
 </div>
 <div class="panel" id="crRead"></div>
-<figcaption>Figure 2. A point moving past the origin $O$ (drag to rotate, scroll to zoom). The purple parallelogram spanned by $\vect r$ (blue) and $\vect v$ (orange) changes shape as the point moves, but its area, $h = |\vect r\times\vect v|$, does not. That stays true when the point is pulled toward $O$, because the pull is parallel to $\vect r$.</figcaption>
+<figcaption>Figure 3. A point moves past the origin $O$ (drag to rotate, scroll to zoom). Move the time slider and watch the readout. The distance and the angle change, and with the pull the speed changes too. But the area of the purple parallelogram, $h = |\vect r\times\vect v|$, stays the same in both cases.</figcaption>
 </figure>
 
 <h2 id="4">4. Derivatives: rates of change</h2>
 
-<p>The <b>derivative</b> of a function $f(x)$ is its rate of change: the slope of its graph. It is defined as the limit of the slope of a secant line through two nearby points:</p>
-$$f'(x) = \tder{f}{x} = \lim_{\Delta\to 0}\frac{f(x + \Delta) - f(x)}{\Delta}.$$
-<p>The figure shows the secant (orange) for a finite $\Delta$ and the tangent (green) it approaches. Notice in the readout that the error of the secant slope is roughly proportional to $\Delta$: halve $\Delta$ and the error halves. That "error proportional to the step" is our first example of an <b>order of accuracy</b> (first order). Section 5 explains where it comes from.</p>
+<p>How fast does $f(x) = x^2$ grow when $x$ is 3? Let us try it. We have $f(3) = 9$. Now take a step, call its size $\Delta$ (the Greek letter delta), and look at how much $f$ changed <i>per unit of step</i>:</p>
+<div class="tablewrap"><table>
+<tr><th>step $\Delta$</th><th>$f(3 + \Delta)$</th><th>change of $f$</th><th>change divided by $\Delta$</th></tr>
+<tr><td class="num">1</td><td class="num">16</td><td class="num">7</td><td class="num">7</td></tr>
+<tr><td class="num">0.1</td><td class="num">9.61</td><td class="num">0.61</td><td class="num">6.1</td></tr>
+<tr><td class="num">0.01</td><td class="num">9.0601</td><td class="num">0.0601</td><td class="num">6.01</td></tr>
+<tr><td class="num">0.001</td><td class="num">9.006001</td><td class="num">0.006001</td><td class="num">6.001</td></tr>
+</table></div>
+<p>The smaller the step, the closer the last column comes to 6. This 6 is the <b>derivative</b> of $f$ at $x = 3$: near this place, $f$ changes 6 times as much as $x$. The definition says the same in symbols:</p>
+$$f'(x) = \lim_{\Delta\to 0}\frac{f(x + \Delta) - f(x)}{\Delta}.$$
+<p>The fraction is the last column of the table. The sign $\lim_{\Delta\to0}$ means "the number it approaches when $\Delta$ shrinks to 0".</p>
+<p>On a graph, the fraction is the slope of a straight line through two points of the curve, called a <b>secant</b>. When the two points move together, the secant becomes the <b>tangent</b>, the line that just touches the curve. So the derivative is the slope of the tangent.</p>
+<p>The table shows one more thing. The error of the last column is 1, then 0.1, then 0.01: ten times smaller steps give a ten times smaller error. An error that shrinks in proportion to the step is called a <b>first order</b> error. Section 6 shows where it comes from.</p>
+
+<h3>The second derivative</h3>
+<p>The slope $f'$ usually changes from place to place, so we can ask how fast <i>it</i> changes. That is the <b>second derivative</b>, $f''$. On a graph it tells how strongly the curve bends. For motion the chain is: position, velocity (how fast the position changes), <b>acceleration</b> (how fast the velocity changes). So the acceleration is the second derivative of the position.</p>
 
 <figure>
 <div class="svgfig dragfig" id="derBox"><svg id="derFig" role="img" aria-label="A curve with a secant line and the tangent line at a draggable point."></svg></div>
@@ -124,77 +208,170 @@ $$f'(x) = \tder{f}{x} = \lim_{\Delta\to 0}\frac{f(x + \Delta) - f(x)}{\Delta}.$$
   <label>step $\Delta$ <input id="derD" type="range" min="-3" max="0.3" step="0.01" value="-0.3"> <b id="derDOut"></b></label>
 </div>
 <div class="panel" id="derRead"></div>
-<figcaption>Figure 3. $f(x) = \sin x + 0.25\,x$. Drag the point along the curve and shrink $\Delta$: the secant slope approaches the derivative, and the error divided by $\Delta$ settles to a constant ($f''/2$).</figcaption>
+<figcaption>Figure 4. The curve $f(x) = \sin x + 0.25\,x$ with a secant (orange) and the tangent (green). Drag the point along the curve and make $\Delta$ smaller: the secant turns into the tangent. The row "error / Δ" settles to a fixed number, which shows that the error is proportional to $\Delta$. That number is half the second derivative, $f''/2$, and section 6 explains why.</figcaption>
 </figure>
 
-<h3>Notation</h3>
-<p>Physicists write derivatives with respect to "time" with a dot: $\dot r = \dd r/\dd\lambda$, $\ddot r = \dd^2 r/\dd\lambda^2$. A prime means a derivative with respect to the function's own variable, often $r$: $V'(r) = \dd V/\dd r$. Derivatives of vectors act on each component: $\dot{\vect r} = (\dot x, \dot y, \dot z)$.</p>
+<h3>How derivatives are written</h3>
+<p>The same idea has several spellings. You will meet all of them:</p>
+<div class="tablewrap"><table>
+<tr><th>written</th><th>say</th><th>meaning</th></tr>
+<tr><td>$f'(x)$</td><td>"f prime"</td><td>how fast $f$ changes when $x$ changes</td></tr>
+<tr><td>$\tder{f}{x}$</td><td>"d f by d x"</td><td>the same thing. $\dd f$ and $\dd x$ stand for tiny changes: a tiny change of $f$ divided by the tiny step in $x$ that caused it</td></tr>
+<tr><td>$\dot r = \tder{r}{t}$</td><td>"r dot"</td><td>a dot always means "how fast it changes with <b>time</b>"</td></tr>
+<tr><td>$\ddot r$</td><td>"r double dot"</td><td>the second derivative with respect to time: an acceleration</td></tr>
+<tr><td>$\dot{\vect r} = (\dot x, \dot y, \dot z)$</td><td>"bold r dot"</td><td>for a vector, one derivative per component. This is the velocity $\vect v$</td></tr>
+</table></div>
+<p>For our ray, $\dot x = -2$ and $\dot y = 0.5$.</p>
+
+<div class="callout" id="lambda">
+<b>For later: the letter $\lambda$.</b> On this page $t$ is the time, and we use nothing else. In later lessons you will often see the Greek letter $\lambda$ (lambda) in its place, for example $\dot r = \tder{r}{\lambda}$. It does the same job: it is a number that grows as the ray moves along its path, like a counter. It has its own letter because time is not one simple thing near a black hole. Clocks in different places run at different speeds, and $t$ will be the name of one particular clock. Until chapter B explains this, read $\lambda$ as "time". All the rules below work the same with either letter.
+</div>
 
 <h3>The rules you will need</h3>
-<p>Three rules do almost all the work in the derivations ahead.</p>
+<p>Nobody makes a table with tiny steps each time. A few rules give the derivative directly:</p>
 <ul>
-<li><b>Product rule:</b> $(fg)' = f'g + fg'$. It also holds for dot and cross products of vectors: $\frac{\dd}{\dd\lambda}(\vect a\cdot\vect b) = \dot{\vect a}\cdot\vect b + \vect a\cdot\dot{\vect b}$.</li>
-<li><b>Chain rule:</b> if $f$ depends on $r$ and $r$ depends on $\lambda$, then $\frac{\dd}{\dd\lambda}f(r(\lambda)) = f'(r)\,\dot r$. The derivation of the black hole's equation of motion uses exactly this, on an "effective potential" $V(r)$: $\frac{\dd}{\dd\lambda}V = V'(r)\,\dot r$.</li>
-<li><b>Powers:</b> $\frac{\dd}{\dd r} r^n = n\,r^{n-1}$, for any $n$, including negative ones: $\frac{\dd}{\dd r}\frac{1}{r^2} = -\frac{2}{r^3}$.</li>
+<li><b>Powers:</b> the derivative of $x^n$ is $n\,x^{n-1}$. So $x^2$ has the derivative $2x$, and at $x = 3$ this is 6, as in our table. The rule also works for negative powers: $\frac{1}{x^2}$ is $x^{-2}$, so its derivative is $-2\,x^{-3} = -\frac{2}{x^3}$.</li>
+<li><b>Sums and constant factors:</b> take the derivative of each part, and keep the factor. $x^2 + 3x^3$ has the derivative $2x + 9x^2$. A number on its own never changes, so its derivative is 0.</li>
+<li><b>Sine and cosine:</b> the derivative of $\sin x$ is $\cos x$, and the derivative of $\cos x$ is $-\sin x$.</li>
+<li><b>Product rule:</b> $(f\,g)' = f'g + f\,g'$. Think of a rectangle with the sides $f$ and $g$. When both sides grow a little, the area grows by one strip along each side. The rule also works for the dot product and the cross product of two vectors.</li>
+<li><b>Chain rule:</b> this one gets its own section, because we need it most.</li>
 </ul>
 
-<details class="worked"><summary>Worked example: the angular momentum of a straight line, with derivatives</summary>
-<p>For a point moving in a straight line, $\vect r(\lambda) = \vect r_0 + \lambda\,\vect v$ with constant $\vect v$. By the product rule,</p>
-$$\frac{\dd}{\dd\lambda}(\vect r\times\vect v) = \dot{\vect r}\times\vect v + \vect r\times\dot{\vect v} = \vect v\times\vect v + \vect r\times\vect 0 = \vect 0,$$
-<p>since a vector crossed with itself is zero. With a central force, $\dot{\vect v} = k(r)\,\vect r$ for some function $k$, and the second term is $k\,\vect r\times\vect r = \vect 0$ too. That is the whole proof that $h$ is conserved, used again in lessons A11 and B9.</p>
+<h3 id="chain1">The chain rule</h3>
+<p>Imagine a place where it gets warmer toward the east: every meter adds 2 °C. You run east at 4 meters per second. How fast does your thermometer rise?</p>
+$$2\ \frac{\text{°C}}{\text{meter}}\ \cdot\ 4\ \frac{\text{meters}}{\text{second}} = 8\ \frac{\text{°C}}{\text{second}}.$$
+<p>That is the chain rule. The time changes your place, and your place changes the temperature. It is a chain with two links, and you multiply the links. If $x$ is your place and $f(x)$ is the temperature there,</p>
+$$\tder{f}{t} = \tder{f}{x}\cdot\tder{x}{t}, \qquad\text{or shorter}\qquad \dot f = f'(x)\,\dot x.$$
+<p>Check it on a formula. Take $f = x^2$ and $x = 3t$.</p>
+<ul>
+<li><b>Without the chain rule:</b> put $x$ into $f$ to get $f = (3t)^2 = 9t^2$. The power rule gives $\dot f = 18t$.</li>
+<li><b>With the chain rule:</b> $f'(x) = 2x$ and $\dot x = 3$, so $\dot f = 2x\cdot3 = 6x$. Since $x = 3t$, this is $18t$. The same.</li>
+</ul>
+<p>In later lessons the chain rule is mostly used on functions of the distance $r$. If the distance changes at the rate $\dot r$, then $r^2$ changes at the rate $2r\,\dot r$. The $\dot r$ at the end is the second link of the chain. It is easy to forget.</p>
+
+<details class="worked"><summary>Worked example: why the angular momentum stays the same</summary>
+<p>In section 3 we saw with numbers that $\vect r\times\vect v$ does not change. The product rule proves it. Take the derivative with respect to time:</p>
+$$\tder{}{t}(\vect r\times\vect v) = \dot{\vect r}\times\vect v + \vect r\times\dot{\vect v}.$$
+<p><b>The first term</b> is zero: $\dot{\vect r}$ is the velocity $\vect v$, and $\vect v\times\vect v = \vect 0$, because an arrow is parallel to itself.</p>
+<p><b>The second term</b> contains the acceleration $\dot{\vect v}$. It is zero in both of our cases:</p>
+<ul>
+<li>Case 1, no force: the velocity does not change, so $\dot{\vect v} = \vect 0$.</li>
+<li>Case 2, a central force: the acceleration points along $\vect r$, so it is some number $k$ times $\vect r$. Then $\vect r\times(k\,\vect r) = k\,(\vect r\times\vect r) = \vect 0$.</li>
+</ul>
+<p>The derivative is zero, so $\vect r\times\vect v$ does not change, and neither does its length $h$. Lessons A11 and B9 use this again.</p>
 </details>
 
-<h3 id="partial">Partial derivatives and the gradient</h3>
-<p>A function of several variables, like $f(x, y) = x^2 + 3xy$, has a rate of change in each direction. The <b>partial derivative</b> $\partial f/\partial x$ is the ordinary derivative with respect to $x$ while holding $y$ fixed: here $\partial f/\partial x = 2x + 3y$ and $\partial f/\partial y = 3x$.</p>
-<p>Try it with numbers, at the point $x = 2$, $y = 1$. There $f = 2^2 + 3\cdot2\cdot1 = 10$. Now make a tiny step of 0.01, first only in $x$, then only in $y$:</p>
-<div class="tablewrap"><table>
-<tr><th>step</th><th>$f$ after the step</th><th>change of $f$, divided by 0.01</th><th>formula</th></tr>
-<tr><td>$x = 2.01$, $y = 1$</td><td class="num">10.0701</td><td class="num">7.01</td><td>$2x + 3y = 4 + 3 = 7$</td></tr>
-<tr><td>$x = 2$, $y = 1.01$</td><td class="num">10.0600</td><td class="num">6.00</td><td>$3x = 6$</td></tr>
-</table></div>
-<p>So a partial derivative answers a simple question: if I change only this one variable a little, how many times as much does $f$ change? The vector of all partial derivatives is the <b>gradient</b>:</p>
-$$\nabla f = \left(\pd{f}{x}, \pd{f}{y}, \pd{f}{z}\right).$$
-<p>It points in the direction in which $f$ grows fastest, and the rate of change along any unit direction $\uvec u$ is $\nabla f\cdot\uvec u$. The most useful gradient in this series is that of the distance: $\nabla r = \vect r/r$, the unit vector pointing away from the origin. Combined with the chain rule, any function of the distance alone has the gradient $\nabla f(r) = f'(r)\,\vect r/r$: it always points radially. Gravity derived from such a function is a central force, which is why $h$ is conserved around a non-rotating black hole.</p>
+<h2 id="5">5. Functions of several variables</h2>
 
-<h3>The chain rule with several variables</h3>
-<p>The chain rule above has a single link: $\lambda$ changes $r$, and $r$ changes $f$. Now move a point across a plane where the temperature is $T(x, y)$. As $\lambda$ grows, $x$ and $y$ both change, and each of them changes $T$. The two effects add up:</p>
-$$\tder{T}{\lambda} = \pd{T}{x}\,\tder{x}{\lambda} + \pd{T}{y}\,\tder{y}{\lambda}.$$
-<p>Read each product as "degrees per meter in this direction" times "meters per second in this direction". Suppose $T$ rises by 2 °C per meter to the east and by 3 °C per meter to the north, and you move at 4 m/s east and 1 m/s south. Going east warms you by $2\cdot4 = 8$ °C every second, going south cools you by $3\cdot1 = 3$ °C, so</p>
-$$\tder{T}{\lambda} = 2\cdot4 + 3\cdot(-1) = 5\ \text{°C per second}.$$
-<p>With more variables there are more terms, one per variable. For small steps the same rule is written without $\lambda$:</p>
+<h3 id="partial">Partial derivatives</h3>
+<p>So far each function had one input. The temperature on a map has two, $x$ and $y$. As an example, take</p>
+$$f(x, y) = x^2 + 3xy.$$
+<p>At the point $x = 2$, $y = 1$ it is $f = 2^2 + 3\cdot2\cdot1 = 10$. Now take a tiny step of 0.01, first only in $x$, then only in $y$:</p>
+<div class="tablewrap"><table>
+<tr><th>step</th><th>$f$ after the step</th><th>change of $f$, divided by 0.01</th></tr>
+<tr><td>only $x$: $(2.01,\ 1)$</td><td class="num">10.0701</td><td class="num">7.01, so about 7</td></tr>
+<tr><td>only $y$: $(2,\ 1.01)$</td><td class="num">10.0600</td><td class="num">6.00</td></tr>
+</table></div>
+<p>There are two answers now, one per variable. Each is called a <b>partial derivative</b>: it says how fast $f$ changes if you change only this one variable and keep the others fixed. It is written with a curly $\partial$ instead of $\dd$. To compute it, treat the other variable as if it were a plain number:</p>
+<ul>
+<li>$\pd{f}{x} = 2x + 3y$. Here $3xy$ is "the fixed number $3y$, times $x$", so it gives $3y$. At $(2, 1)$ this is $4 + 3 = 7$.</li>
+<li>$\pd{f}{y} = 3x$. Here $x^2$ does not contain $y$, so it gives 0. At $(2, 1)$ this is $6$.</li>
+</ul>
+
+<h3 id="chain2">The chain rule with several variables</h3>
+<p>Back to the thermometer. As before, it gets warmer by 2 °C per meter to the east. Now it also gets warmer by 3 °C per meter to the north. You move 4 meters per second to the east and, at the same time, 1 meter per second to the south. How fast does the thermometer change? Take one direction at a time:</p>
+<ul>
+<li><b>East:</b> $2\cdot4 = 8$, so this alone warms you by 8 °C per second.</li>
+<li><b>South:</b> this is the opposite of north, so your speed toward the north is $-1$. We get $3\cdot(-1) = -3$, so this alone cools you by 3 °C per second.</li>
+</ul>
+<p>Both happen at once, so add them: $8 - 3 = 5$ °C per second.</p>
+
+<figure>
+<svg viewBox="0 0 760 240" role="img" aria-label="Two diagrams. Left: time t leads to x and x leads to the temperature f, one route, 4 times 2 is 8. Right: time leads to x and to y, and both lead to f. The route through x gives 4 times 2, the route through y gives minus 1 times 3, together 5." style="display:block; width:100%; max-width:760px; margin:0 auto">
+  <defs><marker id="chHead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--muted)"/></marker></defs>
+  <g stroke="var(--muted)" stroke-width="1.8" marker-end="url(#chHead)">
+    <line x1="71" y1="115" x2="137" y2="115"/>
+    <line x1="183" y1="115" x2="249" y2="115"/>
+    <line x1="449" y1="105.6" x2="548" y2="61.4"/>
+    <line x1="449" y1="124.4" x2="548" y2="168.6"/>
+    <line x1="592" y1="61.4" x2="690" y2="105.4"/>
+    <line x1="592" y1="168.6" x2="690" y2="124.6"/>
+  </g>
+  <line x1="350" y1="30" x2="350" y2="215" stroke="var(--line)" stroke-width="1"/>
+  <g fill="var(--card)" stroke-width="2">
+    <circle cx="50" cy="115" r="20" stroke="var(--muted)"/>
+    <circle cx="160" cy="115" r="20" stroke="var(--blue)"/>
+    <circle cx="272" cy="115" r="20" stroke="var(--orange)"/>
+    <circle cx="428" cy="115" r="20" stroke="var(--muted)"/>
+    <circle cx="570" cy="52" r="20" stroke="var(--blue)"/>
+    <circle cx="570" cy="178" r="20" stroke="var(--blue)"/>
+    <circle cx="712" cy="115" r="20" stroke="var(--orange)"/>
+  </g>
+  <g font-size="17" font-style="italic" text-anchor="middle" fill="var(--ink)">
+    <text x="50" y="120">t</text>
+    <text x="160" y="120">x</text>
+    <text x="272" y="121">f</text>
+    <text x="428" y="120">t</text>
+    <text x="570" y="57">x</text>
+    <text x="570" y="183">y</text>
+    <text x="712" y="121">f</text>
+  </g>
+  <g font-size="14" fill="var(--ink)">
+    <text x="104" y="103" text-anchor="middle">4 m/s</text>
+    <text x="216" y="103" text-anchor="middle">2 °C/m</text>
+    <text x="492" y="72" text-anchor="end">4 m/s</text>
+    <text x="492" y="168" text-anchor="end">−1 m/s</text>
+    <text x="648" y="72">2 °C/m</text>
+    <text x="648" y="168">3 °C/m</text>
+  </g>
+  <g font-size="14.5" font-weight="600" text-anchor="middle" fill="var(--ink)">
+    <text x="161" y="22">one route</text>
+    <text x="161" y="228">4 · 2 = 8 °C per second</text>
+    <text x="570" y="22">two routes</text>
+    <text x="570" y="228">4 · 2 + (−1) · 3 = 5 °C per second</text>
+  </g>
+</svg>
+<figcaption>Figure 5. How the time $t$ reaches the temperature $f$. Left: the simple chain rule of section 4, where only $x$ changes. Right: $x$ and $y$ both change. <b>Multiply along each route, then add the routes.</b></figcaption>
+</figure>
+
+<p>The formula says the same. With $x$ toward the east and $y$ toward the north,</p>
+$$\tder{f}{t} = \underbrace{\pd{f}{x}}_{2}\,\underbrace{\tder{x}{t}}_{4} + \underbrace{\pd{f}{y}}_{3}\,\underbrace{\tder{y}{t}}_{-1} = 5.$$
+<p>In words: for each direction, multiply "degrees per meter" by "meters per second", then add. With three variables there are three terms.</p>
+<p>Sometimes we do not care about time, only about one small step. If you step by $\dd x$ to the east and by $\dd y$ to the north, then $f$ changes by</p>
 $$\dd f = \pd{f}{x}\,\dd x + \pd{f}{y}\,\dd y.$$
-<p>This "one term per coordinate, then add" pattern comes up all the time in general relativity. Lesson A4 introduces a shorthand for it.</p>
+<p>Try it with $f = x^2 + 3xy$ at $(2, 1)$, where the partial derivatives are 7 and 6. The step $\dd x = 0.01$, $\dd y = 0.02$ gives $\dd f = 7\cdot0.01 + 6\cdot0.02 = 0.19$. The exact change is 0.1907. The smaller the step, the better they agree.</p>
+<p>"One term per direction, then add" comes up all the time in general relativity. Lesson A4 introduces a shorthand for it.</p>
 
 <details class="worked"><summary>Worked example: two ways to the same answer</summary>
-<p>We take the function from <a href="#partial">Partial derivatives and the gradient</a> again,</p>
+<p>We take the function from <a href="#partial">Partial derivatives</a> again,</p>
 $$f(x, y) = x^2 + 3xy, \qquad \pd{f}{x} = 2x + 3y, \qquad \pd{f}{y} = 3x.$$
-<p>Imagine that $f$ is the temperature at the place $(x, y)$. A point moves through the plane. At the time $\lambda$ it is at $x = \lambda$, $y = \lambda^2$:</p>
+<p>Imagine that $f$ is the temperature at the place $(x, y)$. A point moves through the plane. At the time $t$ it is at $x = t$, $y = t^2$:</p>
 <div class="tablewrap"><table>
-<tr><th>time $\lambda$</th><th>place $(x, y)$</th><th>temperature $f = x^2 + 3xy$</th></tr>
+<tr><th>time $t$</th><th>place $(x, y)$</th><th>temperature $f = x^2 + 3xy$</th></tr>
 <tr><td class="num">0</td><td>$(0, 0)$</td><td class="num">0</td></tr>
 <tr><td class="num">1</td><td>$(1, 1)$</td><td class="num">$1 + 3 = 4$</td></tr>
 <tr><td class="num">2</td><td>$(2, 4)$</td><td class="num">$4 + 24 = 28$</td></tr>
 </table></div>
-<p><b>The question:</b> how fast does the temperature of the moving point rise at the moment $\lambda = 2$?</p>
+<p><b>The question:</b> how fast does the temperature of the moving point rise at the moment $t = 2$?</p>
 
-<p><b>Way 1: put the path into $f$.</b> We know $x$ and $y$ at every time, so we replace them. $x^2$ becomes $\lambda^2$, and $3xy$ becomes $3\cdot\lambda\cdot\lambda^2 = 3\lambda^3$. Now $f$ has only one variable, and the power rule is enough:</p>
-$$f = \lambda^2 + 3\lambda^3, \qquad \tder{f}{\lambda} = 2\lambda + 9\lambda^2, \qquad \text{at } \lambda = 2:\quad 4 + 36 = 40.$$
+<p><b>Way 1: put the path into $f$.</b> We know $x$ and $y$ at every time, so we replace them. $x^2$ becomes $t^2$, and $3xy$ becomes $3\cdot t\cdot t^2 = 3t^3$. Now $f$ has only one variable, and the power rule is enough:</p>
+$$f = t^2 + 3t^3, \qquad \tder{f}{t} = 2t + 9t^2, \qquad \text{at } t = 2:\quad 4 + 36 = 40.$$
 
-<p><b>Way 2: the chain rule.</b> It needs four numbers at the moment $\lambda = 2$, when the point is at $(2, 4)$:</p>
+<p><b>Way 2: the chain rule.</b> It needs four numbers at the moment $t = 2$, when the point is at $(2, 4)$:</p>
 <div class="tablewrap"><table>
 <tr><th></th><th>how much $f$ changes per step</th><th>how fast the point moves</th><th>product</th></tr>
-<tr><td>in $x$</td><td>$\pd{f}{x} = 2x + 3y = 4 + 12 = 16$</td><td>$\tder{x}{\lambda} = 1$</td><td class="num">16</td></tr>
-<tr><td>in $y$</td><td>$\pd{f}{y} = 3x = 6$</td><td>$\tder{y}{\lambda} = 2\lambda = 4$</td><td class="num">24</td></tr>
+<tr><td>in $x$</td><td>$\pd{f}{x} = 2x + 3y = 4 + 12 = 16$</td><td>$\tder{x}{t} = 1$</td><td class="num">16</td></tr>
+<tr><td>in $y$</td><td>$\pd{f}{y} = 3x = 6$</td><td>$\tder{y}{t} = 2t = 4$</td><td class="num">24</td></tr>
 </table></div>
 <p>Add the two products: $16 + 24 = 40$. The same answer. And we learn something more: 16 of the 40 come from the motion in $x$, and 24 from the motion in $y$.</p>
 
-<p><b>A test without any rules.</b> A moment later, at $\lambda = 2.01$, the temperature is $2.01^2 + 3\cdot2.01^3 = 28.402$. It rose by 0.402 in a time of 0.01, so by about 40 per unit of time.</p>
+<p><b>A test without any rules.</b> A moment later, at $t = 2.01$, the temperature is $2.01^2 + 3\cdot2.01^3 = 28.402$. It rose by 0.402 in a time of 0.01, so by about 40 per unit of time.</p>
 
 <p><b>Why do we need way 2 at all?</b> For way 1 you must have a formula for the whole path. A ray tracer has no such formula. It knows only where the ray is now and how fast it moves now. This is exactly what way 2 needs.</p>
 </details>
 
 <details class="worked"><summary>Worked example: is the ray getting closer to the black hole?</summary>
-<p>The black hole sits at the origin $O$. A light ray is at the place $(x, y) = (3, 4)$ right now. Its velocity is $(\dot x, \dot y) = (-2, 0.5)$: in one unit of time it moves 2 to the left and 0.5 up. Moving left brings it closer to the hole. Moving up takes it farther away. Which one wins?</p>
+<p>This is the ray of figure 1. The black hole sits at the origin $O$, and the ray is at $(x, y) = (3, 4)$ right now. Its velocity is $(\dot x, \dot y) = (-2, 0.5)$: in one unit of time it moves 2 to the left and 0.5 up. Moving left brings it closer to the hole. Moving up takes it farther away. Which one wins?</p>
 
 <svg viewBox="0 0 460 300" role="img" aria-label="The black hole at the origin, the ray at the point (3, 4) at distance 5, and its velocity, which points to the left and slightly up. The tip of the velocity arrow lies inside the circle with radius 5." style="display:block; width:100%; max-width:460px; margin:14px auto">
   <line x1="30" y1="260" x2="440" y2="260" stroke="var(--muted)" stroke-opacity="0.45" stroke-width="1.2"/>
@@ -229,7 +406,7 @@ $$\dot r = \pd{r}{x}\,\dot x + \pd{r}{y}\,\dot y = 0.6\cdot(-2) + 0.8\cdot0.5 = 
 
 <p><b>Step 4. The same with letters.</b> Put in the formulas from step 2 instead of the numbers:</p>
 $$\dot r = \frac xr\,\dot x + \frac yr\,\dot y = \frac{x\,\dot x + y\,\dot y}{r} = \frac{\vect r\cdot\vect v}{r}.$$
-<p>The top is a dot product. The bold $\vect r = (3, 4)$ is the <i>position</i>, a vector. The normal $r = 5$ is its length, the <i>distance</i>. With our numbers $\vect r\cdot\vect v = 3\cdot(-2) + 4\cdot0.5 = -4$, and $\frac{-4}{5} = -0.8$, as before.</p>
+<p>The top is the dot product of the position and the velocity. With our numbers $\vect r\cdot\vect v = -4$, and $\frac{-4}{5} = -0.8$, as before.</p>
 
 <p><b>Step 5. Only the sign matters.</b> A distance is never negative, so dividing by $r$ does not change the sign. To know whether the ray comes closer, it is enough to look at the dot product. Here are three rays, all at $(3, 4)$:</p>
 <div class="tablewrap"><table>
@@ -241,11 +418,53 @@ $$\dot r = \frac xr\,\dot x + \frac yr\,\dot y = \frac{x\,\dot x + y\,\dot y}{r}
 <p>This is the last line of the shader code in <a href="#3">section 3</a>, <code>bool inward = dot(pos, vel) &lt; 0.0;</code>. There, <code>pos</code> is $\vect r$ and <code>vel</code> is $\vect v$. It needs one dot product, and no square root.</p>
 </details>
 
-<h2 id="5">5. Taylor series: predicting a function one step away</h2>
+<h3 id="gradient">The gradient</h3>
+<p>Put all the partial derivatives of $f$ into one vector. This vector is called the <b>gradient</b> and is written $\nabla f$ (say "grad f"):</p>
+$$\nabla f = \left(\pd{f}{x}, \pd{f}{y}, \pd{f}{z}\right).$$
+<p>For the thermometer, $\nabla f = (2, 3)$. The velocity was $\vect v = (4, -1)$. Look at the chain rule again: it multiplies the pairs and adds them. That is a dot product!</p>
+$$\tder{f}{t} = \nabla f\cdot\vect v = 2\cdot4 + 3\cdot(-1) = 5.$$
+<p>So everything we know about the dot product from section 2 helps us here:</p>
+<ul>
+<li>It is largest when the two arrows point the same way. So <b>the gradient points in the direction in which $f$ grows fastest</b>.</li>
+<li>It is zero when they are perpendicular. If you walk at a right angle to the gradient, the temperature does not change.</li>
+</ul>
 
-<p>If you know a function and its derivatives at one point $x_0$, you can predict its value a step $\Delta$ away. The <b>Taylor series</b> is</p>
-$$f(x_0 + \Delta) = f(x_0) + f'(x_0)\,\Delta + \frac{f''(x_0)}{2}\,\Delta^2 + \frac{f'''(x_0)}{6}\,\Delta^3 + \dots = \sum_{k=0}^{\infty}\frac{f^{(k)}(x_0)}{k!}\,\Delta^k.$$
-<p>Keeping only the terms up to $\Delta^n$ gives the Taylor polynomial of order $n$. Its error is dominated by the first term left out, so it is roughly proportional to $\Delta^{n+1}$, written $O(\Delta^{n+1})$ ("of order $\Delta^{n+1}$"). In practice: <b>halving the step divides the error by about $2^{n+1}$</b>. The figure lets you check this.</p>
+<p><b>The gradient of the distance.</b> In which direction does the distance $r$ from the black hole grow fastest? Straight away from it. And how fast? One meter in that direction adds one meter of distance. So the gradient of $r$ has the length 1 and points straight away from $O$. It is the unit vector along the position:</p>
+$$\nabla r = \frac{\vect r}{r}, \qquad\text{at } (3, 4):\quad \frac{(3, 4)}{5} = (0.6, 0.8).$$
+<p><b>A function of the distance only.</b> The brightness around a lamp depends only on how far away you are, not on the direction. For any such function $f(r)$, the chain rule puts one more factor in front:</p>
+$$\nabla f = f'(r)\,\frac{\vect r}{r}.$$
+<p>The factor $f'(r)$ is just a number, so this arrow points straight away from $O$ or straight toward it, never sideways. Gravity around a round star comes from a function like this. That is why it is a central force, and why $h$ stays the same in section 3.</p>
+
+<h2 id="6">6. Taylor series: predicting a value one step ahead</h2>
+
+<p>A car is at the position 10 m. It moves at 3 m/s, and it accelerates by 2 m/s every second. Where is it one second later? We can make better and better predictions:</p>
+<div class="tablewrap"><table>
+<tr><th>what we use</th><th>prediction</th><th></th></tr>
+<tr><td>only the position</td><td>$10$</td><td>as if the car stood still</td></tr>
+<tr><td>position and speed</td><td>$10 + 3\cdot1 = 13$</td><td>as if the speed stayed at 3</td></tr>
+<tr><td>position, speed and acceleration</td><td>$10 + 3\cdot1 + \tfrac12\cdot2\cdot1^2 = 14$</td><td>the speed grows from 3 to 5</td></tr>
+</table></div>
+<p>Where does the $\tfrac12$ come from? During this second the speed grows evenly from 3 to 5, so on average it is 4. That is 1 more than at the start, not 2 more. The average gets only half of the growth.</p>
+<p>The same works for any function $f$ and any small step $\Delta$. The position becomes $f(x_0)$, the speed becomes $f'(x_0)$, and the acceleration becomes $f''(x_0)$:</p>
+$$f(x_0 + \Delta) \approx f(x_0) + f'(x_0)\,\Delta + \frac{f''(x_0)}{2}\,\Delta^2.$$
+<p>If the acceleration changes too, there is one more term with the third derivative, and so on without end. The full sum is the <b>Taylor series</b>:</p>
+<div class="eqbox">
+$$f(x_0 + \Delta) = f(x_0) + f'(x_0)\,\Delta + \frac{f''(x_0)}{1\cdot2}\,\Delta^2 + \frac{f'''(x_0)}{1\cdot2\cdot3}\,\Delta^3 + \dots$$
+</div>
+<p>Every term follows the same pattern: one more derivative, one more power of $\Delta$, and one more factor in the bottom.</p>
+<p><b>Check it on a formula.</b> Take $f(x) = x^2$ at $x_0 = 3$. Multiplying out gives $(3 + \Delta)^2 = 9 + 6\Delta + \Delta^2$. The Taylor series needs the value 9, the derivative $2x = 6$, and the second derivative, which is 2, so half of it is 1. That gives $9 + 6\Delta + 1\cdot\Delta^2$, exactly the same.</p>
+
+<h3>Stopping early, and how big the error is</h3>
+<p>For $x^2$ the series ends after three terms. For most functions it never ends, so a program keeps the first few terms and drops the rest. If the last term it keeps contains $\Delta^n$, the result is called the <b>Taylor polynomial of order $n$</b>.</p>
+<p>How big is the error? For a small step, the first dropped term is much larger than all the ones after it, because every further term has one more factor $\Delta$. So the error behaves like the first dropped term:</p>
+<div class="tablewrap"><table>
+<tr><th>order $n$</th><th>what is kept</th><th>the error is proportional to</th><th>half the step makes the error</th></tr>
+<tr><td class="num">0</td><td>the value</td><td>$\Delta$</td><td>2 times smaller</td></tr>
+<tr><td class="num">1</td><td>value and slope</td><td>$\Delta^2$</td><td>4 times smaller</td></tr>
+<tr><td class="num">2</td><td>value, slope and second derivative</td><td>$\Delta^3$</td><td>8 times smaller</td></tr>
+<tr><td class="num">4</td><td>everything up to $\Delta^4$</td><td>$\Delta^5$</td><td>32 times smaller</td></tr>
+</table></div>
+<p>In short: <b>with order $n$, half the step divides the error by about $2^{n+1}$</b>. Check it in the figure:</p>
 
 <figure>
 <div class="svgfig" id="tayBox"><svg id="tayFig" role="img" aria-label="The sine function and its Taylor polynomial of adjustable order around a movable point."></svg></div>
@@ -254,34 +473,71 @@ $$f(x_0 + \Delta) = f(x_0) + f'(x_0)\,\Delta + \frac{f''(x_0)}{2}\,\Delta^2 + \f
   <label>around $x_0$ <input id="tayX" type="range" min="-3" max="3" step="0.05" value="0.6"> <b id="tayXOut"></b></label>
 </div>
 <div class="panel" id="tayRead"></div>
-<figcaption>Figure 4. $f(x) = \sin x$ (gray) and its Taylor polynomial of order $n$ around $x_0$ (purple). The readout compares the error one unit away and half a unit away: their ratio is close to $2^{n+1}$, which is what "order $n+1$ error" means.</figcaption>
+<figcaption>Figure 6. The curve $\sin x$ (gray) and its Taylor polynomial of order $n$ around the point $x_0$ (purple). With a higher order, the two stay together for longer. The readout shows the error for three steps $\Delta$, each half of the one before. The ratio of the last two is close to $2^{n+1}$. (At a few special points, such as $x_0 = 0$ with $n = 1$, the first dropped term happens to be zero. Then the error shrinks even faster.)</figcaption>
 </figure>
 
-<p>Taylor series appear throughout this tutorial:</p>
+<h3>Where we will need this</h3>
 <ul>
-<li><b>Accuracy of an integrator.</b> A numerical integrator (lessons A13 to A15) moves a ray forward by one step. Comparing its formula with the Taylor series of the true path shows how many terms it gets right. Euler's method matches the first two terms and makes an error of order $\Delta^2$ per step; RK4 matches the first five and makes an error of order $\Delta^5$ per step. That is why RK4 can take steps hundreds of times longer than Euler for the same accuracy.</li>
-<li><b>Weak gravity.</b> Far from a mass, the metric of spacetime is close to flat, and expansions like $\frac{1}{1 - x} \approx 1 + x$ and $\sqrt{1 - x} \approx 1 - \frac{x}{2}$ (both Taylor series around $x = 0$) turn general relativity back into Newton's law (lesson B3).</li>
-<li><b>Light bending.</b> The famous bending angle $4M/b$ of light passing the Sun is the first term of a series in $M/b$ (lesson B8).</li>
+<li><b>Moving a ray by one step.</b> The methods of lessons A13 to A15 all predict where the ray is one step later, and a Taylor series tells how good each one is. Euler's method gets the first two terms right, so its error in one step is proportional to $\Delta^2$. RK4 gets the first five right, and its error in one step is proportional to $\Delta^5$. That is why RK4 can take much longer steps.</li>
+<li><b>Making formulas simpler.</b> For a small number $x$, $\frac{1}{1 - x} \approx 1 + x$ and $\sqrt{1 - x} \approx 1 - \frac x2$. Try $x = 0.01$: $\frac{1}{0.99} = 1.0101$ and $\sqrt{0.99} = 0.99499$. These are Taylor series cut after two terms. Lesson B3 uses them to show that general relativity turns into Newton's gravity when gravity is weak.</li>
+<li><b>The bending of light.</b> The well-known formula for how much the Sun bends starlight is only the first term of a Taylor series. Close to a black hole the next terms matter, too (lesson B8).</li>
 </ul>
 
-<details class="worked"><summary>Worked example: why the secant slope in figure 3 has a first-order error</summary>
-<p>Rearranging the Taylor series for $f(x + \Delta)$:</p>
-$$\frac{f(x+\Delta) - f(x)}{\Delta} = f'(x) + \frac{f''(x)}{2}\,\Delta + O(\Delta^2).$$
-<p>The secant slope differs from the derivative by about $\frac{f''}{2}\Delta$: proportional to $\Delta$, as the readout shows. The <b>central difference</b> $\frac{f(x+\Delta) - f(x-\Delta)}{2\Delta}$ cancels the $\Delta$ term (the $f''$ terms of the two series cancel), leaving an error of order $\Delta^2$. The Størmer–Verlet integrator of lesson A14 is built on the same cancellation.</p>
+<details class="worked"><summary>Worked example: the error of the secant slope, and a better slope</summary>
+<p>In section 4 we computed the slope of $x^2$ at $x = 3$ with a finite step. The true slope is 6, and we got 7, then 6.1, then 6.01. Where does this error come from? Take the Taylor series, subtract $f(x)$ on both sides and divide by $\Delta$:</p>
+$$\frac{f(x + \Delta) - f(x)}{\Delta} = f'(x) + \frac{f''(x)}{2}\,\Delta + \dots$$
+<p>On the left is the slope we computed. On the right is the true slope $f'$, plus an extra term $\frac{f''}{2}\Delta$. For $x^2$ the second derivative is 2, so the extra is exactly $\Delta$: 1, then 0.1, then 0.01. The number $\frac{f''}{2}$ is the last row of the readout in figure 4.</p>
+<p><b>A better slope.</b> Use one step forward and one step back:</p>
+$$\frac{f(x + \Delta) - f(x - \Delta)}{2\Delta}.$$
+<p>Compare the two on $f(x) = x^3$ at $x = 2$, where the true slope is $3x^2 = 12$, with $\Delta = 0.1$:</p>
+<ul>
+<li>forward only: $\frac{2.1^3 - 2^3}{0.1} = \frac{9.261 - 8}{0.1} = 12.61$, an error of 0.61;</li>
+<li>forward and back: $\frac{2.1^3 - 1.9^3}{0.2} = \frac{9.261 - 6.859}{0.2} = 12.01$, an error of 0.01.</li>
+</ul>
+<p>Why is it so much better? A step back replaces $\Delta$ by $-\Delta$. The term with $\Delta^2$ stays the same, because $(-\Delta)^2 = \Delta^2$. So when we subtract, the two $f''$ terms cancel. What is left is an error proportional to $\Delta^2$. This is called the <b>central difference</b>, and the Størmer–Verlet method of lesson A14 is built on the same trick.</p>
 </details>
 
-<h2 id="6">6. Big-O notation, and why exponents matter</h2>
+<h2 id="7">7. Big-O: a short way to write errors</h2>
 
-<p>$O(\Delta^p)$ means "at most a constant times $\Delta^p$ when $\Delta$ is small". Only the exponent matters for how the error shrinks: going from $\Delta$ to $\Delta/10$ divides an $O(\Delta)$ error by 10, an $O(\Delta^2)$ error by 100, and an $O(\Delta^5)$ error by 100&nbsp;000. In a shader the step count is the cost, so a method with a high order lets each ray take fewer, longer steps for the same image quality. The constant in front still matters when comparing methods of the same order, and every method stops improving when its error reaches the size of floating-point rounding (lesson A17).</p>
+<p>"The error is proportional to $\Delta^2$ when $\Delta$ is small" is long to write, so there is a shorthand: the error is $O(\Delta^2)$. Say "order delta squared". The number in front is left out on purpose, because the power alone tells how fast the error shrinks:</p>
+<div class="tablewrap"><table>
+<tr><th>error</th><th>make the step 10 times smaller, and the error gets smaller by</th></tr>
+<tr><td>$O(\Delta)$</td><td>10 times</td></tr>
+<tr><td>$O(\Delta^2)$</td><td>100 times</td></tr>
+<tr><td>$O(\Delta^5)$</td><td>100&nbsp;000 times</td></tr>
+</table></div>
+<p>In a shader, every step costs time. A method with a high power reaches the same image quality with fewer, longer steps. There are two limits to keep in mind. The number in front still matters when you compare two methods with the same power. And no method can be more exact than the rounding error of a <code>float</code> (lesson A17).</p>
 
-<h2 id="7">7. Takeaways</h2>
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>A ray is at $(6, 8)$ and moves with the velocity $(1, -1)$. Is it coming closer to $O$? How fast does its distance change?</summary>
+<p>$\vect r\cdot\vect v = 6\cdot1 + 8\cdot(-1) = -2$. It is negative, so the ray is coming closer. The distance is $r = \sqrt{36 + 64} = 10$, so $\dot r = \frac{\vect r\cdot\vect v}{r} = -0.2$ per unit of time.</p>
+</details>
+<details class="worked"><summary>What is $h$ for this ray? If nothing pulls on it, what is $h$ two units of time later?</summary>
+<p>$6\cdot(-1) - 8\cdot1 = -14$, so $h = 14$. It stays 14. Check: two units of time later the ray is at $(8, 6)$, and $8\cdot(-1) - 6\cdot1 = -14$ again.</p>
+</details>
+<details class="worked"><summary>The distance is $r = 5$ and changes at the rate $\dot r = -0.8$. How fast does $r^2$ change?</summary>
+<p>By the chain rule, at the rate $2r\,\dot r = 2\cdot5\cdot(-0.8) = -8$. If you answered 10, you forgot the second link of the chain, $\dot r$.</p>
+</details>
+<details class="worked"><summary>$f(x, y) = x^2y$. What are its two partial derivatives at $(3, 2)$? A point passes there with the velocity $(1, 2)$. How fast does $f$ change?</summary>
+<p>$\pd{f}{x} = 2xy = 12$ ($y$ is treated as a number) and $\pd{f}{y} = x^2 = 9$. Multiply along each route and add: $12\cdot1 + 9\cdot2 = 30$.</p>
+</details>
+<details class="worked"><summary>The error of a method in one step is $O(\Delta^3)$. You make the step half as long. What happens to the error of one step?</summary>
+<p>It becomes about $2^3 = 8$ times smaller.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
 <ul>
-<li><b>Dot product:</b> $\vect a\cdot\vect b = |\vect a||\vect b|\cos\theta$. Its sign tells whether two vectors agree; $\vect r\cdot\vect v \lt 0$ means a ray is heading inward; $\vect r\cdot\vect r = r^2$.</li>
-<li><b>Matrix times vector:</b> one dot product per row, $\sum_j M_{ij}v_j$. The columns of the matrix show where the axes land.</li>
-<li><b>Cross product:</b> perpendicular to both vectors, with length equal to the area they span. $h = |\vect r\times\vect v|$ is the angular momentum, constant for straight lines and for any central force.</li>
-<li><b>Derivatives:</b> the product rule, the chain rule $\frac{\dd}{\dd\lambda}f(r) = f'(r)\dot r$, and the gradient $\nabla f(r) = f'(r)\,\vect r/r$ of a function of the distance.</li>
-<li><b>Chain rule with several variables:</b> one term per variable, then add: $\dd f = \pd{f}{x}\,\dd x + \pd{f}{y}\,\dd y$.</li>
-<li><b>Taylor series:</b> a polynomial of order $n$ predicts a function a step $\Delta$ away with an error of order $\Delta^{n+1}$. Comparing integrators with Taylor series is how their accuracy is judged.</li>
+<li><b>Position, distance, velocity:</b> bold $\vect r$ is the arrow from the black hole to the ray, plain $r$ is its length, and $\vect v = \dot{\vect r}$ says how fast the position changes.</li>
+<li><b>Dot product:</b> $\vect a\cdot\vect b = |\vect a|\,|\vect b|\cos\theta$, a length times a shadow. If $\vect r\cdot\vect v \lt 0$, the ray is coming closer. $\vect r\cdot\vect r = r^2$.</li>
+<li><b>Matrix times vector:</b> one dot product per row, $\sum_j M_{ij}v_j$. The columns show where the axis arrows land.</li>
+<li><b>Cross product:</b> perpendicular to both vectors, and as long as the area they span. The angular momentum $h = |\vect r\times\vect v|$ stays the same on a straight line and under any central force.</li>
+<li><b>Derivative:</b> how much $f$ changes per tiny step. A dot means "per unit of time".</li>
+<li><b>Chain rule:</b> multiply along the chain, $\dot f = f'(x)\,\dot x$. With several variables, multiply along each route and add the routes: $\dot f = \pd{f}{x}\,\dot x + \pd{f}{y}\,\dot y$.</li>
+<li><b>Gradient:</b> all the partial derivatives in one vector. It points where $f$ grows fastest. For the distance, $\nabla r = \vect r/r$.</li>
+<li><b>Taylor series:</b> value, slope, half the second derivative, and so on, predict $f$ one step $\Delta$ ahead. If you stop at $\Delta^n$, the error is $O(\Delta^{n+1})$.</li>
+<li><b>Later lessons write $\lambda$</b> where this page writes $t$. Read it as time for now.</li>
 </ul>
 
 <p class="small">References: M. L. Boas, <i>Mathematical Methods in the Physical Sciences</i>, 3rd edition, Wiley (2006): chapter 1 (series and Taylor expansions), chapter 3 (vectors, matrices, dot and cross products), chapter 4 (partial differentiation, chain rule) and chapter 6 (gradient). Kepler's second law as conservation of angular momentum: any classical mechanics text, for example H. Goldstein, C. Poole and J. Safko, <i>Classical Mechanics</i>, 3rd edition, Addison-Wesley (2002), section 3.2.</p>
@@ -303,7 +559,7 @@ $$\frac{f(x+\Delta) - f(x)}{\Delta} = f'(x) + \frac{f''(x)}{2}\,\Delta + O(\Delt
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
 <script>
-// ---------------------------------------------------------------- Figure 1: dot and cross products in the plane
+// ---------------------------------------------------------------- Figure 2: dot and cross products in the plane
 
 var dotA = [4, 1];
 var dotB = [1.8, 2.6];
@@ -422,7 +678,7 @@ function dotHit(x, y) {
   return Math.hypot(x - ax, y - ay) < 40 || Math.hypot(x - bx, y - by) < 40;
 }
 
-// ---------------------------------------------------------------- Figure 2: r, v and r x v in 3D
+// ---------------------------------------------------------------- Figure 3: r, v and r x v in 3D
 
 var cr = { scene: null, mode: 1, free: [], pull: [], objs: {} };
 
@@ -539,7 +795,7 @@ function crInit() {
   fgButtons(['crFree', 'crPull'], crSetMode, 1);
 }
 
-// ---------------------------------------------------------------- Figure 3: secant and tangent
+// ---------------------------------------------------------------- Figure 4: secant and tangent
 
 var derX0 = 1.7;
 var derView = null;
@@ -606,7 +862,7 @@ function derFmtD(v) {
   return fgSci(Math.pow(10, v), 2);
 }
 
-// ---------------------------------------------------------------- Figure 4: Taylor polynomials of sin
+// ---------------------------------------------------------------- Figure 6: Taylor polynomials of sin
 
 function tayDeriv(k, x) {
   switch (k % 4) {

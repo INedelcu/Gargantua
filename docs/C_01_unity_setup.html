@@ -23,45 +23,62 @@
 </nav>
 
 <h1>Setup: a compute shader as the camera</h1>
-<p class="sub">A Built-in Render Pipeline camera script, a float render target, one thread per pixel and a ray through every pixel from the camera matrix. The first kernel draws the sky along straight rays.</p>
+<p class="sub">Before we bend light, we need a program that sends one straight ray through every pixel. At the end of this lesson you see a starry sky in Unity that turns with your camera.</p>
 
-<p class="lead">Chapter C builds a Schwarzschild black hole renderer in Unity, one step per lesson, with everything happening in a single compute shader. There is no mesh and no rasterization: for every pixel, the shader works out which way light arrived from and what it passed on the way. This first lesson sets up the plumbing. A small C# script hands each frame to the compute shader, the shader starts one thread per pixel, each thread builds the ray through its pixel from the camera's position and orientation, and, for now, the ray goes straight to the sky. By the end, Unity shows a starry sky that turns with the camera: the canvas on which the next lessons paint the black hole.</p>
+<p class="lead">In chapter C we build the black hole renderer, one step per lesson. There are no meshes and no rasterization. For every pixel, one small program asks: from where did the light come that arrives here? This first lesson only prepares the stage. A C# script starts a compute shader in every frame, the shader runs once per pixel, and it calculates the direction in which this pixel looks. For now the ray goes straight to the sky. The black hole comes in lesson C2.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Vector</b> (<a href="A_01_vectors_and_derivatives.html#1">A1</a>): an arrow, written with one number per axis. To <i>normalize</i> it means to divide it by its length, so that the length becomes 1 and only the direction is left.</li>
+<li><b>Matrix</b> (<a href="A_01_vectors_and_derivatives.html#matrix">A1</a>): a table of numbers that turns one vector into another. Here it rotates a direction.</li>
+<li><b>Schwarzschild radius</b> $r_s$ (<a href="B_05_schwarzschild_solution.html#3">B5</a>): the radius of the horizon. It is our unit of length, so $r_s = 1$.</li>
+</ul>
+<p>You should also be able to read C# and HLSL.</p>
+</div>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> A camera script's <code>OnRenderImage</code> allocates a float <code>RenderTexture</code> with random write access, passes the camera's resolution, $\tan(\text{fov}/2)$, aspect ratio, position and orientation to a compute shader, and dispatches $\lceil W/8\rceil \times \lceil H/8\rceil$ groups of $8\times8$ threads; each thread maps its pixel center to $[-1, 1]^2$, builds the view direction $(x\tan\frac{\text{fov}}2 a,\ y\tan\frac{\text{fov}}2,\ 1)$, rotates it into the world and samples the sky cubemap along it.
+<strong>One-sentence summary.</strong> A script on the camera creates a float texture, sends the camera's position, orientation and field of view to a compute shader, and starts one thread per pixel in groups of $8\times8$; each thread turns its pixel into the point $(x\,a\tan\frac{\text{fov}}2,\ y\tan\frac{\text{fov}}2,\ 1)$ in front of the camera, with $x$ and $y$ from $-1$ to $1$, rotates this direction into the world, and reads the sky there.
 </div>
 
 <h2 id="1">1. The plan of chapter C</h2>
 
-<p>The renderer grows in ten steps. Each lesson changes one part of the same compute shader and ends with something visible:</p>
+<p>Each lesson changes one part of the same shader, and after each one you see something new:</p>
 <table>
-<tr><th>Lesson</th><th>Adds</th><th>What appears</th></tr>
-<tr><td>C1</td><td>camera script, one ray per pixel</td><td>the sky, along straight rays</td></tr>
-<tr><td>C2</td><td>Størmer–Verlet, the horizon, an escape radius</td><td>the shadow and the lensed sky</td></tr>
-<tr><td>C3</td><td>RK4 with a step size that follows the photon sphere</td><td>the same image, 5 to 10 times cheaper</td></tr>
-<tr><td>C4</td><td>the capture test of lesson B9</td><td>an early exit for rays that fall in</td></tr>
-<tr><td>C5</td><td>a thin accretion disk</td><td>the disk, above and below the shadow</td></tr>
-<tr><td>C6</td><td>ray marching through a volume</td><td>a thick, glowing disk</td></tr>
-<tr><td>C7</td><td>3D noise</td><td>billowing gas</td></tr>
-<tr><td>C8</td><td>an opaque sphere</td><td>a planet, seen more than once</td></tr>
-<tr><td>C9</td><td>color, HDR, tone mapping, bloom</td><td>the film look</td></tr>
-<tr><td>C10</td><td>profiling and fixes</td><td>a faster shader and its known artifacts</td></tr>
+<tr><th>Lesson</th><th>We add</th><th>What you see</th></tr>
+<tr><td>C1</td><td>a script, and one ray per pixel</td><td>the sky</td></tr>
+<tr><td>C2</td><td>rays that bend</td><td>the black shadow and a distorted sky</td></tr>
+<tr><td>C3</td><td>a better integrator, and steps of the right size</td><td>the same picture, but sharp and cheaper</td></tr>
+<tr><td>C4</td><td>a test for rays that fall in</td><td>the same picture, faster</td></tr>
+<tr><td>C5</td><td>a flat, glowing disk</td><td>the disk, also above and below the shadow</td></tr>
+<tr><td>C6</td><td>a disk with thickness</td><td>glowing gas</td></tr>
+<tr><td>C7</td><td>3D noise</td><td>clouds in the gas</td></tr>
+<tr><td>C8</td><td>a sphere</td><td>a planet, which appears more than once</td></tr>
+<tr><td>C9</td><td>color, tone mapping, bloom</td><td>the look of a film</td></tr>
+<tr><td>C10</td><td>measuring the time, and looking for errors</td><td>a faster shader with the same picture</td></tr>
 </table>
-<p>The HLSL in these pages is what goes into Unity. The live figures run a port of the same shader to WebGPU in the browser, with procedural textures in place of image files: they show the same algorithm, and every parameter can be changed while watching the result. Lengths are in units of the Schwarzschild radius: $r_s = 1$ world unit.</p>
+<p>Lessons C11 and C12 are extras about speed: finding out which part of a shader is worth improving, and tracing each ray in its own plane.</p>
+<p>The code on these pages is what you put into Unity. The live pictures run the same shader in your browser, translated to WebGPU, so you can try everything without Unity. All lengths are in units of the Schwarzschild radius: $r_s = 1$.</p>
 
 <h2 id="2">2. The Unity project</h2>
 
-<p>Create a 3D project in Unity 6 with the <b>Built-in Render Pipeline</b>. It offers the simplest hook for a full-screen effect: a camera calls <code>OnRenderImage(source, destination)</code> on its scripts once it has rendered, and whatever the script writes to <code>destination</code> is what appears. (The Universal and High Definition pipelines need a renderer feature or a custom pass for the same job.) The scene needs only the Main Camera:</p>
+<p>Create a 3D project in Unity 6 with the <b>Built-in Render Pipeline</b>. It has the simplest way to replace the whole picture: if a script on the camera has a function <code>OnRenderImage(source, destination)</code>, Unity calls it after the camera has finished, and whatever the script writes to <code>destination</code> appears on the screen. (URP and HDRP can do this too, but they need more code.)</p>
+<p>The scene contains only the Main Camera:</p>
 <ul>
-<li>position $(0, 0.4, 11)$, looking at the origin, where the black hole will be; vertical field of view $60°$;</li>
-<li><b>Allow HDR</b> on, so that values above 1 survive until tone mapping (lesson C9);</li>
-<li>clipping planes, clear flags and culling do not matter: the compute shader overwrites every pixel.</li>
+<li>Put it at $(0, 0.4, 11)$ and let it look at the origin, where the black hole will be. The vertical field of view is $60°$.</li>
+<li>In the project settings (Player), the <b>Color Space</b> must be <i>Linear</i>. Then we can calculate with light directly. Lesson C9 explains why.</li>
+<li>Switch <b>Allow HDR</b> on. Our disk will be much brighter than 1, and these values must survive until lesson C9.</li>
 </ul>
-<p>Unity's coordinates are left-handed with $y$ up; the accretion disk of lesson C5 will lie in the $xz$ plane.</p>
+<p>In Unity, $y$ points up. The disk will later lie flat in the $xz$ plane.</p>
 
-<h2 id="3">3. The camera script</h2>
+<h2 id="3">3. The script on the camera</h2>
 
-<p>A <code>MonoBehaviour</code> on the camera owns the output texture and launches the shader. <code>[ExecuteInEditMode]</code> makes it run in the editor too, so the black hole is visible without entering Play Mode; <code>[ImageEffectOpaque]</code> runs it before any transparent geometry and post-processing.</p>
+<p>The script has three jobs in every frame:</p>
+<ol>
+<li>make sure that there is a texture of the right size to draw into;</li>
+<li>tell the shader about the camera: where it is, how it is turned, how wide it sees;</li>
+<li>start the shader, and copy the result to the screen.</li>
+</ol>
 
 <pre class="language-csharp"><code class="language-csharp">using UnityEngine;
 using UnityEngine.Experimental.Rendering;
@@ -145,16 +162,18 @@ public class BlackHoleRenderer : MonoBehaviour
     }
 }</code></pre>
 
-<p>Three details matter:</p>
+<p>A few lines need an explanation:</p>
 <ul>
-<li><b>The texture format.</b> <code>R32G32B32A32_SFloat</code> holds any brightness, which the glowing disk of lessons C5 to C9 needs; half floats (<code>R16G16B16A16_SFloat</code>) would do as well at half the memory. <code>enableRandomWrite</code> lets a compute shader write to any pixel.</li>
-<li><b>The camera's orientation.</b> <code>transform.localToWorldMatrix</code> maps the camera's local axes to the world: $+x$ right, $+y$ up, $+z$ forward. <code>Camera.cameraToWorldMatrix</code> would not do: it follows the OpenGL convention, in which the camera looks down $-z$. (Unity also sets a built-in <code>unity_CameraToWorld</code> while the camera renders; passing the matrix explicitly avoids depending on when that happens.)</li>
-<li><b>Property ids.</b> Looking names up once with <code>Shader.PropertyToID</code> saves a string hash per call, every frame.</li>
+<li><b><code>[ExecuteInEditMode]</code></b> lets the script run in the editor, too. You see the black hole without pressing Play.</li>
+<li><b><code>R32G32B32A32_SFloat</code></b> is a texture with real float numbers, so a pixel can be brighter than 1. <code>enableRandomWrite</code> allows a compute shader to write into it.</li>
+<li><b><code>transform.localToWorldMatrix</code></b> says how the camera is turned: its $x$ axis points right, $y$ up, $z$ forward. Do not take <code>Camera.cameraToWorldMatrix</code>. In that one the camera looks along $-z$, an old habit of OpenGL.</li>
+<li><b><code>Shader.PropertyToID</code></b> looks up a name once, and not in every frame again.</li>
 </ul>
 
 <h2 id="4">4. One thread per pixel</h2>
 
-<p>The kernel declares <code>[numthreads(8, 8, 1)]</code>: the GPU runs it in groups of 64 threads, a tile of $8\times8$ pixels each, and every thread gets its pixel coordinates in <code>SV_DispatchThreadID</code>. The script dispatches enough groups to cover the image, rounding up, so when the width or height is not a multiple of 8 the last row or column of groups sticks out past the edge, and those threads must return without writing. A group of 64 is a common choice: two warps on NVIDIA GPUs, one wave on AMD's, and a tile small enough that the rays in it go in similar directions, which keeps the threads of a warp doing similar work (lesson C10).</p>
+<p>The function that the script starts is called a <b>kernel</b>. The GPU runs it once for each pixel, and one such run is a <b>thread</b>. A GPU does not start single threads. It starts <b>groups</b>. Our shader says <code>[numthreads(8, 8, 1)]</code>, so a group is a tile of $8\times8$ pixels, and each of its 64 threads takes care of one pixel.</p>
+<p>How many groups do we need? For 1920 pixels, $1920/8 = 240$. For 1366 pixels, $1366/8 = 170.75$, and we have to round up to 171. In the last tiles, some threads then have no pixel. They must stop at once, and that is the first thing the shader checks. In integer arithmetic, rounding up is <code>(width + 7) / 8</code>.</p>
 
 <figure>
 <div class="svgfig" id="tgBox"><svg id="tgFig" role="img" aria-label="An image divided into tiles of 8 by 8 pixels, one thread group per tile; groups at the right and bottom edges that stick out past the image are highlighted."></svg></div>
@@ -166,17 +185,24 @@ public class BlackHoleRenderer : MonoBehaviour
   <button id="tgR3" type="button">100 × 60</button>
 </div>
 <div class="panel" id="tgRead"></div>
-<figcaption>Figure 1. The last thread groups of an image, at its bottom-right corner. Each tile is a group of $8\times8$ threads, one per pixel; where the width or height is not a multiple of 8, the tiles stick out past the image's edge (black line), and those threads (orange) return at once. The readout counts them for the whole image: none at 1920 × 1080, since both numbers divide by 8.</figcaption>
+<figcaption>Figure 1. The corner of the picture at the bottom right, with its last thread groups. Choose 1366 × 768: the last tiles stick out over the edge (black line), and the orange threads have nothing to do.</figcaption>
 </figure>
 
-<h2 id="5">5. A ray through every pixel</h2>
+<p>Why $8\times8$? The GPU runs 32 or 64 threads in lockstep. If they belong to one compact tile, their rays do nearly the same, and nobody has to wait for long (lesson C10).</p>
 
-<p>Each thread turns its pixel into a direction in three steps.</p>
-<ol>
-<li><b>Normalized coordinates.</b> The pixel's center, $(i + \frac12,\ j + \frac12)$, divided by the resolution and mapped to $[-1, 1]$: $x = 2\frac{i + 1/2}{W} - 1$ and the same for $y$. Row 0 of a Unity render texture is the bottom of the image, so $y = -1$ is at the bottom.</li>
-<li><b>View direction.</b> In the camera's own frame, the image plane sits at distance 1 in front of the camera, where the vertical field of view spans heights $\pm\tan\frac{\text{fov}}2$ and the width is $a = W/H$ times more. The point of the plane under the pixel is $\left(x\,a\tan\frac{\text{fov}}2,\ y\tan\frac{\text{fov}}2,\ 1\right)$; normalized, it is the ray's direction.</li>
-<li><b>World direction.</b> The upper-left $3\times3$ block of the camera's local-to-world matrix rotates it into the world. The ray starts at the camera's position.</li>
-</ol>
+<h2 id="5">5. In which direction does a pixel look?</h2>
+
+<p>This is the only math of the lesson. Imagine a window that stands in front of the camera, at the distance 1. The picture is painted on this window. The ray of a pixel goes from the camera through the center of this pixel on the window.</p>
+<p>Let us do it for a tiny picture of $16\times9$ pixels, with a vertical field of view of $60°$. We take the pixel in column 12, row 6 (counted from 0).</p>
+<p><b>Step 1: from pixel numbers to the range $-1$ to $1$.</b> The center of the pixel is at $(12.5,\ 6.5)$. Divide by the size of the picture. That gives a number from 0 to 1. Multiply it by 2 and subtract 1, and it goes from $-1$ to $1$:</p>
+$$x = 2\cdot\frac{12.5}{16} - 1 = 0.5625, \qquad y = 2\cdot\frac{6.5}{9} - 1 = 0.444.$$
+<p>$(0, 0)$ is the center of the picture, $(1, 1)$ the upper right corner.</p>
+<p><b>Step 2: to a point on the window.</b> How high is the window? With a field of view of $60°$, the camera looks $30°$ up and $30°$ down, and at the distance 1 this is a height of $\tan30° = 0.577$ on each side. The window is wider than high, by the aspect ratio $a = 16/9$. So its right edge is at $\frac{16}{9}\cdot0.577 = 1.026$. Our pixel is at 0.5625 of the way from the middle to the right edge, and at 0.444 of the way to the top edge. So the point is</p>
+$$\left(0.5625\cdot\tfrac{16}{9}\cdot0.577,\ \ 0.444\cdot0.577,\ \ 1\right) = (0.577,\ 0.257,\ 1).$$
+<p><b>Step 3: turn it into the world.</b> This vector is measured from the camera: right, up, forward. Multiply it by the matrix of the camera, and normalize it. That is the direction of the ray. It starts at the position of the camera.</p>
+<div class="eqbox">
+$$\text{direction} = \text{normalize}\Big(\text{camera matrix}\cdot\left(x\,a\tan\tfrac{\text{fov}}2,\ \ y\tan\tfrac{\text{fov}}2,\ \ 1\right)\Big).$$
+</div>
 
 <figure>
 <div id="cr3d" role="img" aria-label="A camera with its image plane at distance 1, divided into a grid of pixels; the ray through the selected pixel goes from the camera through the pixel's center."></div>
@@ -186,20 +212,22 @@ public class BlackHoleRenderer : MonoBehaviour
   <label>row <input id="crJ" type="range" min="0" max="8" step="1" value="6"> <b id="crJOut"></b></label>
 </div>
 <div class="panel" id="crRead"></div>
-<figcaption>Figure 2. The camera's frame, with an image of $16\times9$ pixels on the plane at distance 1 (drag to rotate). The selected pixel's ray (orange) goes through its center. The readout follows the three steps above.</figcaption>
+<figcaption>Figure 2. The example, in 3D (drag to rotate). The window stands at the distance 1, and the orange ray goes through the center of the chosen pixel. The readout shows the three steps. Change the field of view: the window becomes larger or smaller, but it stays at the distance 1.</figcaption>
 </figure>
 
 <details class="worked"><summary>Worked example: the corner pixel at 1920 × 1080</summary>
-<p>With a $60°$ vertical field of view, $\tan 30° = 0.5774$ and $a = 16/9$. The top-right pixel, $i = 1919$, $j = 1079$, has $x = 2\cdot1919.5/1920 - 1 = 0.99948$ and $y = 0.99907$. The point on the image plane is $(0.99948 \cdot 1.7778 \cdot 0.5774,\ 0.99907 \cdot 0.5774,\ 1) = (1.0259,\ 0.5768,\ 1)$, of length 1.5452, so the direction is $(0.6639,\ 0.3733,\ 0.6472)$: $49.7°$ from the camera's forward axis. The horizontal field of view is $2\arctan(a\tan30°) = 91.5°$.</p>
+<p>The pixel at the top right is $(1919, 1079)$. Step 1 gives $x = 0.9995$ and $y = 0.9991$, nearly 1. Step 2 gives the point $(1.026,\ 0.577,\ 1)$, with the length 1.545. Normalized this is $(0.664,\ 0.373,\ 0.647)$. The center of the picture is the direction $(0, 0, 1)$. The dot product of the two is $0.647$, and this is the cosine of the angle between them (lesson A1). So the angle is $\arccos0.647 = 49.7°$. From left to right the camera sees $2\arctan(\frac{16}{9}\cdot0.577) = 91.5°$.</p>
 </details>
 
-<h2 id="6">6. The first kernel: the sky along straight rays</h2>
+<h2 id="6">6. The first shader</h2>
+
+<p>Here is all of it as HLSL. <code>CameraRayDirection</code> contains the three steps, and <code>CSMain</code> is what every thread runs:</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">#pragma kernel CSMain
 
 RWTexture2D&lt;float4&gt; g_Output;
 TextureCube&lt;float4&gt; g_Sky;
-SamplerState sampler_g_Sky;        // Unity binds the texture's own filter and wrap modes to sampler_&lt;texture name&gt;
+SamplerState sampler_g_Sky;        // named sampler_ + texture: uses the texture's own settings
 
 int2     g_Resolution;
 float    g_TanHalfFov;             // tan(vertical field of view / 2)
@@ -231,14 +259,21 @@ void CSMain(uint3 id : SV_DispatchThreadID)
     g_Output[id.xy] = float4(color, 1.0);
 }</code></pre>
 
-<p>For the sky, any HDR panorama works: download an equirectangular HDRI (Poly Haven's are in the public domain), and in its import settings set <b>Texture Shape</b> to <i>Cube</i> and <b>Mapping</b> to <i>Latitude-Longitude Layout</i>. A starfield or nebula suits a black hole best. While developing, a latitude–longitude grid computed in the shader is more useful, because it shows exactly how the rays bend from lesson C2 on:</p>
+<p>Three things to know:</p>
+<ul>
+<li><code>SV_DispatchThreadID</code> is the number of the thread in the whole picture, so it is the pixel.</li>
+<li>Row 0 of a texture in Unity is at the <b>bottom</b>. This fits well, because our $y = -1$ is also at the bottom.</li>
+<li>A texture is stored in several sizes. Each smaller copy is called a <b>mip level</b>, and level 0 is the full size. In a pixel shader, <code>Sample</code> chooses a mip level by looking at neighboring pixels. A compute shader has no such neighbors, so we use <code>SampleLevel</code> and say which level we want.</li>
+</ul>
+<p>For the sky, take any HDR panorama. Poly Haven has free ones. In the import settings, set <b>Texture Shape</b> to <i>Cube</i>. A sky with stars or a nebula suits a black hole best.</p>
+<p>While you develop, a boring grid is more useful than a beautiful sky. On a grid you see at once how the rays bend. This function draws one, with a line every 15 degrees:</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">// A grid every 15 degrees: blue latitudes, green longitudes, a gold equator, faint checkers.
 float3 GridSky(float3 dir)
 {
     float lat = degrees(asin(clamp(dir.y, -1.0, 1.0)));
     float lon = degrees(atan2(dir.z, dir.x));
-    float dLat = abs(frac(lat / 15.0 + 0.5) - 0.5) * 15.0;                          // degrees to the nearest line
+    float dLat = abs(frac(lat / 15.0 + 0.5) - 0.5) * 15.0;     // degrees to the nearest line
     float dLon = abs(frac(lon / 15.0 + 0.5) - 0.5) * 15.0 * cos(radians(lat));
     float3 color = float3(0.25, 0.5, 1.0) * (1.0 - smoothstep(0.0, 0.2, dLat))
                  + float3(0.3, 0.9, 0.45) * (1.0 - smoothstep(0.0, 0.2, dLon))
@@ -256,26 +291,39 @@ float3 GridSky(float3 dir)
   <label><input id="lvB" type="checkbox" checked> a black ball of radius $r_s$, no gravity</label>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 3. Live: the first kernel, running in the browser (drag to orbit around the origin, scroll to move closer). Straight rays draw the sky without distortion; the black ball is what a black hole would look like if light went straight, a disk only $2\arcsin(r_s/r)$ across. Lesson C2 bends the rays, and the dark disk grows about two and a half times wider.</figcaption>
+<figcaption>Figure 3. Live: the shader from above, in your browser. Drag to fly around the origin, and scroll to move closer. The black ball has the radius $r_s$, but it does not bend any light yet. This is how a black hole would look if light went straight. In lesson C2, the black disk will grow to two and a half times this size.</figcaption>
 </figure>
 
-<h2 id="7">7. Checks</h2>
+<h2 id="7">7. If it does not work</h2>
 
-<ul>
-<li><b>The sky turns with the camera</b> in the Scene and Game views, in edit mode and in Play Mode.</li>
-<li><b>Upside down:</b> $y$ was taken from the top row; in a Unity render texture row 0 is the bottom.</li>
-<li><b>Stretched sideways:</b> the aspect ratio is missing or inverted.</li>
-<li><b>Left and right swapped:</b> the camera matrix is <code>cameraToWorldMatrix</code>, which looks down $-z$.</li>
-<li><b>Black or garbage:</b> the texture lacks <code>enableRandomWrite</code>, or a thread past the edge wrote outside the image.</li>
-<li><b>Washed out or clipped:</b> HDR is off on the camera.</li>
-</ul>
+<table>
+<tr><th>You see</th><th>Look at</th></tr>
+<tr><td>the sky upside down</td><td>$y$ was counted from the top. In Unity, row 0 is at the bottom.</td></tr>
+<tr><td>the sky stretched sideways</td><td>the aspect ratio is missing or the wrong way around</td></tr>
+<tr><td>left and right swapped</td><td>you used <code>cameraToWorldMatrix</code></td></tr>
+<tr><td>black, or colorful garbage</td><td><code>enableRandomWrite</code> is missing, or threads write outside of the picture</td></tr>
+<tr><td>bright parts look cut off</td><td><b>Allow HDR</b> is off</td></tr>
+</table>
 
-<h2 id="8">8. Takeaways</h2>
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>How many thread groups does a picture of 1000 × 563 pixels need?</summary>
+<p>$1000/8 = 125$ and $563/8 = 70.4$, rounded up to 71. So $125\cdot71 = 8875$ groups.</p>
+</details>
+<details class="worked"><summary>The field of view is 90° and the picture is square. What is the direction of the pixel in the middle of the right edge, before the rotation?</summary>
+<p>$x = 1$, $y = 0$ and $\tan45° = 1$, so the point is $(1, 0, 1)$. Normalized it is $(0.707, 0, 0.707)$, which is 45° to the right.</p>
+</details>
+<details class="worked"><summary>Why do we add 0.5 to the pixel numbers?</summary>
+<p>Because the ray should go through the center of the pixel and not through its corner. Without it, the picture would be shifted by half a pixel.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
 <ul>
-<li>Built-in Render Pipeline: <code>OnRenderImage</code> on the camera, a float <code>RenderTexture</code> with <code>enableRandomWrite</code>, a compute shader dispatch, a <code>Blit</code>.</li>
-<li>One thread per pixel in $8\times8$ groups, $\lceil W/8\rceil \times \lceil H/8\rceil$ groups, and a bounds check in the kernel.</li>
-<li>Ray through a pixel: center to $[-1, 1]$, view direction $(x\,a\tan\frac{\text{fov}}2,\ y\tan\frac{\text{fov}}2,\ 1)$, rotated by the camera's local-to-world matrix; the camera's position is its origin.</li>
-<li>The sky is a cubemap sampled with <code>SampleLevel</code>; a computed grid shows the bending in the next lessons.</li>
+<li><b>The frame:</b> <code>OnRenderImage</code> on the camera, a float texture with <code>enableRandomWrite</code>, a dispatch, a <code>Blit</code>.</li>
+<li><b>Threads:</b> one per pixel, in groups of $8\times8$, rounded up. Threads outside of the picture return at once.</li>
+<li><b>Ray of a pixel:</b> its center, mapped to $-1 \dots 1$, becomes a point on a window at the distance 1, and the matrix of the camera turns it into the world.</li>
+<li><b>The sky</b> is a cubemap, read with <code>SampleLevel</code>. A grid helps to see the bending later.</li>
 </ul>
 
 <p class="small">References: Unity Manual, "Compute shaders", "Writing a custom post-processing effect with OnRenderImage" and "Render textures" (Unity 6). Microsoft, HLSL reference: <code>numthreads</code>, <code>SV_DispatchThreadID</code>, <code>SampleLevel</code>. P. Shirley, <i>Ray Tracing in One Weekend</i> (2016–2020), chapter "Rays, a simple camera, and background". Poly Haven, HDRIs (CC0), polyhaven.com.</p>

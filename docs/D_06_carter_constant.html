@@ -29,73 +29,124 @@ table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
 </nav>
 
 <h1>Carter's constant and the separated equations</h1>
-<p class="sub">A hidden symmetry (a Killing tensor) gives a fourth constant of motion. Hamilton–Jacobi separation, the radial and polar potentials $R(r)$ and $\Theta(\theta)$, Mino time, and turning points.</p>
+<p class="sub">Around a spinning hole, a light ray does not stay in a plane. It swings up and down while it goes around. One would expect a wild tangle. But there is a hidden fourth number that does not change, and it brings back the order.</p>
 
-<p class="lead">Around a Schwarzschild black hole, every orbit stays in a plane, because the spacetime is the same in every direction and angular momentum, a vector, is conserved. That is what lesson B9 used to build a 3D acceleration out of a planar orbit equation. A spinning black hole has an axis, so only the angular momentum <i>about the axis</i> is conserved, and orbits leave their planes. One might expect the motion to become chaotic, with no formula at all. In 1968 Brandon Carter found that it does not: there is a fourth conserved quantity that no one had suspected, and with it the equations of motion split into one equation for $r$ and one for $\theta$. Lessons D7, D8 and D13 lean on it to find the shadow exactly and to check the ray tracer pixel by pixel.</p>
+<p class="lead">In chapter C we decided with one number, the impact parameter, whether a ray falls in. It would be nice to have something like this for a spinning hole. We need two numbers now. One is the angular momentum around the axis. The other was found by Brandon Carter in 1968, and it surprised everybody, because there was no reason to expect it. We begin without spin, where the second number is something that you already know.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> Besides the mass, the energy $E$ and the angular momentum $L$ about the axis, every geodesic in Kerr conserves Carter's constant $Q = p_\theta^2 + \cos^2\theta\,\big[a^2(\mu^2 - E^2) + L^2/\sin^2\theta\big]$, the replacement for the total angular momentum squared; with it the Hamilton–Jacobi equation separates, and in Mino time $\dd\lambda = \dd\tau/\Sigma$ the motion obeys $(\dd r/\dd\lambda)^2 = R(r)$ and $(\dd\theta/\dd\lambda)^2 = \Theta(\theta)$, two independent one-dimensional problems whose turning points are the zeros of $R$ and $\Theta$.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Angular momentum</b> (<a href="A_01_vectors_and_derivatives.html#3">A1</a>): the vector $\vect r\times\vect p$ is perpendicular to the plane of the motion.</li>
+<li><b>Conserved quantities</b> (<a href="A_11_symmetries_conserved.html#2">A11</a>): $t$ and $\phi$ are missing from the metric, so the energy $E = -p_t$ and the angular momentum around the axis, $L = p_\phi$, do not change along a ray.</li>
+<li><b>Capture by one number</b> (<a href="B_08_light_around_black_hole.html#3">B8</a>): without spin, a ray from far away falls in if its impact parameter $b$ is below $\sqrt{27}\,M$.</li>
+<li><b>Two helpers</b> (<a href="D_02_kerr_metric.html#4">D2</a>): $\Sigma = r^2 + a^2\cos^2\theta$ and $\Delta = r^2 - 2r + a^2$, with $M = 1$. $\theta$ is the angle from the spin axis.</li>
+<li><b>The function</b> $R(r)$ (<a href="D_05_kerr_orbits.html#6">D5</a>): it is the square of the inward or outward motion, up to a factor. So the ray can only be where $R \ge 0$, and it turns around where $R = 0$.</li>
+</ul>
 </div>
 
-<h2 id="1">1. Counting conserved quantities</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> A light ray around a spinning hole keeps its angular momentum around the axis, $L$, and Carter's constant $Q = p_\theta^2 + \cos^2\theta\left(\frac{L^2}{\sin^2\theta} - a^2\right)$, with the energy set to 1; from these two numbers one gets two functions, $R(r)$ and $\Theta(\theta)$, and the ray can only be where both are not negative, so they tell us how close it comes, how far it swings up and down, and whether it falls in.
+</div>
 
-<p>A particle in spacetime has four coordinates and four momentum components, and its motion is governed by Hamilton's equations (lesson A12) for</p>
-$$H = \tfrac12\,g^{\mu\nu}p_\mu p_\nu.$$
-<p>Lesson A11 showed that a symmetry gives a conserved quantity, and Kerr has three easy ones:</p>
+<h2 id="1">1. Without spin: a part of the angular momentum</h2>
+
+<p>Angular momentum is really a vector, $\vect r\times\vect p$. Around a black hole without spin, all three of its components are conserved. That is why the ray stays in a plane: the plane is perpendicular to this vector, and the vector does not move.</p>
+<p>Take a photon at the position $(3, 0, 0)$ that moves in the direction $(0, 1, 1)$, so partly around the axis and partly up. The axis is $z$.</p>
+$$\vect r\times\vect p = (3, 0, 0)\times(0, 1, 1) = (0, -3, 3).$$
 <ul>
-<li>$H$ itself, since it has no explicit dependence on the parameter along the path: $2H = -\mu^2$, minus the particle's mass squared ($\mu = 0$ for light);</li>
-<li>the <b>energy</b> $E = -p_t$, because the metric does not depend on $t$;</li>
-<li>the <b>angular momentum about the axis</b> $L = p_\phi$, because the metric does not depend on $\phi$.</li>
+<li>The part along the axis is $L = 3$. It counts the motion <i>around</i> the axis.</li>
+<li>The squared length of the vector is $0 + 9 + 9 = 18$.</li>
+<li>So the rest, which is not along the axis, is $18 - L^2 = 18 - 9 = 9$. It counts the motion <i>up and down</i>.</li>
 </ul>
-<p>Four degrees of freedom need four conserved quantities to be <b>integrable</b>: solvable by integrals instead of chaotic. Three are not enough, and the Kerr metric has no further obvious symmetry. Yet Carter found a fourth.</p>
+<p>This rest has a name, $Q$. Here $Q = 9$. If $Q$ is zero, the ray stays on the equator forever. If $Q$ is large, it swings far up and down. Both numbers together tell how the plane is tilted: the vector has the length $\sqrt{18} = 4.24$, and its part along the axis is 3. So the cosine of the tilt is $3/4.24 = 0.707$, and the tilt is exactly 45°.</p>
 
-<h2 id="2">2. Separating the Hamilton–Jacobi equation</h2>
+<h2 id="2">2. How far does it swing?</h2>
 
-<p>Carter's route was the Hamilton–Jacobi method: look for a function $S$ of the coordinates with $p_\mu = \partial S/\partial x^\mu$ that turns $H = -\mu^2/2$ into a single equation. With the three known constants, try</p>
-$$S = \tfrac12\mu^2\lambda - Et + L\phi + S_r(r) + S_\theta(\theta),$$
-<p>so $p_t = -E$, $p_\phi = L$, $p_r = S_r'(r)$ and $p_\theta = S_\theta'(\theta)$. Multiply lesson D2's inverse metric out (the $t$–$\phi$ block is where the work is) and the equation $g^{\mu\nu}p_\mu p_\nu = -\mu^2$, multiplied by $\Sigma$, becomes</p>
-$$\Delta\,p_r^2 + p_\theta^2 + \frac{\big(L - aE\sin^2\theta\big)^2}{\sin^2\theta} - \frac{\big[(r^2+a^2)E - aL\big]^2}{\Delta} = -\mu^2\big(r^2 + a^2\cos^2\theta\big).$$
-<p>Now the key observation: because the right side is $\Sigma = r^2 + a^2\cos^2\theta$, a sum of a function of $r$ and a function of $\theta$, every term sorts into one or the other. Put the $r$ terms on one side and the $\theta$ terms on the other:</p>
-$$\frac{\big[(r^2+a^2)E - aL\big]^2}{\Delta} - \Delta\,p_r^2 - \mu^2 r^2 \;=\; p_\theta^2 + \frac{\big(L - aE\sin^2\theta\big)^2}{\sin^2\theta} + \mu^2a^2\cos^2\theta.$$
-<p>The left side depends only on $r$, the right side only on $\theta$. Along a path both change, yet they must stay equal: the only way is for both to be a constant. That <b>separation constant</b> is the fourth conserved quantity, $\mathcal K$. Carter's constant is the conventional shift of it,</p>
-$$Q = \mathcal K - (L - aE)^2 = p_\theta^2 + \cos^2\theta\left[a^2\big(\mu^2 - E^2\big) + \frac{L^2}{\sin^2\theta}\right].$$
-
-<p><b>A familiar special case.</b> With $a = 0$, $Q = p_\theta^2 + L^2\cot^2\theta$ and $\mathcal K = Q + L^2 = p_\theta^2 + L^2/\sin^2\theta$. In flat space or in Schwarzschild, that is the squared length of the angular momentum vector, $|\vect r\times\vect p|^2$, written in spherical coordinates. So $\mathcal K$ is the total angular momentum squared, and $Q$ is its part not along the axis. Spin breaks spherical symmetry and the total angular momentum stops being conserved, but this one combination survives. It comes from a <b>Killing tensor</b>, a symmetry of the metric that is not a motion of space like a shift or a rotation; Martin Walker and Roger Penrose identified it in 1970. It is sometimes called a hidden symmetry.</p>
-
-<h2 id="3">3. The two potentials</h2>
-
-<p>Solving each side for its momentum, with $\Sigma\,\dd r/\dd\tau = \Delta\,p_r$ and $\Sigma\,\dd\theta/\dd\tau = p_\theta$ from the inverse metric, gives the radial and polar equations:</p>
-$$\Sigma\frac{\dd r}{\dd\tau} = \pm\sqrt{R(r)}, \qquad R(r) = \big[E(r^2 + a^2) - aL\big]^2 - \Delta\big[\mu^2 r^2 + (L - aE)^2 + Q\big],$$
-$$\Sigma\frac{\dd\theta}{\dd\tau} = \pm\sqrt{\Theta(\theta)}, \qquad \Theta(\theta) = Q - \cos^2\theta\left[a^2\big(\mu^2 - E^2\big) + \frac{L^2}{\sin^2\theta}\right].$$
-<p>For light, $\mu = 0$, and only the ratios $L/E$ and $Q/E^2$ matter (the path does not depend on the photon's color), so one sets $E = 1$:</p>
-$$R(r) = (r^2 + a^2 - aL)^2 - \Delta\big[Q + (L - a)^2\big], \qquad \Theta(\theta) = Q + a^2\cos^2\theta - L^2\cot^2\theta.$$
-<p>These two functions are the whole story of a light ray. It can only be where $R \ge 0$ and $\Theta \ge 0$, and it turns around where one of them is zero. Lesson D5's equatorial $R$ is the case $Q = 0$, $\theta = \pi/2$.</p>
-
-<p>The polar motion is the simpler one. $\Theta$ is largest at the equator, where $\Theta(\pi/2) = Q$, and falls toward the poles whenever $L \neq 0$, because of the $L^2\cot^2\theta$ term. A ray with $Q > 0$ therefore oscillates back and forth across the equator between $\theta_\text{min}$ and $\pi - \theta_\text{min}$; with $Q = 0$ it stays in the equatorial plane if it starts there; with $Q &lt; 0$, possible only when $L^2 &lt; a^2$, it never reaches the equator and stays in a cone around one pole. Figure 1 shows the potential and the band it allows.</p>
+<p>Follow this photon on its tilted plane. It goes up until it is 45° above the equator, comes down again, and goes to 45° below. So its angle from the axis swings between 45° and 135°. How can we see this from $L$ and $Q$ without drawing the plane?</p>
+<p>There is a function for it, called $\Theta(\theta)$ (a capital theta). Without spin it is</p>
+<div class="eqbox">
+$$\Theta(\theta) = Q - L^2\,\frac{\cos^2\theta}{\sin^2\theta} \qquad\text{(no spin)}.$$
+</div>
+<p>It is the square of the up-and-down momentum. A square cannot be negative. So the photon can only be where $\Theta \ge 0$, and it turns around where $\Theta = 0$. This is the same rule as for $R(r)$ in lesson D5. Insert $L = 3$ and $Q = 9$:</p>
+<div class="tablewrap"><table>
+<tr><th>$\theta$, angle from the axis</th><td class="num">90°, equator</td><td class="num">60°</td><td class="num">45°</td><td class="num">30°</td></tr>
+<tr><th>$\cos^2\theta/\sin^2\theta$</th><td class="num">0</td><td class="num">1/3</td><td class="num">1</td><td class="num">3</td></tr>
+<tr><th>$\Theta$</th><td class="num">9</td><td class="num">6</td><td class="num"><b>0</b></td><td class="num">$-18$</td></tr>
+<tr><th></th><td class="num">fastest up or down</td><td class="num">moves</td><td class="num">turns back</td><td class="num">never gets there</td></tr>
+</table></div>
 
 <figure>
 <div class="svgfig" id="thBox"><svg id="thFig" role="img" aria-label="The polar potential Theta of a light ray plotted against the angle from the axis, and the band of angles it allows drawn on a side view of the black hole."></svg></div>
 <div class="ctl">
   <label>angular momentum about the axis $L$ <input id="thL" type="range" min="-7" max="7" step="0.01" value="3"> <b id="thLOut"></b></label>
-  <label>Carter's constant $Q$ <input id="thQ" type="range" min="-0.8" max="30" step="0.05" value="12"> <b id="thQOut"></b></label>
-  <label>spin $a/M$ <input id="thA" type="range" min="0" max="0.999" step="0.001" value="0.9"> <b id="thAOut"></b></label>
+  <label>Carter's constant $Q$ <input id="thQ" type="range" min="-0.8" max="30" step="0.05" value="9"> <b id="thQOut"></b></label>
+  <label>spin $a/M$ <input id="thA" type="range" min="0" max="0.999" step="0.001" value="0"> <b id="thAOut"></b></label>
 </div>
 <div class="panel" id="thRead"></div>
 <div class="legend">
   <span><i class="swatch" style="border-color:var(--blue)"></i> $\Theta(\theta)$</span>
   <span><i class="swatch" style="border-color:var(--gold)"></i> angles the ray can reach</span>
 </div>
-<figcaption>Figure 1. Left: the polar potential of a light ray with $E = 1$, against the angle from the spin axis. The ray can only be where $\Theta \ge 0$ (shaded), and turns back where $\Theta = 0$. Right: the same band seen from the side, $z$ up; the ray stays inside it whatever $r$ does. With $L = 0$ the band reaches the poles: the ray passes over them. Set $a = 0$ and the readout shows that $Q + L^2$ is the total angular momentum squared, the band's edge $\cos^2\theta_\text{min} = Q/(Q + L^2)$ being the tilt of the ray's orbital plane. Set $Q$ negative with $|L| &lt; a$ and the band splits into two cones that avoid the equator.</figcaption>
+<figcaption>Figure 1. Left: the function $\Theta$ for a light ray. The ray can only be at angles where it is not negative (yellow). Right: the same angles, seen from the side, with the axis up. The start values are our example, and the yellow region ends at 45°. Change $Q$ and $L$. With $L = 0$ the ray can go over the poles. Then raise the spin and watch how little the region changes.</figcaption>
 </figure>
 
-<h2 id="4">4. Mino time</h2>
+<h2 id="3">3. With spin: Carter's surprise</h2>
 
-<p>The equations of section 3 are not yet independent: $\Sigma = r^2 + a^2\cos^2\theta$ on their left sides contains both $r$ and $\theta$. Yasushi Mino pointed out in 2003 that a change of the parameter along the path removes it. Define <b>Mino time</b> $\lambda$ by</p>
-$$\dd\lambda = \frac{\dd\tau}{\Sigma}.$$
-<p>Then $(\dd r/\dd\lambda)^2 = R(r)$ involves only $r$, and $(\dd\theta/\dd\lambda)^2 = \Theta(\theta)$ only $\theta$: two one-dimensional problems, each like a ball rolling in a potential, that can be solved separately (in closed form, with elliptic integrals, as Gralla and Lupsasca did in 2020). The other two coordinates follow by integration:</p>
-$$\frac{\dd\phi}{\dd\lambda} = -\left(aE - \frac{L}{\sin^2\theta}\right) + \frac{a}{\Delta}\big[E(r^2+a^2) - aL\big], \qquad \frac{\dd t}{\dd\lambda} = -a\big(aE\sin^2\theta - L\big) + \frac{r^2+a^2}{\Delta}\big[E(r^2+a^2) - aL\big].$$
+<p>Now let the hole spin. It has an axis, so the world does not look the same from every side anymore. By the rule of lesson A11, only one part of the angular momentum is still conserved, $L$, the part along the axis. The other two change all the time. The plane begins to wobble, and the ray does not lie in any plane.</p>
+<p>We have lost something. Do we still have enough? A ray moves in four coordinates. To predict such a motion with formulas, we need four constants. We have three: the energy, $L$, and the length of the momentum (which is zero for light). With only three, a motion in general becomes <b>chaotic</b>, like a double pendulum. There was no reason to expect anything better for Kerr.</p>
+<p>In 1968 Carter found the fourth. It is almost the old $Q$, with one small extra term:</p>
+<div class="eqbox">
+$$Q = p_\theta^2 + \cos^2\theta\left(\frac{L^2}{\sin^2\theta} - a^2\right) \qquad\text{(light with energy 1)}.$$
+</div>
+<p>Without spin this is $p_\theta^2 + L^2\cos^2\theta/\sin^2\theta$, exactly the $Q$ from section 1. With spin, the "squared angular momentum" is not constant anymore, but it changes in such a regular way that the term $a^2\cos^2\theta$ repairs it. Look at a ray around a hole with $a = 0.9$ that has $L = 1.744$ and $Q = 12.3$. Its squared angular momentum is $p_\theta^2 + \frac{L^2}{\sin^2\theta}$, the part up and down and the part around:</p>
+<div class="tablewrap"><table>
+<tr><th>where the ray is, $\theta$</th><td class="num">90°</td><td class="num">60°</td><td class="num">45°</td><td class="num">30°</td></tr>
+<tr><th>squared angular momentum</th><td class="num">15.34</td><td class="num">15.54</td><td class="num">15.75</td><td class="num">15.95</td></tr>
+<tr><th>the repair, $a^2\cos^2\theta$</th><td class="num">0</td><td class="num">0.20</td><td class="num">0.41</td><td class="num">0.61</td></tr>
+<tr><th>difference</th><td class="num"><b>15.34</b></td><td class="num"><b>15.34</b></td><td class="num"><b>15.34</b></td><td class="num"><b>15.34</b></td></tr>
+<tr><th>minus $L^2 = 3.04$: this is $Q$</th><td class="num">12.30</td><td class="num">12.30</td><td class="num">12.30</td><td class="num">12.30</td></tr>
+</table></div>
+<p>The energy and $L$ come from symmetries that you can see: wait a while, or turn around the axis, and everything looks the same. $Q$ comes from a symmetry that you cannot see. No motion of space belongs to it. That is why it is called a <b>hidden symmetry</b>. (Its mathematical name is a Killing tensor.)</p>
 
-<p>For numerical work, the square roots are a nuisance: the sign must flip at every turning point. Differentiating instead gives smooth second-order equations, $\dd^2r/\dd\lambda^2 = \tfrac12 R'(r)$ and $\dd^2\theta/\dd\lambda^2 = \tfrac12\Theta'(\theta)$, which pass through turning points by themselves. Figure 2 integrates them with RK4 (lesson A15), using the second-order form, and draws the result in 3D.</p>
+<h2 id="4">4. How do you find such a thing?</h2>
+
+<p>Carter used a trick that is worth knowing. Imagine two rooms. In the first room somebody turns the knob $r$, and a display shows a number that depends only on $r$. In the second room somebody turns the knob $\theta$, and another display shows a number that depends only on $\theta$. Both turn as they like. And you find out that the two displays always show the same number.</p>
+<p>How is this possible? If only the first person moves the knob, the second display cannot change. But the first display must be equal to it, so it does not change either. <b>The only way is that both numbers are constant.</b></p>
+<p>Carter took the equation "the momentum of light has the length zero" and multiplied it by $\Sigma$. Then he noticed that he could bring everything with $r$ to the left side and everything with $\theta$ to the right side:</p>
+$$\underbrace{\frac{\left(r^2 + a^2 - aL\right)^2}{\Delta} - \Delta\,p_r^2}_{\text{contains only } r} \;=\; \underbrace{p_\theta^2 + \frac{\left(L - a\sin^2\theta\right)^2}{\sin^2\theta}}_{\text{contains only } \theta}.$$
+<p>So both sides are one constant number. That is all. If you subtract the fixed number $(L - a)^2$ from it, you get $Q$. One says that the equation <b>separates</b>. It works only because $\Sigma = r^2 + a^2\cos^2\theta$ is a sum of an $r$ part and a $\theta$ part. For most metrics nothing like this happens.</p>
+
+<details class="worked"><summary>The full calculation, also for particles with mass</summary>
+<p>Call the rest mass $\mu$ and the energy $E$. Take $g^{\mu\nu}p_\mu p_\nu = -\mu^2$ with $p_t = -E$ and $p_\phi = L$, insert the inverse metric of lesson D2, and multiply by $\Sigma$. The entries can be split into a part with $r$ and a part with $\theta$. (For the second one, use $2Mr = r^2 + a^2 - \Delta$.)</p>
+$$\Sigma\,g^{tt} = -\frac{(r^2 + a^2)^2}{\Delta} + a^2\sin^2\theta, \qquad \Sigma\,g^{t\phi} = -\frac{a\,(r^2 + a^2)}{\Delta} + a, \qquad \Sigma\,g^{\phi\phi} = -\frac{a^2}{\Delta} + \frac{1}{\sin^2\theta},$$
+<p>and $\Sigma\,g^{rr} = \Delta$, $\Sigma\,g^{\theta\theta} = 1$. Now add up $g^{tt}E^2 - 2g^{t\phi}EL + g^{\phi\phi}L^2$. The parts with $\frac1\Delta$ make one square, $-\frac{[(r^2 + a^2)E - aL]^2}{\Delta}$. The parts with $\theta$ make another one, $\left(aE\sin\theta - \frac{L}{\sin\theta}\right)^2$. Together:</p>
+$$\Delta\,p_r^2 + p_\theta^2 + \frac{\left(L - aE\sin^2\theta\right)^2}{\sin^2\theta} - \frac{\left[(r^2+a^2)E - aL\right]^2}{\Delta} = -\mu^2\left(r^2 + a^2\cos^2\theta\right).$$
+<p>Bring the parts to their sides:</p>
+$$\frac{\left[(r^2+a^2)E - aL\right]^2}{\Delta} - \Delta\,p_r^2 - \mu^2 r^2 \;=\; p_\theta^2 + \frac{\left(L - aE\sin^2\theta\right)^2}{\sin^2\theta} + \mu^2a^2\cos^2\theta = \mathcal K.$$
+<p>Carter's constant is $Q = \mathcal K - (L - aE)^2$. Written out,</p>
+$$Q = p_\theta^2 + \cos^2\theta\left[a^2\left(\mu^2 - E^2\right) + \frac{L^2}{\sin^2\theta}\right].$$
+<p>For light, $\mu = 0$. The path does not depend on the energy of the photon (red and blue light take the same way), so we may set $E = 1$. Then $L$ and $Q$ mean $L/E$ and $Q/E^2$.</p>
+</details>
+
+<h2 id="5">5. Two functions that tell the whole story</h2>
+
+<p>Solve the left side for the motion in $r$, and the right side for the motion in $\theta$. You get two functions, and both follow the rule "never negative, and turn around at zero":</p>
+<div class="eqbox">
+$$R(r) = \left(r^2 + a^2 - aL\right)^2 - \Delta\left[Q + (L - a)^2\right], \qquad \Theta(\theta) = Q + a^2\cos^2\theta - L^2\,\frac{\cos^2\theta}{\sin^2\theta}.$$
+</div>
+<details class="worked"><summary>From the constant to the two functions</summary>
+<p>The constant number of section 4 is $K = Q + (L - a)^2$. The left side says $\frac{(r^2 + a^2 - aL)^2}{\Delta} - \Delta\,p_r^2 = K$. Multiply by $\Delta$ and solve for the momentum: $\Delta^2p_r^2 = (r^2 + a^2 - aL)^2 - \Delta K$. This is $R$.</p>
+<p>The right side says $p_\theta^2 = K - \frac{(L - a\sin^2\theta)^2}{\sin^2\theta}$. Multiply out both parts:</p>
+$$p_\theta^2 = Q + L^2 - 2aL + a^2 - \frac{L^2}{\sin^2\theta} + 2aL - a^2\sin^2\theta.$$
+<p>The terms with $2aL$ cancel. $a^2 - a^2\sin^2\theta = a^2\cos^2\theta$, and $L^2 - \frac{L^2}{\sin^2\theta} = -L^2\,\frac{\cos^2\theta}{\sin^2\theta}$. This is $\Theta$.</p>
+</details>
+<p>$\Theta$ is the function from section 2 with the small repair term. $R$ is the function from lesson D5, now for light and with $Q$ in it. Let us use it. Our ray with $a = 0.9$, $L = 1.744$ and $Q = 12.3$ comes in from far away. Does it fall in?</p>
+$$R(r) = \left(r^2 - 0.760\right)^2 - \left(r^2 - 2r + 0.81\right)\cdot13.012.$$
+<div class="tablewrap"><table>
+<tr><th>$r$</th><td class="num">6</td><td class="num">4</td><td class="num">3</td><td class="num">2.5</td><td class="num">2.2</td><td class="num">2.07</td><td class="num">2</td><td class="num">1.9</td></tr>
+<tr><th>$R$</th><td class="num">919</td><td class="num">118</td><td class="num">18.3</td><td class="num">3.3</td><td class="num">0.38</td><td class="num"><b>0.00</b></td><td class="num">$-0.04$</td><td class="num">0.06</td></tr>
+</table></div>
+<p>It comes in to 2.07 and turns around. It escapes, but only just. The negative part is tiny. If $Q$ were 12.2, there would be no zero at all, $R$ would be positive all the way down, and the ray would fall in. So the border between "escapes" and "falls in" is very near. This is the kind of ray that makes the edge of the shadow.</p>
 
 <figure>
 <div id="mi3d" role="img" aria-label="A light ray around a spinning black hole drawn in 3D, oscillating between two cones around the spin axis while it approaches the hole and turns back or falls in."></div>
@@ -110,35 +161,67 @@ $$\frac{\dd\phi}{\dd\lambda} = -\left(aE - \frac{L}{\sin^2\theta}\right) + \frac
   <span><i class="swatch" style="border-color:var(--gold)"></i> cones $\theta_\text{min}$ and $\pi - \theta_\text{min}$</span>
   <span><i class="swatch" style="border-color:var(--hole)"></i> horizon</span>
 </div>
-<figcaption>Figure 2. A light ray with $E = 1$ arrives from $r = 12$ in the equatorial plane, moving inward, with the chosen $L$ and $Q$, around a hole of mass $M = 1$ spinning counterclockwise seen from above. Its path is integrated in Mino time and drawn in the coordinates $x = \sqrt{r^2 + a^2}\sin\theta\cos\phi$, $y = \sqrt{r^2 + a^2}\sin\theta\sin\phi$, $z = r\cos\theta$. It never leaves the band between the cones, and it turns back at the outermost zero of $R(r)$ or, if $R$ stays positive, falls in. The defaults are close to the constants of a spherical photon orbit at $r = 2$ (lesson D7), so the ray circles the hole a few times, oscillating between the cones, before it escapes; lower $Q$ to 12.2 and it falls in instead.</figcaption>
+<figcaption>Figure 2. A light ray in 3D. It starts on the equator at $r = 12$ and moves inward, with the $L$ and $Q$ of the sliders. The hole turns counterclockwise, seen from above. The yellow cones are the angles where $\Theta = 0$, and the ray never leaves the space between them. The start values are our example: the ray circles the hole a few times and escapes. Change $Q$ to 12.2, and it falls in.</figcaption>
 </figure>
 
-<h2 id="5">5. Why the renderer cares</h2>
+<p>Try the figure with $L = -1.744$. It is the same ray, but it goes around against the spin. Without spin there would be no difference. Here it falls in immediately.</p>
 
-<p>Lesson C4 decided at the camera, with one comparison, whether a ray would fall into a Schwarzschild hole: its impact parameter against the critical one. The constants make the same decision possible in Kerr. From the ray's starting position and direction, compute $L$ and $Q$; the ray is captured exactly when it heads inward and $R(r)$ has no zero between the camera and the horizon. Lesson D8 turns the boundary of that set into the shadow's outline, and lesson D13 checks every pixel of the renderer against it. The renderer itself does not use the separated equations: they are written in Boyer–Lindquist coordinates, which fail at the horizon (lesson D9), and integrating them needs the signs of the square roots tracked or the second-order form above. Lesson D10 integrates Hamilton's equations directly in better coordinates, and uses $L$ and $Q$ only as checks.</p>
+<h2 id="6">6. A clock for both motions</h2>
 
-<details class="worked"><summary>Worked example: where a ray turns back</summary>
-<p>Take $a = 0.9$, $L = 1.744$, $Q = 12.3$, Figure 2's defaults. Then $(L - a)^2 = 0.712$, $a L = 1.570$, and</p>
-$$R(r) = (r^2 - 0.760)^2 - (r^2 - 2r + 0.81)\times 13.012.$$
-<table class="sizes">
-<tr><th>$r$</th><th>$(r^2 - 0.760)^2$</th><th>$\Delta \times 13.012$</th><th>$R(r)$</th></tr>
-<tr><td class="num">3</td><td class="num">67.90</td><td class="num">49.58</td><td class="num">18.33</td></tr>
-<tr><td class="num">2.5</td><td class="num">30.14</td><td class="num">26.81</td><td class="num">3.34</td></tr>
-<tr><td class="num">2.2</td><td class="num">16.65</td><td class="num">16.27</td><td class="num">0.38</td></tr>
-<tr><td class="num">2.07</td><td class="num">12.428</td><td class="num">12.426</td><td class="num">0.002</td></tr>
-<tr><td class="num">2</td><td class="num">10.50</td><td class="num">10.54</td><td class="num">−0.04</td></tr>
-<tr><td class="num">1.9</td><td class="num">8.13</td><td class="num">8.07</td><td class="num">0.06</td></tr>
-</table>
-<p>$R$ dips just below zero between $r = 1.94$ and $2.07$: the ray, coming in, turns back at $r = 2.07$, which is where Figure 2's readout puts its closest approach. The dip is shallow because $Q = 12.3$ is close to the value 12.25 of the spherical orbit at $r = 2$; at $Q = 12.2$ the dip disappears (the lowest value of $R$ is $+0.04$), $R$ stays positive all the way to the horizon, and the ray is captured. In the polar direction, $\Theta = 0$ where $u = \cos^2\theta$ solves $a^2u^2 - (a^2 - Q - L^2)u - Q = 0$, which gives $u = 0.810$: the ray swings between $26°$ and $154°$ from the axis.</p>
+<p>One detail is missing. The equations of motion are</p>
+$$\Sigma\,\frac{\dd r}{\dd\tau} = \pm\sqrt{R(r)}, \qquad \Sigma\,\frac{\dd\theta}{\dd\tau} = \pm\sqrt{\Theta(\theta)},$$
+<p>where $\tau$ is the parameter along the ray. (They come from $R = \Delta^2p_r^2$ and $\Theta = p_\theta^2$. The metric connects momentum and motion: $p_r = g_{rr}\frac{\dd r}{\dd\tau} = \frac\Sigma\Delta\frac{\dd r}{\dd\tau}$ and $p_\theta = \Sigma\frac{\dd\theta}{\dd\tau}$.) There is still a $\Sigma$ on the left, which contains both $r$ and $\theta$. So the two motions are not quite independent. Yasushi Mino pointed out in 2003 how to get rid of it: use a different clock. Let the new clock $\lambda$ run faster close to the hole and slower far away, by the factor $1/\Sigma$. Then</p>
+<div class="eqbox">
+$$\left(\frac{\dd r}{\dd\lambda}\right)^2 = R(r), \qquad \left(\frac{\dd\theta}{\dd\lambda}\right)^2 = \Theta(\theta).$$
+</div>
+<p>Now they are independent. The motion in $r$ does not know anything about $\theta$, and the other way around. They are like two pendulums in two rooms that both use the same clock. Physicists call it <b>Mino time</b>.</p>
+<p>Why does this help? A difficult motion in space has become two easy ones, each on a line. For a computer there is one more trick. The $\pm$ in front of a root is annoying, because the sign has to flip at every turning point. Take the derivative of the equations, and it disappears:</p>
+$$\frac{\dd^2r}{\dd\lambda^2} = \tfrac12R'(r), \qquad \frac{\dd^2\theta}{\dd\lambda^2} = \tfrac12\Theta'(\theta).$$
+<p>(In detail: the derivative of $\left(\frac{\dd r}{\dd\lambda}\right)^2$ is $2\,\frac{\dd r}{\dd\lambda}\frac{\dd^2r}{\dd\lambda^2}$. The derivative of $R(r)$ is $R'(r)\,\frac{\dd r}{\dd\lambda}$ by the chain rule. Divide both by $2\,\frac{\dd r}{\dd\lambda}$.)</p>
+<p>This is an ordinary acceleration. RK4 can step it, and the turning points come by themselves. Figure 2 does exactly this.</p>
+
+<details class="worked"><summary>The other two coordinates</summary>
+<p>When $r$ and $\theta$ are known, $\phi$ and $t$ follow by adding up:</p>
+$$\frac{\dd\phi}{\dd\lambda} = \frac{L}{\sin^2\theta} - a + \frac{a}{\Delta}\left(r^2 + a^2 - aL\right), \qquad \frac{\dd t}{\dd\lambda} = a\left(L - a\sin^2\theta\right) + \frac{r^2+a^2}{\Delta}\left(r^2+a^2 - aL\right).$$
+<p>Both have $\Delta$ in the denominator, so they become infinite at the horizon. Lesson D9 is about this problem.</p>
 </details>
 
-<h2 id="6">6. Takeaways</h2>
+<details class="worked"><summary>Rays with a negative Q</summary>
+<p>On the equator $\cos\theta = 0$ and $\Theta = Q$. So if $Q$ is negative, the ray can never be on the equator. It stays above it or below it for its whole life, in a cone around one of the poles. This is possible only if $L^2 &lt; a^2$. Such rays pass very close to the axis. You can see the two cones in Figure 1 if you set $L = 0.3$, $Q = -0.2$ and a spin of 0.9.</p>
+</details>
+
+<h2 id="7">7. What a black hole renderer takes from this</h2>
+
 <ul>
-<li><b>Four constants:</b> $\mu^2$, $E = -p_t$, $L = p_\phi$, and Carter's $Q$, which makes the motion integrable rather than chaotic.</li>
-<li><b>Separation:</b> because $\Sigma = r^2 + a^2\cos^2\theta$ splits into an $r$ part and a $\theta$ part, the Hamilton–Jacobi equation splits too; the separation constant is $\mathcal K = Q + (L - aE)^2$.</li>
-<li><b>$a = 0$:</b> $\mathcal K$ is the total angular momentum squared; spin keeps only this combination, from a Killing tensor.</li>
-<li><b>Potentials:</b> for light, $R(r) = (r^2 + a^2 - aL)^2 - \Delta[Q + (L - a)^2]$ and $\Theta(\theta) = Q + a^2\cos^2\theta - L^2\cot^2\theta$; rays live where both are non-negative.</li>
-<li><b>Mino time</b> $\dd\lambda = \dd\tau/\Sigma$ decouples the two; the second-order forms pass turning points smoothly.</li>
+<li><b>Fall in or escape?</b> At the camera, calculate $L$ and $Q$ of a pixel's ray. If the ray moves inward and $R(r)$ has no zero between the camera and the horizon, it falls in. We do not have to trace it to know this.</li>
+<li><b>The shadow.</b> The border case is a ray for which $R$ just touches zero. The next two lessons use this to draw the exact outline of the shadow (D7, D8).</li>
+<li><b>A test for the ray tracer.</b> Our tracer will not know anything about $Q$. So we can calculate $Q$ at the start and at the end of a ray, and if they differ, the tracer has a mistake. Lesson D13 does this for every pixel.</li>
+</ul>
+<p>Why not use these beautiful equations in the renderer itself? Because of the coordinates. They break at the horizon, and the camera, the disk and the sky are in $x, y, z$ anyway.</p>
+
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>No spin. A photon is at $(2, 0, 0)$ and moves in the direction $(0, 0, 1)$, parallel to the axis. What are $L$ and $Q$? Which angles can it reach?</summary>
+<p>$(2,0,0)\times(0,0,1) = (0, -2, 0)$. So $L = 0$, and $Q = 4$. $\Theta = 4$ at every angle, so it can reach the poles too.</p>
+</details>
+<details class="worked"><summary>No spin, $L = 3$ and $Q = 27$. How close to the axis does the ray get?</summary>
+<p>$\Theta = 27 - 9\cos^2\theta/\sin^2\theta = 0$ when $\cos^2\theta/\sin^2\theta = 3$. This is at 30° (see the table in section 2).</p>
+</details>
+<details class="worked"><summary>Is $Q$ larger or smaller for a ray that stays close to the equator?</summary>
+<p>Smaller. For $Q = 0$ it stays exactly on the equator, if it starts there.</p>
+</details>
+<details class="worked"><summary>For our example ray, calculate $R$ at $r = 3$ by hand.</summary>
+<p>$(9 - 0.76)^2 = 67.9$. $\Delta = 9 - 6 + 0.81 = 3.81$, and $3.81\cdot13.012 = 49.6$. So $R = 18.3$.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li><b>Without spin</b>, $L$ is the part of the angular momentum along the axis, and $Q$ is the rest, squared.</li>
+<li><b>With spin</b>, only $L$ would be expected to survive. Carter's $Q$, the old one with the repair $-a^2\cos^2\theta$, survives too. It comes from a hidden symmetry.</li>
+<li><b>Separation:</b> an equation "only $r$" = "only $\theta$" means that both sides are constant.</li>
+<li><b>$R(r)$ and $\Theta(\theta)$</b> must not be negative. Their zeros are the turning points. No zero of $R$ on the way in means that the ray falls in.</li>
+<li><b>Mino time</b> makes the two motions independent.</li>
 </ul>
 
 <p class="small">References: B. Carter, "Global structure of the Kerr family of gravitational fields", <i>Physical Review</i> 174, 1559 (1968). M. Walker and R. Penrose, "On quadratic first integrals of the geodesic equations for type {22} spacetimes", <i>Communications in Mathematical Physics</i> 18, 265 (1970). Y. Mino, "Perturbative approach to an orbital evolution around a supermassive black hole", <i>Physical Review D</i> 67, 084027 (2003). S. E. Gralla and A. Lupsasca, "Null geodesics of the Kerr exterior", <i>Physical Review D</i> 101, 044032 (2020). S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford University Press (1983), chapter 7. C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), section 33.5.</p>

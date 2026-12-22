@@ -26,26 +26,48 @@
 </nav>
 
 <h1>Performance and pitfalls</h1>
-<p class="sub">Where the milliseconds go, optimizations that leave the image identical, the cutoff that cut a lensed ring in half, and the artifacts that remain.</p>
+<p class="sub">The black hole is finished. Now we look at it like an engineer: what takes the time, what can we leave out without changing a single pixel, and what is still wrong?</p>
 
-<p class="lead">The renderer of this chapter is complete: bent rays, an early exit, a billowing volumetric disk, a planet, HDR color and bloom. This last lesson looks at it the way you would before shipping it: what each frame costs and where that cost comes from, which changes make it faster without changing a single pixel, how to prove that they don't, and which artifacts are still there. One story stands out: a threshold that looked safe, chosen to save time, silently cut off part of the image, and the fix was to spend a little more.</p>
+<p class="lead">You now have bent light, a glowing disk of clouds, a planet and beautiful colors. This lesson has three parts. First we measure where the time goes, because guessing is almost always wrong. Then we look at shortcuts, and at a simple way to prove that they do not change the picture. And we tell the story of a shortcut that looked harmless and cut a piece out of the image. At the end there is an honest list of what is still not perfect.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> Profile first: about half of a frame is the RK4 integration and half the disk's ray march, whose gas samples, not its steps, are what to avoid; early exits that only skip work whose result is already known (captured rays, opaque rays, a detail read the coarse read already decides) leave the image bit for bit identical, which must be checked by comparing raw renders; the transmittance at which the loop stops must be below one over the brightest light still to come, so $10^{-4}$, not $0.005$, which cut a lensed ring off with a hard edge; and the photon ring's thin images, the march's sample shells, the unfiltered texture and the repeating noise are the artifacts left to fix.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Early exit</b> (<a href="C_04_early_exit.html#2">C4</a>): a ray that will fall in stops at the inner edge of the disk.</li>
+<li><b>Transmittance</b> (<a href="C_06_volumetric_disk.html#5">C6</a>): the part of the light that still gets through. The ray stops when it is below 0.0001.</li>
+<li><b>Gas samples</b> (<a href="C_06_volumetric_disk.html#3">C6</a>): the places where a ray looks at the gas, along each RK4 step.</li>
+<li><b>Two noise reads</b> (<a href="C_07_procedural_noise.html#5">C7</a>): the coarse one makes the big clouds, the fine one the small puffs. The second one is skipped if the first already decides.</li>
+<li><b>Photon ring</b> (<a href="B_08_light_around_black_hole.html#5">B8</a>): a very thin image of the disk at the edge of the shadow, from rays that go around the black hole.</li>
+</ul>
 </div>
 
-<h2 id="1">1. Measure first</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> Measure first, with a fixed view; a good shortcut skips only work whose result you already know, and then the picture stays the same to the last bit, which you check by comparing the raw numbers and not by eye; if you stop a ray because "almost nothing gets through", remember that something very bright may lie behind, so the limit has to be 0.0001 and not 0.005; and the errors that remain come from things that are thinner than a pixel or from samples that are too far apart.
+</div>
 
-<p>A GPU frame is easy to guess wrong: the code that looks heavy is often cheap, and the cost hides in something that runs a hundred times per pixel. Measure the dispatch time before and after every change, at a fixed resolution and camera, averaged over many frames. In Unity, the Profiler's GPU Usage module shows the compute dispatch; RenderDoc and NVIDIA Nsight Graphics give steadier per-dispatch timings. Count work too: atomically counting steps and samples per pixel, as the live figures here do, shows <i>why</i> a view is expensive.</p>
-<p>A complete renderer of this chapter, at 1920×1080 on a desktop GPU (an RTX 5070), measured:</p>
-<table>
-<tr><th>view</th><th>full scene</th><th>without the disk</th></tr>
-<tr><td>default camera, just outside the disk, slightly above it</td><td>3.6 ms</td><td>1.9 ms</td></tr>
-<tr><td>close to the disk</td><td>2.3 ms</td><td>2.3 ms</td></tr>
-<tr><td>over the disk</td><td>1.6 ms</td><td></td></tr>
-<tr><td>looking straight down</td><td>0.9 ms</td><td></td></tr>
-</table>
-<p>From the default camera the integration alone costs 1.9 ms and the disk adds 1.7 ms. Close to the disk, the disk costs nothing extra: rays become opaque in the dense gas within a few samples, which saves as much integration as the march costs. The default camera is the worst case, because it looks through the translucent outer disk at a grazing angle: disk pixels there average about 114 gas samples, since the outer gas never makes a ray opaque enough to stop. And most march iterations are inside the slab but only a fifth to a third of them find gas: the billows leave much of the slab empty. Work done per <i>empty</i> sample is what to cut. Lesson C11 splits these costs further, piece by piece, and checks what precomputing them could buy; lesson C12 then makes the integration half much cheaper.</p>
+<h2 id="1">1. How much time do we have?</h2>
+
+<p>For 60 pictures per second, one picture may take 16.7 milliseconds. For 120, it is 8.3. A renderer like ours, in full HD ($1920\times1080$) on a good graphics card (RTX 5070), needs:</p>
+<div class="tablewrap"><table>
+<tr><th>View</th><th>Everything</th><th>Without the disk</th></tr>
+<tr><td>The usual camera, just outside the disk</td><td class="num">3.6 ms</td><td class="num">1.9 ms</td></tr>
+<tr><td>Close to the disk</td><td class="num">2.3 ms</td><td class="num">2.3 ms</td></tr>
+<tr><td>Over the disk</td><td class="num">1.6 ms</td><td class="num"></td></tr>
+<tr><td>Straight down</td><td class="num">0.9 ms</td><td class="num"></td></tr>
+</table></div>
+<p>(A millisecond, ms, is a thousandth of a second.) Per pixel, 3.6 ms are tiny. There are two million pixels, so each one has less than two billionths of a second! This only works because the GPU does thousands of pixels at the same time.</p>
+<p>Two things in the table are surprising:</p>
+<ul>
+<li><b>Close to the disk, the disk costs nothing.</b> The gas is so dense that the rays stop in it very early. What the gas costs, it saves again.</li>
+<li><b>The usual camera is the slowest.</b> It looks through the thin outer gas at a flat angle. This gas is never dense enough to stop the ray, so one pixel needs 114 samples of the gas on average.</li>
+</ul>
+
+<h3>How to measure</h3>
+<ul>
+<li>Always use the same view, the same resolution, and the average of many frames.</li>
+<li>Unity has a GPU part in its Profiler. More exact are free tools like RenderDoc or NVIDIA Nsight Graphics.</li>
+<li>Do not only measure the time. <b>Count</b> the steps and samples per pixel, too. The time says that a view is slow. The count says why.</li>
+</ul>
 
 <figure>
 <div id="lv10" role="img" aria-label="A live render with views of the RK4 steps and gas samples per pixel, camera presets and switches for the early exits, and a timing button."></div>
@@ -68,19 +90,23 @@
   <button id="pfT" type="button">time it</button>
 </div>
 <div class="panel" id="pfRead"></div>
-<figcaption>Figure 1. Live profiler. "RK4 steps" and "gas samples" color each pixel by its count (dark 0, white 200). Switch the early exits off and time again: the image does not change, but the steps, the samples and the time grow, most close to the disk and over it (here 1.86 against 2.02 ms and 1.63 against 1.80 ms). With the shadow filling the view the captured-ray exit halves the steps. Timings are this browser's WebGPU at the canvas size in the readout, about half of 1080p, including the final pass; compare them with each other, not with the numbers above.</figcaption>
+<figcaption>Figure 1. Live: choose "RK4 steps" or "gas samples". Bright pixels need more work. Then switch the shortcuts off, one by one. The picture stays the same, but the numbers grow. "Time it" measures with your own graphics card, in this small picture.</figcaption>
 </figure>
 
-<h2 id="2">2. Faster, and exactly the same image</h2>
+<h2 id="2">2. Shortcuts that change nothing</h2>
 
-<p>The best optimizations skip work whose result is already known, so the image cannot change. Four of them in this chapter:</p>
-<ul>
-<li><b>The captured-ray exit</b> (lesson C4): a ray below the critical impact parameter heading inward cannot come back out, so once inside the disk's inner edge it is stopped. It saves 0.03 ms from the default camera, where 8% of the pixels are captured, 0.08 ms close to the disk (21%), 0.18 ms over the disk (37%) and 0.4 of 2.2 ms with the shadow filling most of the view (69%).</li>
-<li><b>Stopping the march once opaque</b> (lesson C6): once less than $10^{-4}$ of the light gets through, nothing behind can show (section 4 explains the threshold).</li>
-<li><b>Reading the color ramp only for samples with gas</b>: the density comes first; a sample above the billows has density 0 and needs no color.</li>
-<li><b>Skipping the detail noise read</b> when the coarse read decides the density (lesson C7): about half of the slab samples.</li>
-</ul>
-<p>The last three together took the four views of the table from 4.0, 2.9, 2.7 and 1.6 ms to the numbers above, which also include the more expensive fix of section 4. None of them changed a pixel. Each claim of "identical" was checked the only reliable way: render the same view before and after into float textures, read both back, and compare the raw values. Screenshots hide differences, since tone mapping compresses them and bloom smears them; comparing raw floats also catches changes in pixels that are too bright to see.</p>
+<p>The best shortcut skips work whose result you already know. We have built four of them:</p>
+<div class="tablewrap"><table>
+<tr><th>Shortcut</th><th>What do we know?</th><th>From</th></tr>
+<tr><td>Stop captured rays at the inner edge of the disk</td><td>It falls in, and there is nothing more on its way.</td><td>C4</td></tr>
+<tr><td>Stop when no light gets through any more</td><td>Whatever comes behind cannot be seen, if the limit is right (section 3).</td><td>C6</td></tr>
+<tr><td>Calculate the color only where there is gas</td><td>Without gas, the color is multiplied by zero.</td><td>C7</td></tr>
+<tr><td>Skip the second noise read</td><td>It is already certain: no gas, or full gas.</td><td>C7</td></tr>
+</table></div>
+<p>The last one works for about half of the samples. The last three together took the usual view from 4.0 to 3.6 ms, and the view straight down from 1.6 to 0.9 ms.</p>
+
+<h3>Prove it</h3>
+<p>"The picture looks the same" is not a proof. The eye does not notice small differences, and tone mapping and bloom hide them. So compare the raw numbers. Render the same view once with and once without the shortcut into two textures with floats, read both back, and search for the largest difference:</p>
 
 <pre class="language-csharp"><code class="language-csharp">// Editor helper: the largest per-channel difference between two HDR renders (0 means identical).
 static float MaxDifference(RenderTexture a, RenderTexture b)
@@ -101,24 +127,37 @@ static Texture2D ReadBack(RenderTexture source)
 {
     RenderTexture previous = RenderTexture.active;
     RenderTexture.active = source;
-    Texture2D copy = new Texture2D(source.width, source.height, TextureFormat.RGBAFloat, false, true);
+    Texture2D copy = new Texture2D(source.width, source.height,
+                                   TextureFormat.RGBAFloat, false, true);
     copy.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
     copy.Apply();
     RenderTexture.active = previous;
     return copy;
 }</code></pre>
 
-<p>Dispatch the kernel twice into two textures, once with the change switched off (a <code>#define</code> or a uniform), and compare. Many changes that "should" be identical are not: reordering floating-point operations changes the last bits, and a branch that skips work can skip a little too much. Expensive features go the other way. A light march toward the center for self-shadowing, six steps per gas sample, cost about 5 of 9 ms in the same renderer: anything that runs per gas sample multiplies by the 100 or so samples of the worst pixels.</p>
+<p>If the result is exactly 0, the shortcut is safe. The first, third and fourth in our table pass this test. The second one depends on its limit, and this is our next story.</p>
+<p> If it is not, find out why. Sometimes it is harmless, because the computer rounds differently if you change the order of a calculation. But sometimes you have skipped a little too much.</p>
 
-<h2 id="3">3. Not identical, but cheaper</h2>
+<h2 id="3">3. The missing piece of the ring</h2>
 
-<p>Other choices trade a tiny, measured error for speed: the step rule of lesson C3, $\max(r, h)$ instead of $r$, halves the steps near the shadow with errors below a twentieth of a pixel outside a one-pixel band; the escape radius of 50 instead of farther; steps that follow the disk's thickness instead of the smallest step everywhere. Each of these was chosen by measuring its error against a reference, not by eye.</p>
-
-<h2 id="4">4. The cutoff that cut a lensed ring in half</h2>
-
-<p>The ray loop stops once the transmittance is so small that nothing behind can matter. A threshold of $0.005$ looks generous: half a percent. It is not, because what lies behind can be very bright. The light still to come is at most the transmittance times the brightest light the ray can still meet, and the inner gas glows at about 28 in HDR: $0.005 \times 28 = 0.14$, far above what is visible.</p>
-<p>That is exactly what happened. The lower lensed image of the disk, the thin ring under the shadow, passes behind the dark near side of the disk. Rays there first cross the translucent outer gas in front. They became just opaque enough, below $0.005$, at the end of one RK4 segment, the loop stopped, and the bright ring behind was dropped: a hard edge, up to 62/255 from the default camera and 60/255 edge-on. A threshold of $10^{-3}$ still left 25/255. At $10^{-4}$ the light dropped stays below about $0.003$: at most 4/255 in a handful of pixels, against a render with no cutoffs at all. The lower threshold costs 0.03 to 0.13 ms, 2 to 7%, because rays through translucent gas now trace a little longer. The same reasoning sets the march's own cutoff: at $0.005$ it lost up to 57/255 in a few pixels.</p>
-<p>The rule: a cutoff on transmittance must be below the smallest visible difference divided by the brightest light that can follow. In the dark tones where the ring was cut, one 8-bit step after the filmic curve and sRGB is about $0.003$ of HDR light (at an HDR value of $0.1$); with a peak of 28, that is $0.003/28 \approx 10^{-4}$.</p>
+<p>This really happened. A ray stops when only little light gets through. At first, the limit was 0.005, half a percent. That sounds careful. Who would see half a percent?</p>
+<p>But in the picture, a piece of the lower ring was missing, with a sharp edge as if cut with scissors. Why?</p>
+<ol>
+<li>The rays to this part of the ring first go through the thin gas in front of the black hole. It takes away most of the light, and what gets through sinks just below 0.005. The ray stops.</li>
+<li>Behind it there is the inner edge of the disk, which glows with <b>28</b>.</li>
+<li>Of this, $28\cdot0.005 = 0.14$ would have arrived. In a dark part of the picture, 0.14 is clearly visible.</li>
+</ol>
+<p>So the question is not only how much gets through. It is also <b>how bright the thing behind can be</b>:</p>
+<div class="eqbox">
+lost light &le; transmittance &times; brightest possible light
+</div>
+<div class="tablewrap"><table>
+<tr><th>Limit</th><th>Lost light, at most</th><th>Largest error in the picture (of 255)</th></tr>
+<tr><td class="num">0.005</td><td class="num">0.14</td><td class="num">62</td></tr>
+<tr><td class="num">0.001</td><td class="num">0.028</td><td class="num">25</td></tr>
+<tr><td class="num">0.0001</td><td class="num">0.0028</td><td class="num">4, in a few pixels</td></tr>
+</table></div>
+<p>In dark tones, one step on the screen is about 0.003 of light. So 0.0001 is just right. It costs 2 to 7% more time, and it is worth it.</p>
 
 <figure>
 <div id="lv10b" role="img" aria-label="A live render with selectable transmittance cutoffs, and below it the difference from a render with no cutoffs, amplified."></div>
@@ -136,12 +175,13 @@ static Texture2D ReadBack(RenderTexture source)
   <button id="dfC1" type="button">edge-on</button>
 </div>
 <div class="panel" id="dfRead"></div>
-<figcaption>Figure 2. Top: the render with the chosen cutoffs (bloom off, so that it doesn't spread the differences). Bottom: the middle of the frame, magnified, showing its difference from a render with no cutoffs at all, per 8-bit channel after tone mapping, amplified 4 times. The counts cover the whole frame. At 0.005 the lower lensed ring loses a hard-edged arc where it passes behind the near side of the disk.</figcaption>
+<figcaption>Figure 2. Live. Top: the picture. Bottom: the difference to a picture without any limit, made four times brighter. Black means no error. Choose 0.005 for the ray: a piece of the lower ring is missing. Then go to 0.0001.</figcaption>
 </figure>
 
-<h2 id="5">5. The artifacts that remain</h2>
+<h2 id="4">4. What is still wrong</h2>
 
-<p><b>The photon ring aliases.</b> The rays that skim the photon sphere form thin images of the disk just outside the shadow, about 0.4 pixel tall from the default camera at 1080p, and the next one about a twentieth of a pixel. With one ray per pixel, a pixel's center either lands on the image or misses it, so the ring breaks into beads and flecks, and bloom spreads each bright pixel into a dot. Figure 3 shows why. Supersampling only the pixels whose impact parameter is near the critical one, $|\vect r_\text{cam} \times \uvec d| \approx \frac{3\sqrt3}{2}r_s$, with 3×3 rays smooths it for about 20% more time at 1080p, since those rays orbit and cross the disk most. The extra rays must be shaded exactly like the normal ones: the band is a full circle on screen, and any difference draws a visible ring across the disk.</p>
+<h3>The thin ring flickers</h3>
+<p>The ring next to the shadow (lesson B8) is only about 0.4 pixels wide. We send one ray through the middle of each pixel. Either it hits the ring, and the pixel is bright, or it misses, and the pixel is dark. But a ring that covers 40% of a pixel should give 40% of the brightness. So instead of a fine line, we see a row of beads. If the camera moves, they flicker. This is called <b>aliasing</b>.</p>
 
 <figure>
 <canvas id="alCanvas" class="c10canvas" width="1000" height="300" role="img" aria-label="A thin arc of the photon ring crossing a grid of pixels, shaded three ways: exact coverage, one sample per pixel, and 3 by 3 samples per pixel."></canvas>
@@ -150,33 +190,41 @@ static Texture2D ReadBack(RenderTexture source)
   <label>sub-pixel shift <input id="alS" type="range" min="0" max="1" step="0.01" value="0"> <b id="alSOut"></b></label>
 </div>
 <div class="panel" id="alRead"></div>
-<figcaption>Figure 3. A thin image of the disk, part of a ring of radius 246 pixels (the shadow's edge at 1080p), crossing 64 × 6 pixels. Top: each pixel's exact coverage, what a perfect renderer would show. Middle: one ray per pixel center. Bottom: 3 × 3 rays per pixel. Move the shift and watch the middle row's beads jump: that is the flicker as the camera moves.</figcaption>
+<figcaption>Figure 3. A thin piece of the ring on a grid of pixels. Top: how it should be. Middle: one ray per pixel. Bottom: 3 × 3 rays per pixel. Move the slider "sub-pixel shift" slowly, and watch the middle row.</figcaption>
 </figure>
 
-<p><b>The march leaves faint rings.</b> Where the march step is near its cap, in the thicker outer disk, the samples of every ray sit at the same spacing, so they lie on spheres around the camera, and where those spheres cut through the disk's thin surface layer the sample count jumps. The per-pixel jitter of lesson C6 turns the rings into grain, but near the inner edge, where one step of jitter range wraps over several local steps, the grain gets blotchy. Halving the step only makes the rings finer. A fix that was prototyped: integrate the density over each step instead of sampling it. The density is $\text{saturate}(\text{depth}\cdot s)$, and if the depth changes linearly between two samples, its mean over the step has a closed form; that cut the banding about 5 times for a few percent more noise reads.</p>
-<p><b>The disk texture aliases far away.</b> It is read at mip level 0, so where one pixel covers many texels, far from the camera or in the squeezed lensed images, it shimmers. Picking a mip level needs the pixel's footprint on the disk, which the bending of light stretches and squeezes: ray differentials, two neighboring rays traced along, or an estimate from the distance traveled.</p>
-<p><b>The noise repeats.</b> Six tiles around the disk can read as a pattern from above. More tiles make smaller billows; a second, unrelated noise at a different tiling, or varying the tiling with the radius, breaks it up.</p>
+<p>The remedy is to send more rays, for example 9 per pixel, and to take the average. For all pixels this would be far too expensive. But we know which pixels need it. The ring is where the impact parameter is close to 2.6 (lesson C4). If only these pixels get 9 rays, the picture takes about 20% longer.</p>
 
-<details class="worked"><summary>Worked example: the cutoff, from the numbers</summary>
-<p>The inner gas emits about $3.5 \times 8 = 28$ in the red channel at full texture luminance. A ray stopped at transmittance $T$ loses at most $28\,T$ of light. How much HDR light one 8-bit step is depends on the tone: after the filmic curve and sRGB, it is $0.0018$ at an HDR value of $0.05$, $0.0028$ at $0.1$, $0.0045$ at $0.2$ and $0.019$ at $1$. Dark tones show the smallest losses, and the ring was cut where it passes behind the dark near side of the disk. So:</p>
-<table>
-<tr><th>cutoff $T$</th><th>light that can be lost, $28\,T$</th><th>measured worst pixel, a complete renderer</th></tr>
-<tr><td>0.005</td><td>0.14</td><td>62/255</td></tr>
-<tr><td>0.001</td><td>0.028</td><td>25/255</td></tr>
-<tr><td>$10^{-4}$</td><td>0.0028</td><td>4/255</td></tr>
-</table>
-<p>Figure 2's renderer, a smaller copy, gives nearly the same: 65, 26 and 4/255. The measured errors are smaller than the bound, because not every ray stopped early would have met the brightest gas, but they follow it, and only $10^{-4}$ brings them under what can be seen.</p>
+<h3>Faint rings on the disk</h3>
+<p>In lesson C6 we hid the stripes with noise. If you look closely, you can still see a little grain, mostly at the inner edge. Smaller steps make it finer, but not better. A real solution would calculate the average density of each step, and not only the density at one point.</p>
+
+<h3>The streaks shimmer far away</h3>
+<p>If the disk is far away, one pixel covers many points of the streak texture, but we read only one of them. Normally, smaller versions of a texture (mipmaps) solve this. But then we need to know how much of the disk a pixel covers. With bent rays, that is not easy to calculate.</p>
+
+<h3>The clouds repeat</h3>
+<p>The noise is repeated 6 times around the disk. From above you may notice it. A second noise of another size would hide it.</p>
+
+<h2 id="5">5. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>You make the gas 10 times brighter. Do you have to change the limit of 0.0001?</summary>
+<p>Yes. The lost light would be 10 times larger, 0.028. You need a limit of 0.00001.</p>
+</details>
+<details class="worked"><summary>You want to add a shadow test: 6 more reads of the noise for each gas sample. The usual view has 114 samples per pixel. Is it a good idea?</summary>
+<p>It is $6\cdot114 = 684$ more reads per pixel. In a renderer like this one, such a test took more than half of the whole time: 5 of 9 ms. Everything that runs once per sample is expensive.</p>
+</details>
+<details class="worked"><summary>Two pictures look exactly the same to you. Your comparison says the largest difference is 3.5. How can that be?</summary>
+<p>Perhaps a pixel had the light 25 and now has 21.5. Both are pure white on the screen. This is why we compare the raw numbers. With a lower exposure, you would see the error.</p>
 </details>
 
 <h2 id="6">6. Takeaways</h2>
 <ul>
-<li>Profile at a fixed view and count steps and samples; the disk's gas samples, especially empty ones, dominate the worst views.</li>
-<li>Skip only work whose result is known: captured rays, opaque rays, colors of empty samples, detail reads the coarse read decides. Prove "identical" with raw float diffs, never screenshots.</li>
-<li>A transmittance cutoff must be below the smallest visible change divided by the brightest light that can follow: $10^{-4}$ here.</li>
-<li>Remaining artifacts and their fixes: photon ring aliasing (supersample the critical band), march shells (pre-integrate the density), texture aliasing (mip from ray footprints), noise repetition (more or mixed tilings).</li>
-<li>Next, lesson C11 bounds what each remaining piece of work can save and shows why precomputing it does not pay here, and lesson C12 traces each ray in its orbital plane, which takes up to 46% off a frame.</li>
-<li>Chapter D replaces the Schwarzschild equations with Kerr's: no simple captured-ray test, rays traced to the horizon, about twice the cost.</li>
+<li><b>Measure first.</b> Use fixed views, and count steps and samples.</li>
+<li><b>Safe shortcuts</b> skip only what you already know. Prove it with the raw numbers. The difference must be 0.</li>
+<li><b>Limits:</b> what you lose is the transmittance times the brightest light behind. For us: 0.0001.</li>
+<li><b>Still open:</b> the thin ring flickers, and the disk has a little grain.</li>
 </ul>
+<p>The renderer is complete here. If you want to make it faster, go on with <a href="C_11_profiling_and_precomputation.html">C11</a> and <a href="C_12_orbital_plane.html">C12</a>. If you want a black hole that rotates, go to chapter D.</p>
 
 <p class="small">References: M. Pharr, W. Jakob and G. Humphreys, <i>Physically Based Rendering</i>, 4th ed. (2023), chapters 8 and 10 (sampling, aliasing and ray differentials). H. Igehy, "Tracing ray differentials", <i>SIGGRAPH</i> (1999). K. Engel, M. Kraus and T. Ertl, "High-quality pre-integrated volume rendering using hardware-accelerated pixel shading", <i>Graphics Hardware</i> (2001). S. Hillaire, "Physically based and unified volumetric rendering in Frostbite", SIGGRAPH Advances in Real-Time Rendering (2015). O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie Interstellar", <i>Class. Quantum Grav.</i> 32, 065001 (2015), section on filtering the photon ring.</p>
 

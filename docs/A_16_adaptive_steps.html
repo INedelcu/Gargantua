@@ -23,32 +23,73 @@
 </nav>
 
 <h1>Adaptive step sizes</h1>
-<p class="sub">A light ray spends most of its length in nearly flat space and a small part of it close to the black hole, where it bends hard. Matching the step size to the local difficulty cuts the cost several times at the same accuracy. This lesson compares error-controlled steps, the textbook approach, with a simple physical rule that suits a GPU better.</p>
+<p class="sub">Small steps in the bend, large steps on the straight. A light ray needs careful steps only near the black hole. A rule as simple as "step a fixed fraction of your distance" saves most of the work, and it suits a GPU, where rays have to wait for each other.</p>
 
-<p class="lead">With a fixed step, the step that is small enough near the photon sphere is wastefully small everywhere else. Two ways to adapt it exist. The general one estimates the error of each step as it goes and adjusts the step to keep the error near a tolerance: robust, but each estimate costs extra work, and rejected steps cost more. The specific one uses what we know about the problem: the path bends more strongly the closer it is to the black hole, in a way we can predict. On light rays the specific rule wins, and on a GPU it has a second advantage: it makes neighboring pixels do similar amounts of work.</p>
+<p class="lead">On a mountain road you drive slowly in the bends and fast on the straight parts. Driving the whole way at the speed of the sharpest bend would be safe, and would take all day. So far, our light rays did exactly that: one step size, small enough for the photon sphere, used everywhere. This page looks for something better in two ways. The first is a simple rule from the physics of the problem. The second lets the integrator measure its own error and choose the step by itself. At the end we look at how a GPU runs many rays together, because that decides which of the two is better in a renderer.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>RK4</b> (<a href="A_15_runge_kutta.html#2">A15</a>): one step that looks at the slope four times. It has order 4: half the step gives 16 times less error in total.</li>
+<li><b>Impact parameter</b> $b$ (<a href="A_11_symmetries_conserved.html#5">A11</a>): how far from the center the ray would pass if it went straight. Below 2.598 $r_s$ it falls in.</li>
+<li><b>Photon sphere</b> (<a href="A_11_symmetries_conserved.html#5">A11</a>): $r = 1.5\,r_s$, where light can go around in a circle.</li>
+<li><b>Acceleration of light</b> (<a href="A_13_odes_and_euler.html#3">A13</a>): $\vect a = -\tfrac32r_sh^2\,\vect r/r^5$. Lesson B9 derives it. Here we only use its size.</li>
+</ul>
+</div>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> Error control (estimate each step's error by comparing two step sizes or an embedded pair, then rescale $\Delta t \propto (\text{tol}/\text{err})^{1/(p+1)}$) works for any equation, but for light rays a step proportional to the distance from the black hole, $\Delta\lambda = \eta\, r$, is as accurate at a fraction of the cost and needs no rejected steps; on a GPU, rays are processed in groups that run as long as their slowest member, so a uniform, predictable step count matters as much as the average.
+<strong>One-sentence summary.</strong> A step proportional to the distance from the black hole, $\Delta\lambda = \eta\,r$, gives about the same accuracy per step everywhere; error control, which compares two results and sets $\Delta t_{\text{new}} \propto (\text{tol}/\text{err})^{1/5}$, works for any equation but costs more; and on a GPU a group of rays takes as long as its slowest member, so an even amount of work matters as much as a small one.
 </div>
 
-<h2 id="1">1. Where the work is needed</h2>
+<h2 id="1">1. Where does the ray bend?</h2>
 
-<p>The local error of RK4 is proportional to $\Delta t^5$ times the fifth derivative of the solution, which measures how fast the path's bending changes. For light around a black hole the acceleration is $\frac32 r_s h^2/r^4$ (lesson B9) and every further derivative brings another factor of about $1/r$. Close to the photon sphere the path changes on a length scale of about $r_s$; at $30\,r_s$ it is nearly straight. The only length scale at radius $r$ is $r$ itself, so a step that is a fixed fraction of it should give about the same <i>relative</i> accuracy everywhere:</p>
-<div class="eqbox">
-$$\Delta\lambda = \eta\, r, \qquad \eta \approx 0.02 \text{ to } 0.1.$$
-</div>
-<p>Steps proportional to $r$ also make the total number of steps grow only logarithmically with the distance traveled: going from $30\,r_s$ to $3000\,r_s$ costs about $\ln(100)/\eta$ extra steps, not a hundred times more.</p>
+<p>Take a ray that passes close to a black hole ($b = 2.75$, in units of $r_s$). The arrow $\vect r$ is $r$ long, so $\vect r/r^5$ has the size $1/r^4$. At speed 1 the angular momentum $h$ is the same as $b$. So with $r_s = 1$, the size of the acceleration is $\tfrac32 b^2/r^4$. Look at a few distances:</p>
+<div class="tablewrap"><table>
+<tr><th>Distance $r$</th><td class="num">1.5</td><td class="num">3</td><td class="num">6</td><td class="num">10</td><td class="num">30</td></tr>
+<tr><th>Acceleration</th><td class="num">2.24</td><td class="num">0.14</td><td class="num">0.0088</td><td class="num">0.0011</td><td class="num">0.000014</td></tr>
+</table></div>
+<p>Between the first and the last there is a factor of 160,000. At $r = 30$ the ray is practically straight. One big step would do there. But with a fixed step it crawls through the empty space in the same small steps that it needs at $r = 1.5$, and it spends nearly all of its time there.</p>
 
-<h2 id="2">2. Error control: letting the integrator decide</h2>
+<h2 id="2">2. A step that grows with the distance</h2>
 
-<p>When no such rule is known, the integrator can measure its own error.</p>
+<p>How large may a step be? RK4 works well when the acceleration does not change much from the start of the step to its end. So compare the two for a step of 0.4, going outward:</p>
 <ul>
-<li><b>Step doubling.</b> Take one step of $2\Delta t$, and separately two steps of $\Delta t$. For a method of order $p$, the two results differ by about $(2^p - 1)$ times the error of the finer one, so $\text{err} \approx |\vect y_{\text{two}} - \vect y_{\text{one}}| / 15$ for RK4. Cost: 11 evaluations for two steps of progress.</li>
-<li><b>Embedded pairs.</b> Runge–Kutta–Fehlberg (1969) and Dormand–Prince (1980) find two methods, of orders 4 and 5, that share the same probes. Their difference is the error estimate, almost for free: Dormand–Prince takes 6 new evaluations per step. It is what general-purpose solvers such as MATLAB's <code>ode45</code> use.</li>
+<li>From $r = 2$ to $2.4$, the acceleration drops to $\left(\tfrac{2}{2.4}\right)^4 = 48\%$. That is a big change. The step is on the large side.</li>
+<li>From $r = 30$ to $30.4$, it drops to $\left(\tfrac{30}{30.4}\right)^4 = 95\%$. Hardly any change. The step is much smaller than it has to be.</li>
 </ul>
-<p>Given the estimate, the step is accepted if $\text{err} \le \text{tol}$, otherwise retried; either way the next step size is</p>
-$$\Delta t_{\text{new}} = 0.9\,\Delta t\left(\frac{\text{tol}}{\text{err}}\right)^{1/(p+1)},$$
-<p>because the local error scales as $\Delta t^{p+1}$. The factor 0.9 is a safety margin, and the change is usually limited to a factor between about 0.2 and 5 per step.</p>
+<p>What matters is not the step alone, but the step <b>compared to the distance</b>. So make the step a fixed fraction $\eta$ of the distance:</p>
+<div class="eqbox">
+$$\Delta\lambda = \eta\,r.$$
+</div>
+<p>With $\eta = 0.05$, the acceleration drops to $\left(\tfrac{1}{1.05}\right)^4 = 82\%$ in one step, at $r = 2$ and at $r = 30$ and everywhere else. Each step is about equally difficult. Useful values of $\eta$ are between 0.02 and 0.1.</p>
+<p><b>What does it save?</b> Go from $r = 30$ to $r = 3000$. Fixed steps of 0.4 need 7425 of them. With the rule, each step multiplies the distance by 1.05. How many times do you have to multiply by 1.05 to get a factor of 100? About 94 times. (This question has a name, the <b>logarithm</b>. $\ln100$ is the power you need to turn $e = 2.718$ into 100. The number we want is $\ln 100/\ln 1.05 = 4.605/0.0488 = 94$.) So 94 steps instead of 7425, and going ten times farther still costs only 47 more.</p>
+
+<h2 id="3">3. Let the integrator measure its own error</h2>
+
+<p>We were lucky to know something about the problem. What if you do not? Then the integrator can estimate its own error, and there is a simple trick for it: <b>do the same step twice, with different care, and compare.</b></p>
+<p>Take the example of lesson A15, $\dot y = y$ from 1 to $t = 1$, with RK4:</p>
+<ul>
+<li>one step of 1 gives 2.70833;</li>
+<li>two steps of 0.5 give 2.71735.</li>
+</ul>
+<p>Now pretend that we do not know the true value. What can we say? RK4 has order 4, so half the step gives 16 times less error. If the careful result is wrong by $E$, the rough one is wrong by about $16E$. The two then differ by $15E$. We can see the difference, 0.00901, so</p>
+$$E \approx \frac{0.00901}{15} = 0.0006.$$
+<p>The true error is 0.0009. The estimate is not exact, but it has the right size, and that is all we need to choose a step. This is called <b>step doubling</b>.</p>
+
+<p><b>And then?</b> Decide which error you accept per step, the <b>tolerance</b>. If the estimate is larger, throw the step away and try a smaller one. If it is much smaller, take a larger step next time. By how much? In a single step the error of RK4 goes like $\Delta t^5$ (lesson A13: one power more than the total error). So</p>
+<ul>
+<li>half the step gives $2^5 = 32$ times less error;</li>
+<li>if your error is 32 times too large, you need half the step.</li>
+</ul>
+<p>In general, the step has to change by the fifth root:</p>
+<div class="eqbox">
+$$\Delta t_{\text{new}} = 0.9\;\Delta t\left(\frac{\text{tol}}{\text{err}}\right)^{1/5}.$$
+</div>
+<p>Here tol is the tolerance and err is the estimated error. The 0.9 is for safety, so that the next step does not fail by a hair. If the error is 100 times smaller than allowed, the formula says $0.9\cdot100^{1/5} = 2.3$ times the step. Programs usually do not allow a change by more than a factor of about 5 at once.</p>
+
+<details class="worked"><summary>A cheaper estimate: embedded pairs</summary>
+<p>Step doubling needs 11 looks at the slope for what two steps would do with 8. There is a cheaper way. One can choose the looks so cleverly that two <i>different</i> averages of the <i>same</i> looks give two methods, one of order 4 and one of order 5. Their difference is the error estimate, and it costs almost nothing extra. The best known pair is by Dormand and Prince (1980). It needs 6 new looks per step. MATLAB's <code>ode45</code> uses it, and many other solvers do too.</p>
+</details>
 
 <figure>
 <div class="svgfig" id="adBox"><svg id="adFig" role="img" aria-label="A light ray near a black hole with the points where each strategy places its steps, and the step size along the ray for fixed, proportional and error-controlled steps."></svg></div>
@@ -64,16 +105,25 @@ $$\Delta t_{\text{new}} = 0.9\,\Delta t\left(\frac{\text{tol}}{\text{err}}\right
   <span><i class="swatch" style="border-color:var(--blue)"></i> proportional, $\Delta\lambda = 0.05\,r$</span>
   <span><i class="swatch" style="border-color:var(--purple)"></i> error control by step doubling, tol $10^{-6}$</span>
 </div>
-<figcaption>Figure 1. Left: the ray (source $30\,r_s$ to the left) with a dot at every accepted step of the selected strategy. Right: the step size along the ray for all three, on a log scale. All use RK4; the readout gives the evaluations each needs and the error in the outgoing direction. The proportional rule puts its steps where the error control does, without spending evaluations on estimates.</figcaption>
+<figcaption>Figure 1. The same ray with three strategies, all with RK4. Left: a dot at every step. Right: the step size along the ray, on a logarithmic scale. The simple rule (blue) and the error control (purple) agree on where small steps are needed. The readout shows the number of looks that each strategy needs, and the error in the direction of the outgoing ray.</figcaption>
 </figure>
 
-<h2 id="3">3. The GPU's view: groups of rays run together</h2>
+<p>Read the numbers at $b = 2.75$. All three strategies need about the same work, between 636 and 693 looks. But the direction of the outgoing ray is wrong by 0.016° with fixed steps, by 0.0012° with error control, and by only 0.00014° with the simple rule. That is <b>100 times more accurate than fixed steps, for the same price</b>. The simple rule beats error control because it does not spend any looks on finding out how good it is. That works because we know this problem well.</p>
+<p>One warning for lesson A14: <b>Verlet does not like changing steps.</b> Its good behavior over long times comes from a shadow energy that depends on the step size. With a different step each time there is no such energy, and Verlet becomes an ordinary method of order 2. RK4 has no such property, so it loses nothing.</p>
 
-<p>A GPU runs a compute shader in groups of threads, usually 32 or 64, that execute in lockstep: a <b>warp</b> (NVIDIA) or <b>wavefront</b> (AMD). Each pixel is one thread. If one ray in the group needs 1500 evaluations and the others 300, the whole group runs for 1500, and most threads idle for most of that time. For a renderer, then, the cost is not the average number of steps but the average over groups of the <i>largest</i> number in each group.</p>
-<p>Two consequences shape how black hole tracers are written:</p>
+<h2 id="4">4. On a GPU, nobody arrives alone</h2>
+
+<p>A GPU does not run each pixel on its own. It takes groups of 32 or 64 threads, one per pixel, and lets them all do the same instruction at the same time. NVIDIA calls such a group a <b>warp</b>, AMD a <b>wavefront</b>. If one ray in the group needs more steps than the others, all of them wait for it. It is like a group of hikers that reaches the hut when the slowest one does.</p>
+<p>Take a small group of 4 rays that need 300, 300, 300 and 1500 looks:</p>
 <ul>
-<li><b>Avoid unpredictable per-ray work.</b> Rejected steps in error control happen at different times in different rays, and each one stalls the group. A step rule that depends only on position makes neighboring rays, which follow similar paths, take similar numbers of steps.</li>
-<li><b>Stop rays as early as possible.</b> Rays that fall into the black hole could stop at once, but they only save time if the whole group stops. Lesson C4 decides capture at the camera, from conserved quantities, so captured rays can stop as soon as they can no longer hit anything.</li>
+<li>useful work: $300 + 300 + 300 + 1500 = 2400$;</li>
+<li>paid: $4\cdot1500 = 6000$, since all four are busy or waiting until the last one is done;</li>
+<li>efficiency: $2400/6000 = 40\%$.</li>
+</ul>
+<p>So for a renderer, not only the average number of steps counts, but how evenly the steps are spread over neighboring pixels. Two things follow:</p>
+<ul>
+<li><b>Prefer a predictable rule.</b> With error control, each ray repeats a step at a different moment, and every time the whole group waits. If the step depends only on the position, neighboring rays take almost the same steps.</li>
+<li><b>Stop as early as possible.</b> A ray that falls into the black hole should end as soon as it has nothing left to hit (lesson C4 knows this at the camera). It helps most when whole groups can stop.</li>
 </ul>
 
 <figure>
@@ -90,16 +140,16 @@ $$\Delta t_{\text{new}} = 0.9\,\Delta t\left(\frac{\text{tol}}{\text{err}}\right
   <span><i class="swatch" style="border-color:var(--red)"></i> cost of each warp (its slowest ray)</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> critical impact parameter</span>
 </div>
-<figcaption>Figure 2. 64 neighboring rays, with impact parameters $0.05\,r_s$ apart, as in a row of pixels crossing the edge of the shadow; each group of 32 runs as long as its slowest ray. Captured rays (left of the dashed line) stop at the horizon. The rays just outside the critical impact parameter wind around the photon sphere and set the cost of their whole warp. The efficiency is the average work divided by the warp's work.</figcaption>
+<figcaption>Figure 2. 64 neighboring rays, like a row of pixels that crosses the edge of the shadow (dashed line). Each group of 32 costs as much as its tallest bar. The rays just outside the edge go around the photon sphere and make their whole group wait. Shift the row to see how the tall bar moves from one group to the other.</figcaption>
 </figure>
 
-<h2 id="4">4. A step rule for a renderer</h2>
+<h2 id="5">5. A rule for a renderer</h2>
 
-<p>A practical rule refines $\Delta\lambda = \eta r$ in three ways:</p>
+<p>In practice the rule $\Delta\lambda = \eta\,r$ gets three additions:</p>
 <ol>
-<li><b>Clamp it</b> between a minimum (so the step stays sensible inside the photon sphere) and a maximum (so a far-away ray still notices nearby objects).</li>
-<li><b>Use larger steps far out.</b> Beyond the region that contains the accretion disk and other objects, the ray only needs to reach the escape radius and keep its direction accurate, so the step can grow faster.</li>
-<li><b>Respect what has to be sampled.</b> The step must also be small enough not to jump over thin objects, such as a disk only a few units thick. Chapter C ray-marches the disk inside each integration step, so the gravity step only needs to be accurate, not short.</li>
+<li><b>A smallest and a largest step.</b> The smallest keeps the number of steps reasonable very close to the black hole. The largest makes sure that a ray far away does not jump over everything.</li>
+<li><b>Bigger steps far out.</b> Outside the region with the disk and other objects, the ray only has to leave in the right direction.</li>
+<li><b>Mind thin objects.</b> A step can be accurate and still jump over a thin disk, because the disk does not bend the light and the integrator does not know about it. Chapter C solves this by testing the whole piece between two points, not only the points.</li>
 </ol>
 
 <pre class="language-hlsl"><code class="language-hlsl">// Step size along a light ray: proportional to the distance from the black hole, clamped.
@@ -116,15 +166,32 @@ float GetStepSize(float3 pos, float stepScale, float minStep, float maxStep,
 }</code></pre>
 
 <div class="callout">
-<b>Why not combine both?</b> Some offline relativistic ray tracers use full error control with embedded pairs, where accuracy guarantees matter more than coherent work. A real-time renderer usually prefers a tuned rule and spends the saved time on more rays per pixel or a richer accretion disk. The rule can always be checked against an error-controlled reference, as figure 1 does.
+<b>Is a simple rule safe?</b> You can check it. Render the same picture with much smaller steps, or with error control, and compare. Programs that make reference images for astronomers often use error control, because they need a guarantee. A real-time renderer uses a tested rule and spends the saved time on a better looking disk.
 </div>
 
-<h2 id="5">5. Takeaways</h2>
+<h2 id="6">6. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>With $\Delta\lambda = 0.1\,r$, about how many steps does it take to get from $r = 10$ to $r = 1000$?</summary>
+<p>Each step multiplies $r$ by 1.1, and we need a factor of 100: $\ln100/\ln1.1 = 48$ steps.</p>
+</details>
+<details class="worked"><summary>One RK4 step gives 5.032. Two steps of half the size give 5.002. How large is the error of the second result, roughly?</summary>
+<p>The difference is 0.030, and $0.030/15 = 0.002$. So the true value is probably near 5.000.</p>
+</details>
+<details class="worked"><summary>The error estimate is 1000 times smaller than the tolerance. By which factor may the next step grow?</summary>
+<p>$0.9\cdot1000^{1/5} = 0.9\cdot3.98 = 3.6$. Not 1000: the error grows very fast with the step.</p>
+</details>
+<details class="worked"><summary>In a group of 32 rays, 31 need 200 steps, and one needs 2000. What is the efficiency?</summary>
+<p>Useful: $31\cdot200 + 2000 = 8200$. Paid: $32\cdot2000 = 64{,}000$. That is 13%. A single difficult ray makes this group ten times as expensive.</p>
+</details>
+
+<h2 id="7">7. Takeaways</h2>
 <ul>
-<li><b>Fixed steps</b> waste work far from the black hole.</li>
-<li><b>Error control</b> (step doubling, embedded RK45 pairs) estimates the local error and rescales the step by $(\text{tol}/\text{err})^{1/(p+1)}$: general, robust, but costs extra evaluations and rejected steps.</li>
-<li><b>Step ∝ r</b> uses the problem's only length scale; on light rays it beats error control at equal cost.</li>
-<li><b>On a GPU</b> groups of threads run as long as their slowest ray; predictable, position-based step rules and early exits keep the groups busy.</li>
+<li><b>Fixed steps</b> waste most of their work far away from the black hole, where the ray is nearly straight.</li>
+<li><b>Step ∝ r:</b> $\Delta\lambda = \eta\,r$ makes every step about equally difficult. The number of steps grows only with the logarithm of the distance.</li>
+<li><b>Error control:</b> compare two results, estimate the error, and rescale the step by $(\text{tol}/\text{err})^{1/5}$ for RK4. It works for any equation, but it costs extra looks and repeated steps.</li>
+<li><b>Verlet</b> loses its long-term advantage when the step changes. RK4 does not care.</li>
+<li><b>GPU:</b> a group of rays takes as long as its slowest one. Predictable steps and early exits keep the group busy.</li>
 </ul>
 
 <p class="small">References: E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I</i>, 2nd ed., Springer (1993), section II.4 (automatic step size control). J. R. Dormand and P. J. Prince, "A family of embedded Runge–Kutta formulae", <i>Journal of Computational and Applied Mathematics</i> 6, 19 (1980). W. H. Press et al., <i>Numerical Recipes</i>, 3rd ed., Cambridge (2007), section 17.2. SIMT execution and divergence: NVIDIA, <i>CUDA C++ Programming Guide</i>, section on SIMT architecture.</p>
@@ -333,7 +400,7 @@ function adDraw() {
   }
   var rows = '';
   for (k = 0; k < 3; k++) {
-    rows += '<div class="row"><span>' + AD_NAMES[k] + '</span><b>' + runs[k].ev + ' evaluations' + (k === 2 ? ' (' + runs[k].rej + ' rejected steps)' : '') + ', error ' + adErrText(runs[k], ad.ref) + '</b></div>';
+    rows += '<div class="row"><span>' + AD_NAMES[k] + '</span><b>' + runs[k].ev + ' evaluations' + (k === 2 ? ' (' + runs[k].rej + ' rejected)' : '') + ', error ' + adErrText(runs[k], ad.ref) + '</b></div>';
   }
   document.getElementById('adRead').innerHTML = rows;
 }

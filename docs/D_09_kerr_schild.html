@@ -30,27 +30,51 @@ table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
 </nav>
 
 <h1>Coordinates that don't break: Kerr–Schild</h1>
-<p class="sub">Why Boyer–Lindquist coordinates fail at the horizon, the untwisting change of coordinates, the metric as flat space plus $f\,k\otimes k$, its one-line inverse, and why it suits a GPU.</p>
+<p class="sub">In the coordinates we used so far, a ray never arrives at the horizon. It winds around it forever. We need other coordinates for the shader, and the best ones make the whole metric "flat space plus one simple term".</p>
 
-<p class="lead">Lessons D2 to D8 used the Boyer–Lindquist coordinates $(t, r, \theta, \phi)$, in which the Kerr metric is short and the constants of motion are easy to read. A ray tracer needs something else: coordinates in which a ray can be stepped through without dividing by zero, in which the camera, the disk and the planet keep their ordinary positions, and in which each step is cheap. Roy Kerr's own 1963 form of his metric, written with Alfred Schild's trick of 1965, has all three properties. This lesson builds it, checks it, and shows the few lines of HLSL that evaluate it.</p>
+<p class="lead">Lessons D2 to D8 used the coordinates $(t, r, \theta, \phi)$. They are good for thinking. For a ray tracer they are bad, for two reasons. They break at the horizon, and our camera, disk and planet are in $x, y, z$. This lesson solves both problems at once. Roy Kerr himself wrote his metric in this better form, in the very first paper of 1963. It is also surprisingly short: 20 lines of HLSL.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> Shifting Boyer–Lindquist time and angle by $\tilde t = t + \int 2Mr/\Delta\,\dd r$ and $\tilde\phi = \phi + \int a/\Delta\,\dd r$ removes the horizon's divergence, and in the Cartesian coordinates $x + iy = (r + ia)\sin\theta\,e^{i\tilde\phi}$, $z = r\cos\theta$, the metric becomes flat space plus one term, $g_{\mu\nu} = \eta_{\mu\nu} + f\,k_\mu k_\nu$ with $f = 2Mr^3/(r^4 + a^2z^2)$ and a null covector $k$, whose inverse is simply $g^{\mu\nu} = \eta^{\mu\nu} - f\,k^\mu k^\nu$.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Coordinates can fail</b> (<a href="B_06_horizon_and_infall.html#2">B6</a>): in Schwarzschild's time $t$, falling things never reach the horizon. A time that follows the infalling light repairs this (<a href="B_06_horizon_and_infall.html#4">B6</a>).</li>
+<li><b>Horizon</b> (<a href="D_03_horizons_ergosphere.html#2">D3</a>): at $r_+ = M + \sqrt{M^2 - a^2}$, where $\Delta = r^2 - 2Mr + a^2$ becomes zero.</li>
+<li><b>Grid of ellipses</b> (<a href="D_02_kerr_metric.html#6">D2</a>): a surface of constant $r$ is a flattened sphere. It reaches out to $\sqrt{r^2 + a^2}$ at the equator and to $r$ at the poles.</li>
+<li><b>Ergosphere</b> (<a href="D_03_horizons_ergosphere.html#3">D3</a>): the region where nobody can stand still. It ends where $\Sigma = r^2 + a^2\cos^2\theta$ is equal to $2Mr$.</li>
+<li><b>Flat metric</b> $\eta_{\mu\nu}$ (<a href="B_01_spacetime.html#3">B1</a>): eta, the metric without gravity, $-1, 1, 1, 1$ on the diagonal.</li>
+<li><b>Hamiltonian of light</b> (<a href="A_12_hamiltonian_mechanics.html#3">A12</a>): $H = \frac12g^{\mu\nu}p_\mu p_\nu$. It needs the inverse metric $g^{\mu\nu}$.</li>
+</ul>
 </div>
 
-<h2 id="1">1. What goes wrong at the horizon</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> If time and angle are shifted so that light that falls in moves on straight lines, the Kerr metric becomes flat space plus one term, $g_{\mu\nu} = \eta_{\mu\nu} + f\,k_\mu k_\nu$, where the number $f$ says how strong gravity is and the vector $\vect k$ points against the infalling light; nothing goes wrong at the horizon, the coordinates are ordinary $x, y, z$, and the inverse needs no work: one plus sign becomes a minus sign.
+</div>
 
-<p>In Boyer–Lindquist coordinates, $\Delta = r^2 - 2Mr + a^2$ sits in the denominators: $g_{rr} = \Sigma/\Delta$, and in the equations of lesson D6 for a light ray,</p>
-$$\frac{\dd\phi}{\dd\lambda} = \frac{L}{\sin^2\theta} - aE + \frac{a}{\Delta}\big[E(r^2+a^2) - aL\big], \qquad \frac{\dd t}{\dd\lambda} = \ldots + \frac{r^2+a^2}{\Delta}\big[E(r^2+a^2) - aL\big].$$
-<p>At the horizon $\Delta = 0$, and a ray falling in needs an infinite $t$ and an infinite $\phi$ to get there: in these coordinates it winds around the hole forever, closer and closer to the horizon, and never crosses. Nothing physical happens there (lesson D3: an infalling observer crosses the horizon in a finite proper time and notices nothing special); the coordinates are to blame, as Schwarzschild's were in lesson B6. For a ray tracer it is a practical disaster too: the step size must shrink to keep up with the winding, and a ray that should end at the horizon spends thousands of steps approaching it.</p>
+<h2 id="1">1. A ray that never arrives</h2>
 
-<h2 id="2">2. Untwisting time and angle</h2>
+<p>Let a light ray fall into a hole with a spin of 0.9 and note its angle $\phi$ each time it is 10 times closer to the horizon:</p>
+<div class="tablewrap"><table>
+<tr><th>distance to the horizon, $r - r_+$</th><td class="num">0.1</td><td class="num">0.01</td><td class="num">0.001</td><td class="num">0.0001</td><td class="num">…</td></tr>
+<tr><th>additional angle $\phi$</th><td class="num">start</td><td class="num">+136°</td><td class="num">+136°</td><td class="num">+136°</td><td class="num">+136° each time</td></tr>
+<tr><th>additional time $t$</th><td class="num">start</td><td class="num">+7.6</td><td class="num">+7.6</td><td class="num">+7.6</td><td class="num">+7.6 each time</td></tr>
+</table></div>
+<details class="worked"><summary>Where the 136° and the 7.6 come from</summary>
+<p>Section 2 has the two rates, $\frac{a}{\Delta}$ and $\frac{r^2 + a^2}{\Delta}$ per step in $r$. Write $\Delta = (r - r_+)(r - r_-)$. Close to the horizon only the first bracket changes, and the second one is $r_+ - r_- = 0.872$. So the angle is a fixed number times the sum of $\frac{\dd r}{r - r_+}$, and this sum is a logarithm (lesson <a href="A_10_embedding_diagrams.html#3">A10</a>). Each time $r - r_+$ becomes 10 times smaller, it grows by $\ln10 = 2.303$. The angle grows by $\frac{0.9}{0.872}\cdot2.303 = 2.38$ radians, or 136°. In the same way, the time grows by $\frac{r_+^2 + a^2}{0.872}\cdot2.303 = \frac{2.872}{0.872}\cdot2.303 = 7.6$.</p>
+</details>
+<p>It never ends. You know this from lesson B6. There the time $t$ went on forever, like the north on a Mercator map. Here the angle does it too. In these coordinates, the ray winds around the horizon infinitely often.</p>
+<p>Does the ray really do this? No. It crosses the horizon and is gone. The coordinates are to blame. But a shader that uses them has a real problem: it would spend all its steps on a ray that turns in circles and never gets a result.</p>
 
-<p>Lesson B6 fixed Schwarzschild by labeling events with the ingoing light ray through them (Eddington–Finkelstein). Kerr's ingoing light rays also twist around the axis, so both time and angle need a correction. Along the ingoing <b>principal null rays</b>, the simplest light rays of Kerr (no motion in $\theta$),</p>
+<h2 id="2">2. The repair: turn the ruler, too</h2>
+
+<p>How did we repair Schwarzschild's time in lesson B6? We used the light that falls in as a guide. We defined a new time, so that this light moves with a constant speed. Everything else then became fine too.</p>
+<p>We do the same now, with two coordinates. Take the simplest light rays that fall into a Kerr hole. Lesson <a href="D_03_horizons_ergosphere.html#2">D3</a> found them: $\frac{\dd r}{\dd t} = -\frac{\Delta}{r^2 + a^2}$, and they turn with $\frac{\dd\phi}{\dd t} = \frac{a}{r^2 + a^2}$. Turn the first one upside down, and divide the second one by the first. For each step in $r$ they need the time $t$ and the angle $\phi$ according to</p>
 $$\frac{\dd t}{\dd r} = -\frac{r^2 + a^2}{\Delta}, \qquad \frac{\dd\phi}{\dd r} = -\frac{a}{\Delta}.$$
-<p>Both blow up at the horizon. New coordinates that absorb them are</p>
-$$\tilde t = t + \int\frac{2Mr}{\Delta}\,\dd r, \qquad \tilde\phi = \phi + \int\frac{a}{\Delta}\,\dd r.$$
-<p>Along a principal null ray, $\dd\tilde t/\dd r = -(r^2 + a^2 - 2Mr)/\Delta = -1$ and $\dd\tilde\phi/\dd r = 0$: the ray moves inward at the speed of light and does not twist at all, right through the horizon. Every other infalling ray behaves smoothly too. Figure 1 follows a light ray falling into the hole in both sets of coordinates.</p>
+<p>At the horizon $\Delta = 0$, and both explode. Now we define a new time $\tilde t$ and a new angle $\tilde\phi$. We simply add the opposite of the trouble:</p>
+<div class="eqbox">
+$$\tilde\phi = \phi + (\text{something that grows by } \tfrac{a}{\Delta} \text{ per } \dd r), \qquad \tilde t = t + (\text{something that grows by } \tfrac{2Mr}{\Delta} \text{ per } \dd r).$$
+</div>
+<p>What do our light rays do in the new coordinates? The angle: $-\frac{a}{\Delta} + \frac{a}{\Delta} = 0$. They do not wind at all. The time: $\frac{-(r^2 + a^2) + 2Mr}{\Delta} = \frac{-\Delta}{\Delta} = -1$. They come in with the speed 1, all the way, also at the horizon. $\Delta$ is gone.</p>
+<p>Think of a spiral staircase. If you count your angle from a fixed wall, you go around and around. If you count it from the handrail, which winds with you, your angle never changes. The new angle is counted from the handrail. Far away from the hole there is no difference between the two.</p>
 
 <figure>
 <div class="svgfig" id="wnBox"><svg id="wnFig" role="img" aria-label="A light ray falling into a spinning black hole drawn in Boyer-Lindquist coordinates, where it winds forever around the horizon, and in Kerr-Schild coordinates, where it crosses it smoothly."></svg></div>
@@ -65,29 +89,61 @@ $$\tilde t = t + \int\frac{2Mr}{\Delta}\,\dd r, \qquad \tilde\phi = \phi + \int\
   <span><i class="swatch" style="border-color:var(--hole)"></i> outer horizon</span>
   <span><i class="swatch dash" style="border-color:var(--purple)"></i> inner horizon</span>
 </div>
-<figcaption>Figure 1. A light ray in the equatorial plane of a hole with $M = 1$, falling in from $r = 10$ with the chosen angular momentum. Left: its path drawn as $x + iy = (r + ia)\,e^{i\phi}$, once with the Boyer–Lindquist angle (red) and once with the Kerr–Schild angle (blue); far away they agree. The red path winds onto the horizon and never reaches it; the blue one crosses it and continues inside (dashed, drawn part of the way to the inner horizon). Right: the angle against $\log_{10}(r - r_+)$, the number of decimal places by which the ray has approached the horizon. The Boyer–Lindquist angle grows by the same amount for every decimal place, forever; the Kerr–Schild angle settles to a finite value.</figcaption>
+<figcaption>Figure 1. Left: a light ray on the equator falls in. Red: drawn with the old angle, it winds onto the horizon and never crosses it. Blue: the same ray with the new angle goes straight in. Far away they agree. Right: the angle, against the number of decimal places by which the ray has come closer to the horizon. The red line goes up forever. The blue one stops.</figcaption>
 </figure>
 
-<h2 id="3">3. Cartesian Kerr–Schild coordinates</h2>
+<h2 id="3">3. From $r$, $\theta$ and the angle to $x, y, z$</h2>
 
-<p>The ray tracer wants Cartesian coordinates, so that far from the hole a straight line is a straight line and the scene keeps its positions. Kerr's choice is</p>
-$$x + iy = (r + ia)\sin\theta\,e^{i\tilde\phi}, \qquad z = r\cos\theta, \qquad t = \tilde t.$$
-<p>These are lesson D2's oblate spheroidal coordinates, rotated by an angle that depends on $r$. A surface of constant $r$ is an ellipsoid of revolution, flattened along the spin axis:</p>
+<p>Now we want ordinary $x, y, z$. With the grid of lesson D2, a surface of constant $r$ is a slightly flattened sphere. At the equator it reaches out to $\sqrt{r^2 + a^2}$, and at the pole to $r$. In one formula:</p>
+<div class="eqbox">
 $$\frac{x^2 + y^2}{r^2 + a^2} + \frac{z^2}{r^2} = 1.$$
-<p>The ray tracer goes the other way, from $(x, y, z)$ to $r$. Multiplying out gives a quadratic in $r^2$, whose positive root, with $\rho^2 = x^2 + y^2 + z^2$, is</p>
-$$r^2 = \tfrac12\Big(\rho^2 - a^2 + \sqrt{(\rho^2 - a^2)^2 + 4a^2z^2}\Big).$$
-<p>The square root is a quantity met before: it equals $\Sigma = r^2 + a^2\cos^2\theta$. At the spin axis, at the horizon and everywhere else outside $r = 0$ this is smooth. It fails only on the ring $x^2 + y^2 = a^2$, $z = 0$, where $r = 0$: the ring singularity of lesson D3.</p>
+</div>
+<p>The shader has $x, y, z$ and needs $r$. Here are some examples for $a = 0.8$:</p>
+<div class="tablewrap"><table>
+<tr><th>point $(x, y, z)$</th><th>how to get $r$</th><th>$r$</th></tr>
+<tr><td>$(0, 0, 2)$, on the axis</td><td>$z^2/r^2 = 1$</td><td class="num">2</td></tr>
+<tr><td>$(2, 0, 0)$, on the equator</td><td>$r^2 = 4 - 0.64 = 3.36$</td><td class="num">1.83</td></tr>
+<tr><td>$(1, 0, 0)$, on the equator</td><td>$r^2 = 1 - 0.64 = 0.36$</td><td class="num">0.6</td></tr>
+<tr><td>$(10, 0, 0)$, far away</td><td>$r^2 = 100 - 0.64$</td><td class="num">9.97</td></tr>
+</table></div>
+<p>So $r$ is a little less than the distance to the center, and far away the difference does not matter. For a general point you have to solve the equation above for $r^2$. Multiply it by $r^2\,(r^2 + a^2)$:</p>
+$$(x^2 + y^2)\,r^2 + z^2\,(r^2 + a^2) = r^4 + a^2r^2 \quad\Rightarrow\quad r^4 - (x^2 + y^2 + z^2 - a^2)\,r^2 - a^2z^2 = 0.$$
+<p>That is a quadratic equation for $r^2$, and the shader solves it with one square root:</p>
+$$r^2 = \tfrac12\left(w + \sqrt{w^2 + 4a^2z^2}\right), \qquad w = x^2 + y^2 + z^2 - a^2.$$
 
-<h2 id="4">4. Flat space plus one term</h2>
+<details class="worked"><summary>The complete transformation, and where the ring is</summary>
+<p>With the angle included, the coordinates are</p>
+$$x = \sin\theta\,(r\cos\tilde\phi - a\sin\tilde\phi), \qquad y = \sin\theta\,(r\sin\tilde\phi + a\cos\tilde\phi), \qquad z = r\cos\theta.$$
+<p>Square and add the first two: $x^2 + y^2 = (r^2 + a^2)\sin^2\theta$. With $z^2/r^2 = \cos^2\theta$ this gives the formula above.</p>
+<p>The square root in $r^2$ is a function that you know: $\sqrt{w^2 + 4a^2z^2} = r^2 + a^2\cos^2\theta = \Sigma$. (Divide the quadratic equation by $r^2$: $w = r^2 - \frac{a^2z^2}{r^2} = r^2 - a^2\cos^2\theta$. Then $w^2 + 4a^2z^2 = (r^2 - a^2\cos^2\theta)^2 + 4r^2a^2\cos^2\theta = (r^2 + a^2\cos^2\theta)^2$.) It is zero only for $z = 0$ and $x^2 + y^2 = a^2$. This is the ring singularity of lesson D3, deep inside the horizon. Everywhere else, these coordinates are smooth.</p>
+</details>
 
-<p>Written in these coordinates, the Kerr metric takes the form Kerr and Schild made famous:</p>
-$$g_{\mu\nu} = \eta_{\mu\nu} + f\,k_\mu k_\nu, \qquad f = \frac{2Mr^3}{r^4 + a^2z^2}, \qquad k_\mu = \left(1,\ \frac{rx + ay}{r^2 + a^2},\ \frac{ry - ax}{r^2 + a^2},\ \frac{z}{r}\right).$$
-<p>Here $\eta = \mathrm{diag}(-1, 1, 1, 1)$ is the flat metric of special relativity (lesson B1), and everything about the black hole is in one scalar $f$ and one covector $k$. Three properties make this form remarkable:</p>
+<h2 id="4">4. The metric: flat space plus one term</h2>
+
+<p>Now the beautiful part. In these coordinates, the whole Kerr metric is</p>
+<div class="eqbox">
+$$g_{\mu\nu} = \eta_{\mu\nu} + f\,k_\mu k_\nu, \qquad\text{so}\qquad \dd s^2 = \underbrace{-\dd t^2 + \dd x^2 + \dd y^2 + \dd z^2}_{\text{flat space}} + f\,\left(\dd t + \vect k\cdot\dd\vect x\right)^2.$$
+</div>
+<p>(We write $t$ for the new time from now on.) There are only two ingredients:</p>
 <ul>
-<li><b>$k$ is null in flat space.</b> Its spatial part has unit length: $\frac{(rx + ay)^2 + (ry - ax)^2}{(r^2+a^2)^2} + \frac{z^2}{r^2} = \frac{x^2 + y^2}{r^2 + a^2} + \frac{z^2}{r^2} = 1$, the ellipsoid equation of section 3. So $\eta^{\mu\nu}k_\mu k_\nu = -1 + 1 = 0$. Far away $k$ points radially; close in it is tilted around the axis, and the principal null rays of section 2 run along it, in straight lines.</li>
-<li><b>$f$ measures the gravity.</b> Since $z = r\cos\theta$, $f = 2Mr/\Sigma$. It falls off as $2M/r$, like the Newtonian potential, so space is flat far away. It equals 1 where $\Sigma = 2Mr$, that is $r^2 - 2Mr + a^2\cos^2\theta = 0$: the boundary of the ergosphere (lesson D3). A camera at rest in these coordinates, with $\dd x^i = 0$, has $g_{tt} = -1 + f$, which is negative (a possible observer) only where $f &lt; 1$. Inside the ergosphere it cannot stay at rest, and the renderer paints such a camera's image black.</li>
-<li><b>The determinant is that of flat space.</b> Adding $f\,k\otimes k$ with a null $k$ does not change it: $\det g = -1$ everywhere.</li>
+<li><b>$f$, one number at each place.</b> It says how strong gravity is: $f = \frac{2Mr}{\Sigma}$. On the equator this is just $2M/r$. Far away it goes to zero, and only flat space is left.</li>
+<li><b>$\vect k$, one direction at each place.</b> It is an arrow of length 1. Without spin it points straight outward. With spin it is tilted a little, against the direction of the rotation. Light that falls in moves along $-\vect k$.</li>
 </ul>
+<p>What does the extra term do? Let us test it without spin at $r = 4$, where $f = \frac24 = 0.5$.</p>
+<p><b>Somebody at rest:</b> $\dd\vect x = 0$, so $\dd s^2 = -\dd t^2 + 0.5\,\dd t^2 = -0.5\,\dd t^2$. The clock runs at $\sqrt{0.5} = 0.71$. This is the same as in lesson B5.</p>
+<p><b>Light that falls in:</b> $\dd\vect x = -\vect k\,\dd t$, so $\dd t + \vect k\cdot\dd\vect x = \dd t - \dd t = 0$. The extra term is zero! Infalling light does not feel gravity in these coordinates. It moves on a straight line with the speed 1.</p>
+<p><b>Light that goes out</b> with the speed $v$: we need $\dd s^2 = 0$, so $-1 + v^2 + 0.5\,(1 + v)^2 = 0$. Since $-1 + v^2 = (v - 1)(1 + v)$, we can divide by $1 + v$ and get $v - 1 + 0.5\,(1 + v) = 0$. The solution is $v = \frac13$. It gets out only slowly. With $f$ in place of 0.5 it is $v = \frac{1 - f}{1 + f}$, and at $f = 1$ it stands still.</p>
+<details class="worked"><summary>Check: without spin this is Schwarzschild's metric</summary>
+<p>We look only at $t$ and $r$, and write $\tilde t$ for the new time. Without spin, $\frac{2Mr}{\Delta} = \frac{2M}{r - 2M} = \frac{f}{1 - f}$ with $f = \frac{2M}{r}$. So section 2 says $\dd\tilde t = \dd t + \frac{f}{1 - f}\,\dd r$, and $\dd\tilde t + \dd r = \dd t + \frac{1}{1 - f}\,\dd r$. Put both into $-\dd\tilde t^2 + \dd r^2 + f\,(\dd\tilde t + \dd r)^2$ and sort:</p>
+<ul>
+<li>$\dd t^2$: $\;-1 + f$.</li>
+<li>$\dd t\,\dd r$: $\;-\frac{2f}{1 - f} + \frac{2f}{1 - f} = 0$.</li>
+<li>$\dd r^2$: $\;-\frac{f^2}{(1 - f)^2} + 1 + \frac{f}{(1 - f)^2} = \frac{-f^2 + 1 - 2f + f^2 + f}{(1 - f)^2} = \frac{1 - f}{(1 - f)^2} = \frac{1}{1 - f}$.</li>
+</ul>
+<p>Together: $-(1 - f)\,\dd t^2 + \frac{\dd r^2}{1 - f}$. With $f = r_s/r$ this is Schwarzschild's metric. With spin the check works in the same way, but it is long.</p>
+</details>
+<p>So the extra term says: <b>"whoever does not move along with the infalling light has to pay, and $f$ is the price."</b></p>
+<p>With spin, $f = 1$ is the edge of the ergosphere. Somebody at rest has $\dd s^2 = -(1 - f)\,\dd t^2$, and this must be negative. So a camera can be at rest only where $f &lt; 1$. This is the test that the shader will use.</p>
 
 <figure>
 <canvas id="fkCanvas" width="900" height="520" role="img" aria-label="A map of the function f in a plane through the spin axis of a spinning black hole, with arrows showing the direction of the ingoing light rays, the ergosphere boundary where f equals 1 and the horizon."></canvas>
@@ -102,24 +158,48 @@ $$g_{\mu\nu} = \eta_{\mu\nu} + f\,k_\mu k_\nu, \qquad f = \frac{2Mr^3}{r^4 + a^2
   <span><i class="swatch" style="border-color:var(--red)"></i> ring singularity</span>
   <span><i class="swatch" style="border-color:var(--muted)"></i> ingoing light rays, along $-k$</span>
 </div>
-<figcaption>Figure 2. The plane $y = 0$ of Cartesian Kerr–Schild coordinates around a hole with $M = 1$, spin axis $z$ up. The shading is $f$, the dashed line is $f = 1$, and the arrows show the spatial direction of the ingoing light rays, $-k$, projected on the plane; a short arrow means the ray is moving partly out of the plane, around the axis. The red dots are where the ring singularity crosses the plane. Move the pointer over the map to read $r$, $f$ and $k$ at that point, and to check that $k$ is null.</figcaption>
+<figcaption>Figure 2. A cut through the hole, with the spin axis $z$ pointing up. Darker blue means a larger $f$. The arrows show the infalling light, the direction $-\vect k$. Some arrows are short, because there the light also moves out of the picture, around the axis. The dashed line is $f = 1$, the edge of the ergosphere. Move the pointer over the picture to read the values.</figcaption>
 </figure>
 
-<h2 id="5">5. The inverse in one line</h2>
+<details class="worked"><summary>The formulas for f and k, and one point calculated by hand</summary>
+<p>In $f = \frac{2Mr}{\Sigma}$, use $\Sigma = r^2 + a^2\cos^2\theta = r^2 + \frac{a^2z^2}{r^2}$ and multiply top and bottom by $r^2$:</p>
+$$f = \frac{2Mr^3}{r^4 + a^2z^2}, \qquad \vect k = \left(\frac{rx + ay}{r^2 + a^2},\ \frac{ry - ax}{r^2 + a^2},\ \frac zr\right).$$
+<p>Take $M = 1$, $a = 0.9$ and the point $(2, 1, 1.5)$. Then $w = 4 + 1 + 2.25 - 0.81 = 6.44$, and</p>
+$$\sqrt{6.44^2 + 4\cdot0.81\cdot2.25} = \sqrt{48.76} = 6.983, \qquad r^2 = \tfrac12(6.44 + 6.983) = 6.712, \qquad r = 2.591.$$
+$$f = \frac{2\cdot17.39}{45.05 + 1.82} = 0.742, \qquad \vect k = \left(\frac{5.18 + 0.9}{7.522},\ \frac{2.59 - 1.8}{7.522},\ \frac{1.5}{2.591}\right) = (0.809,\ 0.105,\ 0.579).$$
+<p>Check the length: $0.654 + 0.011 + 0.335 = 1$. Good. And $f$ is less than 1, so a camera could be at rest there.</p>
+<p>Why is the length always 1? Add the squares of the two tops: $(rx + ay)^2 + (ry - ax)^2 = r^2x^2 + a^2y^2 + r^2y^2 + a^2x^2 = (r^2 + a^2)(x^2 + y^2)$, because the mixed terms $\pm2raxy$ cancel. Divide by $(r^2 + a^2)^2$ and add $k_z^2$. The result is $\frac{x^2+y^2}{r^2+a^2} + \frac{z^2}{r^2}$, and by section 3 this is 1.</p>
+</details>
 
-<p>Hamilton's equations for light (lessons A12 and D10) need the <i>inverse</i> metric $g^{\mu\nu}$, and inverting a $4\times4$ matrix at every step of every ray would be slow. For the Kerr–Schild form there is nothing to invert. Raise $k$ with the flat metric, $k^\mu = \eta^{\mu\nu}k_\nu = (-1, k_x, k_y, k_z)$, and try</p>
-$$g^{\mu\nu} = \eta^{\mu\nu} - f\,k^\mu k^\nu.$$
-<p>Multiply it by $g_{\nu\lambda}$:</p>
-$$\big(\eta^{\mu\nu} - f k^\mu k^\nu\big)\big(\eta_{\nu\lambda} + f k_\nu k_\lambda\big) = \delta^\mu{}_\lambda + f\,k^\mu k_\lambda - f\,k^\mu k_\lambda - f^2\,k^\mu\,(k^\nu k_\nu)\,k_\lambda = \delta^\mu{}_\lambda,$$
-<p>because $k^\nu k_\nu = 0$. The same null property that keeps the determinant flat makes the inverse a sign flip. For a photon with momentum $p_\mu = (-1, \vect p)$ (energy 1), the Hamiltonian becomes</p>
-$$H = \tfrac12 g^{\mu\nu}p_\mu p_\nu = \tfrac12\big(|\vect p|^2 - 1 - f s^2\big), \qquad s = k^\mu p_\mu = 1 + \vect k\cdot\vect p,$$
-<p>a dot product and a few multiplications: lesson D10 builds the ray tracer on it.</p>
+<h2 id="5">5. The inverse for free</h2>
+
+<p>For the ray tracer we need the inverse metric (lesson A12). To invert a $4\times4$ matrix at every step of every ray would be expensive. Let us see how it looks here. We take our example without spin, $f = 0.5$, and only the two coordinates $t$ and $x$. The vector is $k_\mu = (1, 1)$. So</p>
+$$g = \begin{pmatrix} -1 & 0 \\ 0 & 1 \end{pmatrix} + 0.5\begin{pmatrix} 1 & 1 \\ 1 & 1 \end{pmatrix} = \begin{pmatrix} -0.5 & 0.5 \\ 0.5 & 1.5 \end{pmatrix}.$$
+<p>The determinant is $-0.75 - 0.25 = -1$. Invert it with the rule for 2×2 matrices:</p>
+$$g^{-1} = \frac{1}{-1}\begin{pmatrix} 1.5 & -0.5 \\ -0.5 & -0.5 \end{pmatrix} = \begin{pmatrix} -1.5 & 0.5 \\ 0.5 & 0.5 \end{pmatrix} = \begin{pmatrix} -1 & 0 \\ 0 & 1 \end{pmatrix} - 0.5\begin{pmatrix} 1 & -1 \\ -1 & 1 \end{pmatrix}.$$
+<p>Look at the last form. It is flat space again, <b>minus</b> $f$ times a product of two vectors. This time the vector is $(-1, 1)$, which is $k$ with a changed sign in the time part. That is what "raising the index" does in flat spacetime. The rule holds in general:</p>
+<div class="eqbox">
+$$g^{\mu\nu} = \eta^{\mu\nu} - f\,k^\mu k^\nu, \qquad k^\mu = (-1,\ k_x,\ k_y,\ k_z).$$
+</div>
+<p>There is nothing to invert. Change one sign, and you are done.</p>
+
+<details class="worked"><summary>Why it works for every f and k</summary>
+<p>Multiply the metric with the supposed inverse:</p>
+$$\left(\eta^{\mu\nu} - f\,k^\mu k^\nu\right)\left(\eta_{\nu\lambda} + f\,k_\nu k_\lambda\right) = \delta^\mu{}_\lambda + f\,k^\mu k_\lambda - f\,k^\mu k_\lambda - f^2k^\mu\left(k^\nu k_\nu\right)k_\lambda.$$
+<p>The two terms with $f$ cancel. The last one contains $k^\nu k_\nu = -1 + |\vect k|^2$. Since $\vect k$ has the length 1, this is zero. So the product is the identity matrix. Everything depends on the fact that $k$ is a light-like vector.</p>
+</details>
+
+<p>Now we can write down the Hamiltonian of light, $H = \frac12g^{\mu\nu}p_\mu p_\nu$ (lesson A12). A photon with the energy 1 has $p_\mu = (-1, \vect p)$. The flat part gives $\eta^{\mu\nu}p_\mu p_\nu = -(-1)^2 + |\vect p|^2 = |\vect p|^2 - 1$. For the other part we need $k^\mu p_\mu = (-1)\cdot(-1) + \vect k\cdot\vect p = 1 + \vect k\cdot\vect p$. We call this number $s$, and</p>
+<div class="eqbox">
+$$H = \tfrac12\left(|\vect p|^2 - 1 - f\,s^2\right), \qquad s = 1 + \vect k\cdot\vect p.$$
+</div>
+<p>This is the whole black hole, in one line: two dot products and a few multiplications. The next lesson builds the ray tracer from it.</p>
 
 <h2 id="6">6. In HLSL</h2>
 
-<p>The shader keeps the world's convention that $y$ is up, so the spin axis is the world $y$ axis. Kerr–Schild $z$ must be world $y$, and a swizzle does the conversion both ways. The radius and the metric functions follow sections 3 and 4, with <code>kRs</code> $= 2M$:</p>
+<p>One detail first. In Unity, $y$ points up, and our disk lies in the plane $y = 0$. In all formulas of this chapter the spin axis is $z$. So we have to rename the axes, with a cyclic swap: Kerr's $(x, y, z)$ are the world's $(z, x, y)$. The rest is sections 3 and 4, line by line. As in chapter C, the shader measures in units of the Schwarzschild radius, <code>kRs</code> $= 2M = 1$.</p>
 
-<pre class="language-hlsl"><code class="language-hlsl">// The spin axis is world y; Kerr-Schild coordinates have it along z.
+<pre class="language-hlsl"><code class="language-hlsl">// The spin axis is world y; in Kerr-Schild coordinates it is z.
 float3 WorldToKerr(float3 pos)
 {
     return pos.zxy;
@@ -130,44 +210,62 @@ float3 KerrToWorld(float3 q)
     return q.yzx;
 }
 
-// Boyer-Lindquist r at the Kerr-Schild position q, plus r^2 and D = sqrt((|q|^2 - a^2)^2 + 4 a^2 z^2).
+// The radius r at the Kerr-Schild position q. Also returns r^2 and the root D,
+// which is Sigma = r^2 + a^2 cos^2(theta).
 float KerrRadius(float3 q, float a2, out float r2, out float D)
 {
     float w = dot(q, q) - a2;
-    D = sqrt(w * w + 4.0f * a2 * q.z * q.z);
-    r2 = 0.5f * (w + D);
+    D = sqrt(w * w + 4.0 * a2 * q.z * q.z);
+    r2 = 0.5 * (w + D);
     return sqrt(r2);
 }
 
-// f and k of the metric g = eta + f k k at q.
+// f and k of the metric g = eta + f k k at q. a is the spin parameter as a length.
 void KerrMetric(float3 q, float a, out float r, out float f, out float3 k)
 {
     float a2 = a * a;
     float r2;
     float D;
     r = KerrRadius(q, a2, r2, D);
-    float invS = 1.0f / (r2 + a2);
+    float invS = 1.0 / (r2 + a2);
     f = kRs * r2 * r / (r2 * r2 + a2 * q.z * q.z);
     k = float3((r * q.x + a * q.y) * invS, (r * q.y - a * q.x) * invS, q.z / r);
 }</code></pre>
 
-<p>The swizzle <code>pos.zxy</code> makes Kerr–Schild $x$ the world $z$, Kerr–Schild $y$ the world $x$ and Kerr–Schild $z$ the world $y$. A positive spin turns from Kerr–Schild $x$ toward $y$, so in the world it turns from $+z$ toward $+x$. Lesson D11 shows that the renderer must trace its rays with the opposite spin, and why.</p>
+<p>In which direction does the hole turn now? For Kerr, a positive spin turns from $x$ to $y$. In the world, this is from $+z$ to $+x$. Our disk turns the same way.</p>
 
-<details class="worked"><summary>Worked example: the metric at one point</summary>
-<p>Take $M = 1$, $a = 0.9$ and the point $(x, y, z) = (2, 1, 1.5)$. Then $\rho^2 = 7.25$, $\rho^2 - a^2 = 6.44$, and</p>
-$$\sqrt{6.44^2 + 4 \times 0.81 \times 2.25} = \sqrt{41.47 + 7.29} = 6.983, \qquad r^2 = \tfrac12(6.44 + 6.983) = 6.712, \qquad r = 2.591.$$
-<p>Check: $(x^2 + y^2)/(r^2 + a^2) + z^2/r^2 = 5/7.522 + 2.25/6.712 = 0.665 + 0.335 = 1$. The angle from the axis is $\cos\theta = 1.5/2.591$, $\theta = 54.6°$, and $\Sigma = r^2 + a^2\cos^2\theta = 6.983$, the square root above. Then</p>
-$$f = \frac{2 \times 2.591^3}{6.712^2 + 0.81 \times 2.25} = \frac{34.78}{46.87} = 0.742 = \frac{2r}{\Sigma}, \qquad \vect k = \left(\frac{5.181 + 0.9}{7.522},\ \frac{2.591 - 1.8}{7.522},\ \frac{1.5}{2.591}\right) = (0.809,\ 0.105,\ 0.579),$$
-<p>and $|\vect k|^2 = 0.654 + 0.011 + 0.335 = 1$: null, as promised. Since $f &lt; 1$, the point is outside the ergosphere, and a camera could hover there.</p>
+<h2 id="7">7. What a black hole renderer takes from this</h2>
+
+<ul>
+<li><b>Real positions.</b> The camera, the disk and the planet stay where they are, in $x, y, z$. (Close to the hole, "where they are" now means the position in this new grid.)</li>
+<li><b>No trouble at the horizon.</b> A ray falls through it with normal steps. The loop simply stops when $r &lt; r_+$.</li>
+<li><b>A test for the camera.</b> If $f \ge 1$ at its position, it is in the ergosphere and cannot hover. The shader returns black.</li>
+<li><b>Cheap.</b> $f$, $\vect k$ and the Hamiltonian need a few divisions and two square roots.</li>
+</ul>
+
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>What are $r$, $f$ and $\vect k$ at the point $(0, 0, 5)$ on the axis, for $a = 0.5$ and $M = 1$?</summary>
+<p>$r = 5$. $f = \frac{2\cdot125}{625 + 0.25\cdot25} = \frac{250}{631.25} = 0.396$. $\vect k = (0, 0, 1)$, straight up.</p>
+</details>
+<details class="worked"><summary>Without spin, how fast does outward light move at $r = 3$ in these coordinates?</summary>
+<p>$f = \frac23$, so $v = \frac{1 - 2/3}{1 + 2/3} = \frac15$.</p>
+</details>
+<details class="worked"><summary>And at $r = 1$, inside the horizon?</summary>
+<p>$f = 2$, so $v = \frac{1 - 2}{1 + 2} = -\frac13$. "Outward" light moves inward. The coordinates still work there, and they tell the truth.</p>
+</details>
+<details class="worked"><summary>Check the rule for the inverse with $f = 1$, in the two coordinates $t$ and $x$ with $k_\mu = (1, 1)$.</summary>
+<p>$g = \begin{pmatrix} 0 & 1 \\ 1 & 2 \end{pmatrix}$ and $g^{-1} = \begin{pmatrix} -2 & 1 \\ 1 & 0 \end{pmatrix}$. The product: $0\cdot(-2) + 1\cdot1 = 1$, $0\cdot1 + 1\cdot0 = 0$, $1\cdot(-2) + 2\cdot1 = 0$, $1\cdot1 + 2\cdot0 = 1$. It is the identity.</p>
 </details>
 
-<h2 id="7">7. Takeaways</h2>
+<h2 id="9">9. Takeaways</h2>
 <ul>
-<li><b>Boyer–Lindquist coordinates fail at the horizon</b>: infalling rays need infinite $t$ and $\phi$, and a ray tracer would never let them cross.</li>
-<li><b>Two shifts</b>, $\tilde t = t + \int 2Mr/\Delta\,\dd r$ and $\tilde\phi = \phi + \int a/\Delta\,\dd r$, make the ingoing rays smooth through the horizon.</li>
-<li><b>Cartesian Kerr–Schild coordinates</b> $x + iy = (r + ia)\sin\theta\,e^{i\tilde\phi}$, $z = r\cos\theta$, are flat far away; $r$ follows from a quadratic in $r^2$.</li>
-<li><b>The metric is $\eta + f\,k\otimes k$</b> with $f = 2Mr/\Sigma$ and $k$ null; $f = 1$ is the ergosphere, where a camera can no longer stay at rest.</li>
-<li><b>The inverse is $\eta - f\,k\otimes k$</b>, so the Hamiltonian is $\tfrac12(|\vect p|^2 - 1 - f s^2)$: cheap enough to evaluate four times per RK4 step on a GPU.</li>
+<li><b>The old coordinates</b> need infinite time and infinitely many turns to reach the horizon.</li>
+<li><b>The repair:</b> count time and angle along the infalling light. Then it moves on straight lines through the horizon.</li>
+<li><b>$x, y, z$ and $r$:</b> surfaces of constant $r$ are flattened spheres, and $r$ comes from a quadratic equation.</li>
+<li><b>The metric</b> is $\eta + f\,kk$: flat space plus one term, with one number $f = 2Mr/\Sigma$ and one direction $\vect k$. The ergosphere ends where $f = 1$.</li>
+<li><b>The inverse</b> is $\eta - f\,kk$. So $H = \frac12(|\vect p|^2 - 1 - fs^2)$ with $s = 1 + \vect k\cdot\vect p$.</li>
 </ul>
 
 <p class="small">References: R. P. Kerr, "Gravitational field of a spinning mass as an example of algebraically special metrics", <i>Physical Review Letters</i> 11, 237 (1963). R. P. Kerr and A. Schild, "Some algebraically degenerate solutions of Einstein's gravitational field equations", <i>Proceedings of Symposia in Applied Mathematics</i> 17, 199 (1965). M. Visser, "The Kerr spacetime: a brief introduction", arXiv:0706.0622 (2007). S. A. Teukolsky, "The Kerr metric", <i>Classical and Quantum Gravity</i> 32, 124006 (2015). C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), box 33.2.</p>

@@ -30,43 +30,102 @@ table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
 </nav>
 
 <h1>The Kerr metric</h1>
-<p class="sub">Every component of the metric in Boyer–Lindquist coordinates, the functions $\Sigma$ and $\Delta$, the off-diagonal $g_{t\phi}$ that couples time and rotation, and how zero spin gives Schwarzschild back.</p>
+<p class="sub">The metric of a spinning black hole. It looks frightening when you see it for the first time. But there is only one new idea in it, and you can understand this idea on a merry-go-round.</p>
 
-<p class="lead">Schwarzschild's solution appeared a month after Einstein's equations. The spinning black hole took 47 more years: Roy Kerr, a New Zealand mathematician working in Texas, found it in 1963 while searching for a special class of solutions. His coordinates were awkward, and the form everyone uses today was found by Robert Boyer and Richard Lindquist in 1967. This lesson reads that form term by term, as lesson B5 did for Schwarzschild, checks it against the two cases we already understand, flat space and the non-spinning black hole, and inverts it, because the inverse metric is what the ray tracer of lesson D10 actually uses.</p>
+<p class="lead">Schwarzschild found his metric within weeks after Einstein's equations. The spinning black hole took 47 years more. Roy Kerr, a mathematician from New Zealand, found it in 1963. We will not derive it, because that is hard work even today. We do what lesson B5 did after the derivation: we take the metric, put numbers into it, and learn what each part means. We start on the equator, where it is short.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> The Kerr metric $\dd s^2 = -\big(1 - \tfrac{2Mr}{\Sigma}\big)\dd t^2 - \tfrac{4Mar\sin^2\theta}{\Sigma}\,\dd t\,\dd\phi + \tfrac{\Sigma}{\Delta}\dd r^2 + \Sigma\,\dd\theta^2 + \tfrac{A}{\Sigma}\sin^2\theta\,\dd\phi^2$, with $\Sigma = r^2 + a^2\cos^2\theta$, $\Delta = r^2 - 2Mr + a^2$ and $A = (r^2+a^2)^2 - a^2\Delta\sin^2\theta$, is Schwarzschild for $a = 0$ and flat space in oblate spheroidal coordinates for $M = 0$; its one new ingredient is the off-diagonal $g_{t\phi}$, which says that time and the direction around the axis are not perpendicular: space turns with the hole.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Spin and units</b> (<a href="D_01_why_black_holes_spin.html#3">D1</a>): lengths and times are measured in $M$, which means $GM/c^2$. The old horizon $r_s$ is $2M$. The spin $a$ goes from 0 to 1 (with $M = 1$).</li>
+<li><b>Schwarzschild's metric</b> (<a href="B_05_schwarzschild_solution.html#2">B5</a>): $\dd s^2 = -\left(1 - \frac{2M}{r}\right)\dd t^2 + \frac{\dd r^2}{1 - 2M/r} + r^2(\dd\theta^2 + \sin^2\theta\,\dd\phi^2)$. The factor of $\dd t^2$ gives the rate of a clock at rest, and the factor of $\dd r^2$ stretches distances toward the hole.</li>
+<li><b>Metric as a matrix</b> (<a href="A_03_metric_tensor.html#2">A3</a>): $g_{tt}$, $g_{rr}$ and so on are the numbers in front of $\dd t^2$, $\dd r^2$ and so on.</li>
+<li><b>Mixed terms</b> (<a href="A_04_index_notation.html#4">A4</a>): a term with two different steps, such as $\dd x\,\dd y$, says that the two directions are not perpendicular. The matrix has the entry twice, so each of the two gets half of the factor.</li>
+<li><b>Missing letters</b> (<a href="A_11_symmetries_conserved.html#2">A11</a>): if a coordinate does not appear in the metric, then one quantity is conserved.</li>
+</ul>
 </div>
 
-<h2 id="1">1. What kind of spacetime we are looking for</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> The Kerr metric has the same parts as Schwarzschild's, slightly changed, and one new part: a mixed term $g_{t\phi}\,\dd t\,\dd\phi$, which says that space turns around the axis at the rate $\omega = -g_{t\phi}/g_{\phi\phi}$; everything is built from two helper functions, $\Sigma = r^2 + a^2\cos^2\theta$ and $\Delta = r^2 - 2Mr + a^2$; without spin it is Schwarzschild's metric, and without mass it is flat space on a grid of ellipses.
+</div>
 
-<p>Schwarzschild's spacetime has two symmetries: it does not change with time, and it looks the same from every direction. A spinning black hole keeps only part of each. It still does not change with time (it is <b>stationary</b>), but it has an axis, so it only looks the same after a rotation about that axis (it is <b>axisymmetric</b>). There is a subtler loss too. A film of the Schwarzschild spacetime run backward looks the same; a film of a spinning one run backward shows it spinning the other way. Spacetimes that look the same backward are called <b>static</b>; Kerr's is stationary but not static. Lesson D11 turns that difference into a line of shader code.</p>
+<h2 id="1">1. What changes when the hole turns?</h2>
 
-<p>Fewer symmetries mean the metric can depend on two coordinates, $r$ and $\theta$, instead of one, and the equations $R_{\mu\nu} = 0$ become partial differential equations. That is why it took so long. We will not solve them here: we take Kerr's answer and check that it behaves.</p>
+<p>Schwarzschild's black hole looks the same from every side, and it looks the same at every time. Which of this is still true when the hole turns?</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>without spin</th><th>with spin</th></tr>
+<tr><td>the same at every time</td><td>yes</td><td>yes: it turns, but always at the same rate</td></tr>
+<tr><td>the same after a turn around the axis</td><td>yes</td><td>yes</td></tr>
+<tr><td>the same from every side</td><td>yes</td><td><b>no</b>: now there is an axis, with a pole and an equator</td></tr>
+<tr><td>a film of it looks the same when played backward</td><td>yes</td><td><b>no</b>: in the reversed film it turns the other way</td></tr>
+</table></div>
+<p>The two "yes" are important. They mean that the letters $t$ and $\phi$ do not appear in the metric, and by lesson A11 this gives two conserved quantities, the energy and the angular momentum around the axis.</p>
+<p>The first "no" means that the metric will depend on two coordinates, the radius $r$ and the angle $\theta$ from the axis. That makes the formulas longer. The second "no" is the interesting one. Something in the metric must change its sign when time runs backward. What could that be? Let us look at the simplest thing that turns.</p>
 
-<h2 id="2">2. The metric</h2>
+<h2 id="2">2. A merry-go-round makes a mixed term</h2>
 
-<p>In <b>Boyer–Lindquist coordinates</b> $(t, r, \theta, \phi)$, with $G = c = 1$ as in lesson D1, a black hole of mass $M$ and spin parameter $a$ has</p>
-$$\dd s^2 = -\left(1 - \frac{2Mr}{\Sigma}\right)\dd t^2 \;-\; \frac{4Mar\sin^2\theta}{\Sigma}\,\dd t\,\dd\phi \;+\; \frac{\Sigma}{\Delta}\,\dd r^2 \;+\; \Sigma\,\dd\theta^2 \;+\; \left(r^2 + a^2 + \frac{2Ma^2 r\sin^2\theta}{\Sigma}\right)\sin^2\theta\,\dd\phi^2,$$
-<p>built from two functions that appear everywhere in Kerr calculations:</p>
-$$\Sigma = r^2 + a^2\cos^2\theta, \qquad \Delta = r^2 - 2Mr + a^2.$$
-<p>$t$ is again the time of a far-away clock, $\theta$ the angle from the spin axis and $\phi$ the angle around it; the hole turns toward increasing $\phi$ when $a > 0$. $r$ is a radius, but not the one you might expect: section 4 shows what it is.</p>
+<p>Take ordinary flat space. A clock and a ruler on the ground measure</p>
+$$\dd s^2 = -\dd t^2 + r^2\,\dd\phi^2$$
+<p>for something that moves in a circle with the radius $r$ (we leave out $\dd r$ for now). Now put a merry-go-round in the middle. It turns by $\omega$ radians per second, and you paint your angles on its floor. Call your angle $\varphi$. A child who sits still on the floor has a constant $\varphi$. But seen from the ground, the child's angle grows by $\omega\,\dd t$. So</p>
+$$\dd\phi = \dd\varphi + \omega\,\dd t.$$
+<p>Put this into the metric and multiply out the square:</p>
+$$\dd s^2 = -\dd t^2 + r^2(\dd\varphi + \omega\,\dd t)^2 = -\left(1 - \omega^2r^2\right)\dd t^2 + 2\omega r^2\,\dd t\,\dd\varphi + r^2\,\dd\varphi^2.$$
+<p>There it is: a <b>mixed term</b> with $\dd t\,\dd\varphi$. It is linear in $\dd t$, so it changes its sign when time runs backward. All the other terms contain $\dd t^2$ or no $\dd t$ at all.</p>
+<p>What does it tell us? You met mixed terms in lesson A4. They mean that two directions of the grid are not perpendicular. Here the time direction of the merry-go-round leans over, because "stay at the same $\varphi$" means "move along".</p>
+<p>Take numbers: $r = 3$ and $\omega = 0.1$ (the Greek letter omega, a rate of turning). (Remember that the speed of light is 1.) The child moves at $0.3$. The metric has $g_{tt} = -(1 - 0.09) = -0.91$, $g_{t\varphi} = \omega r^2 = 0.9$ (half of the factor $2\omega r^2$) and $g_{\varphi\varphi} = 9$. Somebody who sees only these three numbers can find out that the grid turns. They calculate</p>
+$$-\frac{g_{t\varphi}}{g_{\varphi\varphi}} = -\frac{0.9}{9} = -0.1.$$
+<p>This says: "relative to your grid, somebody who stands still on the ground goes around at $-0.1$." Exactly right. <b>So this fraction tells how fast the resting world turns, relative to the grid.</b> Remember it. We will use it in every lesson of this chapter.</p>
+<p>On the merry-go-round we could remove the mixed term. We just go back to the angles painted on the ground. Around a spinning black hole this does not work, because every radius turns at a different rate. No single merry-go-round fits.</p>
 
-<p>As a matrix, $g_{\mu\nu}$ (lesson A3) has the same diagonal entries as Schwarzschild's, plus one pair off the diagonal. The term $-\frac{4Mar\sin^2\theta}{\Sigma}\dd t\,\dd\phi$ is the sum $g_{t\phi}\,\dd t\,\dd\phi + g_{\phi t}\,\dd\phi\,\dd t$, so each of the two entries is half of its coefficient:</p>
-$$g_{\mu\nu} = \begin{pmatrix} -\left(1 - \frac{2Mr}{\Sigma}\right) & 0 & 0 & -\frac{2Mar\sin^2\theta}{\Sigma} \\[4pt] 0 & \frac{\Sigma}{\Delta} & 0 & 0 \\[4pt] 0 & 0 & \Sigma & 0 \\[4pt] -\frac{2Mar\sin^2\theta}{\Sigma} & 0 & 0 & \frac{A}{\Sigma}\sin^2\theta \end{pmatrix}, \qquad A = (r^2 + a^2)^2 - a^2\Delta\sin^2\theta.$$
-<p>The two ways of writing $g_{\phi\phi}$ agree: $\Sigma(r^2 + a^2) + 2Ma^2r\sin^2\theta = A$, which you can check by expanding both sides.</p>
+<h2 id="3">3. Kerr's metric on the equator</h2>
 
-<h2 id="3">3. Reading it term by term</h2>
-
+<p>Here it is, for the equator ($\theta = 90°$) and with $M = 1$:</p>
+<div class="eqbox">
+$$\dd s^2 = -\left(1 - \frac2r\right)\dd t^2 - \frac{4a}{r}\,\dd t\,\dd\phi + \frac{r^2}{\Delta}\,\dd r^2 + \left(r^2 + a^2 + \frac{2a^2}{r}\right)\dd\phi^2, \qquad \Delta = r^2 - 2r + a^2.$$
+</div>
+<p>Compare it with Schwarzschild's metric at the same radius. We take $r = 3$ and the spin $a = 0.9$, so $\Delta = 9 - 6 + 0.81 = 3.81$:</p>
+<div class="tablewrap"><table>
+<tr><th>part</th><th>calculation</th><th>Kerr, $a = 0.9$</th><th>Schwarzschild, $a = 0$</th></tr>
+<tr><td>$g_{tt}$</td><td>$-(1 - 2/3)$</td><td class="num">$-0.333$</td><td class="num">$-0.333$</td></tr>
+<tr><td>$g_{rr}$</td><td>$9/3.81$</td><td class="num">$2.36$</td><td class="num">$3$</td></tr>
+<tr><td>$g_{\phi\phi}$</td><td>$9 + 0.81 + 0.54$</td><td class="num">$10.35$</td><td class="num">$9$</td></tr>
+<tr><td>$g_{t\phi}$</td><td>half of $-4 \cdot 0.9/3$</td><td class="num"><b>$-0.6$</b></td><td class="num">$0$</td></tr>
+</table></div>
+<p>(Why half? The matrix contains the mixed entry twice, as $g_{t\phi}$ and as $g_{\phi t}$. Both together give the coefficient of $\dd t\,\dd\phi$. This is the same as in lesson A4.)</p>
+<p>Now read it line by line, as in lesson B5:</p>
 <ul>
-<li><b>$g_{tt} = -(1 - 2Mr/\Sigma)$</b> sets how fast a clock that stays put ticks: $\dd\tau = \sqrt{-g_{tt}}\,\dd t$, as in Schwarzschild. On the axis $\Sigma = r^2 + a^2$; in the equatorial plane $\Sigma = r^2$ and $g_{tt}$ is exactly Schwarzschild's $-(1 - 2M/r)$. It reaches 0 on a surface that is no longer the horizon: lesson D3 calls it the ergosphere.</li>
-<li><b>$g_{rr} = \Sigma/\Delta$</b> stretches radial distances and becomes infinite where $\Delta = 0$, at the two radii $r_\pm = M \pm \sqrt{M^2 - a^2}$. Like Schwarzschild's $r = 2M$, these are places where the coordinates fail, not the spacetime: they are the horizons (lesson D3).</li>
-<li><b>$g_{\theta\theta} = \Sigma$</b>: the distance along a meridian. Not $r^2$: the surfaces of constant $r$ are flattened at the poles.</li>
-<li><b>$g_{\phi\phi} = A\sin^2\theta/\Sigma$</b>: a ring at fixed $r$ and $\theta$ has circumference $2\pi\sqrt{g_{\phi\phi}}$, a little more than $2\pi\sqrt{r^2 + a^2}\sin\theta$.</li>
-<li><b>$g_{t\phi}$</b> is new. In a diagonal metric, the direction in which time passes (along $t$) is perpendicular to every direction in space. Here the $t$ direction leans toward $\phi$: something that stays at fixed $r$, $\theta$ and $\phi$ is, in a sense lesson D4 makes precise, turning against the local space. The observers who do not turn relative to space move around the hole with angular velocity $\omega = -g_{t\phi}/g_{\phi\phi}$. That is <b>frame dragging</b>, and it is proportional to $a$.</li>
+<li><b>$g_{tt}$</b> is the clock of somebody who hovers. Its rate is $\sqrt{0.333} = 0.58$. On the equator this is exactly the same as without spin.</li>
+<li><b>$g_{rr}$</b> is the stretching of radial distances. A step of 0.1 in $r$ is really $0.1\cdot\sqrt{2.36} = 0.154$ long. Without spin it would be 0.173.</li>
+<li><b>$g_{\phi\phi}$</b> is the size of the circle. Once around is $2\pi\sqrt{10.35} = 20.2$, and not $2\pi\cdot3 = 18.8$. So here $r$ is <i>not</i> the circumference divided by $2\pi$. It is a label, as always, but a slightly different one than in lesson B5.</li>
+<li><b>$g_{t\phi}$</b> is the new part. We know from the merry-go-round what to do with it:</li>
 </ul>
+<div class="eqbox">
+$$\omega = -\frac{g_{t\phi}}{g_{\phi\phi}} = \frac{0.6}{10.35} = 0.058.$$
+</div>
+<p>At $r = 3$, the "resting world" goes around at 0.058 radians per unit of time. <b>Space itself turns.</b> A full turn takes $2\pi/0.058 = 108$ units of $M$. For a black hole of 10 Suns this is 5 milliseconds. Closer to the hole it is faster, and far away it is very slow. This is called <b>frame dragging</b>, and the whole of lesson D4 is about it.</p>
+<p>Is there a way to write the metric so that this is easy to see? Yes. Collect everything with $\dd\phi$ in one square, as on the merry-go-round:</p>
+$$\dd s^2 = -\alpha^2\,\dd t^2 + g_{\phi\phi}\left(\dd\phi - \omega\,\dd t\right)^2 + g_{rr}\,\dd r^2, \qquad \alpha^2 = \frac{\Delta}{g_{\phi\phi}}.$$
+<details class="worked"><summary>The square, step by step</summary>
+<p>We complete the square, as with a quadratic equation. Take the three terms with $\dd t$ and $\dd\phi$:</p>
+$$g_{tt}\,\dd t^2 + 2g_{t\phi}\,\dd t\,\dd\phi + g_{\phi\phi}\,\dd\phi^2 = g_{\phi\phi}\left(\dd\phi + \frac{g_{t\phi}}{g_{\phi\phi}}\,\dd t\right)^2 + \left(g_{tt} - \frac{g_{t\phi}^2}{g_{\phi\phi}}\right)\dd t^2.$$
+<p>(Multiply out the square on the right: it makes the last two terms of the left side, and one extra term $\frac{g_{t\phi}^2}{g_{\phi\phi}}\,\dd t^2$, which we subtract again.) The fraction in the square is $-\omega$. The last bracket is $-\alpha^2$. With our numbers it is $-0.333 - \frac{0.36}{10.35} = -0.368$, so $\alpha = 0.61$.</p>
+<p>And why is $\alpha^2 = \Delta/g_{\phi\phi}$? Bring the bracket to one denominator: $-\alpha^2 = \frac{g_{tt}\,g_{\phi\phi} - g_{t\phi}^2}{g_{\phi\phi}}$. Put in the entries of the metric:</p>
+$$g_{tt}\,g_{\phi\phi} - g_{t\phi}^2 = -\left(1 - \frac2r\right)\left(r^2 + a^2 + \frac{2a^2}{r}\right) - \frac{4a^2}{r^2}.$$
+<p>Multiply out: $-r^2 - a^2 - \frac{2a^2}{r} + 2r + \frac{2a^2}{r} + \frac{4a^2}{r^2} - \frac{4a^2}{r^2}$. The fractions cancel in pairs, and $-(r^2 - 2r + a^2) = -\Delta$ is left.</p>
+</details>
+<p>This is the same metric. Now it says: space turns at $\omega$, and somebody who turns along with it has a clock that ticks at the rate $\alpha$. At $r = 3$ this is $\sqrt{3.81/10.35} = 0.61$, a little faster than the clock of the one who hovers (0.58).</p>
 
-<p>Figure 1 plots the three components that change most, and typesets the whole matrix at any point.</p>
+<h2 id="4">4. The whole metric</h2>
+
+<p>Away from the equator, the axis matters. The metric uses two helper functions:</p>
+<div class="eqbox">
+$$\Sigma = r^2 + a^2\cos^2\theta, \qquad \Delta = r^2 - 2Mr + a^2.$$
+</div>
+<p>$\Sigma$ is almost $r^2$. On the equator it is exactly $r^2$, because the cosine is 0 there. At the pole it is $r^2 + a^2$. For $r = 3$ and $a = 0.9$, it goes from 9 to 9.81. $\Delta$ depends only on $r$. It becomes 0 at the horizon, so it is the part to watch when we get close. With these two, the full metric is</p>
+<div class="eqbox">
+$$\begin{aligned} \dd s^2 = &-\left(1 - \frac{2Mr}{\Sigma}\right)\dd t^2 - \frac{4Mar\sin^2\theta}{\Sigma}\,\dd t\,\dd\phi + \frac{\Sigma}{\Delta}\,\dd r^2 + \Sigma\,\dd\theta^2 \\ &+ \left(r^2 + a^2 + \frac{2Ma^2r\sin^2\theta}{\Sigma}\right)\sin^2\theta\,\dd\phi^2. \end{aligned}$$
+</div>
+<p>These coordinates $(t, r, \theta, \phi)$ are called <b>Boyer–Lindquist coordinates</b>. The matrix has the four diagonal entries that you know from Schwarzschild, plus the pair $g_{t\phi} = g_{\phi t}$ in the corners. You do not have to remember any of this. What you should remember is the list from section 3: a clock rate, two ruler factors, the size of a circle, and the turning.</p>
 
 <figure>
 <div class="svgfig" id="mtBox"><svg id="mtFig" role="img" aria-label="Three Kerr metric components plotted against r, with the horizons and the edge of the ergosphere marked."></svg></div>
@@ -83,24 +142,32 @@ $$g_{\mu\nu} = \begin{pmatrix} -\left(1 - \frac{2Mr}{\Sigma}\right) & 0 & 0 & -\
   <span><i class="swatch dash" style="border-color:var(--red)"></i> horizons $r_\pm$</span>
   <span><i class="swatch dash" style="border-color:var(--teal)"></i> edge of the ergosphere</span>
 </div>
-<figcaption>Figure 1. Kerr metric components against $r$, with $M = 1$. $1/g_{rr}$ crosses zero at both horizons and is negative between them. $-g_{tt}$ crosses zero farther out, at the ergosphere, except on the axis ($\theta \to 0$), where the two meet. $-g_{t\phi}$ is largest near the horizon and falls off as $2a/r$ far away; at $\theta = 90°$ and $a = 0$ every curve is Schwarzschild's. The matrix is evaluated at the chosen $r$; the readout checks the identity $g_{t\phi}^2 - g_{tt}\,g_{\phi\phi} = \Delta\sin^2\theta$ of section 5.</figcaption>
+<figcaption>Figure 1. The three parts that change most, against $r$, with $M = 1$. The matrix below is calculated at the radius of the slider. Orange: $1/g_{rr}$. It is zero at the horizons, because $\Delta = 0$ there. Blue: $-g_{tt}$, the hovering clock. It reaches zero farther out than the horizon, unless you are close to the axis. Purple: the mixed part, which exists only with spin. Set $a = 0$: purple disappears, and the two other curves become the same, as in Schwarzschild's metric.</figcaption>
 </figure>
 
-<h2 id="4">4. Two checks: no spin, and no mass</h2>
+<p>Try this: leave the spin at 0.9 and move $\theta$ from 90° to a few degrees. The purple curve goes away, because near the axis there is nothing to turn around. The blue zero moves to the horizon. The strange region between the blue zero and the horizon is called the <b>ergosphere</b>. It is the subject of lesson D3.</p>
 
-<p><b>No spin.</b> Set $a = 0$: then $\Sigma = r^2$, $\Delta = r^2 - 2Mr = r^2(1 - 2M/r)$, $g_{t\phi} = 0$, and</p>
-$$\dd s^2 = -\left(1 - \frac{2M}{r}\right)\dd t^2 + \frac{\dd r^2}{1 - 2M/r} + r^2\dd\theta^2 + r^2\sin^2\theta\,\dd\phi^2,$$
-<p>lesson B5's Schwarzschild metric with $r_s = 2M$. Everything part C did is the case $a = 0$ of part D.</p>
+<h2 id="5">5. Test 1: no spin</h2>
 
-<p><b>No mass.</b> Set $M = 0$ but keep $a$. Then $g_{t\phi} = 0$ and</p>
+<p>We did not derive this metric, so we should at least test it. First test: set $a = 0$. Then $\Sigma = r^2$ and $\Delta = r^2 - 2Mr$, the mixed term disappears, and</p>
+$$\frac{\Sigma}{\Delta} = \frac{r^2}{r^2 - 2Mr} = \frac{1}{1 - 2M/r}.$$
+<p>What is left is Schwarzschild's metric with $r_s = 2M$, letter by letter. Good.</p>
+
+<h2 id="6">6. Test 2: no mass</h2>
+
+<p>Second test: set $M = 0$, but keep $a$. This sounds strange. A thing without mass cannot spin. But a formula does not know that, and without mass there must be no gravity. So what is left must be flat space:</p>
 $$\dd s^2 = -\dd t^2 + \frac{\Sigma}{r^2 + a^2}\,\dd r^2 + \Sigma\,\dd\theta^2 + (r^2 + a^2)\sin^2\theta\,\dd\phi^2.$$
-<p>Without mass there is no gravity, so this must be flat space in disguise, and it is: flat space in <b>oblate spheroidal coordinates</b>,</p>
+<p>That does not look flat! It is not the metric of spherical coordinates. But lesson A2 told us to be careful: coordinates are only labels. Maybe this is flat space with an unusual grid. It is. The grid is</p>
+<div class="eqbox">
 $$x = \sqrt{r^2 + a^2}\,\sin\theta\cos\phi, \qquad y = \sqrt{r^2 + a^2}\,\sin\theta\sin\phi, \qquad z = r\cos\theta.$$
-<p>Like polar coordinates in lesson A2, it is easiest to see in a plane. Take the $x$–$z$ plane ($\phi = 0$) and write $\rho = \sqrt{r^2+a^2}\sin\theta$. Then</p>
-$$\dd\rho = \frac{r\sin\theta}{\sqrt{r^2+a^2}}\,\dd r + \sqrt{r^2+a^2}\cos\theta\,\dd\theta, \qquad \dd z = \cos\theta\,\dd r - r\sin\theta\,\dd\theta,$$
-<p>and in $\dd\rho^2 + \dd z^2$ the cross terms cancel, leaving</p>
-$$\dd\rho^2 + \dd z^2 = \frac{r^2\sin^2\theta + (r^2+a^2)\cos^2\theta}{r^2+a^2}\,\dd r^2 + \big((r^2+a^2)\cos^2\theta + r^2\sin^2\theta\big)\,\dd\theta^2 = \frac{\Sigma}{r^2+a^2}\,\dd r^2 + \Sigma\,\dd\theta^2,$$
-<p>exactly the $r$ and $\theta$ part of the metric. The surfaces of constant $r$ are flattened ellipsoids with equatorial radius $\sqrt{r^2 + a^2}$ and polar radius $r$; the surfaces of constant $\theta$ are hyperboloids. And $r = 0$ is not a point: it is a flat disk of radius $a$ in the equatorial plane. Figure 2 draws the grid.</p>
+</div>
+<p>What is the surface $r = 2$, for $a = 1.5$? At the equator it reaches $\sqrt{4 + 2.25} = 2.5$. At the pole it reaches $z = 2$. So it is not a sphere. It is a sphere that somebody sat on, an ellipsoid:</p>
+<div class="tablewrap"><table>
+<tr><th>$r$ (with $a = 1.5$)</th><td class="num">10</td><td class="num">2</td><td class="num">1</td><td class="num">0</td></tr>
+<tr><th>reaches at the equator, $\sqrt{r^2 + a^2}$</th><td class="num">10.11</td><td class="num">2.5</td><td class="num">1.80</td><td class="num">1.5</td></tr>
+<tr><th>reaches at the pole, $r$</th><td class="num">10</td><td class="num">2</td><td class="num">1</td><td class="num">0</td></tr>
+</table></div>
+<p>Look at the last column. "$r = 0$" is not a point. It is a flat disk with the radius $a$. This will be important in lesson D3, when we ask what is in the center of a spinning black hole.</p>
 
 <figure>
 <div class="svgfig" id="osBox"><svg id="osFig" role="img" aria-label="Oblate spheroidal coordinates in a plane through the axis: ellipses of constant r and hyperbolas of constant theta, with r = 0 a line segment of half-length a."></svg></div>
@@ -113,45 +180,71 @@ $$\dd\rho^2 + \dd z^2 = \frac{r^2\sin^2\theta + (r^2+a^2)\cos^2\theta}{r^2+a^2}\
   <span><i class="swatch" style="border-color:var(--orange)"></i> constant $\theta$, every 15°</span>
   <span><i class="swatch" style="border-color:var(--red)"></i> $r = 0$, a disk of radius $a$ seen edge-on</span>
 </div>
-<figcaption>Figure 2. The coordinates of the Kerr metric with the mass switched off, in a plane through the axis ($z$ up). At $a = 0$ they are ordinary spherical coordinates: circles and rays from the center. As $a$ grows, the circles flatten into ellipses whose foci sit at $\rho = \pm a$, the rays bend into hyperbolas, and the center opens into the disk $r = 0$. Far away, at $r \gg a$, the grid is spherical again. With mass, the ring at the disk's edge becomes the ring singularity of lesson D3.</figcaption>
+<figcaption>Figure 2. The grid of the Kerr metric when the mass is switched off, seen from the side with the axis up. Blue: lines of constant $r$. Orange: lines of constant $\theta$. At $a = 0$ these are the circles and straight rays of ordinary spherical coordinates. Raise $a$, and the circles become ellipses, and the center opens into the red line: the disk $r = 0$, seen from the edge. Far away you can hardly see a difference.</figcaption>
 </figure>
 
-<p><b>Far away.</b> For $r \gg M$ and $r \gg a$, $\Sigma \approx r^2$ and the metric becomes</p>
-$$\dd s^2 \approx -\left(1 - \frac{2M}{r}\right)\dd t^2 - \frac{4J}{r}\sin^2\theta\,\dd t\,\dd\phi + \dots$$
-<p>with $J = Ma$. The first term is Newton's gravity, as in lesson B3. The second is the first sign of rotation: Josef Lense and Hans Thirring found in 1918 that the metric far from <i>any</i> spinning body, a planet or a star, has this term, with $J$ its angular momentum. The Kerr metric is the one spinning object for which the formula is exact all the way in.</p>
-
-<h2 id="5">5. The inverse metric</h2>
-
-<p>The geodesic equation of lesson A6 needs the Christoffel symbols of lesson A5. Kerr's metric has 20 different non-zero ones in these coordinates (Schwarzschild's has 9), each a long expression. Lessons D6 and D10 take another route, the Hamiltonian of lesson A12, which needs only the <b>inverse metric</b> $g^{\mu\nu}$, the matrix inverse of $g_{\mu\nu}$.</p>
-
-<p>The $r$ and $\theta$ entries are on the diagonal and simply invert: $g^{rr} = \Delta/\Sigma$ and $g^{\theta\theta} = 1/\Sigma$. The $t$ and $\phi$ entries form a 2×2 block, and a 2×2 matrix inverts by swapping the diagonal, negating the off-diagonal and dividing by the determinant. The determinant of the block has a short form:</p>
-$$g_{tt}\,g_{\phi\phi} - g_{t\phi}^2 = -\Delta\sin^2\theta.$$
-<p>(Multiply out with the $A$ form of $g_{\phi\phi}$: the terms in $M^2$ cancel against $g_{t\phi}^2$, and what is left factors into $-\Delta\sin^2\theta$.) So</p>
-$$g^{tt} = \frac{g_{\phi\phi}}{-\Delta\sin^2\theta} = -\frac{A}{\Sigma\Delta}, \qquad g^{t\phi} = \frac{-g_{t\phi}}{-\Delta\sin^2\theta} = -\frac{2Mar}{\Sigma\Delta}, \qquad g^{\phi\phi} = \frac{g_{tt}}{-\Delta\sin^2\theta} = \frac{\Delta - a^2\sin^2\theta}{\Sigma\Delta\sin^2\theta},$$
-<p>using $\Sigma - 2Mr = \Delta - a^2\sin^2\theta$ in the last one. The determinant of the whole matrix is the block's times $g_{rr}g_{\theta\theta} = \Sigma^2/\Delta$: $\det g = -\Sigma^2\sin^2\theta$, which vanishes only on the axis (where spherical coordinates always fail) and on the ring $\Sigma = 0$.</p>
-
-<p>Every inverse component has $\Delta$ in a denominator except $g^{rr}$, so they all blow up at the horizons. Lesson D9 replaces these coordinates with ones in which the inverse metric is simple and finite everywhere outside the ring: $g^{\mu\nu} = \eta^{\mu\nu} - f\,k^\mu k^\nu$.</p>
-
-<details class="worked"><summary>Worked example: the metric at $r = 3M$ in the equatorial plane, spin 0.9</summary>
-<p>With $M = 1$, $a = 0.9$, $\theta = 90°$: $\Sigma = 9$, $\Delta = 9 - 6 + 0.81 = 3.81$, $\sin\theta = 1$.</p>
-<table class="sizes">
-<tr><th>component</th><th>formula</th><th>value</th><th>Schwarzschild ($a = 0$)</th></tr>
-<tr><td>$g_{tt}$</td><td>$-(1 - 2Mr/\Sigma) = -(1 - 6/9)$</td><td class="num">$-0.333$</td><td class="num">$-0.333$</td></tr>
-<tr><td>$g_{t\phi}$</td><td>$-2Mar/\Sigma = -5.4/9$</td><td class="num">$-0.600$</td><td class="num">$0$</td></tr>
-<tr><td>$g_{rr}$</td><td>$\Sigma/\Delta = 9/3.81$</td><td class="num">$2.362$</td><td class="num">$3$</td></tr>
-<tr><td>$g_{\theta\theta}$</td><td>$\Sigma$</td><td class="num">$9$</td><td class="num">$9$</td></tr>
-<tr><td>$g_{\phi\phi}$</td><td>$r^2 + a^2 + 2Ma^2r/\Sigma = 9 + 0.81 + 0.54$</td><td class="num">$10.35$</td><td class="num">$9$</td></tr>
-</table>
-<p>Check: $g_{t\phi}^2 - g_{tt}\,g_{\phi\phi} = 0.36 + 3.45 = 3.81 = \Delta$. The non-turning observers here move around the hole at $\omega = -g_{t\phi}/g_{\phi\phi} = 0.6/10.35 = 0.058$ radians per unit of $t$, so they would complete a turn in $108\,M$ of far-away time: for a hole of ten solar masses, $M$ is 49 microseconds and a turn takes 5.4 milliseconds.</p>
+<details class="worked"><summary>The check that this grid gives exactly the metric above</summary>
+<p>As in lesson A2, take small steps. In a plane through the axis write $\rho = \sqrt{r^2+a^2}\sin\theta$ for the distance from the axis. Then</p>
+$$\dd\rho = \frac{r\sin\theta}{\sqrt{r^2+a^2}}\,\dd r + \sqrt{r^2+a^2}\cos\theta\,\dd\theta, \qquad \dd z = \cos\theta\,\dd r - r\sin\theta\,\dd\theta.$$
+<p>In $\dd\rho^2 + \dd z^2$ the two mixed terms are $+2r\sin\theta\cos\theta\,\dd r\,\dd\theta$ and $-2r\sin\theta\cos\theta\,\dd r\,\dd\theta$. They cancel. What remains is</p>
+$$\begin{aligned} \dd\rho^2 + \dd z^2 &= \frac{r^2\sin^2\theta + (r^2+a^2)\cos^2\theta}{r^2+a^2}\,\dd r^2 + \left((r^2+a^2)\cos^2\theta + r^2\sin^2\theta\right)\dd\theta^2 \\ &= \frac{\Sigma}{r^2+a^2}\,\dd r^2 + \Sigma\,\dd\theta^2, \end{aligned}$$
+<p>because $r^2\sin^2\theta + r^2\cos^2\theta = r^2$. The turn around the axis adds $\rho^2\,\dd\phi^2 = (r^2 + a^2)\sin^2\theta\,\dd\phi^2$.</p>
 </details>
 
-<h2 id="6">6. Takeaways</h2>
+<h2 id="7">7. Far away: every spinning thing does this</h2>
+
+<p>Go far away, where $r$ is much larger than $M$ and $a$. Then $\Sigma$ is almost $r^2$, and the two most important parts are</p>
+$$g_{tt} \approx -\left(1 - \frac{2M}{r}\right), \qquad g_{t\phi} \approx -\frac{2J}{r}\sin^2\theta \quad\text{with } J = Ma.$$
+<p>The first part is Newton's gravity (lesson B3). The second part contains only the angular momentum $J$. It does not know that a black hole made it. Josef Lense and Hans Thirring found the same term in 1918 for <b>every</b> spinning body: a planet, a star, even you when you turn around. For the Earth it is tiny, but it was measured with satellites. We come back to this in lesson D4.</p>
+
+<h2 id="8">8. The inverse metric</h2>
+
+<p>Our ray tracer will use Hamilton's equations (lesson A12), and they need the <b>inverse</b> matrix $g^{\mu\nu}$. For Schwarzschild it was trivial: each diagonal entry becomes 1 divided by itself. Now we have a mixed entry. How does this change it?</p>
+<p>$g_{rr}$ and $g_{\theta\theta}$ stand alone in their rows, so they are simple: $g^{rr} = \Delta/\Sigma$ and $g^{\theta\theta} = 1/\Sigma$. The entries for $t$ and $\phi$ form a 2×2 matrix. You know how to invert one (lesson <a href="A_03_metric_tensor.html#5">A3</a>): swap the diagonal, change the sign of the others, and divide by the determinant. With our numbers for $r = 3$:</p>
+$$\begin{pmatrix} -0.333 & -0.6 \\ -0.6 & 10.35 \end{pmatrix}, \qquad \text{determinant} = -0.333\cdot10.35 - 0.36 = -3.45 - 0.36 = -3.81.$$
+<p>Have you seen 3.81 before? It is $\Delta$. This is not an accident. The box in section 3 shows it for the equator, and in general</p>
+<div class="eqbox">
+$$g_{tt}\,g_{\phi\phi} - g_{t\phi}^2 = -\Delta\sin^2\theta.$$
+</div>
+<p>The inverse is then</p>
+$$\frac{1}{-3.81}\begin{pmatrix} 10.35 & 0.6 \\ 0.6 & -0.333 \end{pmatrix} = \begin{pmatrix} -2.717 & -0.157 \\ -0.157 & 0.0875 \end{pmatrix}.$$
+<p>Check one entry of the product with the original: first row times first column gives $-0.333\cdot(-2.717) + (-0.6)\cdot(-0.157) = 0.906 + 0.094 = 1$. Correct.</p>
+<p>Look at the division by $\Delta$. At the horizon $\Delta = 0$, so we would divide by zero. These coordinates break at the horizon, exactly like Schwarzschild's. A shader cannot use them there. Lesson D9 finds better ones.</p>
+
+<details class="worked"><summary>All entries of the inverse as formulas</summary>
+<p>With $A = (r^2 + a^2)^2 - a^2\Delta\sin^2\theta$, the entry $g_{\phi\phi}$ can also be written as $A\sin^2\theta/\Sigma$. Then</p>
+$$g^{tt} = -\frac{A}{\Sigma\Delta}, \qquad g^{t\phi} = -\frac{2Mar}{\Sigma\Delta}, \qquad g^{\phi\phi} = \frac{\Delta - a^2\sin^2\theta}{\Sigma\Delta\sin^2\theta}, \qquad g^{rr} = \frac{\Delta}{\Sigma}, \qquad g^{\theta\theta} = \frac1\Sigma.$$
+<p>With our numbers, $A = 9.81^2 - 0.81\cdot3.81 = 93.15$, and $A/9 = 10.35$ as before. $g^{tt} = -93.15/(9\cdot3.81) = -2.717$, and $g^{\phi\phi} = (3.81 - 0.81)/(9\cdot3.81) = 0.0875$.</p>
+<p>The rate of the turning becomes $\omega = 2Mar/A$, and the clock of the one who turns along becomes $\alpha = \sqrt{\Delta\Sigma/A}$. The determinant of the whole 4×4 matrix is $-\Sigma^2\sin^2\theta$.</p>
+<p>By the way, this is a good reason to use the Hamiltonian and not the Christoffel symbols of lesson A5. Schwarzschild's metric has 9 different ones that are not zero. Kerr's has 20, and each is a long expression.</p>
+</details>
+
+<h2 id="9">9. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>On the equator, at $r = 4$ and $a = 0.8$, with $M = 1$: calculate $\Delta$, $g_{tt}$, $g_{t\phi}$ and $g_{\phi\phi}$.</summary>
+<p>$\Delta = 16 - 8 + 0.64 = 8.64$. $g_{tt} = -(1 - \frac24) = -0.5$. $g_{t\phi} = -\frac{2\cdot0.8}{4} = -0.4$. $g_{\phi\phi} = 16 + 0.64 + \frac{2\cdot0.64}{4} = 16.96$.</p>
+</details>
+<details class="worked"><summary>How fast does space turn there?</summary>
+<p>$\omega = 0.4/16.96 = 0.0236$. One turn takes $2\pi/0.0236 = 266$ in units of $M$.</p>
+</details>
+<details class="worked"><summary>Use the same numbers to test the rule for the determinant.</summary>
+<p>$-0.5\cdot16.96 - 0.16 = -8.48 - 0.16 = -8.64 = -\Delta$. It works.</p>
+</details>
+<details class="worked"><summary>What happens to the metric if you replace $a$ by $-a$? And if you play time backward?</summary>
+<p>Both do the same: only the mixed term changes its sign. All other terms contain $a^2$ and $\dd t^2$. So a spinning black hole played backward is a black hole that spins the other way. We will need this in lesson D11.</p>
+</details>
+<details class="worked"><summary>How large is a circle on the equator at "$r = 0$" when there is no mass, and why is it not zero?</summary>
+<p>Its radius is $\sqrt{0 + a^2} = a$. "$r = 0$" is a flat disk with the radius $a$, not a point.</p>
+</details>
+
+<h2 id="10">10. Takeaways</h2>
 <ul>
-<li><b>The metric</b> in Boyer–Lindquist coordinates depends on $r$ and $\theta$ through $\Sigma = r^2 + a^2\cos^2\theta$ and $\Delta = r^2 - 2Mr + a^2$.</li>
-<li><b>$g_{t\phi} = -2Mar\sin^2\theta/\Sigma$</b> is the one new entry: time leans toward the direction of rotation, and space turns with angular velocity $\omega = -g_{t\phi}/g_{\phi\phi}$.</li>
-<li><b>$a = 0$</b> gives Schwarzschild; <b>$M = 0$</b> gives flat space in oblate spheroidal coordinates, where $r = 0$ is a disk of radius $a$.</li>
-<li><b>Far away</b> the metric is Newton plus the Lense–Thirring term $-4J\sin^2\theta\,\dd t\,\dd\phi/r$ of any spinning body.</li>
-<li><b>The inverse metric</b> follows from the 2×2 $t$–$\phi$ block, whose determinant is $-\Delta\sin^2\theta$; every component but $g^{rr}$ diverges at the horizons.</li>
+<li><b>A turning grid</b> has a mixed term $\dd t\,\dd\phi$, and $\omega = -g_{t\phi}/g_{\phi\phi}$ tells how fast the resting world turns relative to it.</li>
+<li><b>The Kerr metric</b> is Schwarzschild's with small changes plus $g_{t\phi}$: space turns around the hole, faster the closer you are.</li>
+<li><b>Two helpers:</b> $\Sigma = r^2 + a^2\cos^2\theta$, which is almost $r^2$, and $\Delta = r^2 - 2Mr + a^2$, which is zero at the horizon.</li>
+<li><b>Tests:</b> $a = 0$ gives Schwarzschild; $M = 0$ gives flat space on a grid of ellipses, where $r = 0$ is a disk of radius $a$.</li>
+<li><b>The inverse</b> contains a division by $\Delta$, so these coordinates fail at the horizon.</li>
 </ul>
 
 <p class="small">References: R. P. Kerr, "Gravitational field of a spinning mass as an example of algebraically special metrics", <i>Physical Review Letters</i> 11, 237 (1963). R. H. Boyer and R. W. Lindquist, "Maximal analytic extension of the Kerr metric", <i>Journal of Mathematical Physics</i> 8, 265 (1967). J. Lense and H. Thirring, "Über den Einfluß der Eigenrotation der Zentralkörper auf die Bewegung der Planeten und Monde nach der Einsteinschen Gravitationstheorie", <i>Physikalische Zeitschrift</i> 19, 156 (1918). M. Visser, "The Kerr spacetime: a brief introduction", arXiv:0706.0622 (2007). S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford University Press (1983), chapter 6. C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), chapter 33.</p>

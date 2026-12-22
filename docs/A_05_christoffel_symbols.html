@@ -27,7 +27,16 @@
 
 <p class="lead">In polar coordinates the basis vectors turn and stretch as you move. So the components of a vector can change even when the vector does not, and a formula that looks only at the components is fooled. This page measures how much the basis changes, with numbers at a single point, and adds that to the bookkeeping. The numbers are called Christoffel symbols. They have three indices and look worse than they are: in the plane, only three of them are not zero.</p>
 
-<p>You need the polar basis vectors (<a href="A_02_coordinates_and_bases.html#2">A2</a>), the summation convention and upper components (<a href="A_04_index_notation.html#3">A4</a>), and the product rule and the chain rule with several variables (<a href="A_01_vectors_and_derivatives.html#4">A1</a>).</p>
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Product rule</b> (<a href="A_01_vectors_and_derivatives.html#4">A1</a>): $(fg)' = f'g + fg'$, one term for each factor that changes. It works for a number times an arrow, and for a dot product of two arrows, too.</li>
+<li><b>Chain rule with several variables</b> (<a href="A_01_vectors_and_derivatives.html#chain2">A1</a>): one term per variable (how fast $f$ changes with it, times how fast it changes), then add.</li>
+<li><b>Polar basis vectors</b> (<a href="A_02_coordinates_and_bases.html#2">A2</a>): $\vect e_r = (\cos\phi, \sin\phi)$ points outward and is 1 long. $\vect e_\phi = (-r\sin\phi, r\cos\phi)$ points sideways and is $r$ long.</li>
+<li><b>Upper components</b> (<a href="A_04_index_notation.html#2">A4</a>): $V^r$ and $V^\phi$ count how many steps of $\vect e_r$ and $\vect e_\phi$ make up the arrow $\vect V$.</li>
+<li><b>Sums without a sign</b> (<a href="A_04_index_notation.html#3">A4</a>): an index that appears twice, once up and once down, is summed. $V^i\vect e_i$ means $V^r\vect e_r + V^\phi\vect e_\phi$.</li>
+</ul>
+</div>
 
 <div class="callout key">
 <strong>One-sentence summary.</strong> The Christoffel symbol $\Gamma^k{}_{ij}$ says how much of basis vector $k$ is added to basis vector $i$ per unit step in direction $j$; adding these changes to the changes of the components gives the true change of a vector, and all of them can be computed from the metric.
@@ -36,7 +45,7 @@
 <h2 id="1">1. A steady wind that seems to change</h2>
 
 <p>Walk in a circle around a lamp post, always facing away from it. A steady wind blows to the east. When you are east of the post it hits your back. A quarter turn later it comes from your left. Half way around, it blows straight into your face. The wind never changed. You turned.</p>
-<p>The polar basis does the same as you: $\vect e_r$ always points away from the center. Write the wind $\vect V = (1, 0)$, 1 m/s to the east, in polar components (lesson A4 worked them out):</p>
+<p>The polar basis does the same as you: $\vect e_r$ always points away from the center. Write the wind $\vect V = (1, 0)$, 1 m/s to the east, in polar components (a worked example in <a href="A_04_index_notation.html#5">A4</a>):</p>
 $$V^r = \cos\phi, \qquad V^\phi = -\frac{\sin\phi}{r}.$$
 <p>Put yourself at $r = 2$, $\phi = 0$. There $V^r = 1$ and $V^\phi = 0$. Take a small step around the circle, to $\phi = 0.1$: now $V^\phi = -\sin(0.1)/2 = -0.05$. It changed by −0.05 over 0.1 radians, a rate of −0.5 per radian.</p>
 <p>So the derivative of the component says "changing", and the wind says "not changing". The derivative is correct, but it is only half of the story: it leaves out what the basis vectors did in the meantime.</p>
@@ -72,7 +81,13 @@ $$\vect e_r = (1, 0), \qquad \vect e_\phi = (0, 2).$$
 <tr><td>$\vect e_\phi$</td><td>$r$</td><td>$(0, 1)$</td><td>$0.5\;\vect e_\phi$</td><td>$\tfrac1r\,\vect e_\phi$</td></tr>
 <tr><td>$\vect e_\phi$</td><td>$\phi$</td><td>$(-2, 0)$</td><td>$-2\;\vect e_r$</td><td>$-r\,\vect e_r$</td></tr>
 </table></div>
-<p>The last column comes from differentiating the general formulas $\vect e_r = (\cos\phi, \sin\phi)$ and $\vect e_\phi = (-r\sin\phi, r\cos\phi)$. For example, $\partial_\phi\vect e_\phi = (-r\cos\phi, -r\sin\phi) = -r\,\vect e_r$. Here $\partial_\phi$ means "per unit step in $\phi$, with $r$ held fixed", as in lesson A4.</p>
+<p>The last column comes from differentiating the general formulas $\vect e_r = (\cos\phi, \sin\phi)$ and $\vect e_\phi = (-r\sin\phi, r\cos\phi)$. Here $\partial_\phi$ means "per unit step in $\phi$, with $r$ held fixed", and $\partial_r$ the other way around. The four rows, one after the other:</p>
+$$\begin{aligned}
+\partial_r\vect e_r &= (0, 0) &&\text{there is no } r \text{ in } \vect e_r,\\
+\partial_\phi\vect e_r &= (-\sin\phi, \cos\phi) = \tfrac1r\,\vect e_\phi &&\text{because } \vect e_\phi \text{ is } r \text{ times this,}\\
+\partial_r\vect e_\phi &= (-\sin\phi, \cos\phi) = \tfrac1r\,\vect e_\phi &&\text{the same arrow again,}\\
+\partial_\phi\vect e_\phi &= (-r\cos\phi, -r\sin\phi) = -r\,\vect e_r.
+\end{aligned}$$
 
 <figure>
 <div class="svgfig dragfig" id="chgBox"><svg id="chgFig" role="img" aria-label="One polar basis vector at a point and at a nearby point, with the difference between them."></svg></div>
@@ -109,7 +124,7 @@ $$\partial_j\,\vect e_i = \Gamma^k{}_{ij}\;\vect e_k$$
 <p>So $\Gamma^r{}_{\phi\phi} = -r$ reads: "when stepping in $\phi$, the vector $\vect e_\phi$ changes by $-r$ of $\vect e_r$". It turns inward. The whole list for the plane is</p>
 $$\Gamma^\phi{}_{r\phi} = \frac1r, \qquad \Gamma^\phi{}_{\phi r} = \frac1r, \qquad \Gamma^r{}_{\phi\phi} = -r,$$
 <p>and the other five are zero. (Three labels with two values each give $2\cdot2\cdot2 = 8$.)</p>
-<p>The first two are equal, and that is not luck: <b>the two lower indices can always be swapped</b>, $\Gamma^k{}_{ij} = \Gamma^k{}_{ji}$. A basis vector is itself a derivative of the position, $\vect e_i = \partial_i\vect r$. So $\partial_j\vect e_i$ is a second derivative, $\partial_j\partial_i\vect r$, and second derivatives do not depend on the order.</p>
+<p>The first two are equal, and that is not luck: <b>the two lower indices can always be swapped</b>, $\Gamma^k{}_{ij} = \Gamma^k{}_{ji}$. A basis vector is itself a derivative of the position, $\vect e_i = \partial_i\vect r$. So $\partial_j\vect e_i$ is a second derivative, $\partial_j\partial_i\vect r$, and there the order does not matter. Try it with $f = x^2y$: first $x$, then $y$ gives $2xy$ and then $2x$. First $y$, then $x$ gives $x^2$ and then $2x$. The same.</p>
 
 <h2 id="4">4. The true change of a vector</h2>
 
@@ -132,7 +147,9 @@ $$\partial_\phi\vect V = \left(\partial_\phi V^r - r\,V^\phi\right)\vect e_r + \
 
 <p>In index notation, for any coordinates and any direction $j$, it is the same two steps:</p>
 $$\partial_j\vect V = (\partial_jV^i)\,\vect e_i + V^i\,\partial_j\vect e_i = (\partial_jV^i)\,\vect e_i + V^i\,\Gamma^k{}_{ij}\,\vect e_k.$$
-<p>In the first term $i$ is only a loop variable, so call it $k$. Then both terms are amounts of $\vect e_k$ and can be put together. The amount is called the <b>covariant derivative</b>, written with the symbol $\nabla$ ("nabla"):</p>
+<p>The second step replaced $\partial_j\vect e_i$ by its definition from section 3. In the first term $i$ is only a loop variable, so call it $k$. Then both terms are amounts of $\vect e_k$ and can be put together:</p>
+$$\partial_j\vect V = (\partial_jV^k)\,\vect e_k + \Gamma^k{}_{ij}\,V^i\,\vect e_k = \left(\partial_jV^k + \Gamma^k{}_{ij}\,V^i\right)\vect e_k.$$
+<p>The amount is called the <b>covariant derivative</b>, written with the symbol $\nabla$ ("nabla"):</p>
 <div class="eqbox">
 $$\nabla_jV^k = \underbrace{\partial_jV^k}_{\text{components}} + \underbrace{\Gamma^k{}_{ij}\,V^i}_{\text{basis}}$$
 </div>
@@ -149,15 +166,17 @@ $$\nabla_rV^r = \partial_rV^r = 0, \qquad \nabla_rV^\phi = \partial_rV^\phi + \G
 
 <h2 id="5">5. Along a path: what "no acceleration" means</h2>
 
-<p>The wind was given at every point. A moving particle has its velocity only along its path. The idea is the same: as the parameter $\lambda$ (time, for now) grows, the components change, and the basis vectors change because the particle is somewhere else. The chain rule with several variables gives the second part: per unit of time the particle steps $\dot x^j$ in each direction $j$, so</p>
+<p>The wind was given at every point. A moving particle has its velocity only along its path. Number the points of the path with $\lambda$ (lambda), as in lesson <a href="A_03_metric_tensor.html#4">A3</a>. You can read it as the time, and a dot means "per unit of $\lambda$". As $\lambda$ grows, two things happen: the components change, and the basis vectors change because the particle is somewhere else. The product rule again gives one term for each:</p>
+$$\tder{\vect V}{\lambda} = \tder{}{\lambda}\left(V^i\,\vect e_i\right) = \tder{V^i}{\lambda}\,\vect e_i + V^i\,\tder{\vect e_i}{\lambda}.$$
+<p>For the second term we need to know how fast $\vect e_i$ changes along the path. It depends on the position, and the position changes by $\dot x^j$ per unit of time in each direction $j$. So the chain rule with several variables says</p>
 $$\tder{\vect e_i}{\lambda} = (\partial_j\vect e_i)\,\dot x^j = \Gamma^k{}_{ij}\,\dot x^j\,\vect e_k.$$
-<p>For any vector $\vect V$ carried along the path, the true rate of change therefore has the components</p>
+<p>Put this in, and call the loop variable of the first term $k$, as before. The true rate of change of $\vect V$ along the path then has the components</p>
 $$\tder{V^k}{\lambda} + \Gamma^k{}_{ij}\,V^i\,\dot x^j.$$
-<p>Take the velocity itself, $V^i = \dot x^i$, and this is the acceleration. A free particle has none. Setting it to zero gives the most important equation of chapter A:</p>
+<p>Now take the velocity itself, $V^i = \dot x^i$. The rate of change of $\dot x^k$ is $\ddot x^k$, and the whole expression is the true acceleration. A free particle has none. Setting it to zero gives the most important equation of chapter A:</p>
 <div class="eqbox">
 $$\ddot x^k + \Gamma^k{}_{ij}\,\dot x^i\,\dot x^j = 0.$$
 </div>
-<p>Write it out in polar coordinates. $k$ is free, so there are two equations; $i$ and $j$ are both summed, so each has four $\Gamma$ terms. Most are zero:</p>
+<p>Write it out in polar coordinates. $k$ is free, so there are two equations. $i$ and $j$ are both summed, so each equation has four $\Gamma$ terms: $rr$, $r\phi$, $\phi r$ and $\phi\phi$. From the list in section 3, only one is left for $k = r$, and two for $k = \phi$:</p>
 $$\begin{aligned}
 k = r:&\qquad \ddot r + \Gamma^r{}_{\phi\phi}\,\dot\phi\,\dot\phi = \ddot r - r\,\dot\phi^2 = 0,\\
 k = \phi:&\qquad \ddot\phi + \Gamma^\phi{}_{r\phi}\,\dot r\,\dot\phi + \Gamma^\phi{}_{\phi r}\,\dot\phi\,\dot r = \ddot\phi + \frac{2}{r}\,\dot r\,\dot\phi = 0.
@@ -180,12 +199,12 @@ $$\ddot r = 2\cdot2^2 = 8, \qquad \ddot\phi = -\frac22\cdot3\cdot2 = -6.$$
 <p>So far we could see the basis vectors as arrows in a flat plane. For a black hole there is no such picture. All we have is the metric. It turns out to be enough, because the metric is the table of dot products of the basis vectors: if you know how those change from place to place, you know how the vectors change.</p>
 
 <h3>Two symbols, by hand</h3>
-<p><b>From a length.</b> The metric says $\vect e_\phi\cdot\vect e_\phi = r^2$. Differentiate both sides with respect to $r$, using the product rule for dot products:</p>
-$$2\,\vect e_\phi\cdot\partial_r\vect e_\phi = 2r.$$
-<p>By definition $\partial_r\vect e_\phi = \Gamma^r{}_{\phi r}\,\vect e_r + \Gamma^\phi{}_{\phi r}\,\vect e_\phi$. The dot product with $\vect e_\phi$ removes the first part, because $\vect e_r\cdot\vect e_\phi = 0$, and leaves $\Gamma^\phi{}_{\phi r}\,r^2$. So $2\,\Gamma^\phi{}_{\phi r}\,r^2 = 2r$, and $\Gamma^\phi{}_{\phi r} = 1/r$.</p>
+<p><b>From a length.</b> The metric says $\vect e_\phi\cdot\vect e_\phi = r^2$. Differentiate both sides with respect to $r$. On the left, the product rule gives one term for each factor, and the two terms are equal:</p>
+$$\partial_r\vect e_\phi\cdot\vect e_\phi + \vect e_\phi\cdot\partial_r\vect e_\phi = 2\,\vect e_\phi\cdot\partial_r\vect e_\phi = 2r.$$
+<p>By definition $\partial_r\vect e_\phi = \Gamma^r{}_{\phi r}\,\vect e_r + \Gamma^\phi{}_{\phi r}\,\vect e_\phi$. Take the dot product with $\vect e_\phi$. The first part is gone, because $\vect e_r\cdot\vect e_\phi = 0$. The second part gives $\Gamma^\phi{}_{\phi r}\,\vect e_\phi\cdot\vect e_\phi = \Gamma^\phi{}_{\phi r}\,r^2$. So $2\,\Gamma^\phi{}_{\phi r}\,r^2 = 2r$, and $\Gamma^\phi{}_{\phi r} = 1/r$.</p>
 <p><b>From a right angle.</b> The metric also says $\vect e_r\cdot\vect e_\phi = 0$ everywhere. Differentiate with respect to $\phi$:</p>
 $$\partial_\phi\vect e_r\cdot\vect e_\phi + \vect e_r\cdot\partial_\phi\vect e_\phi = 0.$$
-<p>The first dot product is $\Gamma^\phi{}_{r\phi}\,r^2 = \tfrac1r\,r^2 = r$. The second is $\Gamma^r{}_{\phi\phi}$, because $\vect e_r$ has length 1. So $\Gamma^r{}_{\phi\phi} = -r$. In words: if one vector turns, a vector that stays perpendicular to it has to turn along.</p>
+<p>In the first term, $\partial_\phi\vect e_r = \Gamma^r{}_{r\phi}\,\vect e_r + \Gamma^\phi{}_{r\phi}\,\vect e_\phi$, and the dot product with $\vect e_\phi$ leaves $\Gamma^\phi{}_{r\phi}\,r^2 = \tfrac1r\,r^2 = r$. (The lower indices can be swapped, so this is the symbol we just found.) In the second term, the dot product with $\vect e_r$ leaves $\Gamma^r{}_{\phi\phi}$, because $\vect e_r$ has length 1. So $\Gamma^r{}_{\phi\phi} = -r$. In words: if one vector turns, a vector that stays perpendicular to it has to turn along.</p>
 <p>Both agree with section 2, and this time nobody looked at an arrow.</p>
 
 <h3>The general formula</h3>
@@ -204,9 +223,11 @@ $$\begin{aligned}
 \partial_j\,g_{il} &= \partial_j(\vect e_i\cdot\vect e_l) = C_{l,ij} + C_{i,lj},\\
 \partial_l\,g_{ij} &= \partial_l(\vect e_i\cdot\vect e_j) = C_{j,il} + C_{i,jl}.
 \end{aligned}$$
-<p>Add the first two and subtract the third. $C_{j,li}$ cancels against $C_{j,il}$, and $C_{i,lj}$ against $C_{i,jl}$, because the last two indices can be swapped. What is left is $C_{l,ij}$ twice:</p>
+<p>Add the first two and subtract the third. Because the last two indices can be swapped, $C_{j,li}$ cancels against $C_{j,il}$, and $C_{i,lj}$ against $C_{i,jl}$. The other two, $C_{l,ji}$ and $C_{l,ij}$, are equal and stay:</p>
 $$\partial_i\,g_{jl} + \partial_j\,g_{il} - \partial_l\,g_{ij} = 2\,C_{l,ij}.$$
-<p>Finally, $C_{l,ij} = \vect e_l\cdot(\Gamma^k{}_{ij}\,\vect e_k) = g_{lk}\,\Gamma^k{}_{ij}$: it is the symbol with its first index lowered. Raise it with the inverse metric and you have the formula.</p>
+<p>Finally, $C_{l,ij} = \vect e_l\cdot(\Gamma^k{}_{ij}\,\vect e_k) = g_{lk}\,\Gamma^k{}_{ij}$: it is the symbol with its upper index lowered. So</p>
+$$g_{lk}\,\Gamma^k{}_{ij} = \tfrac12\left(\partial_i\,g_{jl} + \partial_j\,g_{il} - \partial_l\,g_{ij}\right).$$
+<p>Multiply both sides by the inverse metric and sum over $l$. On the left, metric times inverse metric is the identity matrix (lesson A3), so the symbol stands alone. That is the formula.</p>
 </details>
 
 <h3>The short version for diagonal metrics</h3>
@@ -214,8 +235,13 @@ $$\partial_i\,g_{jl} + \partial_j\,g_{il} - \partial_l\,g_{ij} = 2\,C_{l,ij}.$$
 <div class="eqbox">
 $$\Gamma^a{}_{ab} = \Gamma^a{}_{ba} = \frac{\partial_b\,g_{aa}}{2\,g_{aa}}, \qquad\qquad \Gamma^a{}_{bb} = -\frac{\partial_a\,g_{bb}}{2\,g_{aa}} \quad (a \neq b).$$
 </div>
-<p>The first rule also covers $b = a$. A symbol with three different indices is zero. The first rule has a simple meaning: since $g_{aa}$ is the squared length of $\vect e_a$, it is the <b>relative growth of that length</b> per unit step in $b$. In polar coordinates $\vect e_\phi$ has length $r$, which grows by 1 per unit step in $r$; relative to $r$ that is $1/r$.</p>
-<p>Use them on two surfaces:</p>
+<details class="worked"><summary>How the two rules come out of the general formula</summary>
+<p>A diagonal metric has $g_{ab} = 0$ for $a \neq b$. Its inverse is diagonal as well, with $g^{aa} = 1/g_{aa}$. So in the sum over $l$ only $l = k$ is left, with the factor $\tfrac{1}{2g_{kk}}$.</p>
+<p><b>First rule:</b> $k = a$, $i = a$, $j = b$. The bracket is $\partial_a\,g_{ba} + \partial_b\,g_{aa} - \partial_a\,g_{ab}$. The first and the last term are the same number, so they cancel. $\partial_b\,g_{aa}$ is left.</p>
+<p><b>Second rule:</b> $k = a$, $i = j = b$. The bracket is $\partial_b\,g_{ba} + \partial_b\,g_{ba} - \partial_a\,g_{bb}$. The first two are slopes of an entry that is zero everywhere. $-\partial_a\,g_{bb}$ is left.</p>
+</details>
+<p>The first rule also covers $b = a$. A symbol with three different indices is zero, because then all three slopes belong to off-diagonal entries. The first rule has a simple meaning: since $g_{aa}$ is the squared length of $\vect e_a$, it is the <b>relative growth of that length</b> per unit step in $b$. In polar coordinates $\vect e_\phi$ has length $r$, which grows by 1 per unit step in $r$; relative to $r$ that is $1/r$.</p>
+<p>Use them on two surfaces. ($\cot\theta$, the cotangent, is short for $\cos\theta/\sin\theta$. For the slope of $\sin^2\theta$ use the chain rule: twice $\sin\theta$, times $\cos\theta$.)</p>
 <div class="tablewrap"><table>
 <tr><th></th><th>Polar plane, $g = \operatorname{diag}(1, r^2)$</th><th>Unit sphere, $g = \operatorname{diag}(1, \sin^2\theta)$</th></tr>
 <tr><td>The only slope that is not zero</td><td>$\partial_r\,g_{\phi\phi} = 2r$</td><td>$\partial_\theta\,g_{\phi\phi} = 2\sin\theta\cos\theta$</td></tr>
@@ -275,7 +301,7 @@ float2 PolarGeodesicAcceleration(float r, float2 vel)
     return float2(accR, accPhi);
 }</code></pre>
 
-<p>In four dimensions there are 40 different symbols, but most vanish for a symmetric metric: the non-rotating black hole has 9 that do not (lesson B5). The shaders of this tutorial avoid them. Chapter C uses a conserved quantity to get a short formula in Cartesian coordinates (lesson B9), and chapter D uses a Hamiltonian (lessons A12 and D10). Both are shortcuts through the equation of section 5.</p>
+<p>In four dimensions there are 40 different symbols: 4 choices for the upper index, times 10 different pairs of lower ones. Most of them vanish for a symmetric metric: the non-rotating black hole has 9 that do not (lesson B5). The shaders of this tutorial avoid them. Chapter C uses a conserved quantity to get a short formula in Cartesian coordinates (lesson B9), and chapter D uses a Hamiltonian (lessons A12 and D10). Both are shortcuts through the equation of section 5.</p>
 
 <h2 id="9">9. What the symbols are not</h2>
 

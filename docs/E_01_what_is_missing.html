@@ -27,39 +27,58 @@ table.sizes th{color:var(--muted); font-weight:600}
 </nav>
 
 <h1>What a real black hole would look like</h1>
-<p class="sub">Everything the renders so far leave out, why the film Interstellar left some of it out on purpose, and a preview of the finished, physically shaded black hole.</p>
+<p class="sub">Our light takes the right way around the hole. But the disk is painted: its gas shines as if it stood still. What is missing, and why did the film Interstellar leave it out on purpose?</p>
 
-<p class="lead">Parts C and D traced every ray of light exactly, so the shadow, the photon ring and the lensed images of the disk are right. The disk itself was painted like a stage set: every bit of gas glows with the same color whatever its speed and whatever its depth in the gravity well. Real gas near a black hole orbits at a third to two thirds of the speed of light, and the light it sends us climbs out of a deep potential. Both change its color and its brightness, by large factors. This part adds that physics, one effect per lesson, and ends with a shader that shows either look, or anything in between.</p>
+<p class="lead">In chapters C and D we did the hard part. Every ray bends as Einstein's equations say. The shadow, the photon ring and the images of the disk are at the right places. But the light itself is not right yet. We chose the colors of the disk because they look nice. The gas of a real disk races around the hole at half the speed of light, deep down in its gravity. Both change the light. In this lesson we look at the finished picture first, before we build it piece by piece.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> A physically shaded disk differs from the painted one in five ways: one side is far brighter and bluer than the other (Doppler beaming), the inner disk is dimmed and reddened by gravity, the gas glows at the color of its own temperature, the disk ends at the innermost stable orbit, which moves with the spin, and the camera's own motion shifts everything it sees; the film Interstellar computed these effects and left the strongest ones out on purpose, to keep the picture readable.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Doppler effect of light</b> (<a href="B_02_four_vectors.html#5">B2</a>): light from something that comes toward you with the speed $v$ (in units of the speed of light) arrives with $\sqrt{\frac{1 + v}{1 - v}}$ times its energy. If it goes away, turn the fraction upside down.</li>
+<li><b>Slow clocks</b> (<a href="B_05_schwarzschild_solution.html#5">B5</a>): a clock at rest near a hole without spin runs slow by the factor $\sqrt{1 - r_s/r}$. Light that climbs out loses energy by the same factor.</li>
+<li><b>Units</b> (<a href="D_01_why_black_holes_spin.html#3">D1</a>): we measure lengths in $M$, half of the Schwarzschild radius. So $r_s = 2M$.</li>
+<li><b>Innermost stable orbit</b> (<a href="D_05_kerr_orbits.html#2">D5</a>): the smallest circle on which gas can stay. Without spin it is at $6M$, with the largest spin at a little more than $1M$.</li>
+</ul>
 </div>
 
-<h2 id="1">1. What the renderer gets right, and what it paints</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> In a real disk, the side that comes toward you is much brighter and bluer than the other side, the inner disk is dimmed and reddened by gravity, the color of the gas comes from its temperature, and the disk ends at the innermost stable orbit; the film Interstellar could calculate all of this and left the strongest parts out, so that the audience would understand the picture.
+</div>
 
-<p>The table lists what the renderer of parts C and D does, what nature does, and the lesson of this part that closes the gap.</p>
+<h2 id="1">1. An ambulance made of gas</h2>
 
-<table class="sizes">
-<tr><th>Effect</th><th>Parts C and D</th><th>A real black hole</th><th>Lesson</th></tr>
-<tr><td>Light bending, shadow, photon ring</td><td>exact</td><td>the same</td><td>(parts B to D)</td></tr>
-<tr><td>Color of the light from one bit of gas</td><td>a tuned gradient</td><td>changed by the factor $g$: energy at the camera over energy at the gas</td><td>E2</td></tr>
-<tr><td>How bright that light is</td><td>the same for every viewer</td><td>scales as $g^3$ to $g^4$</td><td>E3</td></tr>
-<tr><td>Motion of the gas</td><td>ignored (except the texture's rotation)</td><td>circular orbits at up to about $0.6\,c$, a plunge inside the innermost stable orbit</td><td>E4</td></tr>
-<tr><td>Side-to-side asymmetry</td><td>none</td><td>the side coming toward you is many times brighter and bluer</td><td>E5</td></tr>
-<tr><td>Inner edge and gravitational redshift</td><td>a fixed edge at $2\,r_s$</td><td>the innermost stable orbit, from $3\,r_s$ (no spin) to $0.6\,r_s$ (spin 0.998); light from there loses most of its energy</td><td>E6</td></tr>
-<tr><td>Color and brightness profile</td><td>an artistic ramp and falloff</td><td>a blackbody at the local temperature, the Novikov–Thorne profile</td><td>E7</td></tr>
-<tr><td>The camera</td><td>at rest in Kerr–Schild coordinates</td><td>any observer: hovering, swept along by the rotation, orbiting, falling</td><td>E8</td></tr>
-<tr><td>Clocks</td><td>not modeled</td><td>time runs slower deep in the well and on fast orbits</td><td>E9</td></tr>
-</table>
+<p>When an ambulance comes toward you, its siren sounds higher. When it drives away, the siren sounds lower. Light does the same. If a lamp comes toward you, its light becomes bluer, and if it goes away, redder. For an ambulance the change is small, because it is much slower than sound. For the gas in the disk it is huge, because it is almost as fast as light.</p>
+<p>Let us take numbers. The gas at the innermost stable orbit of a hole without spin moves at half the speed of light. Put $v = 0.5$ into the Doppler formula: $\sqrt{\frac{1.5}{0.5}} = \sqrt3 = 1.73$. Upside down it is $0.58$:</p>
+<div class="tablewrap"><table>
+<tr><th>the gas …</th><th>its light arrives with the energy</th></tr>
+<tr><td>comes toward you</td><td class="num">1.73 times as large</td></tr>
+<tr><td>goes away from you</td><td class="num">0.58 times as large</td></tr>
+</table></div>
+<p>Then gravity takes its part. The light has to climb out of the well. At this place this costs 18% of its energy (the factor of the slow clock, at $r = 6M$, is $\sqrt{1 - \frac26} = 0.82$). So both numbers get multiplied by $0.82$, and we have</p>
+$$1.73 \cdot 0.82 = 1.41 \qquad\text{and}\qquad 0.58 \cdot 0.82 = 0.47.$$
+<p>This number, "how much energy arrives, divided by how much was sent", will follow us through the whole chapter. It is called $g$.</p>
+<p>And now the surprise. How much <i>brighter</i> is the light? Lesson E3 will show that the total brightness goes with the <b>fourth</b> power of $g$. So one side is $1.41^4 = 4$ times brighter than the gas really is, and the other side has only $0.47^4 = 0.05$ of its brightness. <b>One side of the disk is 80 times as bright as the other.</b> Our picture from chapter C shows both the same.</p>
 
-<p>None of this changes a single light path. The rays of part D stay as they are; what changes is what each ray carries: how much energy each photon has when it reaches the camera, compared with when it left the gas. That one ratio, the redshift factor $g$, drives almost everything in this part.</p>
+<h2 id="2">2. What is right, and what is missing</h2>
 
-<h2 id="2">2. A preview</h2>
+<div class="tablewrap"><table class="sizes">
+<tr><th></th><th>our picture so far</th><th>nature</th><th>lesson</th></tr>
+<tr><td>paths of the light, shadow, photon ring</td><td>exact</td><td>the same</td><td></td></tr>
+<tr><td>energy of the light</td><td>stays the same</td><td>changes by the factor $g$</td><td>E2</td></tr>
+<tr><td>brightness and color</td><td>the same from all sides</td><td>follow from $g$</td><td>E3</td></tr>
+<tr><td>motion of the gas</td><td>only the pattern turns</td><td>fast orbits, and a fall at the end</td><td>E4</td></tr>
+<tr><td>left and right</td><td>the same</td><td>one side is far brighter</td><td>E5</td></tr>
+<tr><td>inner edge of the disk</td><td>always at $4M$</td><td>between $6M$ and $1.2M$, depending on the spin</td><td>E6</td></tr>
+<tr><td>color of the gas</td><td>chosen by us</td><td>follows from the temperature</td><td>E7</td></tr>
+<tr><td>the camera</td><td>stands still</td><td>may turn, orbit or fly</td><td>E8</td></tr>
+<tr><td>clocks</td><td>not mentioned</td><td>slow near the hole</td><td>E9</td></tr>
+</table></div>
+<p>Not one of these points changes the path of a ray. The tracer of chapter D stays as it is. Only what a ray <i>brings home</i> changes.</p>
 
-<p>Figure 1 puts the two looks side by side: on the left the disk of part D, on the right the same scene shaded with everything this part builds. Same light paths, same billowing gas, same camera.</p>
+<h2 id="3">3. The finished picture</h2>
 
 <figure>
-<canvas id="cmpCanvas" width="1400" height="788" role="img" aria-label="A black hole rendered twice, split by a draggable divider: the painted disk of part D on the left and the physically shaded disk on the right."></canvas>
+<canvas id="cmpCanvas" width="1400" height="788" role="img" aria-label="A black hole rendered twice, split by a draggable divider: the painted disk of chapter D on the left and the physically shaded disk on the right."></canvas>
 <div class="ctl">
   <label>spin $a/M$ <input id="cmpA" type="range" min="-0.9" max="0.99" step="0.01" value="0.6"> <b id="cmpAOut"></b></label>
 </div>
@@ -70,20 +89,23 @@ table.sizes th{color:var(--muted); font-weight:600}
   <button id="cmpC3" type="button">close to the shadow</button>
 </div>
 <div class="panel" id="cmpRead"></div>
-<figcaption>Figure 1. Drag the image to move the divider. Left: the disk of part D (spin as chosen, colors from a gradient, inner edge at $2\,r_s$). Right: the physically shaded disk of this part: the redshift factor from the gas's orbital motion and from gravity, blackbody colors at the Novikov–Thorne temperature (5000 K at the hottest radius), and the inner edge at the innermost stable orbit. The default spin 0.6 is the one used for the film's images. Rendered live on your GPU.</figcaption>
+<figcaption>Figure 1. Drag the image to move the line. On the left is the disk of chapter D. On the right is the same gas, seen by the same camera, with everything that we will build in this chapter. The hottest gas has 5000 K. Everything is drawn live on your graphics card.</figcaption>
 </figure>
 
-<p>Three things stand out. The left side of the physical disk, which comes toward the camera, is brighter and whiter than the right side, which is darker and more orange; set the spin to 0.9 and the left side blazes while the right side nearly disappears. The disk ends closer to the shadow as the spin grows, but the light from there is dim and red however hot the gas is. And the colors come from temperature: the hottest gas glows white, cooler gas gold and orange, with nothing to tune but the hottest temperature (5000 K here). Each of these gets its own lesson.</p>
+<p>Look at three things:</p>
+<ul>
+<li><b>Left is not right.</b> The left side comes toward the camera. It is brighter and whiter. The right side is dark and orange. Set the spin to 0.9, and the right side almost disappears.</li>
+<li><b>The inner edge moves.</b> With more spin the disk comes closer to the shadow. But its innermost part is dim and red, although this gas is very hot. Gravity keeps its light back.</li>
+<li><b>The colors have a reason now.</b> The hottest gas is white, cooler gas is golden and orange. We only choose how hot the hottest gas is.</li>
+</ul>
 
-<h2 id="3">3. One effect at a time</h2>
-
-<p>Figure 2 switches the effects on one by one. With the colors of part C, the shift only changes the brightness, by $g^4$; with blackbody colors it also changes the color, because the camera sees a blackbody at the temperature $g\,T$ instead of $T$ (lesson E3). The map view shows $g$ itself: blue where the light gains energy on its way to the camera, red where it loses energy.</p>
+<h2 id="4">4. Switch the effects on, one by one</h2>
 
 <figure>
 <div id="fxHost"></div>
 <div class="ctl">
   <span>shift:</span>
-  <button id="fxS0" type="button">none (part D)</button>
+  <button id="fxS0" type="button">none (chapter D)</button>
   <button id="fxS1" type="button">gravity only</button>
   <button id="fxS2" type="button">gravity and orbital motion</button>
 </div>
@@ -104,45 +126,53 @@ table.sizes th{color:var(--muted); font-weight:600}
   <span><i class="swatch" style="border-color:#bbbbbb"></i> $g = 1$</span>
   <span><i class="swatch" style="border-color:#1f40d9"></i> $g = 2$: twice its energy</span>
 </div>
-<figcaption>Figure 2. The scene of part C traced through the Kerr spacetime (drag to orbit, scroll to zoom). "Gravity only" puts the gas at rest, which only gravity shifts (gas cannot stay at rest in reality, it would fall). "Gravity and orbital motion" lets it orbit. In the map view the readout gives the range of $g$ over the visible gas. Rendered live on your GPU.</figcaption>
+<figcaption>Figure 2. The same scene, live. "Gravity only" pretends that the gas stands still. (It could not do this in reality, it would fall.) "Gravity and orbital motion" lets it move. The map view shows $g$ for every pixel: blue where the light arrives with more energy, red where it arrives with less, white for no change. The readout gives the smallest and the largest $g$ in the picture.</figcaption>
 </figure>
 
-<p>With gravity alone, the disk dims toward the inside, the same on both sides, and the map shows only red: every photon loses energy climbing out. Adding the orbital motion splits the disk into a blue half and a red half; at spin 0.6 the light from the approaching inner edge arrives with about one and a half times its energy, the light from the receding inner edge with about a third. Brightness scales roughly as $g^4$, so the two sides differ by a factor of hundreds.</p>
+<p>Do it in this order. First "gravity only": the disk becomes darker toward the middle, on both sides in the same way. In the map everything is red, because every photon must climb out. Then add the motion. The map splits into a blue and a red half. For a spin of 0.6, the light of the inner edge arrives with 1.5 times its energy on one side and with 0.32 on the other.</p>
+<p>Now use the rule from section 1. $1.5^4 = 5.1$ and $0.32^4 = 0.0105$. One side is nearly 500 times as bright as the other.</p>
 
-<h2 id="4">4. What Interstellar chose</h2>
+<h2 id="5">5. What Interstellar did</h2>
 
-<p>The team that rendered the black hole Gargantua for the film Interstellar (2014) described their renderer in a scientific paper (James, von Tunzelmann, Franklin and Thorne, 2015). It traced light through the Kerr spacetime much like part D, and it could compute every effect of this part. The film still left two of them out, on purpose:</p>
+<p>The black hole Gargantua in the film Interstellar (2014) was calculated with real physics. The team wrote a scientific article about it, together with the physicist Kip Thorne. Their program could do everything in the table above. Still, two things are missing in the film, on purpose:</p>
 <ul>
-<li><b>No Doppler or gravitational shifts in the disk.</b> With them, the paper explains, the disk becomes extremely lopsided: blazing and bluish on the side that comes toward the camera, dim and reddish on the other, and the shadow is hard to make out. An audience would not know what it was looking at.</li>
-<li><b>A moderate spin.</b> The images used $a/M = 0.6$, although the story's extreme time dilation on Miller's planet needs a spin within a hair of the maximum (lesson E9). At high spin the flattened edge of the shadow and the shifted images of the disk (lessons D8 and D12) would also have confused viewers.</li>
+<li><b>No change of color and brightness by motion and gravity.</b> The team made such pictures and looked at them. The disk was bright and bluish on one side, and on the other side so dark that one could hardly find the black hole. They were afraid that the audience would not understand what it sees.</li>
+<li><b>Only a moderate spin of 0.6.</b> For the story, the hole must spin almost as fast as possible (lesson E9 calculates it). But then the shadow would be flat on one side and shifted. That would confuse people as well.</li>
 </ul>
-<p>The disk was also kept dim and cool, and the images were blurred with the measured lens flare of a real IMAX camera, so they would match the film's live-action shots. None of this is a mistake: it is the same kind of choice a game or a film makes every day, and part E's last lesson gives the shader controls to make it deliberately.</p>
+<p>Was that wrong? No. A film must tell a story. You have to make the same choice for your own project. So this chapter ends with controls, with which you can go from "film" to "nature" in small steps.</p>
 
-<h2 id="5">5. The road map</h2>
+<h2 id="6">6. The plan</h2>
 <ul>
-<li><b>E2 The redshift factor.</b> The energy of a photon measured by an observer, $E = -\vect p\cdot\vect u$, and the ratio $g$ for the camera and the gas, computed from a constant the tracer already has.</li>
-<li><b>E3 Brightness and color under a shift.</b> Why $I_\nu/\nu^3$ stays the same along a ray, why a blackbody stays a blackbody at $gT$, and why "brighter by $g^4$" is only half the story for the eye.</li>
-<li><b>E4 How the gas moves.</b> Orbits around a spinning hole, the gas's four-velocity in the shader's coordinates, and the plunge inside the innermost stable orbit.</li>
-<li><b>E5 Doppler beaming.</b> The map of $g$ across the disk, and how it changes with inclination and spin.</li>
-<li><b>E6 Gravitational redshift and the inner edge.</b> Where the disk ends, the gas that falls from there, and why the hottest gas looks dim and red.</li>
-<li><b>E7 Temperature and blackbody color.</b> The Novikov–Thorne temperature, turning a spectrum into an sRGB color, and exposure.</li>
-<li><b>E8 Cameras that move.</b> Local frames for hovering, swept-along and orbiting cameras, aberration and the Doppler shift of the sky.</li>
-<li><b>E9 Time dilation and Miller's planet.</b> How slow clocks get near a spinning hole, and what one hour for seven years takes.</li>
-<li><b>E10 Putting it together in HLSL.</b> The shader changes, controls that blend the physical and cinematic looks, and the cost.</li>
+<li><b>E2:</b> the number $g$. How do we calculate it for each piece of gas?</li>
+<li><b>E3:</b> from $g$ to brightness and color.</li>
+<li><b>E4:</b> how the gas moves, also where no orbit is stable.</li>
+<li><b>E5:</b> the bright and the dark side.</li>
+<li><b>E6:</b> the inner edge, and the gas that falls in.</li>
+<li><b>E7:</b> how hot the gas is, and which color that gives.</li>
+<li><b>E8:</b> cameras that move.</li>
+<li><b>E9:</b> one hour on Miller's planet, seven years on Earth.</li>
+<li><b>E10:</b> everything together in the shader.</li>
 </ul>
 
-<details class="worked">
-<summary>Worked example: how fast is the gas at the inner edge?</summary>
-<p>Take spin $a/M = 0.6$. The innermost stable circular orbit, from the formula of lesson D5, is at $r = 3.83\,M$. An observer who hovers there without rotating with the hole (the zero-angular-momentum observer of lesson D4) measures the gas passing at $v = 0.58\,c$. Without spin the edge is at $6\,M$ and the speed is exactly $c/2$.</p>
-<p>Seen edge-on from far away, the light from the approaching edge arrives with $g = 1.50$ times its energy, the light from the receding edge with $g = 0.32$ (lesson E5 derives these). Brightness goes roughly as $g^4$: $1.50^4 = 5.1$ and $0.32^4 = 0.010$, a ratio of about 490 between the two edges. That is the lopsided disk the film chose not to show.</p>
+<h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>Light arrives with half of its energy. How bright is it, compared with the light that was sent?</summary>
+<p>$0.5^4 = \frac1{16}$, about 6%.</p>
+</details>
+<details class="worked"><summary>You look at the disk exactly from above. Is one side brighter than the other?</summary>
+<p>No. No gas comes toward you or goes away from you. Only gravity and slow clocks are left, and they are the same on all sides.</p>
+</details>
+<details class="worked"><summary>Does any effect in this chapter change the shape of the shadow?</summary>
+<p>Only one: a moving camera (lesson E8). All the others change the light of the gas, not the paths.</p>
 </details>
 
-<h2 id="6">6. Takeaways</h2>
+<h2 id="8">8. Takeaways</h2>
 <ul>
-<li><b>The light paths of part D are already right.</b> What changes is the energy each ray carries to the camera.</li>
-<li><b>One number, $g$,</b> the photon's energy at the camera over its energy at the gas, drives the color and brightness changes.</li>
-<li><b>Orbital speeds near the inner edge are 0.4 to 0.6 $c$,</b> enough to make one side of the disk hundreds of times brighter than the other.</li>
-<li><b>Interstellar computed the shifts and left them out,</b> and used spin 0.6, to keep the picture readable; that is an artistic choice the shader can offer as a control.</li>
+<li><b>The paths of the light are right already.</b> What is missing is how much energy the light brings home.</li>
+<li><b>One number does most of the work:</b> $g$ = energy that arrives, divided by energy that was sent.</li>
+<li><b>The brightness goes with $g^4$.</b> So the two sides of the disk differ by a factor of 80 without spin, and nearly 500 for a spin of 0.6.</li>
+<li><b>Interstellar left this out on purpose.</b> That is a choice, and our shader will offer it.</li>
 </ul>
 
 <p class="small">References: O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie Interstellar", <i>Classical and Quantum Gravity</i> 32, 065001 (2015). K. S. Thorne, <i>The Science of Interstellar</i>, Norton (2014). J.-P. Luminet, "Image of a spherical black hole with thin accretion disk", <i>Astronomy and Astrophysics</i> 75, 228 (1979), the first picture of a shaded disk around a black hole. C. T. Cunningham and J. M. Bardeen, "The optical appearance of a star orbiting an extreme Kerr black hole", <i>Astrophysical Journal</i> 183, 237 (1973). Event Horizon Telescope Collaboration, "First M87 Event Horizon Telescope results. I. The shadow of the supermassive black hole", <i>Astrophysical Journal Letters</i> 875, L1 (2019), whose ring is brighter on one side for the reason of lesson E5.</p>
@@ -173,7 +203,7 @@ function cmpApply() {
     return;
   }
   var spin = fgValue('cmpA');
-  e1.split.labelA = 'part D';
+  e1.split.labelA = 'chapter D';
   e1.split.labelB = 'physically shaded';
   e1.split.render(e1.hid, natCinematic(spin), natPhysical(spin), NAT_CAMS[e1.cam]);
   var M = 1;
@@ -246,7 +276,7 @@ function fxSetView(i) {
 
 function e1Init() {
   e1.hid = new BHRender(document.getElementById('bhHost'), { noise: true, key: false, params: natCinematic(0.6) });
-  e1.split = new NatSplit(document.getElementById('cmpCanvas'), 'part D', 'physically shaded');
+  e1.split = new NatSplit(document.getElementById('cmpCanvas'), 'chapter D', 'physically shaded');
   fgRange('cmpA', e1Fmt2, cmpApply);
   fgButtons(['cmpC0', 'cmpC1', 'cmpC2', 'cmpC3'], cmpSetCam, 0);
   natWhenGpu(e1.hid, cmpApply, document.getElementById('cmpRead'));

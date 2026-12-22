@@ -23,34 +23,89 @@
 </nav>
 
 <h1>Bending the rays: the first black hole</h1>
-<p class="sub">The Størmer–Verlet loop in HLSL, the horizon test, an escape radius and the sky along the final direction. The lensed sky and the shadow appear.</p>
+<p class="sub">We replace the straight ray by a loop: take a small step, bend the direction a little, repeat. After twenty lines of HLSL there is a black hole on your screen.</p>
 
-<p class="lead">In lesson C1 every ray went straight from the camera to the sky. Now each ray becomes a loop: starting at the camera, the shader moves a point along the ray in small steps, bending its velocity at every step with the acceleration derived in lesson B9, until the point falls through the horizon or gets so far away that its direction no longer changes. A pixel whose ray fell in is black; any other pixel shows the sky in the ray's final direction, not its first. Twenty lines of HLSL turn the starfield of lesson C1 into a black hole: a shadow two and a half times larger than the horizon would look, a sky squeezed into a ring around it, and a second, mirrored copy of the whole sky just outside the shadow.</p>
+<p class="lead">In lesson C1, every ray went straight to the sky. Now it has to feel gravity. The idea is simple. Put a point at the camera and let it fly in the direction of the pixel. In every step, change its velocity by the acceleration from lesson B9. At some point one of two things happens: the point falls through the horizon, and the pixel is black, or it gets far away, and the pixel shows the sky in the direction in which the point flies <i>now</i>.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> Per pixel, compute $h^2 = |\vect r \times \vect v|^2$ once, then repeat velocity Verlet steps $\vect r \mathrel{+}= \vect v\,\Delta\lambda + \frac12\vect a\,\Delta\lambda^2$, $\vect v \mathrel{+}= \frac12(\vect a + \vect a_\text{new})\,\Delta\lambda$ with $\vect a = -\frac32 h^2\,\vect r/r^5$ ($r_s = 1$), and stop when $r < 1$ (black), when $r$ passes an escape radius (sample the sky along $\vect v$) or when the step budget runs out; with a fixed step $\Delta\lambda = 0.1$ this takes about 650 steps per ray and draws the shadow within half a pixel, but rays that pass close to the photon sphere come out degrees off.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Acceleration of light</b> (<a href="B_09_acceleration_3d.html#1">B9</a>): $\vect a = -\frac32r_sh^2\,\vect r/r^5$. It points to the black hole. $\vect r$ is the position of the ray, $r$ its distance, and $\vect v$ its velocity on our map.</li>
+<li><b>Angular momentum</b> (<a href="A_01_vectors_and_derivatives.html#3">A1</a>): $h = |\vect r\times\vect v|$. It never changes along a ray.</li>
+<li><b>Verlet</b> (<a href="A_14_stormer_verlet.html#2">A14</a>): a way to follow a point in small steps. Move it, calculate the new acceleration, then change the velocity with the average of the old and the new one.</li>
+<li><b>Step</b> $\Delta\lambda$ (<a href="A_03_metric_tensor.html#4">A3</a>): $\lambda$ (lambda) counts how far we have followed the ray. Read it as a time.</li>
+<li><b>Impact parameter</b> $b$ (<a href="B_08_light_around_black_hole.html#1">B8</a>): by how much the ray would miss the center if it went straight. Rays below $b_c = 2.598$ fall in.</li>
+<li><b>One ray per pixel</b> (<a href="C_01_unity_setup.html#5">C1</a>): <code>CameraRayDirection</code> gives its direction.</li>
+</ul>
 </div>
 
-<h2 id="1">1. From one ray to a loop</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> For each pixel, calculate $h^2 = |\vect r\times\vect v|^2$ once, and then repeat a Verlet step with $\vect a = -\frac32h^2\,\vect r/r^5$ (in units with $r_s = 1$), until the point is inside the horizon (black), far away (read the sky along $\vect v$), or the maximum number of steps is reached; with a fixed step of 0.1 this takes about 600 steps per ray and gives a good shadow, but rays that pass close to the photon sphere come out wrong by degrees.
+</div>
 
-<p>Lesson B9 reduced the motion of light around a Schwarzschild black hole to one vector equation. With lengths in units of the Schwarzschild radius ($r_s = 1$) and the ray's parameter $\lambda$ as "time":</p>
-$$\ddot{\vect r} = -\frac32\,\frac{h^2}{r^5}\,\vect r, \qquad h = |\vect r \times \vect v| \text{ constant along the ray}.$$
-<p>This is an ordinary differential equation for the state $(\vect r, \vect v)$, and integrating it is what lessons A13 to A16 were about. Its solution starting from the camera, with $\vect v$ along the pixel's direction, is the light ray that reaches that pixel, traced backward. The shader cannot solve it in closed form, so it walks along the ray, and three things decide each pixel's color:</p>
+<h2 id="1">1. One step by hand</h2>
+
+<p>Let us do what the shader does, on paper. The camera is at $\vect r = (0, 0, 4)$, and a ray starts to the side and a bit toward the black hole, with $\vect v = (0.8, 0, -0.6)$. We use $r_s = 1$ and a step of $\Delta\lambda = 0.1$.</p>
+<ol>
+<li><b>Once, at the camera:</b> the cross product is
+$$\vect r\times\vect v = (0\cdot(-0.6) - 4\cdot0,\ \ 4\cdot0.8 - 0\cdot(-0.6),\ \ 0\cdot0 - 0\cdot0.8) = (0, 3.2, 0).$$
+So $h = 3.2$ and $h^2 = 10.24$. This number stays the same for the whole ray.</li>
+<li><b>The acceleration here:</b> $r = 4$ and $r^5 = 1024$. So $\vect a = -1.5\cdot10.24\cdot(0, 0, 4)/1024 = (0, 0, -0.06)$. It points to the black hole.</li>
+<li><b>Move:</b> $\vect r + 0.1\,\vect v + \frac12\cdot0.1^2\,\vect a$. The first number is $0 + 0.08 + 0$, and the last one is $4 - 0.06 - 0.0003$. So we are at $(0.08, 0, 3.9397)$.</li>
+<li><b>The acceleration there:</b> now $r = \sqrt{0.08^2 + 3.9397^2} = 3.9405$ and $r^5 = 950.1$. The formula gives $(-0.0013, 0, -0.0637)$, a bit stronger.</li>
+<li><b>Bend the velocity</b> with the average of the two accelerations. In $z$ the average is $-\frac{0.06 + 0.0637}{2} = -0.0618$, and a step of 0.1 changes the velocity by a tenth of that. The new velocity is $\vect v + 0.1\cdot\frac{\vect a + \vect a_\text{new}}{2} = (0.7999, 0, -0.6062)$.</li>
+</ol>
+<p>The direction has turned by about 0.3 degrees. Do this a few hundred times, and the ray has found its way around the black hole. That is the entire renderer.</p>
+<p>These are the three lines of Verlet from lesson A14:</p>
+<div class="eqbox">
+$$\begin{aligned}
+\vect r_\text{new} &= \vect r + \vect v\,\Delta\lambda + \tfrac12\,\vect a\,\Delta\lambda^2, \\
+\vect a_\text{new} &= -\tfrac32\,h^2\,\vect r_\text{new}/r_\text{new}^5, \\
+\vect v_\text{new} &= \vect v + \tfrac12\left(\vect a + \vect a_\text{new}\right)\Delta\lambda.
+\end{aligned}$$
+</div>
+<p>Why Verlet? It needs only one new acceleration per step, because the last one of this step is the first one of the next. And it does not lose or gain energy over many steps (lesson A14). For the first version that is perfect.</p>
+
+<h2 id="2">2. When do we stop?</h2>
+
+<p>A ray can end in three ways:</p>
 <ul>
-<li><b>the integrator</b>, which turns the equation into steps (this lesson: Størmer–Verlet with a fixed step; lesson C3: RK4 with a step that adapts);</li>
-<li><b>the exits</b>: the horizon, an escape radius and a cap on the number of steps;</li>
-<li><b>what the ray hits</b>: here only the sky, sampled along the ray's final direction (lessons C5 to C8 add the disk and a planet along the way).</li>
+<li><b>It falls in.</b> When $r \lt 1$, the point is inside the horizon. Nothing comes back from there, so the pixel is black. We have to test this ourselves. The formula itself does not notice the horizon and would simply go on.</li>
+<li><b>It escapes.</b> The acceleration falls with $1/r^4$. At $r = 50$, a ray is straight for all practical purposes. So stop there, and read the sky along the current velocity. How good is that? By lesson B9, the bending that we skip is below $0.004°$, and a pixel is $0.056°$.</li>
+<li><b>It takes too long.</b> A ray near the photon sphere can circle for a while. A GPU must never run forever, so we allow at most 1000 steps.</li>
 </ul>
+<p>While you develop, paint the rays of the last kind in <b>magenta</b>. Then you see at once if the limit is too low. In the finished shader, take the sky along the current direction instead.</p>
+<p>Is 1000 enough? The longest way of a normal ray is from the camera at 11 to the radius 50, passing the black hole on the way: a distance of about 61. With steps of 0.1 this makes 610 steps.</p>
 
-<h2 id="2">2. Størmer–Verlet in a shader</h2>
+<figure>
+<div class="svgfig" id="vlBox"><svg id="vlFig" role="img" aria-label="Rays from a camera on the left traced with Verlet steps past a black hole at the center; rays that escape are blue, rays that fall in are dark and rays that run out of steps are magenta. One selected ray shows a dot at every step and its exact path for comparison."></svg></div>
+<div class="ctl">
+  <span class="small">step Δλ</span>
+  <button id="vlD0" type="button">1</button>
+  <button id="vlD1" type="button">0.5</button>
+  <button id="vlD2" type="button">0.2</button>
+  <button id="vlD3" type="button">0.1</button>
+  <button id="vlD4" type="button">0.05</button>
+  <label>step budget <input id="vlN" type="range" min="20" max="1500" step="10" value="1000"> <b id="vlNOut"></b></label>
+</div>
+<div class="ctl">
+  <label>selected ray, angle from the center <input id="vlP" type="range" min="0" max="30" step="0.01" value="14.2"> <b id="vlPOut"></b></label>
+  <label>escape radius <input id="vlR" type="range" min="12" max="50" step="1" value="50"> <b id="vlROut"></b></label>
+</div>
+<div class="panel" id="vlRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> escapes</span>
+  <span><i class="swatch" style="border-color:var(--ink)"></i> falls in</span>
+  <span><i class="swatch" style="border-color:#d020d0"></i> step budget ran out</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> selected ray, a dot per step</span>
+  <span><i class="swatch dash" style="border-color:var(--green)"></i> its exact path</span>
+</div>
+<figcaption>Figure 1. The loop for a few rays, seen from above (camera at $r = 10.98$). The orange ray shows a point for each step, the green dashed line is its exact path. Begin with a step of 1: the orange ray flies past the black hole on a wrong path. With 0.1 it fits. Lower the step budget, and the first rays turn magenta.</figcaption>
+</figure>
 
-<p>Velocity Verlet, the form of Størmer–Verlet that carries the velocity along (lesson A14), advances the state by one step $\Delta\lambda$ in three lines:</p>
-$$\vect r_{n+1} = \vect r_n + \vect v_n\,\Delta\lambda + \tfrac12\vect a_n\,\Delta\lambda^2, \qquad \vect a_{n+1} = \vect a(\vect r_{n+1}), \qquad \vect v_{n+1} = \vect v_n + \tfrac12\left(\vect a_n + \vect a_{n+1}\right)\Delta\lambda.$$
-<p>It suits a first renderer well. It needs one acceleration per step, because $\vect a_{n+1}$ is reused as the next step's $\vect a_n$; its error per unit of $\lambda$ shrinks with $\Delta\lambda^2$; and it is symplectic: it keeps the orbit's conserved quantities from drifting over many steps, so a ray that circles the photon sphere does not slowly spiral in or out because of the integrator. The acceleration here depends on position only, which is what velocity Verlet requires (the $h^2$ in it is a constant of the ray).</p>
+<h2 id="3">3. The shader</h2>
 
-<h2 id="3">3. The kernel</h2>
-
-<p>The camera script of lesson C1 stays as it is. The kernel keeps the ray setup and replaces the single sky lookup with the loop:</p>
+<p>The C# script of lesson C1 stays as it is. Only the shader changes, and it looks exactly like the example of section 1:</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">#pragma kernel CSMain
 
@@ -109,58 +164,18 @@ void CSMain(uint3 id : SV_DispatchThreadID)
     g_Output[id.xy] = float4(color, 1.0);
 }</code></pre>
 
-<p>A few things in it are easy to miss:</p>
+<p>Some details:</p>
 <ul>
-<li><b>$h^2$ is computed once.</b> It is a constant of the ray. (Recomputing it from the current $\vect r$ and $\vect v$ at every step works too; lesson B9 compared the two.)</li>
-<li><b>The sky is sampled along $\vect v$, normalized.</b> The velocity's length grows near the black hole and returns to 1 far away (lesson B9); only its direction matters for the sky.</li>
-<li><b><code>[loop]</code></b> asks the compiler not to unroll a loop of a thousand iterations.</li>
-<li><b>Divergence.</b> The GPU runs the threads of a warp in lockstep, so a group of 32 pixels takes as long as its slowest ray. A black pixel next to a ray that orbits the photon sphere waits for it. Lesson C10 measures this.</li>
-<li><b>Scale.</b> Nothing depends on the value of $r_s$ except through the ratios of lengths (geodesics are scale invariant), and float precision is relative, so any unit works as long as every length scales with <code>kRs</code>.</li>
+<li><b><code>h2</code> is calculated once</b>, before the loop. It is a constant of the ray.</li>
+<li><b>Read the sky along <code>normalize(vel)</code></b>, the direction at the end. The length of <code>vel</code> changes on the way, and that is correct (lesson B9). So normalize only here, never inside the loop.</li>
+<li><b><code>[loop]</code></b> tells the compiler not to unroll the loop.</li>
+<li><b>The camera must be inside the escape radius.</b> Otherwise every ray "escapes" in its first step. If your camera can fly farther out, stop only if the ray also moves outward, <code>dot(pos, vel) > 0</code>.</li>
+<li><b>Any scale works.</b> If you prefer $r_s = 1000$, multiply all lengths by 1000, also the step.</li>
 </ul>
 
-<h2 id="4">4. Three ways out</h2>
+<h2 id="4">4. What you see</h2>
 
-<p><b>The horizon.</b> A ray that reaches $r = r_s$ cannot come back: it is a pixel of the shadow. In these coordinates nothing special happens to the acceleration at $r = r_s$ (it stays finite until $r = 0$), so the test has to be explicit.</p>
-
-<p><b>The escape radius.</b> Far from the black hole the acceleration falls as $1/r^4$ and the ray is nearly straight; past some radius $R$ the shader stops and reads the sky along the current direction. The bending still to come past $R$ is what that skips. Lesson B9 measured it: about $0.003°$ for a ray with $b = 2.7$, $0.15°$ for $b = 10$ at $R = 20$, and below $0.004°$ for every ray at $R = 50$, a fifteenth of a pixel at 1080p with a $60°$ field of view. The escape radius must also be larger than the camera's distance, or every ray would escape at its first step. (A camera that can fly farther than $R$ can test <code>r2 &gt; kEscapeRadius * kEscapeRadius &amp;&amp; dot(pos, vel) &gt; 0</code>, outward and far.)</p>
-
-<p><b>The step budget.</b> A ray that circles the photon sphere can take any number of steps, so the loop has a cap. A ray that ran out has no right answer; the kernel above paints it magenta so that exhausted rays show up while developing. The cap must cover the longest normal ray: one that leaves the camera sideways and travels about $r_\text{camera} + R$ before escaping. With $r_\text{camera} = 11$, $R = 50$ and $\Delta\lambda = 0.1$ that is about 610 steps; across a $60°$ frame the most is 675. A production shader replaces the magenta with the sky along the current direction, which is nearly right for a ray that was almost out.</p>
-
-<figure>
-<div class="svgfig" id="vlBox"><svg id="vlFig" role="img" aria-label="Rays from a camera on the left traced with Verlet steps past a black hole at the center; rays that escape are blue, rays that fall in are dark and rays that run out of steps are magenta. One selected ray shows a dot at every step and its exact path for comparison."></svg></div>
-<div class="ctl">
-  <span class="small">step Δλ</span>
-  <button id="vlD0" type="button">1</button>
-  <button id="vlD1" type="button">0.5</button>
-  <button id="vlD2" type="button">0.2</button>
-  <button id="vlD3" type="button">0.1</button>
-  <button id="vlD4" type="button">0.05</button>
-  <label>step budget <input id="vlN" type="range" min="20" max="1500" step="10" value="1000"> <b id="vlNOut"></b></label>
-</div>
-<div class="ctl">
-  <label>selected ray, angle from the center <input id="vlP" type="range" min="0" max="30" step="0.01" value="14.2"> <b id="vlPOut"></b></label>
-  <label>escape radius <input id="vlR" type="range" min="12" max="50" step="1" value="50"> <b id="vlROut"></b></label>
-</div>
-<div class="panel" id="vlRead"></div>
-<div class="legend">
-  <span><i class="swatch" style="border-color:var(--blue)"></i> escapes</span>
-  <span><i class="swatch" style="border-color:var(--ink)"></i> falls in</span>
-  <span><i class="swatch" style="border-color:#d020d0"></i> step budget ran out</span>
-  <span><i class="swatch" style="border-color:var(--orange)"></i> selected ray, a dot per step</span>
-  <span><i class="swatch dash" style="border-color:var(--green)"></i> its exact path</span>
-</div>
-<figcaption>Figure 1. The loop, ray by ray, in a plane through the black hole ($r_s = 1$, camera at $r = 10.98$, rays across a $60°$ frame). The dashed circle is the photon sphere at $r = 1.5$; the escape circle (when it fits) is drawn in faint blue. With large steps the rays near the shadow's edge go wrong first: compare the selected ray with its exact path, traced with RK4 and tiny steps. A small step budget turns the longest rays magenta.</figcaption>
-</figure>
-
-<h2 id="5">5. The first black hole</h2>
-
-<p>Figure 2 runs the kernel of section 3, step for step, in the browser. The latitude–longitude grid of lesson C1 shows what the bending does to the sky:</p>
-<ul>
-<li><b>The shadow.</b> Every ray that falls in is black. Its edge is where the rays have the critical impact parameter $b_c = \frac{3\sqrt3}2 r_s \approx 2.6\,r_s$ (lesson B8); the green circle in the figure is that prediction, drawn from the camera's distance with the formula of lesson B9.</li>
-<li><b>The Einstein ring.</b> The point of the sky directly behind the black hole is seen wherever a ray's bending equals its starting angle from the center: on a ring $29.4°$ from the center from this camera ($b = 5.46$), which crosses the left and right parts of the frame. Everything inside that ring is sky from behind the black hole, turned inside out.</li>
-<li><b>The whole sky, squeezed.</b> Closer in, the bending grows quickly: rays $16.2°$ from the center ($b = 3.08$) are turned by $90°$ and show the sky beside the black hole, and rays at $14.0°$ ($b = 2.66$), only $0.33°$ outside the shadow's edge, are turned by $194°$ and show the sky behind the camera. The latitude–longitude lines crowd into a thin band around the shadow.</li>
-<li><b>More images.</b> Still closer to the edge, rays that circle the black hole once more show the whole sky again, mirrored each time, in rings that get thinner by a factor approaching $e^\pi \approx 23$ (the photon ring of lesson B8). With one ray per pixel only the first one or two are resolved.</li>
-</ul>
+<p>Here it is. Take some time to fly around.</p>
 
 <figure>
 <div id="lv2" role="img" aria-label="A live render of the black hole with Verlet steps: a black shadow, the lensed sky grid around it and an optional green circle at the predicted edge of the shadow."></div>
@@ -183,12 +198,40 @@ void CSMain(uint3 id : SV_DispatchThreadID)
   <label><input id="lvC" type="checkbox" checked> predicted shadow edge</label>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 2. Live: the Verlet kernel of section 3 (drag to orbit, scroll to move in, double-click to reset). "Steps per pixel" colors each pixel by the number of Verlet steps its ray took, from 0 (dark) to the step budget (white); magenta marks rays that ran out. "Outcome" shows rays that fell in (dark blue), escaped (gray) or ran out (magenta). Try a step of 1: the shadow shrinks and its edge frays. Try an escape radius of 12 from the default camera, then scroll out past it.</figcaption>
+<figcaption>Figure 2. Live: the shader of section 3. Drag to fly around the black hole, scroll to move closer, double-click to reset. The green circle shows where the edge of the shadow must be, by lesson B8. "Steps per pixel" shows how much work each ray needs. Try the step 1: the shadow gets smaller, and its edge frays.</figcaption>
 </figure>
 
-<h2 id="6">6. How good is a fixed step?</h2>
+<p>The grid of lesson C1 helps to understand the picture. Start in the center and go outward (with the camera at 10.98):</p>
+<div class="tablewrap"><table>
+<tr><th>Angle from the center</th><th>Impact parameter $b$</th><th>Ray is bent by</th><th>You see</th></tr>
+<tr><td class="num">below 13.65°</td><td class="num">below 2.6</td><td class="num"></td><td><b>the shadow</b></td></tr>
+<tr><td class="num">14.0°</td><td class="num">2.66</td><td class="num">194°</td><td>the sky <b>behind you</b></td></tr>
+<tr><td class="num">16.2°</td><td class="num">3.08</td><td class="num">90°</td><td>the sky to your side</td></tr>
+<tr><td class="num">29.4°</td><td class="num">5.46</td><td class="num">29.4°</td><td>the point <b>exactly behind</b> the black hole, as a ring</td></tr>
+<tr><td class="num">further out</td><td class="num">larger</td><td class="num">less</td><td>the normal sky, slightly shifted</td></tr>
+</table></div>
+<ul>
+<li><b>The ring at 29.4°</b> is the Einstein ring of lesson B8. A star exactly behind the black hole would be spread over the whole ring. Here it is so large that it leaves the picture at the top and the bottom.</li>
+<li><b>Inside this ring, everything is mirrored.</b> You see the sky from behind the black hole, turned inside out.</li>
+<li><b>Between 14° and 29° the whole sky is squeezed together</b>, even the part behind your back. The grid lines crowd at the edge of the shadow.</li>
+<li><b>Closer to the edge the whole sky appears again</b>, and again, each time about 23 times thinner. With one ray per pixel, you only see the first one or two of these copies.</li>
+</ul>
 
-<p>Verlet's error per unit of $\lambda$ falls with $\Delta\lambda^2$: halve the step and every ray's final direction gets about four times closer to the truth, at twice the cost. Figure 3 measures that error for rays from the camera of figure 1, against the same ray traced with RK4 and tiny steps, with the same escape radius so that only the step matters. Two things stand out. Far from the black hole, even a coarse step is far better than a pixel. Near the shadow's edge the error grows without limit: a ray with $b$ just above $b_c$ circles the photon sphere, where the acceleration is largest, and every lap multiplies the error it already carries.</p>
+<h2 id="5">5. How wrong is it?</h2>
+
+<p>With Verlet, half the step gives a quarter of the error, for twice the work. Here are rays with different $b$ and a step of 0.1, compared with a very exact calculation:</p>
+<div class="tablewrap"><table>
+<tr><th>$b$</th><td class="num">10</td><td class="num">6</td><td class="num">4</td><td class="num">3</td><td class="num">2.7</td><td class="num">2.62</td></tr>
+<tr><th>Bent by</th><td class="num">11°</td><td class="num">26°</td><td class="num">49°</td><td class="num">99°</td><td class="num">167°</td><td class="num">252°</td></tr>
+<tr><th>Error of the direction</th><td class="num">0.0001°</td><td class="num">0.0009°</td><td class="num">0.010°</td><td class="num">0.16°</td><td class="num">1.4°</td><td class="num">8.6°</td></tr>
+<tr><th>In pixels</th><td class="num">0.003</td><td class="num">0.02</td><td class="num">0.2</td><td class="num">3</td><td class="num">25</td><td class="num">155</td></tr>
+<tr><th>Steps</th><td class="num">574</td><td class="num">611</td><td class="num">621</td><td class="num">629</td><td class="num">639</td><td class="num">650</td></tr>
+</table></div>
+<p>There are two problems, and they are opposite:</p>
+<ul>
+<li><b>Near the black hole the steps are too large.</b> Rays with $b$ close to 2.6 circle the photon sphere, where every error grows quickly (lesson B8). In the picture, this is a thin band of noise around the shadow.</li>
+<li><b>Far away the steps are too small.</b> Every ray needs about 600 steps, and most of them are spent where the ray is nearly straight.</li>
+</ul>
 
 <figure>
 <div class="svgfig" id="erBox"><svg id="erFig" role="img" aria-label="Log-log plot of the error in the final direction of a ray against its impact parameter minus the critical one, for four Verlet step sizes; the error rises steeply near the critical impact parameter and is far below one pixel for large impact parameters."></svg></div>
@@ -203,39 +246,41 @@ void CSMain(uint3 id : SV_DispatchThreadID)
   <span><i class="swatch" style="border-color:var(--green)"></i> Δλ = 0.05</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> one pixel (60° over 1080 pixels)</span>
 </div>
-<figcaption>Figure 3. Error in the final direction of a ray traced with velocity Verlet, against its impact parameter $b$ above the critical $b_c = 2.598$ (log scales; camera at $r = 10.98$, escape radius 50). Halving the step divides the error by four everywhere. Rays with $b - b_c$ below about $0.1$ make up the thin bright ring around the shadow.</figcaption>
+<figcaption>Figure 3. The error of the direction at the end, against how close $b$ is to the critical value. Each step on the axes is a factor of 10, and small $b$ is on the left. Each color is a step size, and half the step gives a curve that is lower by a factor of four. The dashed line is one pixel.</figcaption>
 </figure>
 
-<details class="worked"><summary>Worked example: errors, the shadow's edge and the cost at a fixed step</summary>
-<p>For rays from a camera at $r = 10.98$ (escape radius 50), the error in the final direction, in degrees, and the number of steps:</p>
-<table>
-<tr><th>$b$</th><th>turned by</th><th>Δλ = 0.2</th><th>Δλ = 0.1</th><th>Δλ = 0.05</th><th>steps at 0.1</th></tr>
-<tr><td>2.62</td><td>252°</td><td>27.5°</td><td>8.6°</td><td>2.3°</td><td>650</td></tr>
-<tr><td>2.7</td><td>167°</td><td>5.2°</td><td>1.37°</td><td>0.35°</td><td>639</td></tr>
-<tr><td>3</td><td>98.5°</td><td>0.63°</td><td>0.16°</td><td>0.040°</td><td>629</td></tr>
-<tr><td>4</td><td>49.1°</td><td>0.042°</td><td>0.010°</td><td>0.0026°</td><td>621</td></tr>
-<tr><td>6</td><td>25.6°</td><td>0.0036°</td><td>0.0009°</td><td>0.0002°</td><td>611</td></tr>
-<tr><td>10</td><td>11.4°</td><td>0.0006°</td><td>0.0001°</td><td>0.00003°</td><td>574</td></tr>
-</table>
-<p>A pixel is $60°/1080 = 0.056°$. At $\Delta\lambda = 0.1$ every ray with $b \ge 4$ is good to a fifth of a pixel or better, while rays with $b = 2.7$ land 25 pixels off and those with $b = 2.62$ more than 150. Those rays fill a band only a few pixels wide around the shadow, where the image is a squeezed copy of the whole sky, so the error shows as noise in the ring rather than as a distorted picture.</p>
-<p>The shadow's edge is the ray that just fails to escape. Bisecting for it at each step size: $\Delta\lambda = 1$ puts it $3.2°$ inside the true edge (57 pixels), $0.5$ puts it $2.3°$ inside (42 pixels), $0.2$ $0.095°$ (1.7 pixels), $0.1$ $0.023°$ (0.42 pixel) and $0.05$ $0.006°$ (0.1 pixel). Large steps shrink the shadow: they cut the corner of the strongly curved path near the photon sphere, and a ray that should have fallen in sails past.</p>
-<p>The cost is nearly the same for every ray, about $(r_\text{camera} + R)/\Delta\lambda$: some 600 steps at 0.1, most of them spent far from the black hole, where the ray is nearly straight and a step of several units would do. That waste, and the error near the photon sphere, are what lesson C3 fixes with a step that follows the distance to the photon sphere: RK4 with about 90 steps per ray on average, and errors below a twentieth of a pixel for every ray outside the one-pixel band at the shadow's edge.</p>
+<details class="worked"><summary>What a large step does to the shadow</summary>
+<p>The true edge of the shadow is at 13.65° from this camera. With a step of 1, the edge in the picture is 57 pixels further in, with 0.5 it is 42 pixels, with 0.2 it is 1.7, with 0.1 it is 0.4, and with 0.05 it is 0.1. Large steps make the shadow smaller. They jump over the strongly bent part of the path near the photon sphere, and a ray that should fall in flies past.</p>
 </details>
 
-<h2 id="7">7. Checks</h2>
+<p>In lesson C3 we repair both problems with one idea: small steps near the photon sphere, large steps far away.</p>
+
+<h2 id="6">6. Is it right? Three tests</h2>
 <ul>
-<li><b>The shadow's size.</b> From $r = 10.98$ the edge should be $13.65°$ from the center (the green circle in figure 2; lesson B9 gives the formula for any distance). A shadow that is too small means a step that is too large.</li>
-<li><b>Symmetry.</b> Looking straight at the black hole, the image is symmetric about its center. A lopsided shadow points to a wrong ray direction (lesson C1's checks).</li>
-<li><b>No magenta</b> at the chosen step budget, in every view you care about.</li>
-<li><b>The ring is noisy</b> at any fixed step: the error near the photon sphere is real, not a bug (figure 3).</li>
+<li><b>The size of the shadow.</b> From $r = 10.98$ its radius must be 13.65°. If it is too small, your step is too large. (This is for a camera that uses the pixel's direction directly. With the correction of lesson B9 it is 13.0°.)</li>
+<li><b>Symmetry.</b> If you look straight at the black hole, the picture must be symmetric. If it is not, a ray direction is wrong (lesson C1).</li>
+<li><b>No magenta</b> in any view that you care about.</li>
 </ul>
+
+<h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>In the example of section 1, what changes if you choose $\vect v = (0, 0, -1)$?</summary>
+<p>$\vect r\times\vect v = 0$, so $h = 0$ and the acceleration is always zero. The ray flies straight into the black hole. The pixel in the exact center is always black.</p>
+</details>
+<details class="worked"><summary>You halve the step to 0.05 and keep the limit of 1000 steps. What happens?</summary>
+<p>A normal ray now needs about $61/0.05 = 1220$ steps. That is above the limit, so nearly the whole picture turns magenta. The limit has to be twice as large, too.</p>
+</details>
+<details class="worked"><summary>Why do we read the sky along <code>vel</code> and not along <code>pos</code>?</summary>
+<p>The sky is infinitely far away. What counts is the direction in which the ray flies, not the place where we stopped. At $r = 50$, <code>pos</code> can point several degrees away from <code>vel</code>.</p>
+</details>
 
 <h2 id="8">8. Takeaways</h2>
 <ul>
-<li>A ray is a loop: $h^2$ once, then velocity Verlet steps with $\vect a = -\frac32 h^2\,\vect r/r^5$.</li>
-<li>Three exits: $r &lt; r_s$ (black), $r &gt; R$ (sky along $\vect v$), the step budget (magenta while developing, the sky in production).</li>
-<li>The escape radius must exceed the camera's distance; at $R = 50\,r_s$ the bending it skips is below a tenth of a pixel.</li>
-<li>A fixed step of $0.1\,r_s$ takes about 600 steps per ray, draws the shadow's edge within half a pixel, and still sends rays near the photon sphere degrees off: the step must shrink there and grow far away.</li>
+<li><b>A ray is a loop:</b> $h^2$ once at the camera, then Verlet steps with $\vect a = -\frac32h^2\,\vect r/r^5$.</li>
+<li><b>Three ends:</b> $r \lt 1$ is black, $r \gt 50$ reads the sky along <code>vel</code>, and too many steps are magenta while you develop.</li>
+<li><b>The picture</b> shows the shadow, the Einstein ring, and between them the whole sky, squeezed and mirrored.</li>
+<li><b>A fixed step</b> of 0.1 needs about 600 steps per ray. It is wasteful far away, and too coarse near the photon sphere.</li>
 </ul>
 
 <p class="small">References: L. Verlet, "Computer experiments on classical fluids", <i>Phys. Rev.</i> 159, 98 (1967). E. Hairer, C. Lubich and G. Wanner, "Geometric numerical integration illustrated by the Störmer–Verlet method", <i>Acta Numerica</i> 12, 399 (2003). T. Müller and J. Frauendiener, "Interactive visualization of a thin disc around a Schwarzschild black hole", <i>Eur. J. Phys.</i> 33, 955 (2012). O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie Interstellar", <i>Class. Quantum Grav.</i> 32, 065001 (2015). R. Riazuelo, "Seeing relativity I: ray tracing in a Schwarzschild metric to explore the maximal analytic extension of the metric and making a proper rendering of the stars", <i>Int. J. Mod. Phys. D</i> 28, 1950042 (2019).</p>

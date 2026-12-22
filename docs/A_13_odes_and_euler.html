@@ -23,36 +23,49 @@
 </nav>
 
 <h1>Differential equations and Euler's method</h1>
-<p class="sub">A ray tracer for curved spacetime solves one differential equation per pixel. This lesson sets up the problem every integrator in the series solves, then takes the simplest possible approach, Euler's method, and measures exactly how and why it goes wrong.</p>
+<p class="sub">How a computer follows a rule of the form "this is how fast you change right now". The simplest way, Euler's method, can be done with pen and paper. This page does that, measures how wrong it gets, and shows why it makes orbits spiral outward.</p>
 
-<p class="lead">Lessons A6 and A12 turned "light follows the straightest path" into equations of the form "the rate of change of the state is a known function of the state". Only the simplest of these can be solved with pen and paper; a renderer has to approximate the solution numerically, in small steps. Euler's method is the obvious first idea: follow the current slope for a short distance, then look again. It is too crude for a black hole renderer, and seeing precisely why sets up the better methods of the next three lessons.</p>
+<p class="lead">Lessons A6 and A12 ended with equations that say how a light ray changes from one moment to the next. For most black holes nobody can solve them with a formula. A renderer has to follow them in small steps, for every pixel, thousands of steps per image. This page and the next three are about how to take such a step well. We begin with the most obvious way. It is not good enough for a black hole, but its mistakes are easy to see, and each of the better methods is an answer to one of them.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Taylor's formula</b> (<a href="A_01_vectors_and_derivatives.html#6">A1</a>): the value a small time $\Delta t$ ahead is the value now, plus $\Delta t$ times the slope, plus $\tfrac12\Delta t^2$ times the second derivative, plus smaller terms.</li>
+<li><b>Matrix times vector</b> (<a href="A_01_vectors_and_derivatives.html#matrix">A1</a>): one dot product per row.</li>
+<li><b>Phase space</b> (<a href="A_12_hamiltonian_mechanics.html#2">A12</a>): a plane in which each point is a state, position to the right and momentum (here: velocity) up.</li>
+<li><b>The spring</b> (<a href="A_12_hamiltonian_mechanics.html#1">A12</a>): $\dot x = v$, $\dot v = -x$. The farther out, the stronger the pull back.</li>
+<li><b>Areas</b> (<a href="A_12_hamiltonian_mechanics.html#5">A12</a>): the true motion never changes the area of a patch of states.</li>
+</ul>
+</div>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> An initial value problem $\dot{\vect y} = \vect f(t, \vect y)$, $\vect y(0) = \vect y_0$ is solved step by step; Euler's method $\vect y_{n+1} = \vect y_n + \Delta t\,\vect f(t_n, \vect y_n)$ makes an error of order $\Delta t^2$ per step and $\Delta t$ overall (first order), and on oscillating systems it multiplies the energy by $1 + \Delta t^2$ every step, so orbits spiral outward.
+<strong>One-sentence summary.</strong> To follow $\dot{\vect y} = \vect f(\vect y)$ from a known start, Euler's method repeats $\vect y_{\text{new}} = \vect y + \Delta t\,\vect f(\vect y)$; half the step gives half the error (order 1), and on an oscillation each step multiplies the energy by $1 + \Delta t^2$, so orbits spiral outward.
 </div>
 
-<h2 id="1">1. Initial value problems</h2>
+<h2 id="1">1. Follow the rule by hand</h2>
 
-<p>An <b>ordinary differential equation</b> (ODE) gives the rate of change of a quantity as a function of the quantity itself and of time:</p>
-$$\frac{\dd y}{\dd t} = f(t, y).$$
-<p>Given the starting value $y(0) = y_0$, this is an <b>initial value problem</b>. At every point $(t, y)$ the equation prescribes a slope, and the solution is the curve that follows these slopes from the starting point. If $f$ is smooth, there is exactly one such curve. (The precise condition, Lipschitz continuity, is the Picard–Lindelöf theorem.)</p>
-<p>In a ray tracer, $t$ is the parameter along the ray, $\lambda$, and the starting values come from the camera: the pixel's position and direction.</p>
+<p>A cup of coffee cools down. The hotter it is compared to the room, the faster it cools. Let $y$ be the temperature difference, starting at 1 (say, 100% of it). In suitable units of time the rule is</p>
+$$\dot y = -y, \qquad y(0) = 1.$$
+<p>Read it as an instruction: "right now, you are losing $y$ per unit of time". We know the start and we know the rate. So take a step of $\Delta t = 0.5$ and pretend that the rate stays the same during the step:</p>
+<div class="tablewrap"><table>
+<tr><th>Time</th><th>$y$ now</th><th>Rate, $-y$</th><th>Change, rate × 0.5</th><th>$y$ after the step</th><th>True value</th></tr>
+<tr><td class="num">0</td><td class="num">1</td><td class="num">−1</td><td class="num">−0.5</td><td class="num">0.5</td><td class="num">0.607</td></tr>
+<tr><td class="num">0.5</td><td class="num">0.5</td><td class="num">−0.5</td><td class="num">−0.25</td><td class="num">0.25</td><td class="num">0.368</td></tr>
+<tr><td class="num">1.0</td><td class="num">0.25</td><td class="num">−0.25</td><td class="num">−0.125</td><td class="num">0.125</td><td class="num">0.223</td></tr>
+<tr><td class="num">1.5</td><td class="num">0.125</td><td class="num">−0.125</td><td class="num">−0.0625</td><td class="num">0.0625</td><td class="num">0.135</td></tr>
+</table></div>
+<p>This is <b>Euler's method</b> (Leonhard Euler, 1768). It has the right shape but it cools too fast. The reason is the word "pretend". During the step the coffee cools, so the rate should get smaller. We used the rate from the start of the step all the way.</p>
+<p>The true values come from the exact solution $y = e^{-t}$. The number $e \approx 2.718$ is chosen so that the slope of $e^t$ is again $e^t$. Then the slope of $e^{-t}$ is $-e^{-t}$, which is our rule. For this rule there is a formula. For a light ray around a rotating black hole there is no simple one, and steps are all we have.</p>
 
-<h2 id="2">2. Everything is a first-order system</h2>
+<h2 id="2">2. The general problem</h2>
 
-<p>The equations of motion are second order: the acceleration, not the velocity, is given. The standard trick is to promote the velocity to an unknown of its own. A second-order equation $\ddot x = a(x, \dot x)$ becomes two first-order equations:</p>
-$$\dot x = v, \qquad \dot v = a(x, v).$$
-<p>Collect everything into one <b>state vector</b> $\vect y$ and the problem is $\dot{\vect y} = \vect f(\vect y)$ again. For a light ray around a Schwarzschild black hole (lesson B9) the state has six numbers:</p>
-$$\vect y = (\vect r, \vect v), \qquad \vect f(\vect y) = \left(\vect v,\; -\tfrac32 r_s h^2\,\frac{\vect r}{r^5}\right).$$
-<p>The Hamiltonian form of lesson A12 is already first order, with the state $(x, p)$. Every integrator in this series takes a function that evaluates $\vect f$ and a step size, and returns the next state.</p>
-
-<h2 id="3">3. Euler's method</h2>
-
-<p>The definition of the derivative says $\vect y(t + \Delta t) \approx \vect y(t) + \Delta t\,\dot{\vect y}(t)$ for small $\Delta t$. Turning the approximation into a rule gives <b>Euler's method</b> (Leonhard Euler, 1768):</p>
+<p>The same recipe works for any rule that gives the rate of change:</p>
+$$\frac{\dd y}{\dd t} = f(t, y), \qquad y(0) = y_0.$$
+<p>This is called an <b>initial value problem</b>: a differential equation (a rule for the rate) plus a starting value. And Euler's method is</p>
 <div class="eqbox">
-$$\vect y_{n+1} = \vect y_n + \Delta t\; \vect f(t_n, \vect y_n).$$
+$$y_{\text{new}} = y + \Delta t\; f(t, y).$$
 </div>
-<p>Each step walks along the tangent of the solution through the current point. Because the solution curves, the walk drifts off it, onto a neighboring solution, and the next step follows that one.</p>
+<p>There is a good way to picture it. At every point of the $t$–$y$ plane, the rule prescribes a slope. Draw a short line with that slope at many points. The true solution is the curve that follows these lines everywhere. Euler's method looks at the slope where it stands, walks straight for a while, and looks again. While it walks, it drifts away from the true curve. The next slope it sees belongs to a neighboring curve.</p>
 
 <figure>
 <div class="svgfig dragfig" id="sfBox"><svg id="sfFig" role="img" aria-label="Slope field of dy/dt = t - y squared, with the accurate solution and Euler's polygon from a draggable starting point."></svg></div>
@@ -61,28 +74,61 @@ $$\vect y_{n+1} = \vect y_n + \Delta t\; \vect f(t_n, \vect y_n).$$
 </div>
 <div class="panel" id="sfRead"></div>
 <div class="legend">
-  <span><i class="swatch" style="border-color:var(--grid)"></i> slope field $f(t, y) = t - y^2$</span>
+  <span><i class="swatch" style="border-color:var(--faint)"></i> slope field $f(t, y) = t - y^2$</span>
   <span><i class="swatch" style="border-color:var(--blue)"></i> accurate solution</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> Euler's method</span>
 </div>
-<figcaption>Figure 1. The short gray segments show the slope the equation prescribes at each point. Euler's method (orange) follows the slope at the start of each step. Drag the starting point up and down the left edge. Halving the step halves the error at the end, which is what "first order" means; with large steps the polygon overshoots and can even jump onto a different kind of solution.</figcaption>
+<figcaption>Figure 1. The gray lines show the slope that the rule $\dot y = t - y^2$ prescribes at each point. Drag the starting point up and down the left edge. Make the step smaller and compare the error at the end: each time the step is halved, the error is roughly halved too.</figcaption>
 </figure>
+
+<h2 id="3">3. When there is more than one number</h2>
+
+<p>A thrown ball does not fit this form yet. Gravity does not give its velocity, only its acceleration, so there are two derivatives. The trick is to treat the velocity as a second unknown:</p>
+$$\dot x = v, \qquad \dot v = -10.$$
+<p>Now there are two rules of the simple kind. The pair $(x, v)$ is called the <b>state</b>. One Euler step updates both. For a ball at $x = 0$ with $v = 10$ and $\Delta t = 0.1$: $x$ becomes $0 + 0.1\cdot10 = 1$, and $v$ becomes $10 - 0.1\cdot10 = 9$.</p>
+<p>A light ray around a black hole works the same way. Its state has six numbers, three for the position $\vect r$ and three for the velocity $\vect v$ (lesson B9 derives the acceleration):</p>
+$$\dot{\vect r} = \vect v, \qquad \dot{\vect v} = -\tfrac32 r_s h^2\,\frac{\vect r}{r^5}.$$
+<p>Whatever the problem, we write the state as one list $\vect y$ and the rule as $\dot{\vect y} = \vect f(\vect y)$. Hamilton's equations are already in this form. From now on, an <b>integrator</b> is a function that takes a state and a step size and returns the next state.</p>
 
 <h2 id="4">4. How large is the error?</h2>
 
-<p>Taylor's theorem (lesson A1) answers this. The exact solution satisfies</p>
-$$\vect y(t + \Delta t) = \vect y(t) + \Delta t\,\dot{\vect y}(t) + \tfrac12\Delta t^2\,\ddot{\vect y}(t) + O(\Delta t^3),$$
-<p>and Euler keeps only the first two terms, so each step makes a <b>local error</b> of about $\frac12\Delta t^2\,\ddot{\vect y}$. Covering a fixed interval $T$ takes $T/\Delta t$ steps, so the local errors add up to a <b>global error</b> of order $\Delta t$. A method whose global error scales as $\Delta t^p$ is called <b>order $p$</b>: Euler is order 1. To make the error 10 times smaller, Euler needs 10 times more steps. The classical Runge–Kutta method of lesson A15 is order 4: 10 times more accuracy for $10^{1/4} \approx 1.8$ times more steps.</p>
-
-<h2 id="5">5. Euler on an oscillator: energy grows</h2>
-
-<p>Errors in the solution of an orbit do not only add up, they can also feed on themselves. The simplest oscillator, $\dot x = v$, $\dot v = -x$, has the exact solutions $x = A\cos t$, $v = -A\sin t$: circles in the phase plane, with constant energy $E = \frac12(x^2 + v^2)$. One Euler step is a matrix multiplication,</p>
-$$\begin{pmatrix} x_{n+1} \\ v_{n+1}\end{pmatrix} = \begin{pmatrix} 1 & \Delta t \\ -\Delta t & 1\end{pmatrix}\begin{pmatrix} x_n \\ v_n\end{pmatrix}, \qquad x_{n+1}^2 + v_{n+1}^2 = (1 + \Delta t^2)(x_n^2 + v_n^2).$$
-<p>Every step multiplies the energy by exactly $1 + \Delta t^2$: the orbit spirals outward, however small the step. In the language of lesson A12, the step matrix has determinant $1 + \Delta t^2 \gt 1$, so it inflates phase-space area, which the true flow never does. Two variants show the possible cures:</p>
+<p>Do the coffee again with smaller steps and look at the error at $t = 2$:</p>
+<div class="tablewrap"><table>
+<tr><th>Step $\Delta t$</th><th>Number of steps</th><th>Euler's result</th><th>Error (true value 0.1353)</th></tr>
+<tr><td class="num">0.5</td><td class="num">4</td><td class="num">0.0625</td><td class="num">0.0728</td></tr>
+<tr><td class="num">0.25</td><td class="num">8</td><td class="num">0.1001</td><td class="num">0.0352</td></tr>
+<tr><td class="num">0.125</td><td class="num">16</td><td class="num">0.1181</td><td class="num">0.0173</td></tr>
+<tr><td class="num">0.0625</td><td class="num">32</td><td class="num">0.1268</td><td class="num">0.0086</td></tr>
+</table></div>
+<p>Twice the work, half the error. Taylor's formula (lesson A1) explains it:</p>
+$$y(t + \Delta t) = \underbrace{y(t) + \Delta t\,\dot y(t)}_{\text{Euler's step}} + \underbrace{\tfrac12\Delta t^2\,\ddot y(t)}_{\text{what it misses}} + \dots$$
 <ul>
-<li><b>Implicit (backward) Euler</b> uses the slope at the <i>end</i> of the step: $\vect y_{n+1} = \vect y_n + \Delta t\,\vect f(\vect y_{n+1})$. Here that divides the energy by $1 + \Delta t^2$: the orbit spirals inward. Implicit methods are stable, but damp the motion, and in general need to solve an equation at every step.</li>
-<li><b>Symplectic (semi-implicit) Euler</b> updates the position with the old velocity, then the velocity with the <i>new</i> position: $x_{n+1} = x_n + \Delta t\,v_n$, $v_{n+1} = v_n - \Delta t\,x_{n+1}$. The step matrix $\begin{pmatrix} 1 & \Delta t \\ -\Delta t & 1 - \Delta t^2\end{pmatrix}$ has determinant exactly 1. Area is preserved and the energy only wobbles, forever. This is the seed of Størmer–Verlet (lesson A14).</li>
+<li><b>In one step</b> Euler misses about $\tfrac12\Delta t^2\,\ddot y$. For the first step of the coffee that is $\tfrac12\cdot0.25\cdot1 = 0.125$. The table in section 1 shows 0.107.</li>
+<li><b>With half the step,</b> the miss per step is four times smaller. But there are twice as many steps. Four times smaller, two times as often: half the error in total.</li>
 </ul>
+<p>A method whose total error shrinks like $\Delta t^p$ is said to have <b>order $p$</b>. Euler has order 1. That is expensive. For an error 10 times smaller, you need 10 times as many steps. The method of lesson A15 has order 4 and needs only 1.8 times as many, because $1.8^4 \approx 10$.</p>
+
+<h2 id="5">5. Orbits spiral outward</h2>
+
+<p>For the coffee, the error stays small and finally disappears. For things that go around, it is worse. Take the spring of lesson A12, $\dot x = v$ and $\dot v = -x$. In the plane of $x$ and $v$ the true motion is a circle around the origin. Start at $(1, 0)$ with $\Delta t = 0.5$:</p>
+<div class="tablewrap"><table>
+<tr><th>Step</th><th>$x$</th><th>$v$</th><th>$x^2 + v^2$ (twice the energy)</th></tr>
+<tr><td class="num">0</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
+<tr><td class="num">1</td><td class="num">1</td><td class="num">−0.5</td><td class="num">1.25</td></tr>
+<tr><td class="num">2</td><td class="num">0.75</td><td class="num">−1</td><td class="num">1.5625</td></tr>
+<tr><td class="num">3</td><td class="num">0.25</td><td class="num">−1.375</td><td class="num">1.953</td></tr>
+</table></div>
+<p>The last column should stay at 1. Instead it is multiplied by 1.25 every time. The picture makes it clear: on a circle, the motion is at a right angle to the radius. Euler walks along that tangent, and a tangent always leaves the circle on the outside. Pythagoras gives the new radius. One side is the old radius $R$, the other is the step, $\Delta t\cdot R$:</p>
+$$R_{\text{new}}^2 = R^2 + (\Delta t\,R)^2 = (1 + \Delta t^2)\,R^2.$$
+<p>So the energy grows by the factor $1 + \Delta t^2$ in <b>every step, however small</b>. With $\Delta t = 0.1$ it is only 1% per step. But one round takes 63 steps, and after it the energy is $1.01^{63} \approx 1.87$ times as large.</p>
+
+<h3>Two small changes</h3>
+<p><b>Use the slope at the end.</b> $\vect y_{\text{new}} = \vect y + \Delta t\,\vect f(\vect y_{\text{new}})$ is called <b>implicit Euler</b>. The new state is on both sides, so an equation has to be solved at each step. For the spring this is easy. The two rules are $x_{\text{new}} = x + \Delta t\,v_{\text{new}}$ and $v_{\text{new}} = v - \Delta t\,x_{\text{new}}$. Put the second into the first:</p>
+$$x_{\text{new}} = x + \Delta t\,v - \Delta t^2\,x_{\text{new}}, \qquad\text{so}\qquad x_{\text{new}} = \frac{x + \Delta t\,v}{1 + \Delta t^2}.$$
+<p>From $(1, 0)$ with $\Delta t = 0.5$ this is $x_{\text{new}} = 1/1.25 = 0.8$, and then $v_{\text{new}} = 0 - 0.5\cdot0.8 = -0.4$. The next step gives $(0.48, -0.64)$. The energy goes 1, 0.8, 0.64. Now it shrinks by the same factor, and the orbit spirals inward.</p>
+<p><b>Use the new position at once.</b> Update $x$ with the old velocity, as before. Then update $v$ with the <b>new</b> $x$:</p>
+$$x_{\text{new}} = x + \Delta t\,v, \qquad v_{\text{new}} = v - \Delta t\,x_{\text{new}}.$$
+<p>This is <b>symplectic Euler</b>. In code, you just swap two lines or remove a temporary variable. It costs nothing. From $(1, 0)$ it gives $(1, -0.5)$, $(0.75, -0.875)$, $(0.313, -1.031)$, $(-0.203, -0.930)$, and $x^2 + v^2$ goes 1, 1.25, 1.33, 1.16, 0.91. It goes up, and it comes down again. It does this forever. The orbit is a slightly squashed circle, but it is closed.</p>
 
 <figure>
 <div class="svgfig" id="oscBox"><svg id="oscFig" role="img" aria-label="Phase plane of the harmonic oscillator with explicit Euler spiralling out, implicit Euler spiralling in, and symplectic Euler staying on a closed curve; energy over time on a log scale."></svg></div>
@@ -97,12 +143,24 @@ $$\begin{pmatrix} x_{n+1} \\ v_{n+1}\end{pmatrix} = \begin{pmatrix} 1 & \Delta t
   <span><i class="swatch" style="border-color:var(--green)"></i> symplectic Euler</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> exact orbit</span>
 </div>
-<figcaption>Figure 2. Left: the phase plane $(x, v)$, all three methods started at $(1, 0)$. Right: the energy relative to the start, on a logarithmic scale. Explicit Euler gains a factor $(1 + \Delta t^2)^n$ after $n$ steps, implicit Euler loses the same factor, and symplectic Euler stays within a band around 1 whose width shrinks with $\Delta t$.</figcaption>
+<figcaption>Figure 2. Left: the plane of $x$ and $v$, all three methods started at $(1, 0)$. Right: the energy compared to the start. The vertical axis is logarithmic, which means that equal distances are equal <i>factors</i>. A quantity that is multiplied by the same factor in every step is a straight line there. Explicit Euler (the plain one) climbs, implicit Euler falls, and symplectic Euler stays in a band around 1.</figcaption>
 </figure>
+
+<details class="worked"><summary>Why the third one works: areas</summary>
+<p>Lesson A12 said that the true motion keeps the area of every patch of states. How do our steps treat areas? One step takes the state $(x, v)$ to a new one, and for the spring it can be written as a matrix (lesson A1). A matrix sends the unit square to a parallelogram, whose sides are its two columns. The area of that parallelogram is called the <b>determinant</b>, and for a 2×2 matrix it is</p>
+$$\det\begin{pmatrix} a & b \\ c & d\end{pmatrix} = ad - bc.$$
+<p>Every area gets multiplied by this number. Now write down the two matrices. Each row says how one new number is made from the old $x$ and $v$.</p>
+<ul>
+<li><b>Plain Euler:</b> $x_{\text{new}} = 1\cdot x + \Delta t\cdot v$ and $v_{\text{new}} = -\Delta t\cdot x + 1\cdot v$.</li>
+<li><b>Symplectic Euler:</b> the first row is the same. For the second one, put the new $x$ into $v_{\text{new}} = v - \Delta t\,x_{\text{new}}$ and get $v - \Delta t\,(x + \Delta t\,v) = -\Delta t\cdot x + (1 - \Delta t^2)\cdot v$.</li>
+</ul>
+$$\det\begin{pmatrix} 1 & \Delta t \\ -\Delta t & 1\end{pmatrix} = 1 + \Delta t^2, \qquad \det\begin{pmatrix} 1 & \Delta t \\ -\Delta t & 1 - \Delta t^2\end{pmatrix} = 1 - \Delta t^2 + \Delta t^2 = 1.$$
+<p>Plain Euler blows up every patch a little, at every step. Symplectic Euler keeps the area exactly, like the true motion. An orbit that spiraled outward or inward would carry patches with it and make them larger or smaller. So it cannot do that.</p>
+</details>
 
 <h2 id="6">6. Euler in a shader</h2>
 
-<p>For a light ray the Euler step is two lines. It is a fine way to get a first image on screen, and the image will even look plausible far from the black hole. Close to the photon sphere, where rays wind around many times, the outward drift of figure 2 turns into rays that escape when they should be captured, and the edge of the shadow moves with the step size.</p>
+<p>For a light ray, one step is two lines. It is a good way to get a first image on the screen.</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">// One explicit Euler step of a light ray around a Schwarzschild black hole.
 // h2 = |pos x vel|^2 is the squared angular momentum (conserved), rs the Schwarzschild radius.
@@ -114,16 +172,35 @@ void EulerStep(inout float3 pos, inout float3 vel, float h2, float rs, float ste
     vel += acc * stepSize;     // uses the acceleration at the start of the step
 }</code></pre>
 
+<p>Far from the black hole the image looks fine. Near the photon sphere, where rays go around several times, they drift outward as in figure 2. Some rays escape that should have been captured, and the edge of the shadow moves when you change the step size. That is a good test for any renderer: <b>halve the step size and see if the image changes.</b></p>
+
 <div class="callout warn">
-<b>Stiffness.</b> Some equations mix very fast and very slow behavior, for example a quickly decaying transient. Explicit methods then need tiny steps to stay stable even where the solution is smooth; such problems are called <i>stiff</i>, and they are the reason implicit methods exist. Light rays are not stiff, so this series uses explicit methods throughout.
+<b>Steps that are too large.</b> Try the coffee with $\Delta t = 3$: from 1 to $1 - 3 = -2$, then to $-2 + 6 = 4$, then to $-8$. The coffee explodes. For $\dot y = -y$ this happens for every step above 2. Some problems contain a part that dies out very quickly, and then the steps have to be tiny only to keep that part from exploding. Such problems are called <b>stiff</b>, and they are the reason why implicit methods exist. Light rays are not stiff, so this series does not need them.
 </div>
 
-<h2 id="7">7. Takeaways</h2>
+<h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>Do two Euler steps of $\Delta t = 0.5$ for $\dot y = y$, starting at 1. The true value at $t = 1$ is 2.718. Too large or too small, and why?</summary>
+<p>1 → 1.5 → 2.25. Too small. The rate grows during each step, but Euler keeps using the one from the start.</p>
+</details>
+<details class="worked"><summary>Euler's method gives an error of 0.02 with 100 steps. About how many steps are needed for 0.001?</summary>
+<p>20 times less error with an order 1 method needs 20 times as many steps, 2000.</p>
+</details>
+<details class="worked"><summary>Is there a rule for which Euler's method makes no error at all?</summary>
+<p>Yes, whenever the rate does not change along the way, for example $\dot y = 3$. The missing term is $\tfrac12\Delta t^2\,\ddot y$, and $\ddot y$ and everything after it are zero.</p>
+</details>
+<details class="worked"><summary>In the shader above, someone swaps the last two lines: first the velocity, then the position. What changes?</summary>
+<p>The position now uses the new velocity. That is symplectic Euler (the version that updates the velocity first). It costs the same, and orbits stop spiraling outward. The order of two lines matters.</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
 <ul>
-<li><b>Initial value problem:</b> $\dot{\vect y} = \vect f(t, \vect y)$ from a known start; second-order equations become first-order systems by adding velocities to the state.</li>
-<li><b>Euler:</b> $\vect y_{n+1} = \vect y_n + \Delta t\,\vect f(\vect y_n)$. Local error $O(\Delta t^2)$, global error $O(\Delta t)$: order 1.</li>
-<li><b>On orbits</b> explicit Euler multiplies the energy by $1 + \Delta t^2$ per step (it inflates phase-space area); implicit Euler damps it.</li>
-<li><b>Symplectic Euler</b> (position first, then velocity from the new position) preserves area and keeps the energy bounded. Lesson A14 symmetrizes it into Størmer–Verlet.</li>
+<li><b>Initial value problem:</b> a rule for the rate of change, $\dot{\vect y} = \vect f(\vect y)$, and a known start. If the rule gives an acceleration, add the velocity to the state.</li>
+<li><b>Euler's method:</b> pretend that the rate stays the same during the step. It misses about $\frac12\Delta t^2\,\ddot{\vect y}$ per step.</li>
+<li><b>Order:</b> the total error shrinks like $\Delta t^p$. Euler has order 1, so half the step gives half the error.</li>
+<li><b>On orbits</b> plain Euler multiplies the energy by $1 + \Delta t^2$ in each step. Implicit Euler divides it by the same factor.</li>
+<li><b>Symplectic Euler</b> uses the new position for the velocity. It keeps areas, and its energy only wobbles. Lesson A14 improves it.</li>
 </ul>
 
 <p class="small">References: E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I: Nonstiff Problems</i>, 2nd ed., Springer (1993), chapters I.7 and II.1. E. Hairer, C. Lubich and G. Wanner, <i>Geometric Numerical Integration</i>, 2nd ed., Springer (2006), chapter I.1 (Euler methods on the oscillator).</p>

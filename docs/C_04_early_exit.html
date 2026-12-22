@@ -23,28 +23,39 @@
 </nav>
 
 <h1>Which rays fall in: an early exit</h1>
-<p class="sub">The capture test from B in HLSL, stopping captured rays once nothing is left to hit, what it saves, and its limits inside the photon sphere.</p>
+<p class="sub">We know already at the camera which rays will be black. So why follow them all the way down? One test per pixel saves the work, and the picture does not change by a single bit.</p>
 
-<p class="lead">Lesson C3 found that the shadow is not cheap: a ray that falls into the black hole takes 80 to 110 RK4 steps, creeping toward the horizon at the smallest step, only to be painted black. Yet whether it falls in was decided the moment it left the camera, by its impact parameter: lesson B9 turned that into a test of a few multiplications. This lesson puts the test in the kernel and uses it to stop captured rays as soon as nothing is left for them to hit: at once while the scene is only the sky, and at the accretion disk's inner edge once there is a disk. The image does not change by a single bit; the cost drops by 3% from far away and by half when the shadow fills the screen.</p>
+<p class="lead">Count the steps in the live picture of lesson C3, and you find something odd. The black pixels are expensive. Each of them follows its ray for 80 to 110 steps toward the horizon, in smaller and smaller steps, and the result is always the same: black. Lesson B9 gave us a test that tells the end of a ray before it starts. In this lesson we put it into the shader. There is one trap: later there will be a glowing disk in front of the black hole, and a ray that falls in can still pass through it.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> At the camera, a ray is captured exactly when it moves inward with $4h^2r^3 &lt; 27\,(|\vect v|^2 r^3 - h^2)$ (that is, $b &lt; b_c = \frac{3\sqrt3}2$, $r_s = 1$), or, for a camera inside the photon sphere, when it moves inward or has $b &gt; b_c$; a captured ray can be stopped as soon as it is inside every object it could still hit, so the kernel replaces the horizon test $r^2 &lt; 1$ with $r^2 &lt; r_\text{stop}^2$, where $r_\text{stop}$ is the innermost object's radius for captured rays, which saves up to half the steps when the shadow fills the screen and leaves the image identical.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Impact parameter</b> (<a href="B_08_light_around_black_hole.html#1">B8</a>): $b$ is by how much the ray would miss the center if it went straight. A ray from outside falls in if $b$ is below the critical value $b_c = 2.598\,r_s$, so if $b^2 \lt \frac{27}{4}r_s^2$.</li>
+<li><b>Capture test</b> (<a href="B_09_acceleration_3d.html#6">B9</a>): from the position and the velocity anywhere on the ray, $b^2 = \frac{h^2r^3}{|\vect v|^2r^3 - r_sh^2}$. The ray must also move inward.</li>
+<li><b>Angular momentum</b> (<a href="A_01_vectors_and_derivatives.html#3">A1</a>): $h = |\vect r\times\vect v|$, which is $r\,|\vect v|$ times the sine of the angle between the two.</li>
+<li><b>The shader</b> (<a href="C_03_rk4_in_hlsl.html#3">C3</a>): RK4 steps, tiny near the photon sphere at $r = 1.5$. That is why rays that fall in are expensive.</li>
+</ul>
 </div>
 
-<h2 id="1">1. Wasted work in the shadow</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> A ray falls in when it moves inward with $4h^2r^3 \lt 27\,(|\vect v|^2r^3 - h^2)$ (this is $b \lt b_c$, with $r_s = 1$, for a camera outside the photon sphere); such a ray may stop as soon as it is inside of everything that it could still hit, which is at the camera if there is only the sky, and at $r = 2$ if there is a disk; this saves 3% of the steps from far away and up to 70% when the shadow fills the picture, and the picture stays the same.
+</div>
 
-<p>Every pixel of the shadow comes out black, but the kernel of lesson C3 only learns that at the end of the ray, after following it all the way down. From the default camera at $r = 10.98$, the 7.8% of pixels inside the shadow take 80 to 110 steps each: about as many as the escaping rays, which need their steps to find out where they land on the sky. Closer to the black hole the shadow covers more of the frame (29% from $r = 6$, 69% from $r = 4$, all of it from $r = 3$), and that wasted work grows with it.</p>
-<p>Two facts make it avoidable. First, whether a ray falls in depends only on its constants of motion, which lesson B9 turned into a test at the camera. Second, once a captured ray has passed inside everything it could still hit, nothing can change its color, because nothing can come out of the region it is headed into.</p>
+<h2 id="1">1. The test, with numbers</h2>
 
-<h2 id="2">2. The capture test</h2>
-
-<p>Lesson B9 showed that a ray with impact parameter $b$ falls in exactly when $b &lt; b_c = \frac{3\sqrt3}2\,r_s$, provided it starts outside the photon sphere moving inward. The impact parameter follows from the ray's position and velocity, with $h = |\vect r \times \vect v|$ and any length of $\vect v$ (lesson B9 also explains why $b$ is not simply $h$):</p>
-$$b^2 = \frac{h^2 r^3}{|\vect v|^2 r^3 - r_s h^2}.$$
-<p>The denominator is $E^2 r^3$, which is always positive, so the comparison $b^2 &lt; \frac{27}4 r_s^2$ can be multiplied out to avoid the division: $4h^2 r^3 &lt; 27\,r_s^2\left(|\vect v|^2 r^3 - r_s h^2\right)$. Two details complete it:</p>
-<ul>
-<li><b>Outward rays</b> outside the photon sphere ($\vect r\cdot\vect v &gt; 0$) never fall in: they are already past their closest approach.</li>
-<li><b>Inside the photon sphere</b> ($r &lt; 1.5\,r_s$) the roles flip: every inward ray falls in, and so does an outward ray with $b &gt; b_c$, which turns back before reaching the photon sphere. Only outward rays with $b &lt; b_c$ escape. Lesson B9 checked the complete test against traced rays: 2998 of 2998 agreed.</li>
-</ul>
+<p>The camera is at $r = 10.98$. A ray leaves it at an angle of 13.6° from the center of the black hole. Will it fall in? The edge of the shadow is at 13.65°, so it will be close.</p>
+<ol>
+<li>The velocity has the length 1. So $h = r\sin(13.6°) = 10.98\cdot0.2351 = 2.581$, and $h^2 = 6.663$.</li>
+<li>$r^3 = 1323$.</li>
+<li>Left side: $4\cdot6.663\cdot1323 = 35{,}250$.</li>
+<li>Right side: $27\cdot(1323 - 6.7) = 35{,}540$.</li>
+</ol>
+<p>The left side is smaller. The ray falls in. We did not take a single step to find out.</p>
+<p>Where do these two sides come from? Lesson B9 has the condition $b^2 \lt \frac{27}{4}r_s^2$, with $b^2 = \frac{h^2r^3}{|\vect v|^2r^3 - r_sh^2}$. Multiply both sides by 4 and by the denominator, which is always positive. Now there is no division and no square root in it:</p>
+<div class="eqbox">
+$$4\,h^2\,r^3 \lt 27\,r_s^2\left(|\vect v|^2\,r^3 - r_s\,h^2\right).$$
+</div>
+<p>There is a second condition: the ray must move <b>inward</b>, $\vect r\cdot\vect v \lt 0$. A ray that flies away from the black hole does not come back.</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">// Lesson B9: does the ray at pos, moving along vel (any length), fall into the black hole?
 // h2 = |pos x vel|^2. Exact outside the horizon, from any camera.
@@ -52,7 +63,7 @@ bool IsCaptured(float3 pos, float3 vel, float h2)
 {
     float r2 = dot(pos, pos);
     float r3 = r2 * sqrt(r2);
-    // b^2 &lt; 27/4 rs^2 with b^2 = h2 r^3 / (|vel|^2 r^3 - rs h2), multiplied out: the denominator is positive
+    // b^2 &lt; 27/4 rs^2, multiplied out
     bool belowCritical = 4.0 * h2 * r3 &lt; 27.0 * kRs * kRs * (dot(vel, vel) * r3 - kRs * h2);
     bool inward = dot(pos, vel) &lt; 0.0;
     if (r2 &gt;= 2.25 * kRs * kRs)
@@ -62,9 +73,43 @@ bool IsCaptured(float3 pos, float3 vel, float h2)
     return inward || !belowCritical;        // inside it
 }</code></pre>
 
-<h2 id="3">3. Stopping once nothing is left to hit</h2>
+<p>The last line is for a camera inside the photon sphere, closer than $1.5\,r_s$. There the rule is turned around, as lesson B9 explains: only rays that go outward with $b \lt b_c$ escape. If your camera never gets that close, you can leave this part out. Then a few rays from in there are traced to the end, and the picture is still correct.</p>
 
-<p>A captured ray may still cross something on its way down: in lesson C5 the accretion disk reaches in to $r = 2\,r_s$, and a ray headed for the horizon can pass through it and pick up its light. So a captured ray stops at the radius of the innermost object, <code>kExitRadius</code>, not at the camera. The kernel computes the radius at which the ray stops once, before the loop, and the loop's horizon test becomes a test against it: the loop does no extra work per step.</p>
+<h2 id="2">2. Where can the ray stop?</h2>
+
+<p>As long as there is only the sky, the answer is easy: at once. The ray cannot hit anything on its way, so the pixel is black:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">    if (IsCaptured(pos, vel, h2))
+    {
+        g_Output[id.xy] = float4(0.0, 0.0, 0.0, 1.0);    // nothing to hit but the sky
+        return;
+    }</code></pre>
+
+<p>But in lesson C5 a glowing disk appears, from $r = 2$ to $r = 10$. Take a ray that falls in. On its way down it may cross the disk and collect light. If we stopped it at the camera, there would be a hole in the disk in front of the shadow!</p>
+<p>So follow the ray until it is inside of everything that it could hit. For the disk, this is $r = 2$. From there it can only go further in, and there is nothing left. The last part of the way, from 2 to 1, is the one with the tiniest steps, so we still save a lot.</p>
+
+<figure>
+<div class="svgfig" id="exBox"><svg id="exFig" role="img" aria-label="Rays from a camera past a black hole; captured rays are drawn solid until the exit radius and faded where their steps are skipped."></svg></div>
+<div class="ctl">
+  <span class="small">captured rays stop</span>
+  <button id="exM0" type="button">at the horizon (no early exit)</button>
+  <button id="exM1" type="button">at r = 2 (the disk's inner edge)</button>
+  <button id="exM2" type="button">at the camera (nothing to hit)</button>
+</div>
+<div class="ctl">
+  <label>camera distance <input id="exR" type="range" min="1.1" max="12" step="0.01" value="10.98"> <b id="exROut"></b></label>
+</div>
+<div class="panel" id="exRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> escapes</span>
+  <span><i class="swatch" style="border-color:var(--ink)"></i> captured, traced</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> captured, steps skipped</span>
+  <span><i class="swatch dash" style="border-color:var(--orange)"></i> exit radius</span>
+</div>
+<figcaption>Figure 1. Rays from the camera, seen from above. Dashed parts are steps that we do not need to take. Compare the three buttons. Then move the camera closer: more and more rays fall in, and the saving grows. Closer than 1.5, even rays that start outward can turn back and fall in.</figcaption>
+</figure>
+
+<p>In the shader this costs almost nothing. The loop already tests whether the ray is inside the horizon, $r^2 \lt 1$. We only replace the 1 by a radius that we choose once per ray, before the loop:</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">// The smallest radius at which anything visible can be. Lesson C5: the disk's inner edge.
 // Any object added later inside it must move it in.
@@ -93,47 +138,23 @@ bool IsCaptured(float3 pos, float3 vel, float h2)
         // lessons C5 to C8: ray march the disk and test the planet along the step just taken
     }</code></pre>
 
-<p>The test sits at the top of the loop, so the step that crossed <code>kExitRadius</code> has already been processed: in lesson C5 the disk is sampled along it before the ray stops. While the scene is only the sky, nothing at all is left to hit, and a captured pixel needs no steps:</p>
-
-<pre class="language-hlsl"><code class="language-hlsl">    if (IsCaptured(pos, vel, h2))
-    {
-        g_Output[id.xy] = float4(0.0, 0.0, 0.0, 1.0);    // the sky only: a captured ray shows nothing
-        return;
-    }</code></pre>
-
-<figure>
-<div class="svgfig" id="exBox"><svg id="exFig" role="img" aria-label="Rays from a camera past a black hole; captured rays are drawn solid until the exit radius and faded where their steps are skipped."></svg></div>
-<div class="ctl">
-  <span class="small">captured rays stop</span>
-  <button id="exM0" type="button">at the horizon (no early exit)</button>
-  <button id="exM1" type="button">at r = 2 (the disk's inner edge)</button>
-  <button id="exM2" type="button">at the camera (nothing to hit)</button>
+<div class="callout warn">
+<b>Remember this one.</b> If you ever add something inside <code>kExitRadius</code>, like a disk that reaches further in, you must make <code>kExitRadius</code> smaller. The shader will not complain. The new object will just be missing in front of the shadow, and you will search for a long time.
 </div>
-<div class="ctl">
-  <label>camera distance <input id="exR" type="range" min="1.1" max="12" step="0.01" value="10.98"> <b id="exROut"></b></label>
-</div>
-<div class="panel" id="exRead"></div>
-<div class="legend">
-  <span><i class="swatch" style="border-color:var(--blue)"></i> escapes</span>
-  <span><i class="swatch" style="border-color:var(--ink)"></i> captured, traced</span>
-  <span><i class="swatch dash" style="border-color:var(--muted)"></i> captured, steps skipped</span>
-  <span><i class="swatch dash" style="border-color:var(--orange)"></i> exit radius</span>
-</div>
-<figcaption>Figure 1. Rays across a $60°$ frame, in a plane through the black hole, traced with lesson C3's RK4 ($r_s = 1$). The capture test runs once per ray at the camera; captured rays stop at the exit radius, and the faded part of each is the work skipped. Below $r = 3$ the figure sends rays in every direction instead; bring the camera inside the photon sphere ($r &lt; 1.5$) to see outward rays with $b > b_c$ turn back and fall in.</figcaption>
-</figure>
 
-<h2 id="4">4. What it saves</h2>
+<h2 id="3">3. What do we gain?</h2>
 
-<p>The saving depends on how much of the frame the shadow covers and on how far in the captured rays still have to go. Measured on the frame of figure 2 (camera looking at the black hole, $60°$ vertical field of view, the steps of lesson C3), as average steps per pixel:</p>
-<table>
-<tr><th>camera at</th><th>pixels captured</th><th>no early exit</th><th>stop at $r = 2$</th><th>stop at once</th></tr>
-<tr><td>$r = 10.98$</td><td>7.8%</td><td>85.9</td><td>83.0 (−3%)</td><td>79.3 (−8%)</td></tr>
-<tr><td>$r = 6$</td><td>29%</td><td>100.8</td><td>89.9 (−11%)</td><td>79.3 (−21%)</td></tr>
-<tr><td>$r = 4$</td><td>69%</td><td>88.8</td><td>61.9 (−30%)</td><td>43.6 (−51%)</td></tr>
-<tr><td>$r = 3$</td><td>100%</td><td>59.9</td><td>17.8 (−70%)</td><td>0</td></tr>
-</table>
-<p>A captured ray stopped at $r = 2$ still takes 43 to 54 steps from $r = 10.98$, about half of its 80 to 110: the steps between $r = 2$ and the horizon are the smallest ones. On the GPU the saving is close to these numbers because the shadow is one compact region: whole warps of captured rays finish together. Along the shadow's edge, warps that mix captured rays with rays circling the photon sphere wait for the latter and save nothing.</p>
-<p>In a complete renderer with the volumetric disk of lesson C6, at 1920 × 1080 on a desktop GPU, the early exit at the disk's inner edge rendered a bit-identical image and saved 0.03 ms from the default view (8% of the pixels captured), 0.08 ms close to the disk (21%), 0.18 ms above it (37%) and 0.4 of 2.2 ms with the shadow filling 69% of the screen. Once the disk is there, its ray marching dominates the cost of most pixels, so the saving is smaller than in the steps-only count above.</p>
+<p>It depends on how much of the picture is black. Here is the average number of steps per pixel, for a camera that looks at the black hole:</p>
+<div class="tablewrap"><table>
+<tr><th>Camera at</th><th>Black pixels</th><th>No early exit</th><th>Stop at $r = 2$</th><th>Stop at once</th></tr>
+<tr><td class="num">10.98</td><td class="num">8%</td><td class="num">85.9</td><td class="num">83.0 (−3%)</td><td class="num">79.3 (−8%)</td></tr>
+<tr><td class="num">6</td><td class="num">29%</td><td class="num">100.8</td><td class="num">89.9 (−11%)</td><td class="num">79.3 (−21%)</td></tr>
+<tr><td class="num">4</td><td class="num">69%</td><td class="num">88.8</td><td class="num">61.9 (−30%)</td><td class="num">43.6 (−51%)</td></tr>
+<tr><td class="num">3</td><td class="num">100%</td><td class="num">59.9</td><td class="num">17.8 (−70%)</td><td class="num">0</td></tr>
+</table></div>
+<p>From far away it is a small gain. Close up, it is a large one, and close up is where we need it most.</p>
+<p>Does the GPU really save this time? It runs pixels in groups, and a group is finished only when its last pixel is finished. The shadow is one compact black area, so most groups lie completely inside it and finish early. Only the groups at the edge gain nothing, because they contain the rays that circle the longest.</p>
+<p>In a finished renderer with a thick disk (lesson C6), at 1920 × 1080 on a desktop card, it saved 0.03 ms from the default view, and 0.4 of 2.2 ms when the shadow filled 69% of the picture. The picture was identical, bit for bit.</p>
 
 <figure>
 <div id="lv4" role="img" aria-label="A live render of the black hole with the early exit switched on or off, with views of the image, the steps per pixel and the outcome of each ray."></div>
@@ -155,30 +176,36 @@ bool IsCaptured(float3 pos, float3 vel, float h2)
   <button id="lvT" type="button">time the three on this GPU</button>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 2. Live: lesson C3's kernel with the early exit (drag to orbit, scroll to move, double-click to reset). "Steps per pixel" runs from 0 (dark) to 250 steps (white); "outcome" shows rays that crossed the horizon (dark blue), rays stopped by the early exit (teal) and rays that escaped (gray). The image itself is identical in the three modes. The readout keeps the average steps per pixel of each mode for the current view; switch between them to fill it in.</figcaption>
+<figcaption>Figure 2. Live: switch between the three modes and look at "steps per pixel". The picture itself does not change. In "outcome", dark blue rays crossed the horizon, teal rays were stopped early, and gray rays escaped. Choose the camera at $r = 4$ to see the difference best.</figcaption>
 </figure>
 
-<details class="worked"><summary>Worked example: the test for one ray, in float32</summary>
-<p>A ray from the camera at $\vect r = (0, 0.4, 10.97)$ (distance 10.977) leaves at $13.6°$ from the direction to the black hole, so $h = 10.977\sin 13.6° = 2.5812$ and $h^2 = 6.6627$, with $|\vect v| = 1$. Then $r^3 = 1322.8$ and</p>
-$$4h^2r^3 = 35\,253, \qquad 27\left(|\vect v|^2r^3 - h^2\right) = 27\,(1322.8 - 6.66) = 35\,535.$$
-<p>The left side is smaller, and the ray moves inward, so it is captured: $b^2 = 6.6627 \cdot 1322.8/1316.1 = 6.696$, $b = 2.588$, just under $b_c = 2.598$. The two sides differ by 0.8%, far more than float32's relative rounding of about $10^{-7}$. Only rays whose $b$ is within about $10^{-6}$ of $b_c$, a band a ten-thousandth of a pixel wide, could be misjudged by rounding, and there the traced ray itself is no more reliable (lesson C3).</p>
-</details>
-
-<h2 id="5">5. Limits</h2>
+<h2 id="4">4. What to be careful about</h2>
 <ul>
-<li><b>Objects inside the exit radius.</b> The exit is only correct if nothing visible lies inside <code>kExitRadius</code>. A disk that reaches further in, a planet on a close orbit (lesson C8) or anything else added later must move it to its smallest radius. Forgetting this does not crash anything; it silently cuts those objects out of the captured rays.</li>
-<li><b>The camera inside the photon sphere.</b> The simpler test "inward and $b &lt; b_c$" is wrong there in one direction only: it misses outward rays with $b &gt; b_c$ that turn back and fall in. Those rays are then traced to the horizon and come out black anyway, so the simple test costs time, never correctness. The complete test above saves those steps too.</li>
-<li><b>The camera inside the horizon</b> sees nothing in this model: the kernel should return black before the test, which assumes $r &gt; r_s$.</li>
-<li><b>The integrator and the test can disagree</b> right at the shadow's edge, where a traced ray's fate depends on the last digits (lesson C3). The early exit then follows the exact test rather than the approximate trace, which, if anything, is better.</li>
-<li><b>A rotating black hole</b> has no test this simple: whether a ray falls in depends on two constants of motion, and the shadow's edge is the curve of unstable spherical photon orbits rather than one value of $b$. The Kerr renderer of chapter D traces every ray down to the horizon.</li>
+<li><b>Objects inside the exit radius:</b> see the warning above. It also holds for the planet of lesson C8.</li>
+<li><b>Rounding errors do no harm.</b> In the example, the two sides differed by 0.8%. A float has an error of 0.00001%. Only rays in a band of a ten-thousandth of a pixel could be judged wrongly.</li>
+<li><b>The camera inside the horizon</b> is not covered. Return black in this case, before the test.</li>
+<li><b>A rotating black hole</b> has no such simple test, because it is not round. The renderer of chapter D follows all rays to the end.</li>
 </ul>
+
+<h2 id="5">5. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>The camera is at $r = 4$. A ray has the length 1, moves inward, and has $h = 2.5$. Does it fall in?</summary>
+<p>$h^2 = 6.25$ and $r^3 = 64$. Left: $4\cdot6.25\cdot64 = 1600$. Right: $27\cdot(64 - 6.25) = 1559$. The left side is larger, so it escapes. (Here $b = 2.63$. With $h$ instead of $b$ you would have guessed wrong.)</p>
+</details>
+<details class="worked"><summary>You add a small moon that orbits at $r = 5$, outside of the inner edge of the disk. Do you have to change <code>kExitRadius</code>?</summary>
+<p>No. The rays are followed down to 2 anyway, so they still hit the moon.</p>
+</details>
+<details class="worked"><summary>Why does the test not make the loop slower?</summary>
+<p>It runs once per pixel, before the loop. Inside the loop there is still one comparison, only with another number.</p>
+</details>
 
 <h2 id="6">6. Takeaways</h2>
 <ul>
-<li>Capture is decided at the camera: inward and $4h^2r^3 &lt; 27(|\vect v|^2r^3 - h^2)$, or inside the photon sphere, inward or above the critical value.</li>
-<li>A captured ray stops once it is inside every object: one stop radius per ray, computed before the loop, so the loop is no slower.</li>
-<li>Savings: 3% from far away with a disk at $r = 2$, up to 30% to 70% of the steps when the shadow fills the frame; the image is bit-identical.</li>
-<li>Any object added inside the exit radius must move it in.</li>
+<li><b>The end is known at the start:</b> a ray falls in if it moves inward and $4h^2r^3 \lt 27(|\vect v|^2r^3 - h^2)$.</li>
+<li><b>Stop when nothing is left to hit:</b> at once with an empty scene, at the inner edge of the disk otherwise. Choose the radius once, before the loop.</li>
+<li><b>The gain</b> is small from far away and up to 70% of the steps close up. The picture is identical.</li>
+<li><b>If you add an object further in,</b> move the exit radius.</li>
 </ul>
 
 <p class="small">References: J. L. Synge, "The escape of photons from gravitationally intense stars", <i>Mon. Not. R. Astron. Soc.</i> 131, 463 (1966). S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford (1983), chapter 3. A. Riazuelo, "Seeing relativity I", <i>Int. J. Mod. Phys. D</i> 28, 1950042 (2019). For warps and divergence: NVIDIA, <i>CUDA C++ Programming Guide</i>, "SIMT architecture".</p>

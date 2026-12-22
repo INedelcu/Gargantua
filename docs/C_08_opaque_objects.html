@@ -23,23 +23,55 @@
 </nav>
 
 <h1>Adding a planet</h1>
-<p class="sub">A ray–sphere test per curved segment, texture mapping, simple lighting, and the multiple images that come for free.</p>
+<p class="sub">One sphere, one intersection test, and we get two planets in the picture. The black hole copies it for us.</p>
 
-<p class="lead">A renderer that bends light can show any object the way the black hole sees it, as long as the object can answer one question: does this short straight segment hit me, and where? This lesson adds an opaque sphere, a planet orbiting near the outer edge of the disk. The test is the ray–sphere intersection of every ray tracer, applied once per RK4 segment instead of once per ray. Nothing else is needed for the planet to appear two or more times, once on its own side of the black hole and once, squeezed into a thin sliver, on the other side: every pixel's ray is followed through the curved space, so every path that reaches the planet shows up.</p>
+<p class="lead">In a renderer that bends light, you can add any object that can answer one question: does this short straight line hit you, and where? For a sphere, this is a school problem with one square root. We ask it for each step of the ray. The interesting part comes afterwards. When the planet goes behind the black hole, it appears twice, on both sides of the shadow, and we did not write a single line for this.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> For each RK4 segment from $\vect a$ to $\vect b$, the shader solves $|\vect a - \vect c + t\,\uvec d|^2 = R^2$, $t = -\beta - \sqrt{\beta^2 - \gamma}$ with $\beta = (\vect a - \vect c)\cdot\uvec d$ and $\gamma = |\vect a - \vect c|^2 - R^2$, and accepts a hit with $0 \le t \le |\vect b - \vect a|$; the disk is marched only up to the hit, the planet is shaded with a texture read at its latitude and longitude and lit by the black hole's surroundings, and the transmittance drops to zero so the loop ends; a planet behind the black hole shows a primary image on its own side and a thinner secondary image on the opposite side, and a ring when the three are aligned.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Steps of the ray</b> (<a href="C_03_rk4_in_hlsl.html#3">C3</a>): each RK4 step goes from a point $\vect a$ to a point $\vect b$. We treat it as a straight line.</li>
+<li><b>Mixing from front to back</b> (<a href="C_05_thin_disk.html#4">C5</a>): the transmittance $T$ says how much light still gets through. A thing that lets nothing through sets it to 0.</li>
+<li><b>Dot product</b> (<a href="A_01_vectors_and_derivatives.html#2">A1</a>): with a vector of length 1, it tells how far another vector reaches in this direction. And $\vect o\cdot\vect o = |\vect o|^2$.</li>
+<li><b>The gas</b> (<a href="C_07_procedural_noise.html#5">C7</a>): <code>SampleBillowingDisk</code> walks through the clouds along one step.</li>
+<li><b>Several images</b> (<a href="B_08_light_around_black_hole.html#5">B8</a>): rays can pass the black hole on both sides, so you can see one thing more than once.</li>
+</ul>
 </div>
 
-<h2 id="1">1. One more test per segment</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> For each RK4 step from $\vect a$ to $\vect b$, find out where this line enters the sphere, $t = -\beta - \sqrt{\beta^2 - \gamma}$, and accept the hit if it lies on the step; go through the gas only up to this point, then add the color of the planet and set the transmittance to zero, so that the ray ends; since every ray follows its own bent path, a planet behind the black hole shows up on both sides of it, or as a ring if everything is in one line.
+</div>
 
-<p>In a straight-line ray tracer, a ray is one infinite line and each object is intersected once. Here a ray is a chain of short straight segments, the RK4 steps of lesson C3, each from the previous position to the new one. The segments follow the bent path closely (the chord's error was below $10^{-3}\,r_s$ near the disk, lesson C5), so testing each segment against the planet finds where the curved ray meets it. The planet in this chapter has radius $R = 0.1\,r_s$ and orbits at $r = 8.88$, just above the disk's plane; in Unity its position comes from a <code>Transform</code> that a small script turns around the black hole, set as <code>g_PlanetPos</code> every frame.</p>
+<h2 id="1">1. Does a line hit a sphere?</h2>
 
-<h2 id="2">2. The ray–sphere test</h2>
+<p>We start with an example in a plane. A step goes from $\vect a = (0, 0)$ to $\vect b = (5, 0)$. The planet has its center at $\vect c = (3, 0.6)$ and the radius $R = 1$.</p>
+<p>Draw it, and you can solve it without any formula:</p>
+<ul>
+<li>The line passes the center at the point $(3, 0)$. That is the closest point, 0.6 away from the center.</li>
+<li>0.6 is less than the radius 1, so the line hits the sphere.</li>
+<li>From the closest point, go back until you are at the surface. By Pythagoras: $\sqrt{1^2 - 0.6^2} = 0.8$.</li>
+<li>So the line enters the sphere at $3 - 0.8 = 2.2$. This is between 0 and 5, so it lies on our step. <b>A hit</b>, at $(2.2, 0)$.</li>
+</ul>
+<p>The formula does exactly the same, for any direction. Let $\vect o = \vect a - \vect c$ be the way from the center to the start, and $\uvec d$ the direction of the step with the length 1. We also need two helper numbers, $\beta$ (beta) and $\gamma$ (gamma). $-\beta$ is the distance from the start to the closest point:</p>
+<div class="eqbox">
+$$\beta = \vect o\cdot\uvec d, \qquad \gamma = |\vect o|^2 - R^2, \qquad t = -\beta - \sqrt{\beta^2 - \gamma}.$$
+</div>
+<p>In the example: $\vect o = (-3, -0.6)$ and $\uvec d = (1, 0)$. So $\beta = -3\cdot1 - 0.6\cdot0 = -3$, $\gamma = 9 + 0.36 - 1 = 8.36$, and $t = 3 - \sqrt{9 - 8.36} = 3 - 0.8 = 2.2$.</p>
+<ul>
+<li>If the number under the root is negative, the line misses the sphere.</li>
+<li>If $t$ is negative or longer than the step, the sphere is hit somewhere else on the line, but not on this step.</li>
+</ul>
 
-<p>A point on the segment is $\vect a + t\,\uvec d$ with $\uvec d = (\vect b - \vect a)/\ell$ and $0 \le t \le \ell = |\vect b - \vect a|$. It lies on the sphere of center $\vect c$ when its distance to the center is $R$; with $\vect o = \vect a - \vect c$:</p>
-$$|\vect o + t\,\uvec d|^2 = R^2 \iff t^2 + 2\beta t + \gamma = 0, \qquad \beta = \vect o\cdot\uvec d, \quad \gamma = |\vect o|^2 - R^2,$$
-<p>a quadratic in $t$ whose roots are $t = -\beta \pm \sqrt{\beta^2 - \gamma}$. A negative discriminant means the line misses the sphere. Otherwise the smaller root is where the line enters the sphere; the segment hits if it lies in $[0, \ell]$. (If the smaller root is negative and the larger positive, $\vect a$ is inside the sphere, which an earlier segment would already have caught.) Most segments are far from the planet, so a cheap test comes first: if $\vect b$ is farther than $R + \ell$ from the center, no point of the segment can reach the sphere.</p>
+<details class="worked"><summary>Where the formula comes from</summary>
+<p>A point on the line is $\vect a + t\,\uvec d$. It lies on the sphere if its distance to the center is $R$: $|\vect o + t\,\uvec d|^2 = R^2$. Multiply out the left side:</p>
+$$|\vect o|^2 + 2t\,\vect o\cdot\uvec d + t^2\,|\uvec d|^2 = R^2.$$
+<p>$\uvec d$ has the length 1. Move $R^2$ to the left, and use the names $\beta$ and $\gamma$: $t^2 + 2\beta t + \gamma = 0$. Now $t^2 + 2\beta t = (t + \beta)^2 - \beta^2$, so $(t + \beta)^2 = \beta^2 - \gamma$. Take the root: $t = -\beta \pm\sqrt{\beta^2 - \gamma}$. The smaller one is where the line goes in, the larger one where it comes out.</p>
+</details>
+
+<h2 id="2">2. The same test for each step</h2>
+
+<p>A normal ray tracer does this test once per ray. Our ray is bent, but it consists of short straight steps. So we do the test after each RK4 step. Near the planet a step is about 0.44 long, and the true path is only 0.0001 away from the straight line. The planet has a radius of 0.1, so this is fine.</p>
+<p>Most steps are far away from the planet. For them, a cheaper test comes first: if the end of the step is farther from the center than the radius plus the length of the step, a hit is impossible.</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">float3 g_PlanetPos;                      // set from the planet's Transform every frame
 Texture2D&lt;float3&gt; g_PlanetTex;           // equirectangular albedo, wrap mode Repeat in u
@@ -82,14 +114,22 @@ void ShadePlanet(float3 p, inout float3 color, inout float transmittance)
     float3 n = normalize(p - g_PlanetPos);
     float2 uv = float2(atan2(n.z, n.x) / (2.0 * PI) + 0.5, asin(n.y) / PI + 0.5);
     float3 albedo = g_PlanetTex.SampleLevel(sampler_g_PlanetTex, uv, 0);
-    float light = saturate(dot(n, -normalize(g_PlanetPos)));     // lit from the hot gas around the black hole
-    color += albedo * kPlanetLightColor * (light * kPlanetLight + kPlanetAmbient) * transmittance;
-    transmittance = 0.0;                                           // opaque: nothing behind it shows
+    float light = saturate(dot(n, -normalize(g_PlanetPos)));     // light from the black hole's side
+    light = light * kPlanetLight + kPlanetAmbient;
+    color += albedo * kPlanetLightColor * light * transmittance;
+    transmittance = 0.0;                                         // opaque: nothing behind it shows
 }</code></pre>
 
-<h2 id="3">3. The planet and the disk on the same segment</h2>
+<p>The planet of this chapter orbits at $r = 8.88$. In Unity, a small script turns it around the black hole, and the camera script sends its position to the shader in each frame.</p>
 
-<p>The planet sits inside the disk's slab, so a segment can cross gas and hit the planet. The gas in front of the planet must be added, the gas behind it must not. The kernel therefore tests the planet first and marches the disk only up to the hit point:</p>
+<h2 id="3">3. Planet and gas together</h2>
+
+<p>The planet flies through the outer part of the disk. So a single step can go through gas first and then hit the planet. The gas <b>in front of</b> the planet must be visible, the gas <b>behind</b> it must not. So the order matters:</p>
+<ol>
+<li>Find out whether and where the step hits the planet.</li>
+<li>Go through the gas, but only up to this point.</li>
+<li>Add the color of the planet, and set the transmittance to 0. Nothing behind it can be seen, and the ray ends.</li>
+</ol>
 
 <pre class="language-hlsl"><code class="language-hlsl">// in the RK4 loop, after the step from previous to pos:
 float planetT = IntersectPlanet(previous, pos);
@@ -104,16 +144,16 @@ if (transmittance &lt; kTransmittanceCutoff)
     break;                                           // opaque: the planet, or thick gas
 }</code></pre>
 
-<p>Two more details. The early exit of lesson C4 stops captured rays at <code>kExitRadius</code>; every object must lie outside it, and the planet at $r = 8.88$ does, but an object inside the disk's inner edge would need the exit radius moved to its smallest radius. And the planet is hit by the curved ray at the chord of one RK4 step: near $r = 9$ the steps are about $0.45$ long and the chord deviates from the true path by about $\frac18 \ell^2 |\vect a_\perp| \approx 10^{-4}\,r_s$, a thousandth of the planet's radius.</p>
+<p>Remember the early exit of lesson C4: every object must be outside of <code>kExitRadius</code>. At 8.88, our planet is.</p>
 
-<h2 id="4">4. Texture and light</h2>
+<h2 id="4">4. Color and light</h2>
 
-<p>The texture coordinates come from the surface normal $\uvec n$ at the hit point: longitude $\operatorname{atan2}(n_z, n_x)$ around and latitude $\arcsin n_y$ up, mapped to $[0, 1]$, the equirectangular layout of most planet textures. To spin the planet, add a rotation to $u$ as for the disk. The live figures use a procedural ocean world with ice caps.</p>
-<p>The light is a deliberate shortcut. The planet is lit by the hot gas, an extended source around the black hole, and that light also travels on bent paths. The shader uses one Lambert term toward the black hole, $\max(0, \uvec n\cdot\uvec\ell)$ with $\uvec\ell$ pointing from the planet to the origin, an orange tint like the disk's, and a little ambient light so the night side is not pure black. Lighting it properly would need a second set of bent rays from the planet to the disk, for every pixel of the planet, or a precomputed table of how much disk light arrives from each direction.</p>
+<p><b>Color.</b> Take the vector from the center of the planet to the hit point, with the length 1. It tells where on the planet we are, like longitude and latitude on a globe. <code>atan2</code> gives the longitude, <code>asin</code> the latitude. The usual maps of planets, like a map of the world in an atlas, use exactly these two as their $x$ and $y$.</p>
+<p><b>Light.</b> The planet gets its light from the hot gas. To do this right, we would have to follow the light from all parts of the disk to the planet, on bent paths. We cheat: all light comes from the direction of the black hole, and it is orange. The dot product of the direction to the black hole and the direction from the center of the planet to our point says how much this point faces the light: 1 if it looks straight at it, 0 at the edge between day and night. (In the code, <i>albedo</i> is the color of the surface itself, without any light.) The side of the planet that faces the black hole is bright, the other one nearly dark. For a small planet nobody notices.</p>
 
-<h2 id="5">5. Multiple images</h2>
+<h2 id="5">5. Why there are two planets</h2>
 
-<p>Figure 1 shows the plane of the orbit from above. Light from the planet reaches the camera along every path that bends into the camera's direction: one passing the black hole on the planet's side, bent a little, and one passing on the opposite side, bent much more. A planet behind the black hole therefore shows a <b>primary image</b> on its own side, outside the place where it would appear without the black hole, and a <b>secondary image</b> on the opposite side, close to the shadow's edge. Both are squeezed toward the shadow and stretched along circles around it (the figure shows only the squeeze, in its plane). When the camera, the black hole and the planet line up, the two images join into a ring, the Einstein ring of lesson B8. Rays that circle the black hole once more give further images, each about $e^{\pi} \approx 23$ times thinner, pressed against the shadow.</p>
+<p>Now let the planet move behind the black hole, and look at the scene from above:</p>
 
 <figure>
 <div class="svgfig" id="plBox"><svg id="plFig" role="img" aria-label="Top-down view of the orbit plane: the camera, the black hole, the planet's orbit, and the rays from the camera that reach the planet, colored by image."></svg></div>
@@ -128,8 +168,24 @@ if (transmittance &lt; kTransmittanceCutoff)
   <span><i class="swatch" style="border-color:var(--purple)"></i> later images</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> the planet's orbit, $r = 8.88$</span>
 </div>
-<figcaption>Figure 1. The orbit plane from above, $r_s = 1$; the camera at the left looks right, at the black hole. 12 000 rays fan out over $\pm 70°$ and are followed with the RK4 rule of lesson C3; the ones that reach the planet are drawn, colored by image. 0° on the orbit is between the camera and the black hole, 180° directly behind it. The readout lists each image: where the camera sees it, its width in this plane, and how far its light was turned.</figcaption>
+<figcaption>Figure 1. Seen from above. The camera on the left sends out 12,000 rays. The thick ones reach the planet. The thin gray ones are a few of the others. Move the planet along its orbit: 180° is directly behind the black hole. The orange rays pass on the side of the planet, the teal ones on the other side.</figcaption>
 </figure>
+
+<p>There are two ways from the planet to the camera. One passes the black hole on the left, and one on the right. Your eye does not know that light can be bent. It sees a planet in each of the two directions.</p>
+<p>Here is how large and where these two images are, for the camera at 10.98. The edge of the shadow is at 13.65°:</p>
+<div class="tablewrap"><table>
+<tr><th>Planet at</th><th>Without a black hole</th><th>First image</th><th>Second image, on the other side</th></tr>
+<tr><td>90° (to the side)</td><td>at 39.0°</td><td>at 45.2°, 0.78° wide</td><td>at 14.9°, only 0.02° wide</td></tr>
+<tr><td>150°</td><td>at 13.4°</td><td>at 27.5°, 0.38° wide</td><td>at 17.8°, 0.12° wide</td></tr>
+<tr><td>170°</td><td>at 4.5°</td><td>at 23.1°, 0.27° wide</td><td>at 20.0°, 0.18° wide</td></tr>
+<tr><td>180° (exactly behind)</td><td>at 0°</td><td>at 21.4°, 0.22° wide</td><td>at 21.4°, 0.22° wide</td></tr>
+</table></div>
+<ul>
+<li><b>The first image</b> (in the figure: primary image) is on the side where the planet really is, but pushed outward.</li>
+<li><b>The second image</b> (secondary image) is on the other side, close to the shadow. It is always there, even when the planet is far to the side. It is then just very thin, less than a pixel.</li>
+<li><b>Exactly behind</b> the black hole, both images are equal. Then light comes around on all sides, and you see a ring, the Einstein ring of lesson B8.</li>
+</ul>
+<p>There are even more images. Some rays go around the black hole completely. But each further image is about 23 times thinner than the one before, so you will never see them.</p>
 
 <figure>
 <div id="lv8" role="img" aria-label="A live render of the black hole, the billowing disk and an orbiting planet, with a slider for the planet's position on its orbit."></div>
@@ -148,28 +204,28 @@ if (transmittance &lt; kTransmittanceCutoff)
   <button id="lvC2" type="button">from above</button>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 2. Live: the planet added to the billowing disk (drag to orbit, scroll to move, double-click to reset); its radius starts at $0.4$, four times figure 1's, so that it shows at this size. At 150° the primary image is on the planet's left, the side it is on, and the secondary hugs the shadow on the right. Near 180° the two images stretch into arcs over and under the shadow; the planet is slightly above the line from the camera through the black hole, or they would close into a ring. Near 0° the planet is in front and hides part of the black hole.</figcaption>
+<figcaption>Figure 2. Live: the planet in the scene, four times larger than in figure 1, so that you can see it well. Drag to fly, scroll to move closer, double-click to reset. Press "play orbit" and watch both images. Near 180° they stretch into long arcs.</figcaption>
 </figure>
 
-<details class="worked"><summary>Worked example: the images of a planet behind the black hole</summary>
-<p>From figure 1's numbers, for the planet of radius $0.1$ at $r = 8.88$ and the camera at $10.98$:</p>
-<table>
-<tr><th>planet on its orbit</th><th>without the black hole</th><th>primary image</th><th>secondary image</th></tr>
-<tr><td>180° (directly behind)</td><td>at the center, $0.58°$ wide</td><td>$21.4°$ from the center, $0.22°$ wide, light turned $49°$</td><td>$21.4°$ on the other side, the same</td></tr>
-<tr><td>170°</td><td>$4.5°$ off center</td><td>$23.1°$, $0.27°$ wide, turned $42°$</td><td>$20.0°$, $0.18°$, turned $55°$</td></tr>
-<tr><td>150°</td><td>$13.4°$ off center, $0.60°$ wide</td><td>$27.5°$, $0.38°$ wide, turned $32°$</td><td>$17.8°$, $0.12°$, turned $71°$</td></tr>
-<tr><td>90°</td><td>$39.0°$ off center, $0.81°$ wide</td><td>$45.2°$, $0.78°$ wide, turned $15°$</td><td>$14.9°$, $0.023°$, turned $124°$</td></tr>
-</table>
-<p>Directly behind, each image is pushed out to $21.4°$, beyond the shadow's edge at $13.65°$, and squeezed to 0.4 of the planet's unlensed width in this plane; in three dimensions the two are halves of a ring of that radius. As the planet moves away from alignment, the primary image grows and moves outward, toward where the planet really is, and the secondary shrinks and moves in toward the shadow: at 90°, a third of the way around the orbit from the camera, it is a sliver of $0.023°$, less than half a pixel at 1080p, still there and still lit. Each degree is $18$ pixels at the default 60° field of view and 1080 rows.</p>
+<h2 id="6">6. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>A step goes from $(0, 0)$ to $(2, 0)$. The sphere has its center at $(3, 0.6)$ and the radius 1. Is it a hit?</summary>
+<p>The line enters the sphere at $t = 2.2$, as before. But the step is only 2 long. No hit in this step. The next step will find it.</p>
+</details>
+<details class="worked"><summary>A step goes from $(0, 0)$ to $(5, 0)$, and the center is at $(3, 1.2)$ with the radius 1. Is it a hit?</summary>
+<p>The closest distance is 1.2, more than the radius. $\beta^2 - \gamma = 9 - (9 + 1.44 - 1) = -0.44$, negative. No hit.</p>
+</details>
+<details class="worked"><summary>What do you see if you march the gas over the whole step, and not only up to the planet?</summary>
+<p>The gas behind the planet is mixed in front of it. The planet looks as if it glowed through fog, and it seems to be farther back than it is.</p>
 </details>
 
-<h2 id="6">6. Takeaways</h2>
+<h2 id="7">7. Takeaways</h2>
 <ul>
-<li>Any object enters the renderer through a test against one straight segment; RK4 segments follow the bent ray closely enough.</li>
-<li>Ray–sphere: $t = -\beta - \sqrt{\beta^2 - \gamma}$, with a cheap distance test first; accept $0 \le t \le \ell$.</li>
-<li>March the disk only up to the planet's hit point, then shade the planet and set the transmittance to zero.</li>
-<li>Equirectangular texture coordinates from the surface normal; light from the black hole's direction as a shortcut for the disk's bent light.</li>
-<li>Multiple images need no extra code: a primary on the planet's side, a thinner secondary on the other side, a ring when aligned.</li>
+<li><b>Any object</b> only needs a test against a short straight line.</li>
+<li><b>Sphere:</b> $t = -\beta - \sqrt{\beta^2 - \gamma}$, valid if $0 \le t \le$ length of the step. Do a cheap distance test first.</li>
+<li><b>Order:</b> find the planet, march the gas up to it, add the planet, end the ray.</li>
+<li><b>Two images</b> come for free: one on the side of the planet, and a thinner one on the other side. If it is exactly behind, you see a ring.</li>
 </ul>
 
 <p class="small">References: P. Shirley, "Ray tracing in one weekend" (2016), the ray–sphere test. S. Refsdal, "The gravitational lens effect", <i>Mon. Not. R. Astron. Soc.</i> 128, 295 (1964). K. S. Virbhadra and G. F. R. Ellis, "Schwarzschild black hole lensing", <i>Phys. Rev. D</i> 62, 084003 (2000). V. Bozza, "Gravitational lensing in the strong field limit", <i>Phys. Rev. D</i> 66, 103001 (2002).</p>

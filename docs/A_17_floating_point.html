@@ -27,27 +27,71 @@
 <nav class="pagenav pagenav-top" aria-label="Lesson navigation">
   <a class="prev" href="A_16_adaptive_steps.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A16 — Choosing the step size</a>
   <a class="toc" href="index.html#ch-A">Table of contents</a>
-  <a class="next" href="B_01_spacetime.html" rel="next">B1 — Spacetime and special relativity <span class="ico" aria-hidden="true">►</span></a>
+  <a class="next" href="A_18_jacobian_and_tensors.html" rel="next">A18 — Changing coordinates: the Jacobian and tensors <span class="ico" aria-hidden="true">►</span></a>
 </nav>
 
 <h1>Floating point on the GPU</h1>
-<p class="sub">Shaders compute in 32-bit floats: about seven significant digits, with a spacing between representable numbers that grows with their size. Most of the time this is invisible. Near the horizon, far from the origin and after hours of running, it is not, and a few habits avoid the trouble.</p>
+<p class="sub">A shader calculates with about seven digits. Usually nobody notices. But close to the horizon, far away from the origin, or after a day of running, the missing digits become visible. A few simple habits avoid the trouble.</p>
 
-<p class="lead">All the mathematics of this series is written with real numbers. A GPU stores each one in 32 bits, so it can represent only about four billion distinct values, and every operation rounds its result to one of them. The rounding error of a single operation is tiny, a few parts in a hundred million, but it can be amplified: by subtracting two nearly equal numbers, by large coordinates, or by a value that keeps growing. This lesson shows how a float is built and goes through the cases a black hole renderer meets.</p>
+<p class="lead">All formulas of this series were written for real numbers, with endlessly many digits. A GPU has 32 bits per number and must round after every operation. The error of one operation is tiny, less than one part in ten million. The trouble is that some harmless-looking calculations blow it up. To see how, we first play computer with only three digits, where every mistake is large enough to see. Then we look at how a real float is built, and go through the places where a black hole renderer gets into trouble.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The factor</b> $1 - r_s/r$ (<a href="A_03_metric_tensor.html#6">A3</a>): it says how slow clocks run at the distance $r$ from a black hole. It is 1 far away and 0 at the horizon, $r = r_s$. This is the only thing this page needs from before.</li>
+</ul>
+</div>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> A 32-bit float has a 24-bit significand, so neighboring values are $2^{-23} \approx 1.2\times10^{-7}$ apart relative to their size ($0.001$ at 10 000); each operation is rounded with relative error at most $2^{-24}$, but subtracting nearly equal numbers keeps the absolute error and loses the relative accuracy, so write $1 - r_s/r$ as $(r - r_s)/r$, keep coordinates and times moderate, and do the large-number bookkeeping in double precision on the CPU.
+<strong>One-sentence summary.</strong> A 32-bit float keeps 24 binary digits, about 7 decimal ones, so the gap to the next float grows with the number ($10^{-7}$ at 1, $0.001$ at 10 000); subtracting two nearly equal numbers uncovers the rounding errors, so write $(r - r_s)/r$ instead of $1 - r_s/r$, keep coordinates and times moderate, and do the bookkeeping with large numbers in double precision on the CPU.
 </div>
 
-<h2 id="1">1. How a float is built</h2>
+<h2 id="1">1. A computer with three digits</h2>
 
-<p>An IEEE 754 single-precision number has three fields: 1 sign bit $s$, 8 exponent bits $e$ and 23 fraction bits $f$. Its value (for normal numbers) is</p>
+<p>Imagine a computer that can write down only three digits of every number, plus the position of the decimal point. It can store 1.23, 45.6 or 789, but not 12.34. After every operation it rounds to three digits.</p>
+
+<p><b>First accident: small things vanish.</b> Add 0.4 to 100. The result is 100.4, which has four digits. Rounded, it is 100 again. Do it a thousand times. It stays 100. The neighbors of 100 on this computer are 99.9 and 101, and 0.4 is too little to get to the next one.</p>
+
+<p><b>Second accident: a subtraction uncovers the errors.</b> Compute $1 - \frac{1}{r}$ for $r = 1.01$:</p>
+<ul>
+<li>$1/1.01 = 0.990099\dots$ is stored as $0.990$. That is a good approximation, wrong by only 0.01%.</li>
+<li>$1 - 0.990 = 0.0100$.</li>
+</ul>
+<p>The true answer is $0.00990$. The result is wrong by 1%, a hundred times worse than the number it came from. The subtraction itself made no mistake. But it removed the leading digits, 0.99, that were right, and what was left was mostly the rounding error.</p>
+
+<p><b>The cure.</b> $1 - \frac1r$ is the same as $\frac{r - 1}{r}$. Compute that instead:</p>
+<ul>
+<li>$1.01 - 1 = 0.01$, exactly.</li>
+<li>$0.01/1.01 = 0.00990$, rounded to three digits.</li>
+</ul>
+<p>Now all three digits are right. The same formula, in a different order. Subtract first, while the numbers are still exact, and round later.</p>
+<p>A real float has more digits, but these are its two accidents. The rest of this page is about where they happen.</p>
+
+<h2 id="2">2. How a float is built</h2>
+
+<p>A float is a number in "scientific notation", like $1.05\times10^1$, but in base 2. Take 10.5:</p>
+$$10.5 = 8 + 2 + \tfrac12 = 1010.1_{\text{binary}} = 1.0101_{\text{binary}}\times2^3.$$
+<p>Three things have to be stored:</p>
+<ul>
+<li><b>The sign:</b> 1 bit. 0 means plus.</li>
+<li><b>The exponent:</b> 8 bits. To allow for negative exponents too, 127 is added: $3 + 127 = 130$, in binary 10000010.</li>
+<li><b>The digits after the point:</b> 23 bits, here 0101000…. The 1 in front of the point is always there, so it does not have to be stored. Together these are 24 binary digits, about 7 decimal ones.</li>
+</ul>
 <div class="eqbox">
-$$x = (-1)^s \times 1.f_{\text{binary}} \times 2^{\,e - 127}.$$
+$$x = \pm\;1.\text{(fraction)}_{\text{binary}}\times2^{\,\text{exponent} - 127}.$$
 </div>
-<p>The leading 1 is implied, so the significand has 24 bits of precision. Between two consecutive powers of two the representable values are evenly spaced, and the spacing, one <b>unit in the last place</b> (ulp), doubles at every power of two:</p>
-$$\text{ulp}(x) = 2^{\lfloor\log_2|x|\rfloor - 23}, \qquad \frac{\text{ulp}(x)}{|x|} \in \left(2^{-24}, 2^{-23}\right].$$
-<p>The relative spacing is roughly constant, $\varepsilon = 2^{-23} \approx 1.19\times10^{-7}$, called <b>machine epsilon</b>: floats give about 7 significant decimal digits whatever the magnitude. The absolute spacing is not constant: 0.000 000 12 near 1, but 0.001 near 10 000 and 0.0625 near a million.</p>
+<p>Many simple numbers do not fit. In binary, 0.1 has endlessly many digits, like $\tfrac13$ in decimal. The nearest float is 0.100000001490….</p>
+<p><b>How far apart are the floats?</b> This is the most useful thing to know. The last of the 24 digits is worth less when the number is small, and more when it is large:</p>
+<div class="tablewrap"><table>
+<tr><th>Near</th><th>Gap to the next float</th></tr>
+<tr><td class="num">1</td><td class="num">0.00000012</td></tr>
+<tr><td class="num">1,000</td><td class="num">0.00006</td></tr>
+<tr><td class="num">10,000</td><td class="num">0.001</td></tr>
+<tr><td class="num">100,000</td><td class="num">0.008</td></tr>
+<tr><td class="num">1,000,000</td><td class="num">0.06</td></tr>
+<tr><td class="num">16,777,216</td><td class="num">2</td></tr>
+</table></div>
+<p>The gap is called one <b>ulp</b>, for "unit in the last place". It is always about a ten-millionth of the number itself. In the last row it is larger than 1: $16{,}777{,}216 + 1$ gives $16{,}777{,}216$ again. That is the first accident of section 1 on a real computer.</p>
 
 <figure>
 <div class="svgfig" id="fxBox"><svg id="fxFig" role="img" aria-label="The spacing between consecutive 32-bit floats as a function of their magnitude, a staircase on log-log axes, with a marker at the chosen value."></svg></div>
@@ -61,19 +105,21 @@ $$\text{ulp}(x) = 2^{\lfloor\log_2|x|\rfloor - 23}, \qquad \frac{\text{ulp}(x)}{
   <span><i class="swatch" style="border-color:var(--green)"></i> exponent (8 bits)</span>
   <span><i class="swatch" style="border-color:var(--blue)"></i> fraction (23 bits)</span>
 </div>
-<figcaption>Figure 1. The gap between a float and the next one up, against the value, both on log scales: a staircase that doubles at every power of two. The bits below are the float nearest to the chosen value. At 10 000, about the distance at which a renderer's camera may sit from the black hole, positions are quantized to steps of about a thousandth of a unit.</figcaption>
+<figcaption>Figure 1. The gap to the next float for numbers of every size. Both axes are logarithmic. It is a staircase, because the gap doubles at every power of two and stays the same in between. Below it are the 32 bits of the chosen number.</figcaption>
 </figure>
 
-<h2 id="2">2. Rounding, and when it is amplified</h2>
+<h2 id="3">3. Rounding and cancellation</h2>
 
-<p>IEEE 754 requires the basic operations ($+, -, \times, \div, \sqrt{}$) to be <b>correctly rounded</b>: the result is the exact result rounded to the nearest float, so</p>
-$$\operatorname{fl}(a \circ b) = (a \circ b)(1 + \delta), \qquad |\delta| \le 2^{-24} \approx 6\times10^{-8}.$$
-<p>One operation is harmless. Trouble comes from <b>cancellation</b>: when two nearly equal numbers are subtracted, the leading digits cancel, and the result's absolute error, inherited from rounding the inputs, becomes large relative to the small result. Subtracting itself is exact in this case (Sterbenz's lemma: if $y/2 \le x \le 2y$, then $x - y$ is exactly representable); the damage was done earlier, when the inputs were rounded.</p>
-<p>The classic case in this series is the factor $1 - r_s/r$ of the Schwarzschild metric near the horizon. Write $r = r_s(1 + \delta)$:</p>
-<ul>
-<li>$1 - r_s/r$: the division rounds $r_s/r \approx 1 - \delta$ with an absolute error up to $6\times10^{-8}$, and the subtraction keeps that error while the result is only $\delta$. Relative error: up to $6\times10^{-8}/\delta$, which is 0.06% at $\delta = 10^{-4}$.</li>
-<li>$(r - r_s)/r$: the subtraction is exact (Sterbenz), and the division adds one rounding. Relative error: $6\times10^{-8}$, at every $\delta$.</li>
-</ul>
+<p>Each basic operation gives the exact result, rounded to the nearest float. So one operation makes an error of at most half a gap. Compared to the result that is $2^{-24}$, or 0.000006%. By itself this is no problem at all.</p>
+<p>The second accident is called <b>cancellation</b>. In our case it happens in $1 - r_s/r$, the factor that says how slow clocks run near a black hole. Close to the horizon, $r_s/r$ is almost 1. Here is what a real float calculation gives with $r_s = 1$, for the float nearest to $r = 1.0001$:</p>
+<div class="tablewrap"><table>
+<tr><th>Formula</th><th>Result</th><th>Correct digits</th></tr>
+<tr><td>$1 - r_s/r$</td><td class="num">0.000100016594</td><td>4</td></tr>
+<tr><td>$(r - r_s)/r$</td><td class="num">0.000100006589</td><td>7</td></tr>
+<tr><td>exact</td><td class="num">0.000100006592</td><td></td></tr>
+</table></div>
+<p>The first one lost three of its seven digits. Farther out it is better: at $r = 1.001$ it has 5 correct digits, and at $r = 1.01$ it has 6. The second formula keeps all its digits, however close you get.</p>
+<p>It works because $r - r_s$ makes no error at all. If two floats are within a factor of 2 of each other, their difference is always exactly a float (<b>Sterbenz's lemma</b>). So the rule is: <b>if you must subtract nearly equal numbers, do it first, before anything has been rounded.</b></p>
 
 <figure>
 <div class="svgfig" id="cnBox"><svg id="cnFig" role="img" aria-label="Relative error of 1 - rs/r and of (r - rs)/r computed in 32-bit floats, against the distance from the horizon; the first grows as one over delta, the second stays at the rounding level."></svg></div>
@@ -82,16 +128,19 @@ $$\operatorname{fl}(a \circ b) = (a \circ b)(1 + \delta), \qquad |\delta| \le 2^
   <span><i class="swatch" style="border-color:var(--blue)"></i> $(r - r_s)/r$</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> $2^{-24}/\delta$</span>
 </div>
-<figcaption>Figure 2. Both formulas evaluated in float32 (emulated exactly with JavaScript's <code>Math.fround</code>) for 400 radii $r = r_s(1 + \delta)$, each compared with the exact value of the same formula for the same stored $r$. The naive form loses about one digit for every factor of 10 closer to the horizon, down to $\delta \approx 10^{-4}$. Closer still, the stored $r$ can take only a few values (floats near 1 are $1.2\times10^{-7}$ apart) and the naive error settles at about $\delta$ itself, still hundreds of times worse than the rearranged form, which keeps full precision everywhere.</figcaption>
+<figcaption>Figure 2. The relative error of both formulas for 400 distances from the horizon, with $r = r_s(1 + \delta)$, where $\delta$ (delta) is the small distance from the horizon, calculated with real 32-bit rounding. To the left is closer to the horizon. Coming from the right, the simple formula loses one digit for every factor of 10. It is worst at about ${\delta = 0.0002}$, where it is ten thousand times less accurate than the other one. Even closer, the rounding happens to hit $1 - \delta$ exactly, and the error gets smaller again.</figcaption>
 </figure>
 
-<h2 id="3">3. Cases a black hole renderer meets</h2>
+<h2 id="4">4. Where a renderer meets this</h2>
 
-<p><b>Large coordinates.</b> With the black hole at the origin and the camera at a distance of $10^4$ units, positions are quantized to $10^{-3}$. That is fine for gravity, but a ray march with steps of $10^{-4}$ there would not move at all: <code>pos + dir * 1e-4</code> rounds back to <code>pos</code>. Keep the step sizes well above the local ulp, and keep the black hole near the origin, where the precision is best and the action is.</p>
+<h3>Coordinates that are too large</h3>
+<p>With the camera 10,000 units from the origin, positions can only change in jumps of 0.001. That is fine for gravity. But a ray march with steps of 0.0001 would stand still there: <code>pos + dir * 1e-4</code> is <code>pos</code>. Keep the steps much larger than the gap. And put the black hole at the origin, so that the precision is best where you need it most.</p>
 
-<p><b>Overflow in powers.</b> The largest float is about $3.4\times10^{38}$. The acceleration $\propto \vect r/r^5$ overflows when $r^5$ does, past $r \approx 5\times10^7$, and $\infty/\infty$ is NaN. Pick units so that the scene sits between about $10^{-2}$ and $10^5$ (for example $r_s = 1$ or $r_s = 1000$), or compute $\vect r/r^5$ as $\hat{\vect r}\,(1/r)^4$.</p>
+<h3>Powers that overflow</h3>
+<p>The largest float is about $3.4\times10^{38}$. Everything above becomes infinity. The acceleration of light contains $r^5$, and it overflows at $r \approx 5\times10^7$. Infinity divided by infinity is not a number (NaN), and a NaN makes black or flickering pixels that the bloom spreads over the screen. So choose units in which the scene is between about 0.01 and 100,000, for example $r_s = 1$ or $r_s = 1000$. Do not calculate in meters.</p>
 
-<p><b>Time that keeps growing.</b> A rotating disk's angle is computed from the time since the start. If that time is a float, its ulp after one hour is 0.24 ms, after a day 7.8 ms, and after a week 62.5 ms: at 60 frames per second the angle no longer advances by the same amount each frame, and the rotation stutters.</p>
+<h3>Time that keeps growing</h3>
+<p>A disk turns with the time since the program was started. As a float, that time gets coarser and coarser. After one hour the gap is 0.24 ms. After a day it is 7.8 ms, and after a week 62.5 ms. A frame at 60 Hz takes 16.7 ms. So after a week most frames see no time go by, and then the time jumps.</p>
 
 <figure>
 <div class="svgfig" id="tmBox"><svg id="tmFig" role="img" aria-label="Frame-to-frame time increments at 60 frames per second when time is stored as a 32-bit float, after one hour, one day and one week of running."></svg></div>
@@ -99,36 +148,56 @@ $$\operatorname{fl}(a \circ b) = (a \circ b)(1 + \delta), \qquad |\delta| \le 2^
   <label>time since start <input id="tmT" type="range" min="0" max="6" step="0.01" value="4.94"> <b id="tmTOut"></b></label>
 </div>
 <div class="panel" id="tmRead"></div>
-<figcaption>Figure 3. Frame times at a steady 60 frames per second (16.67 ms, dashed) as seen through a time value stored in a 32-bit float. After a day the increments jump between 15.6 and 23.4 ms; after a week most frames see no time pass at all, and about every fourth sees 62.5 ms.</figcaption>
+<figcaption>Figure 3. The time between frames, as a 32-bit float sees it, at a steady 60 frames per second. Move the slider from an hour to a week. After a day, most steps are 15.6 ms and now and then one is 23.4 ms, so the rotation is no longer smooth.</figcaption>
 </figure>
 
-<p>The fix is to keep the large number in double precision on the CPU and send the shader only what it needs, already reduced:</p>
+<p>The cure: keep the large number on the CPU in double precision, which has about 16 digits. Remove the full turns there, because a disk that has turned 5000.3 times looks like one that has turned 0.3 times. Only then make it a float:</p>
 
 <pre class="language-csharp"><code class="language-csharp">// C# (Unity): reduce the angle in double precision before it becomes a float uniform.
 double angle = Time.timeAsDouble * diskTurnsPerSecond;
 angle -= System.Math.Floor(angle);                         // keep only the fraction of a turn
 shader.SetFloat("g_DiskAngle", (float)angle);</code></pre>
 
-<p><b>Long sums.</b> Adding many small numbers to a large running total loses the small ones: in float, $10^4 + 10^{-4} = 10^4$. If a shader accumulates a quantity over many steps, such as the path length, sum it relative to a nearby reference or use compensated (Kahan) summation. Lesson C6 accumulates light along the ray, which is safe because each added term is a small fraction of the light still to come, not of a large total.</p>
+<h3>Long sums</h3>
+<p>If you add many small numbers to a total that gets large, at some point they stop counting: as floats, $10{,}000 + 0.0001 = 10{,}000$. Adding up light along a ray (lesson C6) is safe. Every new part is a fraction of the light that can still come, and those that get lost are too small to be seen anyway.</p>
 
-<p><b>Precise and fast math.</b> HLSL compilers may reorder and fuse arithmetic, and GPUs evaluate some functions (division, <code>rsqrt</code>, <code>sin</code>, <code>exp</code>) with a few ulps of error rather than correctly rounded. Code that relies on an exact cancellation, like $(r - r_s)$ above, is safe because a single subtraction is always exact under Sterbenz's condition; code that relies on a particular order of a longer expression can mark the result <code>precise</code>.</p>
+<h3>Compilers that rearrange</h3>
+<p>The cure of section 3 depends on the order of the operations. A shader compiler may change the order to make the code faster. A single subtraction such as <code>r - rs</code> is safe. For longer expressions, HLSL has the keyword <code>precise</code>, which forbids such changes. Also, a GPU calculates division, <code>rsqrt</code>, <code>sin</code> and <code>exp</code> with an error of a few gaps, not half a gap.</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">// 1 - rs / r, accurate right down to the horizon.
 float LapseSquared(float r, float rs)
 {
-    return (r - rs) / r;       // r - rs is exact when rs/2 &lt;= r &lt;= 2 rs; one rounding in the division
+    // r - rs is exact when rs/2 &lt;= r &lt;= 2 rs, so only the division rounds
+    return (r - rs) / r;
 }</code></pre>
 
 <div class="callout">
-<b>Double precision on the GPU?</b> HLSL has <code>double</code>, but consumer GPUs run it at 1/32 to 1/64 of the float rate, and some do not support it in every stage. A real-time renderer uses floats and arranges its formulas, its units and its uniforms so that floats are enough. An offline reference renderer can use doubles to check that the float version is not losing anything.
+<b>Why not use double everywhere?</b> HLSL has <code>double</code>, but on graphics cards for games it runs at 1/32 or 1/64 of the speed of <code>float</code>. So a real-time renderer arranges its formulas and its units so that floats are enough. A slow reference version with doubles is a good way to check that nothing was lost.
 </div>
 
-<h2 id="4">4. Takeaways</h2>
+<h2 id="5">5. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>On the three-digit computer, what is $0.4 + 0.4 + 0.4 + 100$, added from left to right? And $100 + 0.4 + 0.4 + 0.4$?</summary>
+<p>The first: 0.4, 0.8, 1.2, then 101.2, stored as 101. The second: 100 every time. Exact is 101.2. Adding the small numbers first is better.</p>
+</details>
+<details class="worked"><summary>What is wrong with this loop? <code>for (float t = 0; t != 1.0; t += 0.1)</code></summary>
+<p>0.1 is not exactly a float. After ten steps <code>t</code> is 1.0000001, not 1, and the loop never ends. Use an integer to count and compute <code>t = i * 0.1</code>.</p>
+</details>
+<details class="worked"><summary>A game world uses meters, and the player is 1000 km from the origin. Why does everything shake?</summary>
+<p>At 1,000,000 the gap is 0.06, so positions jump in steps of 6 cm. The usual cure is to move the origin to the player.</p>
+</details>
+<details class="worked"><summary>For large $x$, $\sqrt{x + 1} - \sqrt x$ loses its digits. How can you rewrite it?</summary>
+<p>Multiply and divide by the sum of the two roots: $\frac{1}{\sqrt{x + 1} + \sqrt x}$. There is no subtraction any more. For $x = 10^6$ in floats, the first form gives 0.000488 and the second 0.000500, which is right.</p>
+</details>
+
+<h2 id="6">6. Takeaways</h2>
 <ul>
-<li><b>float32</b>: 24-bit significand; relative spacing $\varepsilon = 2^{-23} \approx 1.2\times10^{-7}$; absolute spacing grows with magnitude (0.001 at 10 000).</li>
-<li><b>Each operation</b> rounds with relative error at most $2^{-24}$; <b>cancellation</b> turns absolute errors into large relative ones. Rearrange: $(r - r_s)/r$, not $1 - r_s/r$.</li>
-<li><b>Units:</b> keep the scene within about $10^{-2}$ to $10^5$; powers like $r^5$ overflow past $5\times10^7$.</li>
-<li><b>Time and other growing values:</b> reduce them in double precision on the CPU before sending them as floats.</li>
+<li><b>float32</b> has 24 binary digits, about 7 decimal ones. The gap to the next float grows with the number: 0.001 at 10,000.</li>
+<li><b>Small plus large:</b> what is smaller than half the gap disappears.</li>
+<li><b>Cancellation:</b> subtracting nearly equal numbers uncovers their rounding errors. Subtract first: $(r - r_s)/r$, not $1 - r_s/r$.</li>
+<li><b>Units:</b> keep the scene between about 0.01 and 100,000. $r^5$ overflows above $5\times10^7$.</li>
+<li><b>Time and other growing numbers:</b> reduce them in double precision on the CPU, then convert to float.</li>
 </ul>
 
 <p class="small">References: IEEE Standard for Floating-Point Arithmetic, IEEE 754-2019. D. Goldberg, "What every computer scientist should know about floating-point arithmetic", <i>ACM Computing Surveys</i> 23, 5 (1991). N. J. Higham, <i>Accuracy and Stability of Numerical Algorithms</i>, 2nd ed., SIAM (2002), chapters 1 and 2 (Sterbenz's lemma, cancellation). Microsoft, Direct3D 11 floating-point rules (allowed error of GPU operations).</p>
@@ -136,7 +205,7 @@ float LapseSquared(float r, float rs)
 <nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
   <a class="prev" href="A_16_adaptive_steps.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A16 — Choosing the step size</a>
   <a class="toc" href="index.html#ch-A">Table of contents</a>
-  <a class="next" href="B_01_spacetime.html" rel="next">B1 — Spacetime and special relativity <span class="ico" aria-hidden="true">►</span></a>
+  <a class="next" href="A_18_jacobian_and_tensors.html" rel="next">A18 — Changing coordinates: the Jacobian and tensors <span class="ico" aria-hidden="true">►</span></a>
 </nav>
 
 </div>

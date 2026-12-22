@@ -32,17 +32,35 @@ table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
 </nav>
 
 <h1>Schwarzschild vs Kerr</h1>
-<p class="sub">The same disk, sky and camera rendered with both tracers: shadow shift, an asymmetric photon ring, a twisted sky, and what it costs. Also what this renderer does not model yet.</p>
+<p class="sub">The same disk, the same sky and the same camera, but now the hole spins. What changes in the picture, what does not, and what does it cost?</p>
 
-<p class="lead">Lessons D9 to D11 built a Kerr tracer that plugs into the scene of part C unchanged: same disk, same sky, same camera, same step rule. This lesson puts the two tracers side by side. Some changes are obvious once you know where to look, some are subtle, and some that you might expect are missing, because the disk itself still knows nothing about the spin. All the pictures on this page are rendered live on your GPU.</p>
+<p class="lead">For eleven lessons we have worked toward this moment. The tracer of lesson D10 replaces the one of chapter C, and nothing else in the scene changes. So every difference that you see on this page comes from the spin and from nothing else. Some differences are obvious, if you know where to look. Others are small. And one big effect that you may expect is missing completely. All pictures here are rendered live on your graphics card.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> With the disk unchanged, spin moves and flattens the shadow toward the side that comes toward the camera, squeezes the photon ring on that side, and twists the sky around the hole, most visibly at high spin and seen edge-on; at spin 0 the Kerr tracer reproduces the Schwarzschild image, and it costs about 1.5 to 2.5 times as much per frame, from heavier derivatives, a larger step budget and the missing captured-ray shortcut.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Units</b> (<a href="D_01_why_black_holes_spin.html#3">D1</a>): the scene is measured in $r_s$, and the formulas of chapter D in $M$. $r_s = 2M$.</li>
+<li><b>Shadow with spin</b> (<a href="D_08_kerr_shadow.html#3">D8</a>): it is shifted to one side, flat on the side that comes toward the camera, and as tall as before. From above it is almost round.</li>
+<li><b>Photon ring</b> (<a href="B_08_light_around_black_hole.html#5">B8</a>): a thin image of the disk at the edge of the shadow, from rays that go around the hole.</li>
+<li><b>Tracer</b> (<a href="D_10_hamiltonian_tracer.html#6">D10</a>): it follows position and momentum, and it works with any spin.</li>
+<li><b>Early exit</b> (<a href="C_04_early_exit.html#2">C4</a>): the tracer of chapter C knows at the camera which rays fall in. The new one does not.</li>
+</ul>
 </div>
 
-<h2 id="1">1. A contact sheet</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> The spin shifts the shadow and makes it flat on the side that comes toward the camera, presses the photon ring against it on that side, and twists the sky near the hole; the image of the disk changes only a little; at spin 0 the picture is the same as in chapter C; and the new tracer costs about 1.5 to 3 times as much.
+</div>
 
-<p>Figure 1 renders the scene of lesson C10 with the Kerr tracer at four spins, from four viewpoints. Positive spin turns the same way as the disk, so the hole's left side comes toward the camera.</p>
+<h2 id="1">1. What should we expect?</h2>
+
+<p>Before you look, make a prediction. It is the best way to learn from a picture. The camera is at a distance of $11\,r_s$, nearly at the height of the disk. The spin is 0.9. The left side of the hole comes toward us.</p>
+<p><b>How large is the shadow on the screen?</b> The picture is 1080 pixels high, with a field of view of 60°. So half of the picture, 540 pixels, covers an angle of 30°. At a distance of $11\,r_s$ this is a height of $11\cdot\tan30° = 6.35\,r_s$. Something with the size of $1\,r_s$ at the distance of the hole covers about</p>
+$$\frac{540}{11\cdot\tan30°} = 85 \text{ pixels}.$$
+<p>The shadow without spin has a width of $10.39\,M = 5.2\,r_s$, so about 440 pixels.</p>
+<p><b>How much does the spin change it?</b> Look at the table in lesson D8. The width becomes $9.68\,M = 4.84\,r_s$, about 410 pixels. The middle moves by $2.0\,M = 1\,r_s$ to the right. That is 85 pixels. You will see this easily.</p>
+<p>(These numbers are for a camera that is very far away. At $11\,r_s$ they are a good estimate.)</p>
+
+<h2 id="2">2. Four spins</h2>
 
 <figure>
 <div class="sheet" id="sheet" role="img" aria-label="Four renders of the black hole with its disk at spins 0, 0.6, 0.9 and 0.99 from the chosen viewpoint."></div>
@@ -53,22 +71,21 @@ table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
   <button id="shV3" type="button">close to the shadow</button>
 </div>
 <div class="panel" id="sheetRead"></div>
-<figcaption>Figure 1. The same scene ($r_s = 1$, disk from 2 to 10 $r_s$, procedural textures) traced through the Kerr spacetime at spins 0, 0.6, 0.9 and 0.99, from the viewpoint chosen with the buttons: just outside the disk (the default camera of part C), edge-on from 15 $r_s$, from 60° above the disk, and from 4.2 $r_s$, where the shadow fills much of the view. Spin 0 is identical to the Schwarzschild image of part C. Rendered on your GPU.</figcaption>
+<figcaption>Figure 1. The same scene with a spin of 0, 0.6, 0.9 and 0.99, live. The buttons change the camera: just outside the disk, exactly from the side, from 60° above, and close to the shadow. The first picture, with spin 0, is the one from chapter C.</figcaption>
 </figure>
 
-<h2 id="2">2. What to look for</h2>
-
-<ul>
-<li><b>The shadow shifts and flattens.</b> Lesson D8's lopsided outline, now in context: at spin 0.9 and 0.99 the dark region moves right, away from the approaching side, and its left edge straightens. Seen from 60° above, the effect is smaller, as lesson D8's Figure 1 predicted for smaller angles from the axis.</li>
-<li><b>The photon ring is asymmetric.</b> The thin bright ring hugging the shadow, made of rays that circled the hole before reaching the disk (lesson D7), is squeezed against the shadow on the approaching side, where the photon orbits come close, and pushed out on the other.</li>
-<li><b>The lensed disk changes little.</b> The disk's image above and below the shadow is made of rays that pass well outside the photon region, where the spin matters less. Its inner edge, at $2\,r_s = 4M$, is the same at every spin because the disk is the same (see section 4).</li>
-<li><b>The sky twists.</b> Close to the shadow the background is dragged around the axis; it shows best seen from above, as a slight spiral in the stars nearest the shadow.</li>
-<li><b>Negative spin mirrors it.</b> In Figure 2, a negative spin is the positive one seen in a mirror: the flat edge moves to the right.</li>
-</ul>
+<p>Compare the first picture with the last one, and go through this list:</p>
+<ol>
+<li><b>The shadow has moved</b> to the right, and its left edge is nearly straight. That is lesson D8.</li>
+<li><b>The photon ring</b>, the thin bright line around the shadow, is no longer the same on both sides. On the left it is pressed against the shadow. There light can circle closer to the hole (lesson D7).</li>
+<li><b>The disk</b> above and below the shadow looks almost the same as before. Its light passes the hole at a larger distance, where the spin is weak. Remember that $\omega$ falls with $r^3$ (lesson D4).</li>
+<li><b>The sky</b> close to the shadow is twisted a little around the axis. You see it best from 60° above. Without spin the stars there are pushed straight outward.</li>
+<li><b>From above</b>, everything is weaker. From there no side comes toward you (lesson D8 again).</li>
+</ol>
 
 <h2 id="3">3. Side by side</h2>
 
-<p>Figure 2 renders the same view with both tracers and puts them on either side of a divider you can drag. The left half comes from part C's Schwarzschild tracer (planar orbits, the acceleration of lesson B9, 500 steps, early exit), the right half from this chapter's Kerr tracer at the chosen spin. At spin 0 the halves join seamlessly: the two tracers integrate the same light rays in different ways, and lesson D13 measures how close they come.</p>
+<p>Small changes are hard to see if you have to move your eyes from one picture to the next. So here are both in one picture.</p>
 
 <figure>
 <canvas id="cmpCanvas" width="1400" height="788" role="img" aria-label="A render of the black hole split by a draggable divider: Schwarzschild on the left, Kerr on the right."></canvas>
@@ -83,42 +100,65 @@ table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
   <button id="cmpT" type="button">time both</button>
 </div>
 <div class="panel" id="cmpRead"></div>
-<figcaption>Figure 2. Drag the image to move the divider. Left: the Schwarzschild tracer. Right: the Kerr tracer at the chosen spin. Both see the same disk, sky and camera. <i>Time both</i> measures the two tracers on this view on your GPU, at the size shown in the readout.</figcaption>
+<figcaption>Figure 2. Drag the line. On the left is the tracer of chapter C, on the right the new one with the spin of the slider. Begin with spin 0: the two halves fit together, and you cannot find the line without its marking. Then raise the spin and move the line over the shadow. Try a negative spin too: now the flat side is on the right.</figcaption>
 </figure>
 
-<h2 id="4">4. What is not modeled yet</h2>
+<p>The test with spin 0 is more than a nice game. The two tracers work in completely different ways. One uses an acceleration formula, the other a Hamiltonian in strange coordinates. If the picture fits together, both are very probably correct. Lesson D13 measures how well.</p>
 
-<p>The renderer changes how light travels, but not what the disk is or how its light is seen. Four things that a real spinning black hole would show are missing, and part E adds them:</p>
+<h2 id="4">4. What is still missing</h2>
+
+<p>If you know pictures of black holes from research, you may be disappointed. In them, one side of the disk is much brighter than the other. Here both sides are the same. Why? Because we have changed only the way of the <i>light</i>. The disk does not know yet that the hole spins, or that its own gas moves:</p>
 <ul>
-<li><b>The disk's inner edge.</b> A disk turning with the hole can reach the innermost stable circular orbit, which moves in from $6M$ to $2.32M$ at spin 0.9 (lesson D5). Here the disk still starts at $4M$ for every spin.</li>
-<li><b>Doppler beaming.</b> Gas orbiting at a third or half of the speed of light is much brighter on the side coming toward you and dimmer on the other. This is the largest change in a real image, and it is absent here, as it was from <i>Interstellar</i>'s disk.</li>
-<li><b>Gravitational redshift.</b> Light climbing out from near the hole loses energy, which dims and reddens the inner disk.</li>
-<li><b>Frame dragging of the gas, and the observer.</b> The gas near the hole is dragged along with it; the camera here is at rest in Kerr–Schild coordinates rather than a locally non-rotating observer (lesson D4), which changes the aberration close to the hole.</li>
+<li><b>The gas moves fast</b>, at a quarter of the speed of light in the outer disk and at more than half of it near the inner edge. The side that comes toward us should be much brighter. This is the largest effect of all.</li>
+<li><b>Light loses energy</b> on its way out. The inner disk should be redder and darker.</li>
+<li><b>The disk begins at $4M$</b> for every spin. With a spin of 0.9 it could reach in to $2.32M$ (lesson D5).</li>
+<li><b>The camera</b> hovers. Another observer at the same place, who moves along with space, sees a slightly different picture.</li>
 </ul>
-<p>Because those effects are missing, the most recognizable sign of spin in astrophysical images, a lopsided bright crescent, is not there yet; what is there is the geometry of the spacetime.</p>
+<p>Chapter E adds all of this, one after the other. The film <i>Interstellar</i> left out the first two on purpose, because the makers thought that a lopsided disk, dark on one side and bluish white on the other, would confuse the audience.</p>
 
 <h2 id="5">5. What it costs</h2>
 
-<p>The Kerr tracer costs more for three reasons: each derivative evaluation is about four times as heavy as the Schwarzschild acceleration (a few square roots and divisions per RK4 stage, lesson D10); the step budget is 4000 instead of 500, which matters only for the rays that need it; and there is no captured-ray early exit (lesson C4), because deciding capture at the camera would need Carter's constant tested against the critical curve. A complete renderer at 1920×1080 on a desktop GPU (an RTX 5070) measured:</p>
-
-<table class="sizes">
-<tr><th>view</th><th>Schwarzschild</th><th>Kerr, spin 0</th><th>Kerr, spin 0.9</th></tr>
-<tr><td>default camera, just outside the disk</td><td class="num">3.6 ms</td><td class="num">6.3 ms</td><td class="num">6.7 ms</td></tr>
-<tr><td>close to the disk</td><td class="num">2.3 ms</td><td class="num">4.4 ms</td><td class="num">4.9 ms</td></tr>
-<tr><td>edge-on</td><td class="num">2.8 ms</td><td class="num">5.7 ms</td><td class="num">5.9 ms</td></tr>
-<tr><td>from above</td><td class="num">2.5 ms</td><td class="num">4.9 ms</td><td class="num">5.1 ms</td></tr>
-<tr><td>shadow filling the screen</td><td class="num">1.8 ms</td><td class="num">4.5 ms</td><td class="num">5.7 ms</td></tr>
-</table>
-
-<p>The last view shows the missing early exit most: 69% of its pixels are captured rays, which the Schwarzschild tracer stops at the disk's inner radius and the Kerr tracer follows all the way to the horizon. Spin itself adds only a little, mostly through the rays that wind near the photon orbits. Still, 7 ms leaves plenty of room in a 16.7 ms frame at 60 frames per second.</p>
-
-<h2 id="6">6. Takeaways</h2>
+<p>These times are from a full renderer at 1920×1080 on an RTX 5070. The first column is the tracer of lesson C10.</p>
+<div class="tablewrap"><table class="sizes">
+<tr><th>view</th><th>chapter C</th><th>Kerr, spin 0</th><th>Kerr, spin 0.9</th><th>factor</th></tr>
+<tr><td>just outside the disk</td><td class="num">3.6 ms</td><td class="num">6.3 ms</td><td class="num">6.7 ms</td><td class="num">1.9</td></tr>
+<tr><td>close to the disk</td><td class="num">2.3 ms</td><td class="num">4.4 ms</td><td class="num">4.9 ms</td><td class="num">2.1</td></tr>
+<tr><td>from the side</td><td class="num">2.8 ms</td><td class="num">5.7 ms</td><td class="num">5.9 ms</td><td class="num">2.1</td></tr>
+<tr><td>from above</td><td class="num">2.5 ms</td><td class="num">4.9 ms</td><td class="num">5.1 ms</td><td class="num">2.0</td></tr>
+<tr><td>shadow fills the screen</td><td class="num">1.8 ms</td><td class="num">4.5 ms</td><td class="num">5.7 ms</td><td class="num"><b>3.2</b></td></tr>
+</table></div>
+<p>Why is it slower? There are three reasons:</p>
 <ul>
-<li><b>Spin is visible</b> in the shadow's shift and flat edge, the asymmetric photon ring and the twisted sky; strongest edge-on and at high spin.</li>
-<li><b>The lensed disk changes little</b>, because those rays stay outside the photon region and the disk is unchanged.</li>
-<li><b>Spin 0 reproduces Schwarzschild</b>: a strong check, measured in lesson D13.</li>
-<li><b>Missing physics</b>: the inner edge at the ISCO, Doppler beaming, redshift and the gas's frame dragging, the subject of part E.</li>
-<li><b>Cost</b>: about 1.5 to 2.5 times the Schwarzschild tracer, mostly from heavier derivatives and the missing early exit.</li>
+<li>One evaluation of the slopes costs about four times as much as the old acceleration (lesson D10). The disk costs the same as before, so the whole picture is only about twice as slow.</li>
+<li>Some rays need far more steps. This is the difference between the third and the fourth column.</li>
+<li>There is no early exit for rays that fall in. In the last view, 69% of the pixels are such rays. The old tracer stops them at the inner edge of the disk, and the new one follows them to the horizon. That is why the last line has the largest factor.</li>
+</ul>
+<p>6.7 milliseconds are still 150 frames per second. For a game it would be expensive. For a black hole it is fine.</p>
+
+<h2 id="6">6. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>You move the camera from $11\,r_s$ to $22\,r_s$. By how many pixels is the middle of the shadow shifted now, for a spin of 0.9?</summary>
+<p>Everything is half as large: about 43 pixels. The shape stays the same.</p>
+</details>
+<details class="worked"><summary>In a picture, the shadow is perfectly round. Is the spin zero?</summary>
+<p>Not necessarily. If you look along the axis, it is round for every spin.</p>
+</details>
+<details class="worked"><summary>Why does the lensed image of the disk above the shadow change so little?</summary>
+<p>Its light passes the hole outside of the photon region. There the turning of space is already weak, because it falls with $r^3$.</p>
+</details>
+<details class="worked"><summary>Which one would you optimize first: the cost of the slopes, or the missing early exit?</summary>
+<p>It depends on the view. For the normal camera, only about 8% of the pixels fall in, so the slopes are more important. If the shadow fills the screen, it is the early exit. Measure first (lesson C10).</p>
+</details>
+
+<h2 id="7">7. Takeaways</h2>
+<ul>
+<li><b>Clearly visible:</b> the shadow shifts, by about 85 pixels in our standard view at a spin of 0.9, and it becomes flat on one side.</li>
+<li><b>Visible if you look closely:</b> the photon ring is not the same on both sides, and the sky near the shadow is twisted.</li>
+<li><b>Almost unchanged:</b> the image of the disk.</li>
+<li><b>Spin 0</b> gives the picture of chapter C.</li>
+<li><b>Missing:</b> the light of moving gas, redshift, and the correct inner edge. That is chapter E.</li>
+<li><b>Cost:</b> about twice as much, up to three times when the shadow fills the screen.</li>
 </ul>
 
 <p class="small">References: O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie <i>Interstellar</i>", <i>Classical and Quantum Gravity</i> 32, 065001 (2015). J.-P. Luminet, "Image of a spherical black hole with thin accretion disk", <i>Astronomy and Astrophysics</i> 75, 228 (1979). J. M. Bardeen, W. H. Press and S. A. Teukolsky, "Rotating black holes: locally nonrotating frames, energy extraction, and scalar synchrotron radiation", <i>Astrophysical Journal</i> 178, 347 (1972).</p>

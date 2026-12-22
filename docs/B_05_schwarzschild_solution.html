@@ -29,76 +29,141 @@ table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
 </nav>
 
 <h1>The Schwarzschild solution</h1>
-<p class="sub">Solving Einstein's vacuum equations for the spacetime around a static, spherical mass, in three short steps. What its coordinates $r$ and $t$ really measure, why the horizon at $r_s = 2GM/c^2$ only looks singular, where the real singularity is, and how small things must become to turn into black holes.</p>
+<p class="sub">The metric of a black hole, found on one page. It contains a single new number, $1 - r_s/r$, and that number says everything: how slow clocks are, how much space is stretched, and where the point of no return is.</p>
 
-<p class="lead">Lesson B4 ended with the equation that empty space must obey: $R_{\mu\nu} = 0$. In December 1915, a month after Einstein published it, Karl Schwarzschild, an astronomer then serving in the German army on the Russian front, found its first exact solution: the spacetime outside a static, spherical mass. Einstein had not expected an exact solution to be found so soon, or to be so simple. Schwarzschild died of an illness the following May, and his solution became the foundation of everything after it: the bending of light, the perihelion of Mercury, and the black hole that this series renders. This page solves the equations by hand, using only the tools of parts A and B, and then explores what the solution means.</p>
+<p class="lead">In December 1915 Karl Schwarzschild, an astronomer, served in the German army at the Russian front. Einstein had published his equations a month before. Schwarzschild solved them for the empty space around a round mass, sent the result to Einstein, and died half a year later from an illness. Everything we render in chapter C uses his solution. On this page we find it, and then we take our time to understand what its letters mean, because $r$ and $t$ are not what they seem to be.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Metric</b> (<a href="A_03_metric_tensor.html#6">A3</a>): the rule for distances and times. In spacetime the time part has a minus sign. On a sphere of radius $r$ a small step has the squared length $r^2(\dd\theta^2 + \sin^2\theta\,\dd\phi^2)$.</li>
+<li><b>Proper time</b> (<a href="B_01_spacetime.html#5">B1</a>): what a clock itself shows, $\dd\tau^2 = -\dd s^2$ (with $c = 1$). Light has $\dd s^2 = 0$.</li>
+<li><b>Weak gravity</b> (<a href="B_03_gravity_as_geometry.html#6">B3</a>): $g_{tt} = -(1 + 2\Phi)$ with Newton's potential $\Phi = -GM/r$. Clocks lower down are slow.</li>
+<li><b>Empty space</b> (<a href="B_04_einstein_equations.html#6">B4</a>): Einstein's equations become $R_{\mu\nu} = 0$. $R_{\mu\nu}$ is the Ricci tensor, the part of the curvature that changes volumes.</li>
+<li><b>Funnel picture</b> (<a href="A_10_embedding_diagrams.html#3">A10</a>): around a black hole there is more room between two circles than their sizes suggest.</li>
+</ul>
+</div>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> Outside any spherical mass, static or not, spacetime is $\dd s^2 = -\left(1 - \frac{r_s}{r}\right)c^2\dd t^2 + \frac{\dd r^2}{1 - r_s/r} + r^2\dd\Omega^2$ with $r_s = 2GM/c^2$, where $r$ is defined by the area of spheres (not the distance to the center) and $t$ is the time of a distant clock; the blow-up at $r = r_s$ is a failure of these coordinates, like the equator in the coordinate $r = \sin\theta$ on a sphere, while $r = 0$ is a true singularity where curvature becomes infinite.
+<strong>One-sentence summary.</strong> Outside every round mass the metric is $\dd s^2 = -\left(1 - \frac{r_s}{r}\right)c^2\dd t^2 + \frac{\dd r^2}{1 - r_s/r} + r^2(\dd\theta^2 + \sin^2\theta\,\dd\phi^2)$ with $r_s = 2GM/c^2$; here $r$ comes from the size of a circle and is not the distance to the center, $t$ is the time of a clock far away, the horizon at $r = r_s$ is a place where only these coordinates fail, and at $r = 0$ the curvature itself becomes infinite.
 </div>
 
-<h2 id="1">1. The assumptions, and the most general metric that fits them</h2>
+<h2 id="1">1. What are we looking for?</h2>
 
-<p>Solving ten coupled nonlinear equations in general is hopeless, so assume as much symmetry as the problem allows:</p>
+<p>We want the metric of the empty space around a mass. In general, that would be 10 unknown functions of 4 coordinates, which is hopeless. But our mass is round and nothing moves, and this helps a lot.</p>
+<p><b>Round</b> means that space consists of nested spheres, like an onion. How do we label the spheres? The natural idea is to use the distance from the center. But we do not know yet how distances work here, and inside a black hole there may not be a center. So we use something that you can measure without going there: walk once around a sphere and measure the length of your way. Call it $2\pi r$. <b>This is the definition of $r$:</b> the circumference divided by $2\pi$.</p>
+<p><b>Nothing moves</b> means that $t$ does not appear in the metric.</p>
+<p>Now write the metric of flat space, and put an unknown factor wherever something could change:</p>
+$$\dd s^2 = -A(r)\,\dd t^2 + B(r)\,\dd r^2 + r^2\left(\dd\theta^2 + \sin^2\theta\,\dd\phi^2\right).$$
 <ul>
-<li><b>Spherical symmetry.</b> Space is arranged in nested spheres, and nothing distinguishes one direction on a sphere from another. Each sphere has an area, and we <i>define</i> the coordinate $r$ of a sphere by writing its area as $4\pi r^2$, or its circumference as $2\pi r$. That is the only labeling every observer agrees on, and it does not say how far the sphere is from the center. For a black hole, there turns out to be no center in space at all.</li>
-<li><b>Static.</b> Nothing changes with time, and running time backward changes nothing either (no rotation), so the metric has no cross term $\dd t\,\dd r$ and nothing depends on $t$.</li>
-<li><b>Vacuum.</b> We solve for the region outside the mass, where $T_{\mu\nu} = 0$ and Einstein's equations reduce to $R_{\mu\nu} = 0$.</li>
-<li><b>Flat far away.</b> At large $r$ spacetime becomes Minkowski space in spherical coordinates (lesson B1).</li>
+<li>$A$ tells how fast clocks tick at each $r$.</li>
+<li>$B$ tells how much the distance between two neighboring spheres is stretched.</li>
+<li>The part with the angles has no unknown factor, because we chose $r$ so that the spheres have the right size.</li>
 </ul>
-<p>With these assumptions, two unknown functions of $r$ remain. Writing them as exponentials keeps them positive and makes the algebra shorter (with $c = 1$ from here on):</p>
-<div class="eqbox">
-$$\dd s^2 = -e^{2\alpha(r)}\,\dd t^2 + e^{2\beta(r)}\,\dd r^2 + r^2\left(\dd\theta^2 + \sin^2\theta\,\dd\phi^2\right).$$
-</div>
-<p>The last term says that a sphere of coordinate $r$ is an ordinary sphere of radius $r$, with the metric of lesson A3. The angles are the usual ones. The whole job is now to find $\alpha(r)$ and $\beta(r)$.</p>
+<p>Two unknown functions of one variable are left. Far away they must both become 1, because there is no gravity there.</p>
 
-<h2 id="2">2. Solving $R_{\mu\nu} = 0$ in three steps</h2>
+<h2 id="2">2. The solution in three steps</h2>
 
-<p>The recipe of lessons A5 and A9: Christoffel symbols from the metric's first derivatives, then the Ricci tensor from their derivatives. A prime means $\dd/\dd r$.</p>
-
-<details class="worked"><summary>Worked example: the Christoffel symbols of the general static, spherical metric</summary>
-<p>With $\Gamma^\lambda{}_{\mu\nu} = \frac12 g^{\lambda\sigma}(\partial_\mu g_{\sigma\nu} + \partial_\nu g_{\sigma\mu} - \partial_\sigma g_{\mu\nu})$ and a diagonal metric, most terms vanish. For example, only $g_{tt}$ depends on $r$ among the time components, so</p>
-$$\Gamma^t{}_{tr} = \tfrac12 g^{tt}\,\partial_r g_{tt} = \tfrac12\left(-e^{-2\alpha}\right)\left(-2\alpha' e^{2\alpha}\right) = \alpha'.$$
-<p>The complete list of nonzero symbols (each symmetric in its lower indices):</p>
-$$\begin{gathered}
-\Gamma^t{}_{tr} = \alpha', \qquad \Gamma^r{}_{tt} = e^{2(\alpha-\beta)}\alpha', \qquad \Gamma^r{}_{rr} = \beta', \qquad \Gamma^r{}_{\theta\theta} = -r e^{-2\beta}, \qquad \Gamma^r{}_{\phi\phi} = -r e^{-2\beta}\sin^2\theta, \\
-\Gamma^\theta{}_{r\theta} = \Gamma^\phi{}_{r\phi} = \frac1r, \qquad \Gamma^\theta{}_{\phi\phi} = -\sin\theta\cos\theta, \qquad \Gamma^\phi{}_{\theta\phi} = \cot\theta.
-\end{gathered}$$
-<p>The last four are those of a sphere (lesson A5). $\Gamma^r{}_{tt}$ is the one that makes things fall: in the geodesic equation of a slow body it gives $\ddot r \approx -\Gamma^r{}_{tt}$, as in lesson B3.</p>
-</details>
-
-<p>A page of algebra (Carroll's textbook, section 5.2, has it line by line, and the curvature calculator of lesson B4 confirms it numerically) gives the Ricci tensor:</p>
-$$\begin{aligned}
-R_{tt} &= e^{2(\alpha-\beta)}\left[\alpha'' + \alpha'^2 - \alpha'\beta' + \tfrac2r\alpha'\right], \\
-R_{rr} &= -\alpha'' - \alpha'^2 + \alpha'\beta' + \tfrac2r\beta', \\
-R_{\theta\theta} &= e^{-2\beta}\left[r(\beta' - \alpha') - 1\right] + 1, \qquad R_{\phi\phi} = \sin^2\theta\,R_{\theta\theta},
-\end{aligned}$$
-<p>and all the other components are zero. Setting them to zero:</p>
-<p><b>Step 1.</b> Combine the first two so that the second derivatives cancel:</p>
-$$e^{2(\beta-\alpha)}R_{tt} + R_{rr} = \frac2r\left(\alpha' + \beta'\right) = 0 \quad\Longrightarrow\quad \alpha + \beta = \text{constant}.$$
-<p>Far away the metric must become flat, $\alpha, \beta \to 0$, so the constant is zero and $\beta = -\alpha$: the time and radial factors are inverses of each other, $g_{tt}\,g_{rr} = -1$.</p>
-<p><b>Step 2.</b> Put $\beta = -\alpha$ into $R_{\theta\theta} = 0$:</p>
-$$e^{2\alpha}\left(2r\alpha' + 1\right) = 1 \quad\Longleftrightarrow\quad \frac{\dd}{\dd r}\left(r\,e^{2\alpha}\right) = 1 \quad\Longrightarrow\quad r\,e^{2\alpha} = r - r_s,$$
-<p>with an integration constant $r_s$. So $e^{2\alpha} = 1 - r_s/r$ and $e^{2\beta} = 1/(1 - r_s/r)$. The remaining equation, $R_{tt} = 0$, is then satisfied automatically, as the Bianchi identity of lesson B4 promises.</p>
-<p><b>Step 3.</b> Identify the constant. Far away, lesson B3 showed that $g_{tt} \approx -(1 + 2\Phi/c^2)$, with Newton's potential $\Phi = -GM/r$. Comparing with $-(1 - r_s/r)$ gives $r_s = 2GM/c^2$. The result is the <b>Schwarzschild metric</b>:</p>
+<p>We need $R_{\mu\nu} = 0$. To get the Ricci tensor from this metric, you follow the pipeline of lesson B4: metric, Christoffel symbols, curvature. It takes a page of patient work (or one second in the calculator of that lesson), and you can open the box below for the result. What comes out are two surprisingly simple conditions.</p>
+<p><b>Step 1.</b> The first condition says that $A\cdot B$ does not change with $r$. Far away, $A = B = 1$. So everywhere</p>
+$$B = \frac1A.$$
+<p>Where clocks are slow, space is stretched by the same factor. Only one unknown function is left.</p>
+<p><b>Step 2.</b> The second condition is</p>
+$$\frac{\dd}{\dd r}\left(r\,A\right) = 1.$$
+<p>In words: the quantity $r\,A$ grows by exactly 1 when $r$ grows by 1. Which function does that? $r$ itself, plus or minus some constant. Call the constant $r_s$:</p>
+$$r\,A = r - r_s \quad\Rightarrow\quad A = 1 - \frac{r_s}{r}.$$
+<p><b>Step 3.</b> What is this constant? Compare with weak gravity. Lesson B3 found $A = 1 + 2\Phi/c^2$ with $\Phi = -GM/r$, so $A = 1 - \frac{2GM}{c^2\,r}$. It has the same form, and we can read off $r_s = 2GM/c^2$. This is the <b>Schwarzschild metric</b>:</p>
 <div class="eqbox">
 $$\dd s^2 = -\left(1 - \frac{r_s}{r}\right)c^2\,\dd t^2 + \frac{\dd r^2}{1 - \dfrac{r_s}{r}} + r^2\left(\dd\theta^2 + \sin^2\theta\,\dd\phi^2\right), \qquad r_s = \frac{2GM}{c^2}.$$
 </div>
-<p>One integration constant, one physical parameter: a Schwarzschild black hole is described completely by its mass. Its Christoffel symbols follow from the list above with $\alpha' = -\beta' = \frac{r_s}{2r(r - r_s)}$; for example $\Gamma^r{}_{tt} = \frac{r_s(r - r_s)}{2r^3}$ and $\Gamma^r{}_{\theta\theta} = -(r - r_s)$. They are all a light ray needs, and lessons B8, B9 and C use them.</p>
+<p>There is only one constant in it, the mass. A black hole that does not rotate has no other property, no matter what fell in to make it.</p>
 
-<div class="callout math">
-<b>How much one line holds.</b> The geodesic equation uses only the Christoffel symbols, and the metric determines them. So the boxed line fixes every orbit, every light ray and every clock rate around a non-rotating black hole: everything this series renders for the static black hole follows from it.
+<details class="worked"><summary>The Christoffel symbols and the Ricci tensor, for those who want to follow every step</summary>
+<p>It is shorter with exponentials: $A = e^{2\alpha(r)}$ and $B = e^{2\beta(r)}$. A prime means $\dd/\dd r$, and $c = 1$. The recipe of lesson A5 gives, for example,</p>
+$$\Gamma^t{}_{tr} = \tfrac12g^{tt}\,\partial_rg_{tt} = \tfrac12\left(-e^{-2\alpha}\right)\left(-2\alpha'e^{2\alpha}\right) = \alpha',$$
+<p>and all symbols that are not zero are</p>
+$$\begin{gathered}
+\Gamma^t{}_{tr} = \alpha', \qquad \Gamma^r{}_{tt} = e^{2(\alpha-\beta)}\alpha', \qquad \Gamma^r{}_{rr} = \beta', \qquad \Gamma^r{}_{\theta\theta} = -re^{-2\beta}, \qquad \Gamma^r{}_{\phi\phi} = -re^{-2\beta}\sin^2\theta, \\
+\Gamma^\theta{}_{r\theta} = \Gamma^\phi{}_{r\phi} = \frac1r, \qquad \Gamma^\theta{}_{\phi\phi} = -\sin\theta\cos\theta, \qquad \Gamma^\phi{}_{\theta\phi} = \cot\theta.
+\end{gathered}$$
+<p>From them, the Ricci tensor of lesson A9 (the algebra is written out in Carroll's book, section 5.2):</p>
+$$\begin{aligned}
+R_{tt} &= e^{2(\alpha-\beta)}\left[\alpha'' + \alpha'^2 - \alpha'\beta' + \tfrac2r\alpha'\right], \\
+R_{rr} &= -\alpha'' - \alpha'^2 + \alpha'\beta' + \tfrac2r\beta', \\
+R_{\theta\theta} &= e^{-2\beta}\left[r(\beta' - \alpha') - 1\right] + 1, \qquad R_{\phi\phi} = \sin^2\theta\,R_{\theta\theta}.
+\end{aligned}$$
+<p>Add the first two, with the factor that makes the second derivatives cancel: $e^{2(\beta-\alpha)}R_{tt} + R_{rr} = \frac2r(\alpha' + \beta') = 0$. So $\alpha + \beta$ is constant, and that is step 1. Now put $\beta = -\alpha$ into $R_{\theta\theta} = 0$. The bracket becomes $-2r\alpha' - 1$, so $e^{2\alpha}(2r\alpha' + 1) = 1$. By the product rule, $\frac{\dd}{\dd r}(re^{2\alpha}) = e^{2\alpha} + r\cdot2\alpha'e^{2\alpha}$, which is the left side. So $\frac{\dd}{\dd r}(re^{2\alpha}) = 1$, and that is step 2. The equation that is left over, $R_{tt} = 0$, then holds by itself.</p>
+<p>With the solution, $\alpha' = -\beta' = \frac{r_s}{2r(r - r_s)}$. For example, $\Gamma^r{}_{tt} = \frac{r_s(r - r_s)}{2r^3}$, the symbol that makes an apple fall, and $\Gamma^r{}_{\theta\theta} = -(r - r_s)$.</p>
+</details>
+
+<h2 id="3">3. One number at every radius</h2>
+
+<p>Everything in this metric depends on the number $1 - r_s/r$. Let us get to know it. Measure all lengths in units of $r_s$:</p>
+<div class="tablewrap"><table>
+<tr><th>$r / r_s$</th><td class="num">100</td><td class="num">10</td><td class="num">3</td><td class="num">2</td><td class="num">1.5</td><td class="num">1.1</td><td class="num">1.01</td></tr>
+<tr><th>$1 - r_s/r$</th><td class="num">0.99</td><td class="num">0.90</td><td class="num">0.667</td><td class="num">0.50</td><td class="num">0.333</td><td class="num">0.091</td><td class="num">0.0099</td></tr>
+<tr><th>Clock rate, $\sqrt{1 - r_s/r}$</th><td class="num">0.995</td><td class="num">0.949</td><td class="num">0.816</td><td class="num">0.707</td><td class="num">0.577</td><td class="num">0.302</td><td class="num">0.0995</td></tr>
+<tr><th>Stretching of space, $1/\sqrt{1 - r_s/r}$</th><td class="num">1.005</td><td class="num">1.054</td><td class="num">1.22</td><td class="num">1.41</td><td class="num">1.73</td><td class="num">3.32</td><td class="num">10.05</td></tr>
+</table></div>
+<p>Far away, everything is close to 1: flat space. Closer in, clocks slow down and space stretches. At $r = r_s$ the clock rate would be zero and the stretching infinite. That sphere is the <b>horizon</b>. The next sections look at the two rows one at a time.</p>
+<p>The metric contains only the ratio $r_s/r$. So a small black hole and a giant one have the same geometry, only at a different scale. That is why a shader can simply set $r_s = 1$, or any other convenient number.</p>
+
+<h2 id="4">4. $r$ is not the distance to the center</h2>
+
+<p>Put two rings around a black hole, one with the circumference $2\pi\cdot2\,r_s$ and one with $2\pi\cdot3\,r_s$. So they have $r = 2$ and $r = 3$. In flat space, a ruler between them would show 1. Here it shows more, because every small piece $\dd r$ is stretched:</p>
+$$\dd\ell = \frac{\dd r}{\sqrt{1 - r_s/r}}.$$
+<p>At $r = 2$ the factor is 1.41, at $r = 3$ it is 1.22, so the answer has to be something in between. Added up in small pieces it is <b>1.30</b>. There is more space between the rings than their size suggests.</p>
+<p>From the horizon out to the ring at 3, the ruler shows 3.60 instead of 2. The factor becomes infinite at the horizon, but only for an instant, and the total distance stays finite. Lesson A10 drew this extra room as a funnel, and here it is again:</p>
+
+<figure>
+<div id="fl3d" role="img" aria-label="The curved geometry of space around a black hole or a star, drawn as a funnel-shaped surface: rings of equal coordinate spacing get farther apart toward the middle."></div>
+<div class="ctl">
+  <label>star radius $R$ <input id="flR" type="range" min="1" max="5" step="0.01" value="1"> <b id="flROut"></b></label>
 </div>
+<div class="panel" id="flRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> rings at $r = 1, 2, \dots, 7\,r_s$, outside the star</span>
+  <span><i class="swatch" style="border-color:var(--gold)"></i> inside the star</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> horizon</span>
+</div>
+<figcaption>Figure 1. The plane of the equator at one moment, drawn as a surface with the correct distances (drag to rotate). The rings have $r = 1, 2, \dots, 7$, and the numbers show the real distance between neighbors. The height of the surface has no meaning. It is only there to make room. Raise $R$ above 1 to replace the black hole by a star: the hole closes with a smooth cap, and the outside stays exactly as it was.</figcaption>
+</figure>
 
-<h2 id="3">3. Birkhoff's theorem: the star does not matter</h2>
+<details class="worked"><summary>The formula for the distance</summary>
+<p>Adding up all the small pieces from the horizon to $r$ gives</p>
+$$\ell(r) = \sqrt{r(r - r_s)} + r_s\ln\frac{\sqrt r + \sqrt{r - r_s}}{\sqrt{r_s}}.$$
+<p>(Lesson <a href="A_10_embedding_diagrams.html#3">A10</a> checks this formula by differentiating it.) With $r_s = 1$: $\ell(2) = 2.296$ and $\ell(3) = 3.596$, and the difference is 1.300. Between $r = 100$ and $r = 101$ it is 1.005. The code at the end of the page contains this formula.</p>
+</details>
 
-<p>The derivation assumed a static spacetime. In 1921 Jørg Jebsen, and in 1923 George Birkhoff, proved that this assumption is unnecessary: <b>any spherically symmetric region of empty space is a piece of the Schwarzschild solution</b>, even if the matter inside pulses, explodes or collapses, as long as it stays spherical. Some consequences:</p>
-<ul>
-<li>Outside the star, only the total mass counts, as in Newton's shell theorem. If the Sun collapsed into a black hole of radius 3 km, the Earth's orbit would not change.</li>
-<li>A star that pulses while staying spherical emits no gravitational waves. Waves need a departure from spherical symmetry, as in two orbiting stars.</li>
-<li>Inside an empty spherical shell, the metric is Schwarzschild with $M = 0$: flat spacetime.</li>
-</ul>
-<p>Inside the star the equations need the stress–energy of its matter. For a star of uniform density, Schwarzschild himself found the interior solution in February 1916. The figure joins it to the exterior one.</p>
+<p>For the renderer this has a practical meaning. We take $r$, $\theta$ and $\phi$, put the point into the 3D scene as if they were ordinary spherical coordinates, and trace the ray there. The rays come out correctly, but a length that you read off the scene near the black hole is not what an astronaut there would measure.</p>
+
+<h2 id="5">5. $t$ is the time of a clock far away</h2>
+
+<p>A clock at rest at the radius $r$ has $\dd r = \dd\theta = \dd\phi = 0$, so the metric gives its proper time directly:</p>
+<div class="eqbox">
+$$\frac{\dd\tau}{\dd t} = \sqrt{1 - \frac{r_s}{r}}.$$
+</div>
+<p>Very far away this is 1. So $t$ is the time that a clock out there shows. A clock at $3\,r_s$ runs at 82% of it, and one at $1.5\,r_s$ at 58%.</p>
+<p>Light from a slow clock arrives with fewer waves per second. It is redshifted by the same factor: light from gas at rest at $3\,r_s$ has 82% of its energy when it reaches a distant camera.</p>
+<p>How fast is light, in these coordinates? Take a ray that moves straight outward. Its angles do not change, and $\dd s^2 = 0$, so</p>
+$$\left(1 - \frac{r_s}{r}\right)c^2\,\dd t^2 = \frac{\dd r^2}{1 - r_s/r}.$$
+<p>Multiply both sides by $1 - r_s/r$, take the root, and divide by $\dd t$:</p>
+$$\frac{\dd r}{\dd t} = \left(1 - \frac{r_s}{r}\right)c.$$
+<p>At $2\,r_s$ this is only half of $c$, and at the horizon it is zero! Does light stop there? No. An astronaut at $2\,r_s$ measures with a clock that is slow by 0.707 and with a ruler that finds 1.41 times more space. For them the speed is $0.5\cdot1.41/0.707 = 1$. It is $c$, as always. The light only looks slow because we compare a distant clock with a coordinate that is not a distance.</p>
+
+<div class="callout warn">
+<b>Hovering is hard.</b> "At rest at the radius $r$" needs a rocket with its engine on, because left alone you would fall. The thrust you need is $GM/r^2$ as in Newton's theory, but divided by $\sqrt{1 - r_s/r}$. At the horizon it is infinite. Nothing can stand still there.
+</div>
+<details class="worked"><summary>Where the thrust comes from</summary>
+<p>Let go of something that is at rest at $r$. Lesson <a href="A_06_geodesics.html#6">A6</a> gives its first acceleration: $\ddot r = -\Gamma^r{}_{tt}\,\dot t^2$, where a dot means "per second of its own time". The box in section 2 has the symbol, $\Gamma^r{}_{tt} = \frac{r_s(r - r_s)}{2r^3} = \frac{r_s}{2r^2}\left(1 - \frac{r_s}{r}\right)$. And the clock rate gives $\dot t^2 = \frac{1}{1 - r_s/r}$. Multiply them, and the brackets cancel:</p>
+$$\ddot r = -\frac{r_s}{2r^2} = -\frac{GM}{r^2} \qquad (c = 1).$$
+<p>That is Newton's value, but it counts in the coordinate $r$. A real ruler finds $1/\sqrt{1 - r_s/r}$ times more length (section 4). So the engine has to push with $\frac{GM}{r^2}\cdot\frac{1}{\sqrt{1 - r_s/r}}$.</p>
+</details>
+
+<h2 id="6">6. The star inside does not matter</h2>
+
+<p>We never asked what the mass is made of. The solution describes the empty space <i>outside</i> of anything round: a planet, a star, a black hole. In 1923 George Birkhoff showed (and Jørg Jebsen had found it two years earlier) that the mass does not even have to be at rest. As long as it stays round, it may pulse, explode or collapse, and the outside does not change. If the Sun turned into a black hole tonight, the Earth would keep its orbit. It would only get dark.</p>
+<p>A star is always larger than its own $r_s$, so the horizon does not appear. The formula is valid only outside, and inside the star there is matter and a different metric. How much can you squeeze a star before something breaks? For a star of uniform density we can calculate it, and Schwarzschild did this as well.</p>
 
 <figure>
 <div class="svgfig" id="stBox"><svg id="stFig" role="img" aria-label="The metric functions inside and outside a star of uniform density, plotted against r. Outside the star they follow the same curve for every star radius."></svg></div>
@@ -112,57 +177,17 @@ $$\dd s^2 = -\left(1 - \frac{r_s}{r}\right)c^2\,\dd t^2 + \frac{\dd r^2}{1 - \df
   <span><i class="swatch dash" style="border-color:var(--orange)"></i> $1/g_{rr}$</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> the black hole's metric, where the star is</span>
 </div>
-<figcaption>Figure 1. A star of uniform density and radius $R$, with $r$ in units of $r_s$. Outside the star, both $-g_{tt}$ and $1/g_{rr}$ equal $1 - r_s/r$ whatever the radius: shrink the star and the exterior stays exactly the same (Birkhoff's theorem). Inside, $1/g_{rr} = 1 - r_s r^2/R^3$ and the clock rate dips lowest at the center. Press "collapse": as the star approaches $R = \frac98 r_s$, the clock rate at its center falls to zero and the pressure needed to hold it up becomes infinite. Hans Buchdahl proved in 1959 that no static star whose density does not increase outward can be smaller than that, whatever it is made of; a more compact star must collapse.</figcaption>
+<figcaption>Figure 2. A star of uniform density with the radius $R$, in units of $r_s$. The blue curve is the clock rate squared. Press "collapse": outside of the star the curves do not move at all. Inside, the clock in the center becomes slower and slower, and the pressure that is needed to hold the star grows without limit. At $R = 1.125\,r_s$ it is over.</figcaption>
 </figure>
 
-<h2 id="4">4. What $r$ means: space is stretched</h2>
+<p>Hans Buchdahl proved in 1959 that this limit, $\frac98r_s$, holds for every material whose density does not increase toward the outside. Any star that is squeezed further has no choice. It falls together completely, and a black hole is left.</p>
 
-<p>The coordinate $r$ is defined by circumference: a ring of coordinate $r$ is $2\pi r$ around. The distance between two rings, measured with rulers at rest, is longer than the difference in $r$. Along a radial line ($\dd t = \dd\theta = \dd\phi = 0$) the metric gives</p>
-$$\dd\ell = \frac{\dd r}{\sqrt{1 - r_s/r}}, \qquad \ell(r) = \sqrt{r(r - r_s)} + r_s\ln\frac{\sqrt r + \sqrt{r - r_s}}{\sqrt{r_s}},$$
-<p>where $\ell(r)$ is the distance out from the horizon. Close to the horizon the factor grows without bound, yet the distance stays finite: the integral of $1/\sqrt{r - r_s}$ converges.</p>
+<h2 id="7">7. The horizon: a map that tears</h2>
 
-<details class="worked"><summary>Worked example: measuring between rings</summary>
-<p>Take two rings around a black hole at $r = 2r_s$ and $r = 3r_s$: circumferences $4\pi r_s$ and $6\pi r_s$. In flat space they would be $r_s$ apart. Here</p>
-$$\ell(3r_s) - \ell(2r_s) = \left(\sqrt6 + \ln(\sqrt3 + \sqrt2)\right)r_s - \left(\sqrt2 + \ln(\sqrt2 + 1)\right)r_s = 1.30\,r_s.$$
-<p>From the horizon out to $3r_s$, a coordinate difference of $2r_s$, the distance is $\ell(3r_s) = 3.60\,r_s$. Far from the hole the stretching fades: between $r = 100\,r_s$ and $101\,r_s$ the distance is $1.005\,r_s$.</p>
-</details>
-
-<p>One way to picture this, due to Ludwig Flamm in 1916: take the equatorial plane at one moment ($t$ constant, $\theta = \pi/2$), with metric $\dd\ell^2 = \dd r^2/(1 - r_s/r) + r^2\dd\phi^2$, and find a surface in ordinary three-dimensional space with the same distances. The answer is a paraboloid of revolution, height $z = 2\sqrt{r_s(r - r_s)}$, whose rings of radius $r$ get farther apart along the surface as they approach the throat at $r = r_s$. Inside a star, the same construction gives a spherical cap of radius $\sqrt{R^3/r_s}$, joined smoothly to the paraboloid at the star's surface.</p>
-
-<figure>
-<div id="fl3d" role="img" aria-label="The curved geometry of space around a black hole or a star, drawn as a funnel-shaped surface: rings of equal coordinate spacing get farther apart toward the middle."></div>
-<div class="ctl">
-  <label>star radius $R$ <input id="flR" type="range" min="1" max="5" step="0.01" value="1"> <b id="flROut"></b></label>
-</div>
-<div class="panel" id="flRead"></div>
-<div class="legend">
-  <span><i class="swatch" style="border-color:var(--blue)"></i> rings at $r = 1, 2, \dots, 7\,r_s$, outside the star</span>
-  <span><i class="swatch" style="border-color:var(--gold)"></i> inside the star</span>
-  <span><i class="swatch" style="border-color:var(--red)"></i> horizon</span>
-</div>
-<figcaption>Figure 2. The geometry of space at one moment, in the equatorial plane, drawn as a surface in flat space with the same distances (an embedding diagram). Only distances along the surface mean something; the height is a drawing aid, not a fourth dimension of space. The rings are equally spaced in $r$, and the numbers give the distance along the surface between neighbors, in units of $r_s$. Set $R = 1$ for a black hole, where the surface ends at the throat (in the idealized eternal black hole the surface continues through the throat into a mirror copy; lesson B6 shows what really lies beyond the horizon). For a star, the middle is a smooth spherical cap.</figcaption>
-</figure>
-
-<h2 id="5">5. What $t$ means: the time of a distant clock</h2>
-
-<p>The coordinate $t$ is the time on a clock at rest far away, where the metric is flat. Because nothing depends on $t$, it is also a time everyone can share: a light signal sent from one fixed radius to another always takes the same $\Delta t$, so all static observers can synchronize to it. But nobody near the black hole measures it directly. A static clock at radius $r$ ticks at the rate</p>
-$$\frac{\dd\tau}{\dd t} = \sqrt{1 - \frac{r_s}{r}},$$
-<p>lesson B3's result, now exact: 82% at $3r_s$, 58% at $1.5r_s$, zero at the horizon. Light from a static source at $r$ arrives far away redshifted by $1 + z = 1/\sqrt{1 - r_s/r}$: 1.22 from $3r_s$, 1.73 from $1.5r_s$, infinite from the horizon.</p>
-<p>The same factor appears in the speed of light written in these coordinates. A radial light ray has $\dd s = 0$, so</p>
-$$\frac{\dd r}{\dd t} = \pm\left(1 - \frac{r_s}{r}\right)c.$$
-<p>In $t$ and $r$, light slows down near the horizon and seems to stop there. A static observer on the spot measures lengths with $\dd\ell = \dd r/\sqrt{1 - r_s/r}$ and times with $\dd\tau = \sqrt{1 - r_s/r}\,\dd t$, so they find $\dd\ell/\dd\tau = c$, as everyone always does locally. The slowing is a property of the coordinates, not of light. Staying static gets harder too: holding a mass at rest at radius $r$ takes a proper acceleration $GM/(r^2\sqrt{1 - r_s/r})$, which grows without bound at the horizon. No rocket can hover there.</p>
-
-<h2 id="6">6. The horizon: a singularity of the coordinates</h2>
-
-<p>At $r = r_s$ the metric breaks down: $g_{tt}$ becomes zero and $g_{rr}$ infinite. For decades it was unclear whether anything physical happens there. It does not, locally: the curvature there is finite. The Kretschmann scalar of lesson B4, which does not depend on coordinates, is</p>
-$$R_{\alpha\beta\gamma\delta}R^{\alpha\beta\gamma\delta} = \frac{12\,r_s^2}{r^6},$$
-<p>smooth and finite at $r = r_s$. Around M87*, the curvature at the horizon is a hundred million times smaller than at the surface of the Earth. Coordinates can misbehave on perfectly smooth spaces. Polar coordinates fail at the origin of the plane, where $\phi$ is undefined. A closer analogy is a sphere described by the distance from its axis.</p>
-
-<details class="worked"><summary>Worked example: a sphere with a "horizon" at its equator</summary>
-<p>On a unit sphere, use as a coordinate the distance from the axis, $r = \sin\theta$, instead of the angle $\theta$. Then $\dd r = \cos\theta\,\dd\theta$, so $\dd\theta^2 = \dd r^2/\cos^2\theta = \dd r^2/(1 - r^2)$, and the metric becomes</p>
+<p>At $r = r_s$ one factor in the metric becomes zero and another one infinite. For more than 40 years, people were not sure what happens there. The answer: nothing happens to space. Only the coordinates fail. You already know a map that does the same.</p>
+<p>Look at the Earth from high above the North Pole. Label every point by its distance $r$ from the axis of the Earth (with the radius of the Earth as 1). At the pole, $r = 0$. Walk south, and $r$ grows. At 60° north, $r = 0.5$. But close to the equator, $r$ hardly changes any more: the last 10 degrees before the equator only go from 0.985 to 1. So a small step $\dd r$ corresponds to a very long walk. With the angle $\theta$ from the pole, $r = \sin\theta$. A small walk $\dd\theta$ changes $r$ by $\dd r = \cos\theta\,\dd\theta$, so $\dd\theta^2 = \frac{\dd r^2}{\cos^2\theta} = \frac{\dd r^2}{1 - r^2}$. In this map the metric is</p>
 $$\dd s^2 = \frac{\dd r^2}{1 - r^2} + r^2\,\dd\phi^2.$$
-<p>This is the same form as the spatial part of the Schwarzschild metric. Now $g_{rr}$ is infinite at $r = 1$, the equator. Nothing happens there: the curvature is $K = 1$ everywhere, and the distance from the pole is $\arcsin r$, which reaches a finite $\pi/2$. The coordinate fails because $r$ stops growing at the equator and decreases again in the southern hemisphere, so it cannot label points past it. A better coordinate, $\theta$, covers the whole sphere. Georges Lemaître found such coordinates for the Schwarzschild horizon in 1933, and David Finkelstein others in 1958; lesson B6 uses them.</p>
-</details>
+<p>At the equator the first factor is infinite, just like at the horizon. Yet a ship crosses the equator and notices nothing. The distance to it is finite, and the ground is as round there as everywhere else. The label $r$ is simply a bad one at this place, because south of the equator $r$ gets smaller again.</p>
 
 <figure>
 <div class="svgfig" id="csBox"><svg id="csFig" role="img" aria-label="Left: a sphere with rings at equal steps of the distance from its axis, or a black hole's embedding surface with rings at equal steps of r. Right: the radial metric component diverging at the singular radius while the distance to it stays finite."></svg></div>
@@ -172,28 +197,32 @@ $$\dd s^2 = \frac{\dd r^2}{1 - r^2} + r^2\,\dd\phi^2.$$
   <label>position $r$ <input id="csR" type="range" min="0" max="0.995" step="0.001" value="0.8"> <b id="csROut"></b></label>
 </div>
 <div class="panel" id="csRead"></div>
-<figcaption>Figure 3. Two coordinate singularities side by side. On the sphere, rings at equal steps of $r = \sin\theta$ get farther apart, measured along the surface, toward the equator, where the surface turns vertical and $r$ stops growing; on the black hole's surface of Figure 2, rings at equal steps of $r$ spread apart toward the throat in the same way. In both, $g_{rr}$ (top right) becomes infinite while the distance to the singular ring (bottom right, and the orange arc) stays finite, and the curvature there is perfectly ordinary.</figcaption>
+<figcaption>Figure 3. Left: a sphere, seen in the coordinate $r = \sin\theta$, or the funnel of the black hole from figure 1. Switch between the two. In both cases $g_{rr}$ (top right) shoots up to infinity, while the distance (bottom right, and the orange line) and the curvature stay finite.</figcaption>
 </figure>
 
-<p><b>Inside the horizon</b> the two factors change sign. For $r &lt; r_s$, $1 - r_s/r$ is negative: the $\dd t^2$ term becomes positive, a direction of space, and the $\dd r^2$ term negative, a direction of time. Decreasing $r$ is then as unavoidable as moving into the future, and nothing inside can stay at constant $r$, let alone come back out. That is what makes the horizon a point of no return, even though nothing happens locally when crossing it. Lesson B6 draws the light cones that show it.</p>
+<p>How do we know that the horizon is of this harmless kind? We ask for something that does not depend on the coordinates. The Kretschmann scalar of lesson A9 collects all of the curvature in one number:</p>
+$$\frac{12\,r_s^2}{r^6}.$$
+<p>At $r = r_s$ it is $12/r_s^4$: finite. For a large black hole it is even tiny. At the horizon of M87*, spacetime is less curved than here on the surface of the Earth. Lesson B6 uses better coordinates and walks straight through.</p>
+<p>And yet the horizon is special, in another way. <b>Inside, $1 - r_s/r$ is negative.</b> Look at the metric: now the $\dd t^2$ part is positive, like a direction in space, and the $\dd r^2$ part is negative, like time. So $r$ has become a time, and it runs toward smaller values. You can no more stop falling than you can stop getting older. That is why nothing comes back.</p>
 
-<h2 id="7">7. The real singularity at $r = 0$</h2>
+<h2 id="8">8. The end at $r = 0$</h2>
 
-<p>At $r = 0$ the Kretschmann scalar $12r_s^2/r^6$ becomes infinite, in every coordinate system: a true curvature singularity. Tidal forces grow without bound, so anything that reaches it is stretched radially and squeezed sideways without limit. Because $r$ is a time inside the horizon, $r = 0$ is not a point in space at the center of the black hole. It is a moment in the future of everything inside, reached at the latest $\frac{\pi}{2}r_s/c$ after crossing the horizon: 15 microseconds for a black hole of one solar mass, 28 hours for the one in the galaxy M87 (lesson B6). General relativity predicts its own breakdown there: a quantum theory of gravity is needed to say what really happens, but nothing from there can reach the outside, and a renderer only needs the region outside the horizon.</p>
+<p>At $r = 0$ the Kretschmann scalar is infinite. No change of coordinates can repair that, because it is a number on which all coordinates agree. This is a real <b>singularity</b>. Tides grow without limit there.</p>
+<p>Since $r$ is a time inside the horizon, $r = 0$ is not a place in the middle of the black hole. It is a moment, in the future of everything that has fallen in. After you cross the horizon, at most $\frac\pi2\,r_s/c$ of your own time is left (lesson B6). For a black hole of one Sun that is 15 microseconds, and for M87* it is 28 hours.</p>
+<p>Nobody believes that something becomes truly infinite there. It means that the theory has reached its limit, and that a theory of quantum gravity is needed. For us it does not matter. No light from there can reach the camera.</p>
 
-<h2 id="8">8. How big is a black hole?</h2>
+<h2 id="9">9. How big is a black hole?</h2>
 
-<p>The Schwarzschild radius grows in proportion to the mass, 2.95 km per solar mass. Any object whose matter fits inside its own $r_s$ cannot be static (Buchdahl's limit is even a little larger) and becomes a black hole. Remarkably, John Michell in 1783 and Pierre-Simon Laplace in 1796 found the same radius with Newton's theory and the particle theory of light: the escape speed $\sqrt{2GM/r}$ equals $c$ at $r = 2GM/c^2$. Their "dark stars" were the right size for the wrong reasons: in general relativity light is not slowed by gravity on the way up, and the horizon is not a surface from which things fall back.</p>
-
+<p>$r_s = 2GM/c^2$ is proportional to the mass: <b>2.95 km for every Sun.</b> Two Suns give 5.9 km, a million Suns give 3 million km.</p>
 <table class="sizes">
-<tr><th>object</th><th>mass</th><th>actual radius</th><th>Schwarzschild radius</th><th>mean density if squeezed to $r_s$</th></tr>
+<tr><th>Object</th><th>Mass</th><th>Radius</th><th>$r_s$</th><th>Density if squeezed to $r_s$</th></tr>
 <tr><td>Earth</td><td class="num">$6.0\times10^{24}$ kg</td><td class="num">6371 km</td><td class="num">8.9 mm</td><td class="num">$2\times10^{30}$ kg/m³</td></tr>
-<tr><td>Sun</td><td class="num">$2.0\times10^{30}$ kg</td><td class="num">696 000 km</td><td class="num">2.95 km</td><td class="num">$1.8\times10^{19}$ kg/m³</td></tr>
-<tr><td>neutron star (1.4 Suns)</td><td class="num">$2.8\times10^{30}$ kg</td><td class="num">about 12 km</td><td class="num">4.1 km</td><td class="num">$9\times10^{18}$ kg/m³</td></tr>
-<tr><td>Sagittarius A*, the Milky Way's center (4.3 million Suns)</td><td class="num">$8.6\times10^{36}$ kg</td><td class="num">(black hole)</td><td class="num">12.7 million km, 0.085 AU</td><td class="num">$1\times10^{6}$ kg/m³</td></tr>
-<tr><td>M87* (6.5 billion Suns)</td><td class="num">$1.3\times10^{40}$ kg</td><td class="num">(black hole)</td><td class="num">$1.9\times10^{10}$ km, 128 AU</td><td class="num">0.44 kg/m³</td></tr>
+<tr><td>Sun</td><td class="num">$2.0\times10^{30}$ kg</td><td class="num">696,000 km</td><td class="num">2.95 km</td><td class="num">$1.8\times10^{19}$ kg/m³</td></tr>
+<tr><td>Neutron star (1.4 Suns)</td><td class="num">$2.8\times10^{30}$ kg</td><td class="num">about 12 km</td><td class="num">4.1 km</td><td class="num">$9\times10^{18}$ kg/m³</td></tr>
+<tr><td>Sagittarius A*, in the center of the Milky Way (4.3 million Suns)</td><td class="num">$8.6\times10^{36}$ kg</td><td class="num">(black hole)</td><td class="num">12.7 million km</td><td class="num">$1\times10^{6}$ kg/m³</td></tr>
+<tr><td>M87* (6.5 billion Suns)</td><td class="num">$1.3\times10^{40}$ kg</td><td class="num">(black hole)</td><td class="num">19 billion km, 3 times Pluto's orbit</td><td class="num">0.44 kg/m³</td></tr>
 </table>
-<p>The density needed falls as $1/M^2$. A neutron star is within a factor of three of its Schwarzschild radius already. A black hole of 136 million Suns has the mean density of water inside its horizon, and M87*'s is thinner than air. The horizon of Sagittarius A* would fit well inside Mercury's orbit; that of M87* is three times the size of Pluto's.</p>
+<p>Look at the last column. A black hole does not have to be dense. With twice the mass the radius doubles, and the volume grows 8 times, so the density drops to a quarter. M87* is thinner than air, if you simply divide mass by volume.</p>
 
 <figure>
 <div class="svgfig" id="szBox"><svg id="szFig" role="img" aria-label="Mass against radius on logarithmic scales for the Moon, Earth, Jupiter, the Sun, a white dwarf, a neutron star and two black holes, with the line where the radius equals the Schwarzschild radius."></svg></div>
@@ -201,13 +230,21 @@ $$\dd s^2 = \frac{\dd r^2}{1 - r^2} + r^2\,\dd\phi^2.$$
   <label>squeeze the Earth <input id="szR" type="range" min="0" max="1" step="0.001" value="0"> <b id="szROut"></b></label>
 </div>
 <div class="panel" id="szRead"></div>
-<figcaption>Figure 4. Masses and radii of real objects on logarithmic scales. Below the red line an object would be smaller than its own Schwarzschild radius: there are no static objects there, only black holes, which sit on the line. The dashed line marks the mean density of water. Squeezing the Earth (keeping its mass) moves it straight down: at 8.9 mm it becomes a black hole. The readouts are for the squeezed Earth's surface: the escape speed is $c\sqrt{r_s/R}$, exactly as Michell found, and the weight of 1 kg held at rest there is the force needed to hover.</figcaption>
+<figcaption>Figure 4. Real objects by mass and radius. Each step on the axes is a factor of 10 or more. Below the red line, an object would be smaller than its own $r_s$, and only black holes exist there, on the line itself. Move the slider to squeeze the Earth down to 8.9 mm, and watch the escape speed and the weight of 1 kg on its surface.</figcaption>
 </figure>
 
-<h2 id="9">9. What a black hole renderer takes from this</h2>
+<details class="worked"><summary>Newton gives the same radius, for the wrong reason</summary>
+<p>To leave a mass for good, you need the escape speed $\sqrt{2GM/r}$. When is it equal to $c$? At $r = 2GM/c^2$, which is exactly $r_s$. John Michell found this in 1783, and Pierre-Simon Laplace in 1796, and they imagined "dark stars" whose light falls back.</p>
+<p>The number is right, but the picture is not. In their picture, light would rise a little, slow down and fall back, and a rocket could still carry it out. In general relativity light never slows down, and from inside the horizon no direction leads out at all, for a rocket or for anything else.</p>
+</details>
 
-<p>The metric depends only on $r_s/r$, so a renderer can pick its unit of length freely: setting $r_s = 1$ (or any convenient number) and measuring everything in it describes black holes of every mass at once. A ray of light near a black hole of 10 Suns and one of 10 billion Suns follow the same paths, scaled. The coordinates map naturally onto a scene: put the black hole at the origin, take $r$, $\theta$, $\phi$ as the spherical coordinates of a world position, and keep in mind that $r$ is the circumference radius. Distances and times near the hole are stretched as described above, which matters for physics (where the accretion disk ends, how fast its gas orbits) but not for where things are drawn.</p>
-<p>Two features of the metric will carry the rest of the series. It does not depend on $t$ or on $\phi$, and each of these symmetries gives a conserved quantity along every geodesic (lesson A11): an energy and an angular momentum $h$. Lessons B7 and B8 use them to find orbits and light paths without solving the full geodesic equation, and lesson B9 turns them into the per-pixel acceleration the shader integrates.</p>
+<h2 id="10">10. What a black hole renderer takes from this</h2>
+
+<ul>
+<li><b>One length sets the scale.</b> Choose $r_s = 1$ and measure everything in it.</li>
+<li><b>Two letters are missing.</b> The metric contains neither $t$ nor $\phi$. By lesson A11 this gives two conserved quantities, the energy $E$ and the angular momentum $h$. Lessons B7 to B9 live on them, and so does the shader.</li>
+<li><b>Everything else follows.</b> Orbits, light rays, clock rates and color shifts are all contained in this one line.</li>
+</ul>
 
 <pre class="language-hlsl"><code class="language-hlsl">// Schwarzschild radius in meters of a mass in kilograms: rs = 2 G M / c^2.
 float SchwarzschildRadius(float massKg)
@@ -240,14 +277,31 @@ float DistanceFromHorizon(float r, float rs)
     return sqrt(r * (r - rs)) + rs * log((sqrt(r) + sqrt(r - rs)) / sqrt(rs));
 }</code></pre>
 
-<h2 id="10">10. Takeaways</h2>
+<h2 id="11">11. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>At which $r$ does a clock at rest run at half the normal rate?</summary>
+<p>$\sqrt{1 - r_s/r} = 0.5$ means $1 - r_s/r = 0.25$, so $r_s/r = 0.75$ and $r = 1.33\,r_s$.</p>
+</details>
+<details class="worked"><summary>A ring around a black hole has a circumference of 60 km, and $r_s = 3$ km. Is the horizon more or less than 6.5 km away from it?</summary>
+<p>$r = 60/2\pi = 9.55$ km. The difference in $r$ is $9.55 - 3 = 6.55$ km, but the measured distance is always larger than that. So it is more than 6.5 km (the formula in section 4 gives 11.5 km).</p>
+</details>
+<details class="worked"><summary>Why can we use the Schwarzschild metric for the Earth, although the Earth is not a black hole?</summary>
+<p>Because it describes the empty space outside of any round mass. For the Earth, $r_s$ is 8.9 mm, and the metric is valid only above the ground, at 6371 km. There, $r_s/r = 1.4\times10^{-9}$, which is $2\Phi/c^2$ of lesson B3.</p>
+</details>
+<details class="worked"><summary>How large is a black hole with the mass of 10 Suns? And with the density of water?</summary>
+<p>10 Suns: 29.5 km. For water, use that the density drops with the square of the mass. The Sun would need $1.8\times10^{19}$ kg/m³, and water has 1000. The ratio is $1.8\times10^{16}$, and its square root is about 136 million. So 136 million Suns, with a radius of 400 million km.</p>
+</details>
+
+<h2 id="12">12. Takeaways</h2>
 <ul>
-<li><b>The solution:</b> outside a spherical mass, $\dd s^2 = -(1 - r_s/r)\,c^2\dd t^2 + \dd r^2/(1 - r_s/r) + r^2\dd\Omega^2$ with $r_s = 2GM/c^2$. Three steps of algebra from $R_{\mu\nu} = 0$; the only parameter is the mass.</li>
-<li><b>Birkhoff:</b> every spherical vacuum is Schwarzschild, static or not. Inside a static star, Buchdahl's limit $R > \frac98 r_s$ holds; smaller stars collapse.</li>
-<li><b>$r$</b> is the circumference radius, not the distance to the center; radial distances are stretched by $1/\sqrt{1 - r_s/r}$ but stay finite down to the horizon.</li>
-<li><b>$t$</b> is the time of a distant clock; static clocks tick at $\sqrt{1 - r_s/r}$, and light seems to stop at the horizon only in these coordinates.</li>
-<li><b>The horizon</b> is a coordinate singularity with finite curvature, like the equator in the coordinate $r = \sin\theta$; inside it, $r$ becomes a time and decreases unavoidably.</li>
-<li><b>$r = 0$</b> is a true singularity, a moment in the future of everything inside. Size: 2.95 km per solar mass, 8.9 mm for the Earth.</li>
+<li><b>The metric:</b> $\dd s^2 = -(1 - r_s/r)\,c^2\dd t^2 + \dd r^2/(1 - r_s/r) + r^2(\dd\theta^2 + \sin^2\theta\,\dd\phi^2)$, with $r_s = 2GM/c^2$. The only parameter is the mass.</li>
+<li><b>$r$</b> is circumference divided by $2\pi$. Real distances toward the center are longer.</li>
+<li><b>$t$</b> is the time far away. A clock at rest runs at $\sqrt{1 - r_s/r}$, and its light is redshifted by the same factor.</li>
+<li><b>Outside every round mass</b> it is the same solution. A star smaller than $\frac98r_s$ must collapse.</li>
+<li><b>The horizon</b> $r = r_s$ is a failure of the coordinates, like the equator on a map seen from the pole. Inside, $r$ is a time that runs toward zero.</li>
+<li><b>$r = 0$</b> is a real singularity.</li>
+<li><b>Size:</b> 2.95 km per Sun.</li>
 </ul>
 
 <p class="small">References: K. Schwarzschild, "Über das Gravitationsfeld eines Massenpunktes nach der Einsteinschen Theorie", <i>Sitzungsberichte der Preussischen Akademie der Wissenschaften</i>, 189 (1916), and "Über das Gravitationsfeld einer Kugel aus inkompressibler Flüssigkeit", ibid., 424 (1916). L. Flamm, "Beiträge zur Einsteinschen Gravitationstheorie", <i>Physikalische Zeitschrift</i> 17, 448 (1916). J. T. Jebsen, <i>Arkiv för Matematik, Astronomi och Fysik</i> 15, 18 (1921); G. D. Birkhoff, <i>Relativity and Modern Physics</i>, Harvard University Press (1923). G. Lemaître, "L'univers en expansion", <i>Annales de la Société Scientifique de Bruxelles</i> A53, 51 (1933). D. Finkelstein, "Past-future asymmetry of the gravitational field of a point particle", <i>Physical Review</i> 110, 965 (1958). H. A. Buchdahl, "General relativistic fluid spheres", <i>Physical Review</i> 116, 1027 (1959). J. Michell, <i>Philosophical Transactions of the Royal Society</i> 74, 35 (1784). Event Horizon Telescope Collaboration, <i>Astrophysical Journal Letters</i> 875, L1 (2019) and 930, L12 (2022). GRAVITY Collaboration, <i>Astronomy &amp; Astrophysics</i> 657, L12 (2022). S. Carroll, <i>Spacetime and Geometry</i>, Addison-Wesley (2004), chapter 5. J. B. Hartle, <i>Gravity</i>, Addison-Wesley (2003), chapters 9 and 12. C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), chapters 23, 31 and 32.</p>

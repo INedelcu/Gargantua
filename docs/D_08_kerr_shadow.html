@@ -30,29 +30,51 @@ table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
 </nav>
 
 <h1>The shadow of a spinning black hole</h1>
-<p class="sub">Bardeen's celestial coordinates, the critical curve, why the shadow is flattened on one side and shifted, and how it changes with spin and viewing angle.</p>
+<p class="sub">Without spin the shadow is a perfect circle. With spin it is shifted to one side, and one of its edges is flat. We will draw it by hand, with seven points, and then compare it with a real render.</p>
 
-<p class="lead">A Schwarzschild black hole casts a round shadow of radius $\sqrt{27}\,M$, whatever the direction you look from (lesson B8). A spinning one does not: its shadow is shifted sideways and flattened on one side, and how much depends on the spin and on the angle between your line of sight and the spin axis. James Bardeen worked out its exact outline in 1973, from the spherical photon orbits of lesson D7. This lesson draws it, explains every feature of it, and lays it over a live render of a Kerr black hole to show that the ray tracer of the next lessons reproduces it to the pixel.</p>
+<p class="lead">In lesson D7 we made a list of all light orbits around a spinning hole. Rays that just touch one of them are the border between "falls in" and "escapes". Where do we see these rays? If we can answer this, we have the outline of the shadow. James Bardeen did this calculation in 1973, long before anybody could take a picture of a black hole. It is easier than you would think.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> A distant observer at angle $\theta_o$ from the spin axis sees a ray with constants $\xi = L/E$ and $\eta = Q/E^2$ arrive at the sky position $\alpha = -\xi/\sin\theta_o$, $\beta = \pm\sqrt{\eta + a^2\cos^2\theta_o - \xi^2\cot^2\theta_o}$; running $(\xi, \eta)$ over the spherical photon orbits draws the critical curve, the shadow's edge, which for a spinning hole is shifted toward the side receding from you and flattened on the side coming toward you, most strongly seen from the equator.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Shadow without spin</b> (<a href="B_08_light_around_black_hole.html#3">B8</a>): a black disk with the radius $\frac{3\sqrt3}{2}r_s = \sqrt{27}\,M = 5.196\,M$. Rays that aim closer to the center fall in.</li>
+<li><b>Two numbers of a ray</b> (<a href="D_06_carter_constant.html#5">D6</a>): $L$, the angular momentum around the spin axis, and $Q$, for the motion up and down. They stay the same along the whole ray.</li>
+<li><b>The function</b> $\Theta(\theta) = Q + a^2\cos^2\theta - L^2\frac{\cos^2\theta}{\sin^2\theta}$ (<a href="D_06_carter_constant.html#5">D6</a>): the square of the momentum up or down, at the angle $\theta$ from the axis.</li>
+<li><b>Orbits of light</b> (<a href="D_07_photon_region.html#1">D7</a>): for each radius between the two circles there is one orbit, with one pair $L$, $Q$. All of them are unstable.</li>
+</ul>
 </div>
 
-<h2 id="1">1. From constants of motion to a point on the sky</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> For a distant camera above the equator, a ray that arrives at the position $(\alpha, \beta)$ in the picture has $L = -\alpha$ and $Q = \beta^2$; so each photon orbit of lesson D7 gives two points of the shadow's outline; for a spinning hole this outline is shifted toward the side that moves away from you and flat on the side that comes toward you, while its height stays the same; and seen from near the axis it is almost a circle again.
+</div>
 
-<p>Think of the camera as very far away, at a distance $r_o$ and an angle $\theta_o$ from the spin axis, looking at the hole. Every ray that reaches it arrives almost parallel to the line of sight, and the picture is made by recording, for each ray, how far off center it arrives: a horizontal offset $\alpha$ and a vertical one $\beta$, measured in units of $M$ in a plane through the hole perpendicular to the line of sight. These are <b>Bardeen's celestial coordinates</b>. Their directions are fixed by the spin: $\beta$ points along the projection of the spin axis on the sky (up, in all the figures here), $\alpha$ perpendicular to it.</p>
+<h2 id="1">1. Where does a ray arrive?</h2>
 
-<p>Far from the hole, spacetime is flat and a ray is a straight line, so its constants of motion are those of flat space. Its angular momentum about the spin axis is $L = p_\phi$. A ray arriving at sky offset $\alpha$ passes the axis at a horizontal distance $|\alpha|$, but only the part of its motion perpendicular to the axis counts, a fraction $\sin\theta_o$ of it; with the sign of $\phi$ conventions, $\xi = L/E = -\alpha\sin\theta_o$. Its vertical offset is the polar momentum at the camera, $\beta = p_\theta/E$, and lesson D6 gave $p_\theta^2 = \Theta(\theta_o)$. So</p>
-$$\alpha = -\frac{\xi}{\sin\theta_o}, \qquad \beta = \pm\sqrt{\eta + a^2\cos^2\theta_o - \xi^2\cot^2\theta_o}.$$
-<p>Each ray maps to one point on the sky, and every point on the sky to one ray: the picture is a map of the constants of motion.</p>
+<p>The camera is very far away and looks at the hole. The spin axis points up in the picture. We describe each pixel by two numbers: $\alpha$ says how far it is to the right of the center, and $\beta$ how far it is above. Both are measured in units of $M$, at the distance of the hole. ($\alpha$ and $\beta$ are the Greek letters alpha and beta.) So $\alpha = 5$ means "this ray would pass the center at the distance $5M$ on the right, if it went straight".</p>
+<p>Now we need to connect this with $L$ and $Q$. Far away there is no gravity, and a ray is a straight line. For the beginning, the camera is exactly above the equator. Then it is simple:</p>
+<ul>
+<li><b>Left and right.</b> The angular momentum is "momentum times distance from the axis". The momentum is 1, and the distance is $|\alpha|$. So $L$ is $\alpha$, up to the sign. For a positive spin the left side of the hole comes toward us. Light that comes to us on this side goes <i>with</i> the spin, so $L > 0$ on the left, where $\alpha$ is negative. The result is $L = -\alpha$.</li>
+<li><b>Up and down.</b> In the same way, $\beta$ is the up-and-down part, $p_\theta$. The camera is at $\theta = 90°$, where $\cos\theta = 0$. There $\Theta = Q$, and $\Theta$ is the square of $p_\theta$. So $Q = \beta^2$.</li>
+</ul>
+<div class="eqbox">
+$$\text{camera above the equator:}\qquad \alpha = -L, \qquad \beta = \pm\sqrt Q.$$
+</div>
+<p>This is all that we need.</p>
 
-<h2 id="2">2. The critical curve</h2>
+<h2 id="2">2. Draw it by hand</h2>
 
-<p>The rays that fall in and the rays that come back out are separated, on the sky, by the rays that come in and approach a spherical photon orbit forever (lesson D7). Their constants are those of the orbits, $\xi(r)$ and $\eta(r)$, for every radius $r$ of the photon region. Putting them into the formulas above draws a closed curve, the <b>critical curve</b>. Inside it, the rays reach the horizon; outside, they escape after being bent. If nothing glows between the hole and the camera, the inside is black: that is the <b>shadow</b>. Only orbits that reach the camera's latitude contribute, those with $\Theta(\theta_o) \ge 0$; for a camera on the axis that is only the polar orbit, and the curve is a circle.</p>
-
-<p>The two edges of the shadow in the equatorial direction ($\beta = 0$) come from the two equatorial circular photon orbits. For a camera in the equatorial plane they are at</p>
-$$\alpha_\text{pro} = a - 3\sqrt{M\,r_\text{pro}}, \qquad \alpha_\text{retro} = a + 3\sqrt{M\,r_\text{retro}},$$
-<p>where $\xi = \pm 3\sqrt{M r} - a$ is the angular momentum of a circular photon orbit. For $a = 0$ both are $\mp\sqrt{27}\,M$; with spin, the orbit going with the spin moves in, so its edge moves toward the center, and the other moves out.</p>
+<p>Take the table of lesson D7 for a spin of 0.9. Each orbit has an $L$ and a $Q$. Each gives a point above the middle and one below:</p>
+<div class="tablewrap"><table>
+<tr><th>orbit at $r$</th><th>$L$</th><th>$Q$</th><th>$\alpha = -L$</th><th>$\beta = \pm\sqrt Q$</th></tr>
+<tr><td class="num">1.56</td><td class="num">2.84</td><td class="num">0</td><td class="num">$-2.84$</td><td class="num">0</td></tr>
+<tr><td class="num">1.8</td><td class="num">2.25</td><td class="num">7.3</td><td class="num">$-2.25$</td><td class="num">$\pm2.70$</td></tr>
+<tr><td class="num">2</td><td class="num">1.74</td><td class="num">12.3</td><td class="num">$-1.74$</td><td class="num">$\pm3.50$</td></tr>
+<tr><td class="num">2.56</td><td class="num">0</td><td class="num">23.4</td><td class="num">0</td><td class="num">$\pm4.83$</td></tr>
+<tr><td class="num">3</td><td class="num">$-1.80$</td><td class="num">27</td><td class="num">1.80</td><td class="num">$\pm5.20$</td></tr>
+<tr><td class="num">3.5</td><td class="num">$-4.34$</td><td class="num">20.0</td><td class="num">4.34</td><td class="num">$\pm4.48$</td></tr>
+<tr><td class="num">3.91</td><td class="num">$-6.83$</td><td class="num">0</td><td class="num">6.83</td><td class="num">0</td></tr>
+</table></div>
+<p>Take a sheet of paper, mark these points, and connect them. <b>You have drawn the shadow of a spinning black hole.</b> It is called the <b>critical curve</b>. Rays that arrive inside it come from the horizon, which means that nothing comes, and the pixel is black. Rays outside come from the sky or from the disk, on bent paths.</p>
 
 <figure>
 <div class="svgfig" id="ccBox"><svg id="ccFig" role="img" aria-label="The outline of the shadow of a spinning black hole on the observer's sky, compared with the round shadow of a non-spinning one."></svg></div>
@@ -72,33 +94,46 @@ $$\alpha_\text{pro} = a - 3\sqrt{M\,r_\text{pro}}, \qquad \alpha_\text{retro} = 
   <span><i class="swatch" style="border-color:#4a8fe0"></i> against the spin</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> Schwarzschild, radius $\sqrt{27}\,M$</span>
 </div>
-<figcaption>Figure 1. The critical curve on the sky of a distant observer, in units of $M$, with the projected spin axis pointing up. Each point is colored by the spherical photon orbit it comes from, as in lesson D7's Figure 2: orange for orbits going with the spin, blue against it. The side of the hole that comes toward you is on the left for positive spin. Seen from the equator the curve is shifted right and flattened on the left, yet exactly as tall as the Schwarzschild circle; seen from near the axis it becomes a circle again, slightly smaller. Negative spin mirrors it.</figcaption>
+<figcaption>Figure 1. The outline of the shadow, in units of $M$. The dashed circle is the shadow without spin. The color tells which orbit a point belongs to: orange for the orbits with the spin, blue for those against it. With the start values you can find all points of our table. Then move the spin from 0 to 0.999 and watch the left side. After that, change the angle.</figcaption>
 </figure>
 
-<h2 id="3">3. Why it is flattened and shifted</h2>
+<h2 id="3">3. Three things to see</h2>
 
-<p>Two effects, both from frame dragging (lesson D4), make the curve lopsided:</p>
-<ul>
-<li><b>The approaching side is flattened.</b> Light going around with the spin is helped along and can orbit closer to the hole, down to $r_\text{pro}$; a ray on that side must come closer before it is captured, so the edge moves toward the center. The orbits near $r_\text{pro}$ have similar constants, so many of them map close together and the edge is nearly straight. At $a = M$ the flat edge sits at $\alpha = -2M$, the image of the orbit at $r = M$.</li>
-<li><b>The receding side bulges out.</b> Light going against the spin is held back and its circular orbit moves out to $r_\text{retro}$, up to $4M$; rays on that side are captured from farther away.</li>
-</ul>
-<p>The two together shift the whole shadow toward the receding side, by up to about $2.5M$ at $a = M$ seen from the equator. The height does not change at all for a camera in the equatorial plane: the top and bottom of the curve come from the orbit with the largest $\eta$, which lesson D7 found at $r = 3M$ with $\eta = 27M^2$ for every spin, and at $\theta_o = 90°$, $\beta^2 = \eta$.</p>
+<p><b>It is shifted.</b> The shadow reaches from $-2.84$ to $6.83$. Its middle is at $\alpha = 2.0$ and not at 0. This is the picture of the two circles on the equator. Light with the spin may come as close as 1.56 and still escape, so on the left the shadow ends early. Light against the spin is caught from farther away, so on the right the shadow reaches far out.</p>
+<p><b>It is flat on one side.</b> Look at the first three lines of the table. $\alpha$ changes only from $-2.84$ to $-1.74$, while $\beta$ changes from 0 to 3.5. So the left edge is almost a vertical line. The faster the spin, the flatter it is. At the limit it is a straight line at $\alpha = -2$.</p>
+<p><b>It is as tall as before.</b> The highest point is at $\beta = 5.196$. That is $\sqrt{27}$, the same as without spin. Why? In lesson D7 we found that the largest $Q$ is 27, for every spin. This is a nice accident of the formulas, but a useful one: if you see a shadow from the side and measure its height, you know the mass, without knowing the spin.</p>
+<p><b>Remember this rule, we will need it in lesson D11: the flat side is the side that comes toward you.</b></p>
 
-<p>Seen at a smaller angle from the axis, both effects shrink, because the rays reaching the camera move less along the direction of rotation. That matters for real observations: the jet of M87* points about 17° from our line of sight, so if the jet is along the spin axis we see the hole nearly from the pole, where the shadow is round to within about 1% for any spin. The Event Horizon Telescope's 2019 image therefore says little about the spin from the shadow's shape alone. Its size, a ring 42 µas across, matched the predicted $2\sqrt{27}\,GM/(c^2D) \approx 40$ µas for the mass measured from the motion of the galaxy's stars, and spin changes that size by at most about 7%.</p>
+<h2 id="4">4. From another angle</h2>
 
-<table class="sizes">
-<tr><th>spin $a/M$</th><th>edge-on: width × height</th><th>edge-on: shift</th><th>at 17°: width × height</th><th>at 17°: shift</th></tr>
+<p>What if the camera is not above the equator? Let $\theta_o$ be the angle between the spin axis and the direction to the camera. Only two things change. The camera sees less of the motion around the axis, and it is not at the equator where $\Theta = Q$ anymore. The rules become</p>
+<div class="eqbox">
+$$\alpha = -\frac{L}{\sin\theta_o}, \qquad \beta = \pm\sqrt{\Theta(\theta_o)} = \pm\sqrt{Q + a^2\cos^2\theta_o - L^2\,\frac{\cos^2\theta_o}{\sin^2\theta_o}}.$$
+</div>
+<p>At $\theta_o = 90°$ this is what we had. For smaller angles, not all orbits count, only those that get as far up as the camera. Close to the axis, only the polar orbit is left, and the shadow is a circle again. That makes sense. If you look exactly from above, no side comes toward you. All sides look the same.</p>
+<p>Here are some sizes (width × height, in units of $M$, and the shift of the middle):</p>
+<div class="tablewrap"><table class="sizes">
+<tr><th>spin $a/M$</th><th>from the side, 90°</th><th>shift</th><th>from 17°</th><th>shift</th></tr>
 <tr><td class="num">0</td><td class="num">10.39 × 10.39</td><td class="num">0</td><td class="num">10.39 × 10.39</td><td class="num">0</td></tr>
 <tr><td class="num">0.5</td><td class="num">10.23 × 10.39</td><td class="num">1.02</td><td class="num">10.22 × 10.26</td><td class="num">0.30</td></tr>
 <tr><td class="num">0.9</td><td class="num">9.68 × 10.39</td><td class="num">1.99</td><td class="num">9.80 × 9.89</td><td class="num">0.60</td></tr>
 <tr><td class="num">0.99</td><td class="num">9.24 × 10.39</td><td class="num">2.37</td><td class="num">9.61 × 9.76</td><td class="num">0.69</td></tr>
 <tr><td class="num">0.999</td><td class="num">9.08 × 10.39</td><td class="num">2.46</td><td class="num">9.59 × 9.74</td><td class="num">0.70</td></tr>
-</table>
-<p class="small">Shadow sizes in units of $M$, from the critical curve; the shift is the center of the horizontal extent, toward the receding side.</p>
+</table></div>
+<p>Why 17°? This is the angle at which we see the black hole of the galaxy M87, if its jet points along the axis. Look at the last two lines. From there, even the fastest spin makes the shadow only 7% smaller and 1% to 2% out of round. This is bad news for astronomers. From the famous picture of 2019 one can measure the size of the shadow, and it fits very well. But its shape hardly tells anything about the spin.</p>
 
-<h2 id="4">4. The live check</h2>
+<details class="worked"><summary>Why the angle enters like this</summary>
+<p>A ray arrives almost parallel to the line of sight, with the momentum 1. The offset to the side, $\alpha$, times the momentum gives the angular momentum around a vertical axis <i>in the picture</i>. But the spin axis is tilted by $\theta_o$ against the line of sight. Only the part $\sin\theta_o$ of it lies in the picture. So $L = -\alpha\sin\theta_o$.</p>
+<p>$\beta$ is the momentum in the direction of $\theta$, at the camera. Lesson D6 says $p_\theta^2 = \Theta(\theta)$, evaluated where the camera is. The two numbers $\alpha$ and $\beta$ are called <b>Bardeen's coordinates</b>.</p>
+</details>
 
-<p>Figure 2 renders a Kerr black hole with the ray tracer that lessons D9 to D11 build, which knows nothing about Carter's constant or spherical orbits: it only integrates each ray step by step. The camera is far away, at 400 Schwarzschild radii, with a narrow field of view so the shadow fills the frame, and the analytic critical curve of Figure 1 is drawn on top. They agree to within a pixel; lesson D13 measures how closely, row by row.</p>
+<details class="worked"><summary>The size of M87*'s shadow in the sky</summary>
+<p>For M87*, the length $M$ is 6.5 billion times 1.48 km, which is $9.6\times10^{9}$ km. At its distance of 55 million light-years this is an angle of $3.8$ microarcseconds. The shadow without spin has a diameter of $10.39\,M$, so $39.5$ microarcseconds. The bright ring that the Event Horizon Telescope saw has a diameter of 42. It is a bit larger than the shadow itself, because it is the light around it.</p>
+</details>
+
+<h2 id="5">5. The live test</h2>
+
+<p>Now a serious test. Below, your graphics card renders a spinning black hole with the ray tracer that we build in the next three lessons. This tracer does not know anything about $Q$, about orbits, or about this curve. It only moves each ray step by step. On top of the picture, we draw the curve from the formulas.</p>
 
 <figure>
 <div id="shLive" role="img" aria-label="A live render of a spinning black hole seen from far away, with the exact outline of its shadow drawn over it."></div>
@@ -119,22 +154,47 @@ $$\alpha_\text{pro} = a - 3\sqrt{M\,r_\text{pro}}, \qquad \alpha_\text{retro} = 
   <button id="shO1" type="button">outline off</button>
 </div>
 <div class="panel" id="shRead"></div>
-<figcaption>Figure 2. A live render (WebGPU) of a black hole with $r_s = 1$, traced through the Kerr spacetime from a camera 400 $r_s$ away, over a procedural sky grid. <i>Where the rays end</i> paints the rays that reach the horizon dark blue and the ones that escape gray, with the sky grid they see; <i>image</i> shows the picture itself, in which the shadow and the black sky look alike. The dashed line is Figure 1's critical curve, scaled to the camera's distance and field of view. Drag vertically to change the viewing angle. With the disk switched on, the disk's lensed image covers part of the shadow and its inner edge (at $r = 2\,r_s = 4M$, outside every photon orbit) lies inside the critical curve, so the dark region is smaller than the shadow; the outline still marks where rays start to be captured.</figcaption>
+<figcaption>Figure 2. A live render from very far away, with the exact outline as a dashed line. "Where the rays end" paints the rays that reach the horizon dark blue and those that escape gray. "Image" shows the normal picture, in which a black sky and the shadow look the same. Drag up and down to change the angle. If you switch the disk on, it covers a part of the shadow, so the dark area becomes smaller. The dashed line still shows where rays begin to fall in.</figcaption>
 </figure>
 
-<details class="worked"><summary>Worked example: the shadow's edges at spin 0.9, seen edge-on</summary>
-<p>Lesson D5 gave the circular photon orbits at $a = 0.9$: $r_\text{pro} = 1.5579$ and $r_\text{retro} = 3.9103$ (with $M = 1$). Their angular momenta are</p>
-$$\xi_\text{pro} = 3\sqrt{1.5579} - 0.9 = 3.7445 - 0.9 = 2.8445, \qquad \xi_\text{retro} = -3\sqrt{3.9103} - 0.9 = -5.9323 - 0.9 = -6.8323.$$
-<p>Seen from the equator, $\sin\theta_o = 1$, so the shadow runs from $\alpha = -2.844$ to $\alpha = 6.832$: width $9.677$, center at $+1.994$. The top is at $\beta = \sqrt{27} = 5.196$, from the orbit at $r = 3$ with $\xi = -2a = -1.8$, so the highest point is at $\alpha = 1.8$, a bit left of the center. A Schwarzschild hole of the same mass would span $\pm 5.196$. For M87*, with $GM/(c^2D) = 3.8$ µas, one unit of $M$ on the sky is 3.8 µas, so the round shadow would be 39.5 µas across.</p>
+<p>They fit to within a pixel, for every spin and every angle. Two completely different methods give the same answer. This is the best sign that both are right. Lesson D13 measures how well they fit.</p>
+
+<h2 id="6">6. What a black hole renderer takes from this</h2>
+
+<ul>
+<li><b>Expect a lopsided shadow.</b> With the disk turning the same way as the hole, the flat side is on the side where the gas comes toward you.</li>
+<li><b>Use the curve as a ruler.</b> The two edges on the equator have a simple formula, and it is a perfect test: $\alpha = a - 3\sqrt{r_\text{with}}$ on the left and $\alpha = a + 3\sqrt{r_\text{against}}$ on the right, with the two circular photon orbits. For a spin of 0.9: $0.9 - 3\sqrt{1.558} = -2.84$ and $0.9 + 3\sqrt{3.910} = 6.83$.</li>
+<li><b>Look from the side.</b> If you want to show the spin in a picture, put the camera near the equator. From above, there is almost nothing to see.</li>
+</ul>
+
+<details class="worked"><summary>Where the formula for the two edges comes from</summary>
+<p>The two edges belong to the light circles on the equator. Lesson <a href="D_05_kerr_orbits.html#4">D5</a> has $E$ and $L$ of a circle. Light has the ratio</p>
+$$\frac LE = \frac{r^2 - 2a\sqrt r + a^2}{r^{3/2} - 2\sqrt r + a}.$$
+<p>At the light circle the root in the denominators of $E$ and $L$ is zero: $r^{3/2} = 3\sqrt r - 2a$. Use this twice. The bottom becomes $\sqrt r - a$. In the top, $r^2 = \sqrt r\cdot r^{3/2} = 3r - 2a\sqrt r$, so it becomes $3r - 4a\sqrt r + a^2 = (\sqrt r - a)(3\sqrt r - a)$. The first bracket cancels, and $L/E = 3\sqrt r - a$. With $\alpha = -L$ this is the left edge. For the other direction, change the sign of $a$ and of $L$.</p>
+</details>
+<h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>In the last lesson you calculated the orbit at $r = 2$ for a spin of 0.8: $L = 2.6$ and $Q = 7$. Which points of the outline does it give, seen from the side?</summary>
+<p>$\alpha = -2.6$ and $\beta = \pm\sqrt7 = \pm2.65$.</p>
+</details>
+<details class="worked"><summary>A camera above the equator sees a ray at $\alpha = 0$, $\beta = 4$. The spin is 0.9. Does it come from the shadow?</summary>
+<p>Yes. In the table the outline at $\alpha = 0$ is at $\beta = 4.83$, so 4 is inside.</p>
+</details>
+<details class="worked"><summary>And a ray at $\alpha = -4$, $\beta = 0$? What about a hole without spin?</summary>
+<p>With a spin of 0.9 the left edge is at $-2.84$, so this ray escapes. Without spin the edge would be at $-5.196$, and the ray would fall in.</p>
+</details>
+<details class="worked"><summary>You see a shadow whose flat side is on the right. Which side of the hole comes toward you?</summary>
+<p>The right one. The hole turns the other way (negative spin in Figure 1).</p>
 </details>
 
-<h2 id="5">5. Takeaways</h2>
+<h2 id="8">8. Takeaways</h2>
 <ul>
-<li><b>Celestial coordinates:</b> $\alpha = -\xi/\sin\theta_o$ and $\beta = \pm\sqrt{\Theta(\theta_o)}$ map a ray's constants to its position on a distant observer's sky.</li>
-<li><b>The critical curve</b> is the image of the spherical photon orbits; inside it rays fall in, and with nothing glowing in front it is the shadow's edge.</li>
-<li><b>Spin</b> flattens the side coming toward you, where light orbits closer, and shifts the shadow toward the receding side; seen edge-on its height stays $2\sqrt{27}\,M$.</li>
-<li><b>Viewed near the axis</b> the shadow is round and only slightly smaller, so the shadow's shape measures spin poorly at M87*'s angle.</li>
-<li><b>The ray tracer</b> reproduces the analytic outline without knowing it, a strong test of the code of the next lessons.</li>
+<li><b>Pixel and ray:</b> seen from the side, $\alpha = -L$ and $\beta = \pm\sqrt Q$. In general $\alpha = -L/\sin\theta_o$ and $\beta = \pm\sqrt{\Theta(\theta_o)}$.</li>
+<li><b>The outline</b> of the shadow is the picture of all the photon orbits of lesson D7.</li>
+<li><b>With spin</b> it is shifted toward the side that moves away, and flat on the side that comes toward you. Seen from the side, its height stays $2\sqrt{27}\,M$.</li>
+<li><b>From near the axis</b> it is almost round and up to 7% smaller. So the shadow of M87* tells little about its spin.</li>
+<li><b>The ray tracer</b> draws the same outline without knowing it.</li>
 </ul>
 
 <p class="small">References: J. M. Bardeen, "Timelike and null geodesics in the Kerr metric", in <i>Black Holes (Les Astres Occlus)</i>, Gordon and Breach (1973). S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford University Press (1983), section 63. S. E. Gralla, D. E. Holz and R. M. Wald, "Black hole shadows, photon rings, and lensing rings", <i>Physical Review D</i> 100, 024018 (2019). Event Horizon Telescope Collaboration, "First M87 Event Horizon Telescope results. I. The shadow of the supermassive black hole" and "VI. The shadow and mass of the central black hole", <i>Astrophysical Journal Letters</i> 875, L1 and L6 (2019). T. Johannsen and D. Psaltis, "Testing the no-hair theorem with observations in the electromagnetic spectrum. II. Black hole images", <i>Astrophysical Journal</i> 718, 446 (2010).</p>

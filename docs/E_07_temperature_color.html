@@ -30,27 +30,103 @@ table.sizes th{color:var(--muted); font-weight:600}
 <h1>Temperature and blackbody color</h1>
 <p class="sub">The Novikov–Thorne temperature profile of a relativistic disk, blackbody spectra turned into sRGB, exposure, and shifting the temperature by g.</p>
 
-<p class="lead">Part C painted the disk with a color gradient chosen by eye. A physical disk has no free colors: each ring of gas glows at the temperature its own friction gives it, and its color is the color of a blackbody at that temperature. This lesson computes the temperature across a relativistic disk, turns a temperature into a pixel color through the eye's color matching functions, sets the exposure so the hottest gas is always well lit, and finally shifts the temperature by the redshift factor $g$ of lessons E2 to E6.</p>
+<p class="lead">In chapter C we painted the disk. We chose white, gold and orange because it looks good. Real gas does not let us choose. It has a temperature, and the temperature decides the color, as for a piece of hot iron. So this lesson answers three questions, one after the other. How hot is the gas at each place of the disk? Which color does a hot thing have? And which numbers must the shader write for this color?</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> A thin disk radiates the orbital energy its gas loses with a flux $F(r)$ that peaks at 1.3 to 1.6 times the ISCO radius, its temperature is $T \propto F^{1/4}$, a blackbody at $T$ becomes a color by integrating Planck's spectrum against the CIE color matching functions and converting to linear sRGB, and dividing by the luminance of the hottest gas sets the exposure; the camera then sees each sample as a blackbody at $gT$.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Energy on a circle</b> (<a href="D_05_kerr_orbits.html#4">D5</a>): $E$ is the energy of the gas per unit of mass, with $E = 1$ far away. It gets smaller toward the hole.</li>
+<li><b>Angle per time</b> $\Omega$ (<a href="E_04_disk_motion.html#1">E4</a>): inner rings go around faster than outer rings.</li>
+<li><b>Inner edge</b> (<a href="E_06_inner_edge.html#1">E6</a>): the disk ends at the innermost stable orbit, the ISCO. We call its radius $r_\text{in}$.</li>
+<li><b>Glowing gas</b> (<a href="E_03_brightness_under_shift.html#3">E3</a>): its light depends only on its temperature $T$. If it arrives with the redshift factor $g$, it looks like gas with the temperature $gT$.</li>
+<li><b>Linear color</b> (<a href="C_09_color_and_hdr.html#1">C9</a>): the shader calculates with amounts of light, and the numbers may be larger than 1.</li>
+<li><b>Integral sign</b> (<a href="A_10_embedding_diagrams.html#3">A10</a>): $\int$ means "cut into small pieces and add them up".</li>
+</ul>
 </div>
 
-<h2 id="1">1. Where the heat comes from</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> Friction turns the orbital energy of the gas into heat; the disk is hottest a little outside its inner edge, at 1.3 to 1.6 times the radius of the edge; its temperature is the fourth root of the light that it must send out; a table turns each temperature into a color; and since the light is shifted, the shader looks up the color of $gT$ and not of $T$.
+</div>
 
-<p>Gas on a circular orbit has a fixed energy $E(r)$ per unit mass (lesson D5), lower the deeper the orbit. To move inward it has to get rid of energy and angular momentum. Neighboring rings of the disk turn at different rates and rub against each other; that friction (in real disks, turbulence driven by magnetic fields) carries angular momentum outward and turns orbital energy into heat. A thin disk radiates the heat where it is made, from its two faces. Over the whole disk the light output is $(1 - E_\text{ISCO})\,\dot M c^2$, where $\dot M$ is the mass falling in per second: from 5.7% of the rest mass energy without spin to 32% at spin 0.998 (lesson E6's table).</p>
+<h2 id="1">1. Why is the gas hot?</h2>
 
-<p>A surface that radiates as a blackbody emits a flux, power per square meter, set by its temperature alone (the Stefan–Boltzmann law):</p>
-$$F = \sigma T^4, \qquad \sigma = 5.67\times10^{-8}\ \text{W m}^{-2}\,\text{K}^{-4}, \qquad\text{so}\qquad T = \left(\frac{F}{\sigma}\right)^{1/4}.$$
-<p>The fourth root flattens everything: a flux 16 times smaller is a temperature only 2 times lower.</p>
+<p>Take one kilogram of gas on the circle $r = 10M$ around a hole without spin. It slowly sinks to the circle $r = 6M$. On both circles we know its energy (lesson D5):</p>
 
-<p>For a disk around a Newtonian point mass, Shakura and Sunyaev found the flux from each face:</p>
-$$F(r) = \frac{3GM\dot M}{8\pi r^3}\left(1 - \sqrt{\frac{r_\text{in}}{r}}\right).$$
-<p>The $r^{-3}$ is the orbital energy released per unit area. The factor 3, three times the local release, comes from the friction carrying energy outward from the rings inside. The bracket says that there is no friction at the inner edge: the gas there falls freely, with no ring inside it to rub against. The flux peaks at $r = \tfrac{49}{36}\,r_\text{in} \approx 1.36\,r_\text{in}$, and far out the temperature falls as $r^{-3/4}$.</p>
+<table>
+<tr><th>circle</th><th>energy $E$ per unit of mass</th></tr>
+<tr><td>$r = 10M$</td><td>0.956</td></tr>
+<tr><td>$r = 6M$</td><td>0.943</td></tr>
+</table>
 
-<p>Around a black hole, Novikov and Thorne, and Page and Thorne, redid the calculation with the circular orbits of general relativity. In units with $G = c = 1$, for the equatorial plane of a Kerr hole and the Boyer–Lindquist radius $r$:</p>
-$$F(r) = \frac{\dot M}{4\pi r}\;\frac{-\,d\Omega/dr}{(E - \Omega L)^2}\int_{r_\text{in}}^{r} (E - \Omega L)\,\frac{dL}{dr}\,dr,$$
-<p>with $E$, $L$ and $\Omega$ the energy, angular momentum and angular velocity of circular orbits (lessons D5 and E4), and $r_\text{in}$ the ISCO. Each piece has a meaning. $-d\Omega/dr$ is the shear: neighbors slide past each other faster where $\Omega$ changes faster, and rub harder. The integral, taken from the ISCO, where the friction vanishes, adds up the angular momentum the gas has given away between the ISCO and $r$. And $E - \Omega L = 1/u^t$ is the gas's time dilation, the face-on redshift factor of lesson E6 (from $u_\mu u^\mu = -1$ with $\vect u = u^t(1, 0, 0, \Omega)$). Far from the hole $E - \Omega L \to 1$, $L = \sqrt{Mr}$, $\Omega = \sqrt{M/r^3}$, and the formula becomes Shakura and Sunyaev's.</p>
+<p>The difference is 0.013, so 1.3% of the mass. That sounds like nothing. But mass is a lot of energy: 1.3% of a kilogram is $1.2\cdot10^{15}$ joules. A large power station needs two weeks to make as much.</p>
+
+<p>Where does this energy go? The inner rings of the disk turn faster than the outer ones. So neighbors rub against each other, and rubbing makes heat. Try it with your hands. The hot gas then sends the energy away as light, up and down, from both faces of the disk.</p>
+
+<h2 id="2">2. From light to temperature</h2>
+
+<p>How hot must a surface be to send away a certain amount of light? Josef Stefan and Ludwig Boltzmann found the rule. Let $F$ be the light that leaves one square meter per second. (This is called the <b>flux</b>.) Then</p>
+
+<div class="eqbox">
+$$F = \sigma\,T^4, \qquad\text{so}\qquad T = \sqrt[4]{\frac{F}{\sigma}}.$$
+</div>
+
+<p>$\sigma$ (the Greek letter sigma) is a fixed number of nature. Only the fourth power is important for us. Take a ring that sends out 16 times less light than another one. Its temperature is not 16 times lower. It is only $\sqrt[4]{16} = 2$ times lower. So the temperature changes much less than the light.</p>
+
+<h2 id="3">3. How much light does each ring make?</h2>
+
+<p>There are three effects:</p>
+<ul>
+<li><b>Closer in, there is more energy to get.</b> The well is steeper there.</li>
+<li><b>Closer in, the rings are smaller.</b> So the same energy must leave through less area.</li>
+<li><b>At the inner edge, there is no friction.</b> The gas inside the edge falls freely, so nobody is there to rub against. At the edge itself no light is made.</li>
+</ul>
+
+<p>The first two together give $\frac{1}{r^3}$. The last one gives a factor that is zero at the edge. With Newton's gravity the result is the formula of Shakura and Sunyaev, which you know from lesson <a href="B_07_orbits_of_matter.html#5">B7</a>:</p>
+
+<div class="eqbox">
+$$F \;\propto\; \frac{1}{r^3}\left(1 - \sqrt{\frac{r_\text{in}}{r}}\right).$$
+</div>
+
+<p>(The sign $\propto$ means "is proportional to".) Let us use it for a disk that begins at $6M$. The largest value is at $\frac{49}{36}\,r_\text{in} = 8.2M$ (lesson B7). We set it to 1, and then take the fourth root for the temperature:</p>
+
+<table class="sizes">
+<tr><th>ring at</th><td>$6M$</td><td>$6.5M$</td><td>$8.2M$</td><td>$12M$</td><td>$20M$</td><td>$40M$</td></tr>
+<tr><th>light $F$</th><td>0</td><td>0.54</td><td><b>1</b></td><td>0.65</td><td>0.22</td><td>0.04</td></tr>
+<tr><th>temperature, $\sqrt[4]F$</th><td>0</td><td>0.86</td><td><b>1</b></td><td>0.90</td><td>0.68</td><td>0.44</td></tr>
+</table>
+
+<p>Compare the two rows. At $40M$ there is only 4% of the light, but still 44% of the temperature.</p>
+
+<details class="worked"><summary>Where this formula comes from, step by step</summary>
+<p>Use Newton's gravity with $G = M = 1$. A ring at $r$ turns with $\Omega = r^{-3/2}$, and its gas has the angular momentum $L = r^2\,\Omega = \sqrt r$ per unit of mass.</p>
+<p><b>Step 1: the friction carries angular momentum outward.</b> In each second the mass $\dot M$ moves inward through every ring. (The dot means "per second".) Look at the part of the disk between the edge and $r$. The gas that comes in at $r$ brings $\dot M\sqrt r$ per second. The gas that leaves at the edge takes away only $\dot M\sqrt{r_\text{in}}$. The angular momentum in between cannot pile up. So the friction at $r$ must carry the rest outward, per second:</p>
+$$W = \dot M\left(\sqrt r - \sqrt{r_\text{in}}\right).$$
+<p>At the edge this is zero, as we wanted.</p>
+<p><b>Step 2: the heat.</b> A turning force $W$ between two rings makes the heat $W$ times the difference of their speeds. For two rings at the distance $\dd r$, the difference is $-\frac{\dd\Omega}{\dd r}\,\dd r = \frac32r^{-5/2}\,\dd r$.</p>
+<p><b>Step 3: the area.</b> The heat leaves through the upper and the lower face of the ring. Together they have the area $2\cdot2\pi r\,\dd r$. Divide:</p>
+$$F = \frac{W\cdot\frac32\,r^{-5/2}\,\dd r}{4\pi r\,\dd r} = \frac{3\dot M}{8\pi}\,r^{-7/2}\left(\sqrt r - \sqrt{r_\text{in}}\right) = \frac{3\dot M}{8\pi\,r^3}\left(1 - \sqrt{\frac{r_\text{in}}{r}}\right).$$
+</details>
+
+<h3>With Einstein's gravity</h3>
+
+<p>Igor Novikov, Don Page and Kip Thorne did the same calculation for a spinning black hole. The idea stays the same. Only the pieces are replaced by the exact ones:</p>
+
+$$F(r) = \frac{\dot M}{4\pi r}\cdot\left(-\frac{\dd\Omega}{\dd r}\right)\cdot\frac{1}{(E - \Omega L)^2}\int_{r_\text{in}}^{r}(E - \Omega L)\,\frac{\dd L}{\dd r}\,\dd r.$$
+
+<p>Do not be afraid of it. Compare it with the last box, piece by piece:</p>
+<ul>
+<li>$-\frac{\dd\Omega}{\dd r}$ is step 2: how much faster the inner neighbor is.</li>
+<li>The integral is step 1: it adds up the angular momentum that the gas has given away since the edge. At the edge nothing is added up yet, so $F = 0$.</li>
+<li>$\frac{\dot M}{4\pi r}$ is step 3: the area.</li>
+<li>$E - \Omega L$ is new. It is $\frac{1}{u^t}$, the slow clock of the gas. Far away it is 1, and then the integral is just $L(r) - L(r_\text{in}) = \sqrt r - \sqrt{r_\text{in}}$. We are back at the simple formula.</li>
+</ul>
+
+<details class="worked"><summary>Why is E − ΩL the same as 1/u^t?</summary>
+<p>The gas has the four-velocity $\vect u = u^t\,(1, 0, 0, \Omega)$, and its lower components are $u_t = -E$ and $u_\phi = L$. The product of the four-velocity with itself is always $-1$ (lesson B2):</p>
+$$-1 = u^t\,u_t + u^\phi\,u_\phi = u^t\,(-E + \Omega L) \quad\Rightarrow\quad E - \Omega L = \frac{1}{u^t}.$$
+</details>
+
+<p>We do not solve this integral by hand. The computer does it once and stores the result in a table (section 9). Here is what comes out:</p>
 
 <figure>
 <div class="svgfig" id="tpBox"><svg id="tpFig" role="img" aria-label="Plot of the disk temperature relative to its peak against radius for spins 0, 0.6, 0.9 and 0.998: each curve starts at zero at the innermost stable orbit, peaks a little outside it and falls slowly outward; the faster the spin, the farther in the peak. Next to it, the disk seen face-on, colored as a blackbody at that temperature."></svg></div>
@@ -75,38 +151,72 @@ $$F(r) = \frac{\dot M}{4\pi r}\;\frac{-\,d\Omega/dr}{(E - \Omega L)^2}\int_{r_\t
   <button id="tpM1" type="button">color only</button>
 </div>
 <div class="panel" id="tpRead"></div>
-<figcaption>Figure 1. Left: the temperature of a thin disk relative to its hottest ring, $T/T_\text{peak} = (F/F_\text{peak})^{1/4}$, from the ISCO (dots) to $20\,M$, the outer edge of part C's disk (hover for values). Right: the disk of the selected spin seen face-on out to $20\,M$, each radius colored as a blackbody at its temperature, without any redshift. "Brightness as the eye sees it" scales every ring by its luminance relative to the hottest one; "color only" shows every ring at full brightness.</figcaption>
+<figcaption>Figure 1. Left: the temperature at each radius, as a part of the highest temperature. The dots are the inner edges. The dashed line is Newton's formula for a disk that begins at $6M$. Right: the disk with the chosen spin, seen from above, out to $20M$, still without any redshift. "Color only" shows all rings equally bright, so that you can see the dim ones too.</figcaption>
 </figure>
 
-<p>Without spin the hottest ring is at $9.5\,M$, 1.59 times the ISCO radius, farther out than Newton's $1.36\,r_\text{in} = 8.2\,M$: near the hole the orbits' energy and angular momentum change more slowly with radius, and less heat is made. Spin pulls the peak in with the ISCO, to $5.9\,M$ at spin 0.6, $3.4\,M$ at 0.9 and $1.57\,M$ at 0.998. The outer disk does not follow: at $20\,M$ the gas is at 77% of the peak temperature without spin but only 21% at spin 0.998. A fast-spinning hole's disk is a small, very hot center inside a much cooler disk.</p>
-
-<p>The face-on view in "brightness as the eye sees it" shows what that does to the picture: at spin 0.9 and a peak of 5000 K, the outer edge glows with 0.04% of the hottest ring's luminance, and the disk reads as a bright ring around the hole fading into dark brown. Section 4 explains why the eye's brightness falls so much faster than the temperature.</p>
-
-<h2 id="2">2. How hot real disks are</h2>
-
-<p>The formula fixes the temperature once the mass and the accretion rate are known. Astronomers measure $\dot M$ against the Eddington rate, the rate at which the light's pressure on the infalling gas balances gravity: the Eddington luminance is $1.26\times10^{31}\ \text{W}$ per solar mass, and $\dot M = \ell\,L_\text{Edd}/\big((1 - E_\text{ISCO})c^2\big)$ for a fraction $\ell$ of it. For bright disks $\ell$ is around 0.1. With that value, the hottest ring is at:</p>
-
 <table class="sizes">
-<tr><th>Mass of the hole</th><th>spin 0</th><th>spin 0.9</th><th>spin 0.998</th><th>Where most of the light is</th></tr>
-<tr><td>10 suns</td><td>4 million K</td><td>7 million K</td><td>11 million K</td><td>X-rays</td></tr>
-<tr><td>4 million suns</td><td>157 000 K</td><td>273 000 K</td><td>441 000 K</td><td>far ultraviolet</td></tr>
-<tr><td>100 million suns</td><td>70 000 K</td><td>122 000 K</td><td>197 000 K</td><td>ultraviolet</td></tr>
-<tr><td>1 billion suns</td><td>40 000 K</td><td>69 000 K</td><td>111 000 K</td><td>ultraviolet</td></tr>
+<tr><th>spin</th><th>inner edge</th><th>hottest ring</th><th>temperature at $20M$</th></tr>
+<tr><td>0</td><td>$6M$</td><td>$9.5M$</td><td>77% of the highest</td></tr>
+<tr><td>0.6</td><td>$3.83M$</td><td>$5.9M$</td><td>57%</td></tr>
+<tr><td>0.9</td><td>$2.32M$</td><td>$3.4M$</td><td>39%</td></tr>
+<tr><td>0.998</td><td>$1.24M$</td><td>$1.6M$</td><td>21%</td></tr>
 </table>
 
-<p>Bigger holes have cooler disks, as $T \propto M^{-1/4}$ at the same $\ell$: the light comes from an area that grows as $M^2$ while the luminance only grows as $M$. Even so, a disk around a hole of 100 million suns, the mass Kip Thorne gives Gargantua, is tens of thousands of degrees. In visible light every blackbody hotter than about 30 000 K has nearly the same color, a pale blue-white (section 3), so a physically bright disk would look pale blue, not gold.</p>
+<p>So a disk around a fast hole has a small, very hot middle, and the rest is much cooler.</p>
 
-<p>A 5000 K disk around such a hole would need an accretion rate about 40 000 times lower, since $T \propto \dot M^{1/4}$: a few millionths of the Eddington rate. Real flows that starved do not stay thin and cool; they puff up into a hot, faint plasma (Narayan and Yi). The temperature of a rendered disk is therefore a choice: part E keeps a peak of 5000 K by default, for gold and white with the dim gas in brown, and lets the sliders go to 100 000 K for the astrophysical look.</p>
+<h2 id="4">4. How hot are real disks?</h2>
 
-<h2 id="3">3. From a spectrum to a pixel</h2>
+<p>The table above says only "a part of the highest temperature". How high is the highest? It depends on how heavy the hole is and how much gas falls in. The more gas, the brighter the disk, but there is a limit: if the disk is too bright, its light blows the gas away. Many bright disks reach about a tenth of this limit. (It is called the Eddington limit.) Then we have:</p>
 
-<p>Planck's law gives the spectrum of a blackbody, the power per unit area, wavelength and solid angle ($h$ here is Planck's constant, $k$ Boltzmann's):</p>
-$$B_\lambda(T) = \frac{2hc^2}{\lambda^5}\,\frac{1}{e^{hc/\lambda k T} - 1}.$$
-<p>The eye does not see a spectrum; it sees three numbers. The CIE 1931 color matching functions $\bar x(\lambda)$, $\bar y(\lambda)$, $\bar z(\lambda)$ turn any spectrum into those numbers, the tristimulus values:</p>
-$$X = \int B_\lambda\,\bar x\,d\lambda, \qquad Y = \int B_\lambda\,\bar y\,d\lambda, \qquad Z = \int B_\lambda\,\bar z\,d\lambda.$$
-<p>$Y$ is the luminance, the brightness the eye perceives. The chromaticity $x = X/(X + Y + Z)$, $y = Y/(X + Y + Z)$ is the color without its brightness. A monitor shows linear sRGB, three primaries a fixed matrix away from $XYZ$:</p>
+<table class="sizes">
+<tr><th>mass of the hole</th><th>hottest ring, spin 0</th><th>spin 0.9</th><th>most of the light is</th></tr>
+<tr><td>10 suns</td><td>4 million K</td><td>7 million K</td><td>X-rays</td></tr>
+<tr><td>4 million suns</td><td>157 000 K</td><td>273 000 K</td><td>ultraviolet</td></tr>
+<tr><td>100 million suns</td><td>70 000 K</td><td>122 000 K</td><td>ultraviolet</td></tr>
+<tr><td>1 billion suns</td><td>40 000 K</td><td>69 000 K</td><td>ultraviolet</td></tr>
+</table>
+
+<p>Is it not strange that larger holes have <i>cooler</i> disks? Compare the last two rows. The mass is 10 times larger, so the disk may send out 10 times more light. But it is 10 times wider and 10 times longer, so it has 100 times the area. Each square meter gets only a tenth. The fourth root of $\frac{1}{10}$ is 0.56, and $0.56\cdot70\,000 = 39\,000$ K. Correct.</p>
+
+<p>Kip Thorne gives Gargantua the mass of 100 million suns. A bright disk around it would have 70 000 K or more, and that is pale blue. For gold and white we need about 5000 K. That is 14 times cooler, so the light must be $14^4 \approx 40\,000$ times weaker. The hole would have to be nearly starving. (Real disks do not stay thin then. They become a thick, hot and very faint cloud.) So <b>a golden disk is an artistic choice</b>. We make it, too: 5000 K is our normal value, and a slider goes up to 100 000 K.</p>
+
+<h2 id="5">5. From a temperature to three numbers</h2>
+
+<p>Now we have a temperature. The monitor wants red, green and blue. How do we get there?</p>
+
+<p>Glowing gas sends out light of all wavelengths. The eye does not notice every single wavelength. It has three kinds of cells for color, and each kind only reports one number: how much light it got in total, from the wavelengths that it can see. So for the eye, every kind of light is just three numbers.</p>
+
+<p>In 1931 these were measured with many people and written down in a table. For each wavelength $\lambda$ it has three weights. They are called $\bar x$, $\bar y$ and $\bar z$ (say "x bar"). (Here $\lambda$ is the wavelength, as usual in optics, and not the angular momentum of a photon.) To get the three numbers of a light, multiply the amount of light at each wavelength by the weight, and add everything up:</p>
+
+$$X = \int B_\lambda\,\bar x\,\dd\lambda, \qquad Y = \int B_\lambda\,\bar y\,\dd\lambda, \qquad Z = \int B_\lambda\,\bar z\,\dd\lambda.$$
+
+<p>$B_\lambda$ is the light at the wavelength $\lambda$, by Planck's formula (the box in lesson E3, written for wavelengths; the code in section 9 has it). $Y$ is special: it is the <b>brightness</b> that we see. $X$ and $Z$ are needed for the color.</p>
+
+<p>A monitor has its own three colors. To go from $X, Y, Z$ to its red, green and blue, each new number is a mix of the three old ones. This is a matrix (lesson <a href="A_01_vectors_and_derivatives.html#matrix">A1</a>):</p>
+
 $$\begin{pmatrix} R \\ G \\ B \end{pmatrix} = \begin{pmatrix} 3.2406 & -1.5372 & -0.4986 \\ -0.9689 & 1.8758 & 0.0415 \\ 0.0557 & -0.2040 & 1.0570 \end{pmatrix}\begin{pmatrix} X \\ Y \\ Z \end{pmatrix}.$$
-<p>A color outside the triangle of the three primaries comes out with a negative component, which a screen cannot show; the simplest fix is to clamp it to 0. The tone mapping and the sRGB transfer curve come later, in the post-processing of lesson C9; the renderer works in linear values throughout.</p>
+
+<p>Let us do one by hand. The computer adds up the light of gas with 3000 K. We scale the result so that $Y = 1$ and get $X = 1.076$, $Z = 0.393$. Then</p>
+
+$$\begin{aligned}
+R &= 3.2406\cdot1.076 - 1.5372\cdot1 - 0.4986\cdot0.393 = 1.754,\\
+G &= -0.9689\cdot1.076 + 1.8758\cdot1 + 0.0415\cdot0.393 = 0.850,\\
+B &= 0.0557\cdot1.076 - 0.2040\cdot1 + 1.0570\cdot0.393 = 0.271.
+\end{aligned}$$
+
+<p>Much red, half as much green, little blue. This is orange. And it should be, because 3000 K is a light bulb. A few more, with the largest number set to 1:</p>
+
+<table class="sizes">
+<tr><th>temperature</th><th>R</th><th>G</th><th>B</th><th>color</th></tr>
+<tr><td>1500 K</td><td>1</td><td>0.15</td><td>−0.02</td><td>deep red</td></tr>
+<tr><td>3000 K</td><td>1</td><td>0.48</td><td>0.15</td><td>orange</td></tr>
+<tr><td>5000 K</td><td>1</td><td>0.80</td><td>0.63</td><td>warm white</td></tr>
+<tr><td>6500 K</td><td>1</td><td>0.94</td><td>0.99</td><td>white</td></tr>
+<tr><td>20 000 K</td><td>0.41</td><td>0.54</td><td>1</td><td>light blue</td></tr>
+<tr><td>100 000 K</td><td>0.32</td><td>0.45</td><td>1</td><td>light blue</td></tr>
+</table>
+
+<p>Two things are worth a look. At 1500 K, blue is negative. A monitor cannot show less than no blue, so we replace it by 0. The color is so red that nobody notices. And between 20 000 K and 100 000 K the color hardly changes. Hotter things do not get bluer forever. They only get brighter.</p>
 
 <figure>
 <div class="svgfig" id="cxBox"><svg id="cxFig" role="img" aria-label="CIE 1931 chromaticity diagram: the horseshoe of spectral colors, the sRGB triangle inside it, and the curve of blackbody colors from deep red at 1000 kelvin through orange, white near 6500 kelvin, to pale blue. A marker shows the selected temperature; next to the diagram, its display color and its linear sRGB components."></svg></div>
@@ -114,18 +224,29 @@ $$\begin{pmatrix} R \\ G \\ B \end{pmatrix} = \begin{pmatrix} 3.2406 & -1.5372 &
   <label>temperature <input id="cxT" type="range" min="2.9" max="7" step="0.001" value="3.699"> <b id="cxTOut"></b></label>
 </div>
 <div class="panel" id="cxRead"></div>
-<figcaption>Figure 2. The CIE 1931 chromaticity diagram. The horseshoe is the color of each single wavelength (in nm), the triangle the colors sRGB can show (white point D65), the dark curve the colors of blackbodies (the Planckian locus). Right: the selected blackbody's display color, its brightest channel scaled to 1, and its linear sRGB components on the same scale; a bar below zero is a color outside sRGB.</figcaption>
+<figcaption>Figure 2. All colors that the eye can see. The curved border has the pure colors of a single wavelength (in nm). The triangle has the colors that a normal monitor can show. The dark curve inside has the colors of glowing things, from red to light blue. It ends at a last light blue, no matter how hot the gas gets. Right: the color of the chosen temperature and its red, green and blue. A bar below zero is a color that the monitor cannot show.</figcaption>
 </figure>
 
-<p>Along the blackbody curve the color goes from deep red through orange and yellow-white to white and on to pale blue. It does not go on getting bluer: as $T \to \infty$ the visible part of the spectrum takes the shape $B_\lambda \propto T/\lambda^4$, which only gets brighter, and the chromaticity stops at $(0.240, 0.234)$. Below about 1900 K the curve leaves the sRGB triangle on the red side and blue goes negative; clamping it changes almost nothing there, as those colors are a deep red anyway and the gas is dim. D65, the white of sRGB, is a daylight spectrum and lies a little above the curve; a 6500 K blackbody is white with a faint hint of magenta, linear sRGB (1, 0.945, 0.993).</p>
+<p>The shader cannot add up a whole spectrum for each piece of gas. So we do it once, for 512 temperatures, and store the results in a table. Lesson <a href="E_03_brightness_under_shift.html#6">E3</a> showed how the shader reads it: the color in <code>rgb</code>, the brightness $Y$ in <code>w</code>.</p>
 
-<p>A renderer cannot integrate a spectrum per sample, so it builds a table once: 512 temperatures spaced evenly in $\log_{10} T$ from 2.8 to 7 (631 K to 10 million K), each holding the clamped linear sRGB color and $Y$, scaled so that $Y = 1$ at 6500 K. Above 10 million K the color is constant and the brightness grows as $T$. The color matching functions come from the analytic fit of Wyman, Sloan and Shirley, close to the tabulated CIE functions where they matter. Lesson E10 bakes the table into a texture; section 6 below has the code that fills it.</p>
+<h2 id="6">6. Exposure: how bright is bright?</h2>
 
-<h2 id="4">4. Exposure</h2>
+<p>There is a problem. The visible brightness changes enormously with the temperature. Compared with gas at 5000 K:</p>
 
-<p>Raw blackbody luminance changes enormously with temperature: from 5000 K to 20 000 K it grows 68 times, from 5000 K down to 2500 K it falls 160 times. Feeding raw values to the shader would make the disk's brightness swing by orders of magnitude whenever the peak temperature changes. A camera, or an eye, adapts: it sets its exposure to the scene. The renderer does the same with one number, dividing every blackbody color by the luminance of the hottest unshifted gas:</p>
-$$C = \frac{\text{RGB}\big(T(r)\big)}{Y(T_\text{peak})}\times\text{emission}.$$
-<p>The hottest ring then has luminance 1 times the emission scale of part C, whatever $T_\text{peak}$ is, and the rest of the disk is relative to it. That relative brightness, $Y(T(r))/Y(T_\text{peak})$, depends on where the visible band sits on the spectrum, and so on $T_\text{peak}$ itself: Figure 3.</p>
+<table class="sizes">
+<tr><th>temperature</th><td>2500 K</td><td>5000 K</td><td>20 000 K</td><td>100 000 K</td></tr>
+<tr><th>visible brightness $Y$</th><td>0.006</td><td>1</td><td>68</td><td>618</td></tr>
+</table>
+
+<p>If you move the temperature slider from 5000 K to 20 000 K, the picture becomes 68 times brighter, and everything is white. A photographer would now choose a shorter exposure. We do the same. We divide all colors by the brightness of the hottest gas:</p>
+
+$$\text{color} = \frac{\text{RGB}(T)}{Y(T_\text{hottest})}\cdot\text{emission}.$$
+
+<p>Then the hottest gas always has the brightness 1 (times the emission that we choose, as in chapter C), and all other gas is compared with it.</p>
+
+<h3>The rest of the disk is dimmer than you think</h3>
+
+<p>Take a spin of 0.9 and 5000 K for the hottest gas. At $20M$ the temperature is 39% of this, about 1960 K. How bright is that? Not 39%, and not $0.39^4 = 2.3\%$ either. The visible brightness is only 0.04%. Cool gas sends out mostly infrared light, and only the last little bit is visible (lesson <a href="E_03_brightness_under_shift.html#4">E3</a>).</p>
 
 <figure>
 <div class="svgfig" id="vbBox"><svg id="vbFig" role="img" aria-label="Plot of the visible brightness of a disk relative to its hottest ring against radius, for peak temperatures of 3000, 5000, 20 000 and 100 000 kelvin, next to the total radiated flux. The cool disks fall off faster than the flux, the hot disks slower."></svg></div>
@@ -144,29 +265,38 @@ $$C = \frac{\text{RGB}\big(T(r)\big)}{Y(T_\text{peak})}\times\text{emission}.$$
   <button id="vbA3" type="button">0.998</button>
 </div>
 <div class="panel" id="vbRead"></div>
-<figcaption>Figure 3. Visible brightness of each radius relative to the hottest ring, $Y(T(r))/Y(T_\text{peak})$, for four peak temperatures, against the total radiated flux (dashed), from the ISCO to $20\,M$, without redshift (hover for values). The readout gives the radius outside the peak where each falls to half.</figcaption>
+<figcaption>Figure 3. The visible brightness of each ring, compared with the hottest ring, for four temperatures of the hottest gas. Dashed: all the light, also the invisible part. Still without redshift. The readout says where the brightness falls to one half.</figcaption>
 </figure>
 
-<p>A cool disk's visible light is more concentrated than its total power, a hot disk's is spread farther out. At spin 0.9 the visible brightness falls to half at $4.7\,M$ for a 3000 K peak, $5.2\,M$ for 5000 K, $7.9\,M$ for 20 000 K and $11.6\,M$ for 100 000 K, while the total flux halves at $5.8\,M$. Lesson E3 found the reason: on the cool side of the spectrum's peak (Wien's side) the visible luminance changes as a high power of the temperature, $T^5$ near 5000 K and $T^8$ near 3000 K; on the hot side (Rayleigh–Jeans) it grows only as $T$, which is $F^{1/4}$. So the peak temperature changes the disk's shape on screen as much as its color: a bright ring fading to brown at 5000 K, a broad pale blue disk at 100 000 K.</p>
+<p>So the temperature does not only change the color. It also changes how large the disk looks. For a spin of 0.9, the brightness falls to one half at these places:</p>
 
-<h2 id="5">5. Shifting the temperature</h2>
+<table class="sizes">
+<tr><th>hottest gas</th><td>3000 K</td><td>5000 K</td><td>20 000 K</td><td>100 000 K</td></tr>
+<tr><th>half as bright at</th><td>$4.7M$</td><td>$5.2M$</td><td>$7.9M$</td><td>$11.6M$</td></tr>
+</table>
 
-<p>Lesson E3 showed that a blackbody at $T$ seen with redshift factor $g$ is, to the camera, a blackbody at $gT$: the color and the brightness change together, from one lookup. With the exposure above, the color of a gas sample is</p>
-$$C = \frac{\text{RGB}\big(g\,T(r)\big)}{Y(T_\text{peak})}\times\text{emission}\times L^2,$$
-<p>where $L$ is the luminance of part C's streaky disk texture, squared as in lesson C9, which now only modulates the brightness. Gas coming toward the camera looks hotter, gas going away cooler, and gas deep in the well cooler still.</p>
+<p>A cool disk is a small bright ring that fades into brown. A hot disk is wide and light blue.</p>
 
-<details class="worked">
-<summary>Worked example: the hottest ring of a spin 0.9 disk</summary>
-<p>At spin 0.9 the hottest ring is at $r = 3.45\,M$. Give it $T_\text{peak} = 5000$ K. Lesson E2's formula gives the redshift factor for a camera far away: face-on ($\lambda = 0$) $g = 0.563$; edge-on on the approaching side $g = 1.461$, on the receding side $g = 0.291$.</p>
-<ul>
-<li>Face-on the ring looks like a 2810 K blackbody, orange, with 1.9% of its unshifted luminance.</li>
-<li>On the approaching side it looks like 7300 K, white with a touch of blue, 5.3 times brighter.</li>
-<li>On the receding side it looks like 1450 K, deep red, with $5\times10^{-6}$ of its luminance: invisible next to the rest.</li>
-</ul>
-<p>The approaching side is a million times brighter than the receding side in visible light. Without spin the same ring, at $9.5\,M$, looks like 4140 K face-on, 6510 K approaching and 3030 K receding. At a 100 000 K peak the two sides of the spin 0.9 disk differ only by the ratio of the $g$'s, about 5, because on the Rayleigh–Jeans side the visible luminance grows only as $gT$.</p>
-</details>
+<h2 id="7">7. Now shift the temperature</h2>
 
-<p>Figure 4 puts it together. The extra slider, the temperature slope, is not physics: it raises the relative temperature to a power, $T = T_\text{peak}\,(T_\text{NT}/T_\text{peak})^s$, so values below 1 flatten the drop across the disk and keep more of a fast-spinning hole's disk visible. Lesson E10 collects such controls.</p>
+<p>The last step is easy, because lesson E3 did the work. Light that arrives with the factor $g$ looks like the light of gas with the temperature $gT$. So we look up $gT$ and not $T$:</p>
+
+<div class="eqbox">
+$$\text{color} = \frac{\text{RGB}(g\,T)}{Y(T_\text{hottest})}\cdot\text{emission}\cdot\ell^2.$$
+</div>
+
+<p>$\ell$ is the brightness of the disk texture from chapter C, squared as there. The texture now makes only the streaks, not the color.</p>
+
+<p>Here is the hottest ring for a spin of 0.9, at $3.4M$ and with 5000 K:</p>
+
+<table class="sizes">
+<tr><th>you look …</th><th>$g$</th><th>it looks like</th><th>color</th><th>visible brightness</th></tr>
+<tr><td>from above</td><td>0.56</td><td>2810 K</td><td>orange</td><td>1.8%</td></tr>
+<tr><td>from the side, gas comes toward you</td><td>1.46</td><td>7310 K</td><td>bluish white</td><td>530%</td></tr>
+<tr><td>from the side, gas goes away</td><td>0.29</td><td>1430 K</td><td>deep red</td><td>0.0004%</td></tr>
+</table>
+
+<p>One side is a million times brighter than the other. For gas with 100 000 K the same two sides differ only by a factor of 8. Remember lesson E3: hot gas hardly notices the shift in visible light.</p>
 
 <figure>
 <div id="tcHost"></div>
@@ -186,38 +316,55 @@ $$C = \frac{\text{RGB}\big(g\,T(r)\big)}{Y(T_\text{peak})}\times\text{emission}\
   <button id="tcC3" type="button">close to the shadow</button>
 </div>
 <div class="panel" id="tcRead"></div>
-<figcaption>Figure 4. The disk shaded as a blackbody at the Novikov–Thorne temperature, inner edge at the ISCO, with the exposure set by the hottest ring (drag to orbit, scroll to zoom). "Temperature × g" adds the redshift of the gas's motion and of gravity. The readout gives the hottest ring, the temperature at the outer edge, the range of $g$ over the visible gas, and how the hottest ring looks on the two edges seen edge-on from far away. Rendered live on your GPU.</figcaption>
+<figcaption>Figure 4. Live. The disk with real temperatures and colors, and with its inner edge at the innermost stable orbit. "Temperature × g" switches the shift on. The readout gives the hottest ring, the temperature at the outer edge, the range of $g$, and how the hottest ring looks on both sides. Drag to turn, scroll to zoom.</figcaption>
 </figure>
 
-<p>Things to try: raise the hottest gas from 5000 K to 100 000 K and the disk spreads out and turns pale blue, while the left-right contrast with the shift on drops from dramatic to mild. Lower it to 2500 K and the disk shrinks to an orange ring. With the shift on at 5000 K, the approaching side turns white and the receding side red; from above the whole disk cools a little, by gravity and time dilation alone.</p>
+<p>Do it in this order:</p>
+<ol>
+<li>Start with "no shift". Move the hottest gas from 5000 K to 100 000 K. The disk gets wider and light blue. Then go down to 2500 K. Only a small orange ring is left.</li>
+<li>Go back to 5000 K and press "temperature × g". The left side becomes white, and the right side almost disappears.</li>
+<li>Now go to 100 000 K again. The two sides are much more alike.</li>
+</ol>
 
-<h2 id="6">6. In code</h2>
+<p>There is one more slider, the <b>temperature slope</b> $s$. It is not physics. We take the temperature as a part of the highest one, for example 0.39, and raise it to the power $s$. For $s = 0.5$ it becomes $\sqrt{0.39} = 0.62$. So the outer disk stays hotter, and you see more of it.</p>
 
-<p>The tables are filled on the CPU, once (the blackbody table) or whenever the spin changes (the temperature table). In C#, the color of a blackbody follows section 3 step by step:</p>
+<h2 id="8">8. What a black hole renderer takes from this</h2>
+<ul>
+<li><b>One table for the temperature</b> (256 values, from the inner to the outer edge). It is calculated again when the spin changes.</li>
+<li><b>One table for the color</b> (512 values). It never changes.</li>
+<li><b>Two texture reads per piece of gas:</b> first the temperature, then the color of $gT$.</li>
+<li><b>One number for the exposure,</b> $1/Y(T_\text{hottest})$.</li>
+</ul>
 
-<pre class="language-csharp"><code class="language-csharp">// CIE 1931 color matching functions, multi-lobe Gaussian fit (Wyman, Sloan and Shirley 2013); lambda in nm.
-static double Lobe(double x, double mu, double sigmaLow, double sigmaHigh)
+<h2 id="9">9. The code</h2>
+
+<p>Both tables are filled in C#. You can copy this code without reading every line. The color of glowing gas follows section 5, step by step: the weights of the eye, Planck's formula, the sum over the visible wavelengths, the matrix.</p>
+
+<pre class="language-csharp"><code class="language-csharp">// The weights of the eye (CIE 1931), as sums of bell curves (Wyman, Sloan and Shirley 2013).
+static double Lobe(double x, double center, double widthLeft, double widthRight)
 {
-    double t = (x - mu) / (x &lt; mu ? sigmaLow : sigmaHigh);
+    double t = (x - center) / (x &lt; center ? widthLeft : widthRight);
     return System.Math.Exp(-0.5 * t * t);
 }
 
+// l is the wavelength in nm.
 static void ColorMatching(double l, out double xBar, out double yBar, out double zBar)
 {
-    xBar = 1.056 * Lobe(l, 599.8, 37.9, 31.0) + 0.362 * Lobe(l, 442.0, 16.0, 26.7) - 0.065 * Lobe(l, 501.1, 20.4, 26.2);
+    xBar = 1.056 * Lobe(l, 599.8, 37.9, 31.0) + 0.362 * Lobe(l, 442.0, 16.0, 26.7)
+         - 0.065 * Lobe(l, 501.1, 20.4, 26.2);
     yBar = 0.821 * Lobe(l, 568.8, 46.9, 40.5) + 0.286 * Lobe(l, 530.9, 16.3, 31.1);
     zBar = 1.217 * Lobe(l, 437.0, 11.8, 36.0) + 0.681 * Lobe(l, 459.0, 26.0, 13.8);
 }
 
-// Planck's law per unit wavelength, without the constant 2 h c^2 (lambda in nm, T in kelvin).
-static double Planck(double lambdaNm, double T)
+// Planck's formula for the light at one wavelength (in nm), without its constant factor.
+static double Planck(double wavelengthNm, double T)
 {
-    double l = lambdaNm * 1e-9;
-    double x = 0.0143877735 / (l * T);   // h c / (lambda k T)
-    return x &gt; 700.0 ? 0.0 : 1.0 / (l * l * l * l * l * (System.Math.Exp(x) - 1.0));
+    double l = wavelengthNm * 1e-9;                 // in meters
+    double x = 0.0143877735 / (l * T);              // Planck's constant * c / (l * Boltzmann's * T)
+    return x > 700.0 ? 0.0 : 1.0 / (l * l * l * l * l * (System.Math.Exp(x) - 1.0));
 }
 
-// Tristimulus values of a blackbody at T, integrated over the visible range in 5 nm steps.
+// X, Y, Z of glowing gas with the temperature T: the sum over the visible light, in 5 nm steps.
 static void BlackbodyXYZ(double T, out double X, out double Y, out double Z)
 {
     X = 0.0;
@@ -233,7 +380,7 @@ static void BlackbodyXYZ(double T, out double X, out double Y, out double Z)
     }
 }
 
-// Linear sRGB color (clamped at 0) and luminance of a blackbody at T, scaled so that Y = 1 at 6500 K.
+// Linear color (no negative values) and brightness Y, scaled so that Y = 1 at 6500 K.
 static Vector4 BlackbodyColor(double T, double yAt6500)
 {
     BlackbodyXYZ(T, out double X, out double Y, out double Z);
@@ -247,7 +394,7 @@ static Vector4 BlackbodyColor(double T, double yAt6500)
                        (float)System.Math.Max(b, 0.0), (float)Y);
 }
 
-// The table: 512 temperatures evenly spaced in log10(T) from 2.8 to 7.
+// The table: 512 temperatures from 10^2.8 = 631 K to 10^7 K, with even steps in the logarithm.
 static Vector4[] BlackbodyTable()
 {
     BlackbodyXYZ(6500.0, out _, out double yAt6500, out _);
@@ -260,9 +407,9 @@ static Vector4[] BlackbodyTable()
     return table;
 }</code></pre>
 
-<p>The temperature table integrates the Page–Thorne flux along the disk with the circular orbits of lesson D5, in units of $M$, for the physical spin $a$ (positive when the hole turns with the gas). Only the shape matters, so the table holds $F/F_\text{peak}$ and the constant in front is dropped:</p>
+<p>The second table holds the light $F$ of each ring, from the formula of section 3. It uses $M = 1$ and the true spin. The slopes $\frac{\dd L}{\dd r}$ and $\frac{\dd\Omega}{\dd r}$ are calculated with two neighbors (lesson <a href="A_01_vectors_and_derivatives.html#4">A1</a>), and the integral is a sum over 4096 small steps. The factor in front of the formula is left out, because in the end we divide by the largest value.</p>
 
-<pre class="language-csharp"><code class="language-csharp">// Energy, angular momentum and angular velocity per unit mass of a circular equatorial orbit (M = 1).
+<pre class="language-csharp"><code class="language-csharp">// Energy, angular momentum and angle per time of gas on a circle (M = 1), lesson D5.
 static void CircularOrbit(double r, double a, out double E, out double L, out double Omega)
 {
     double sr = System.Math.Sqrt(r);
@@ -273,7 +420,8 @@ static void CircularOrbit(double r, double a, out double E, out double L, out do
     Omega = 1.0 / (r32 + a);
 }
 
-// Novikov-Thorne flux from the ISCO rIn to rOut, relative to its peak, at n radii evenly spaced in log(r).
+// The light of each ring from the inner edge rIn to rOut, with the largest value set to 1.
+// n values, with even steps in the logarithm of r.
 static float[] DiskFluxTable(double a, double rIn, double rOut, int n)
 {
     const int steps = 4096;
@@ -291,15 +439,15 @@ static float[] DiskFluxTable(double a, double rIn, double rOut, int n)
         CircularOrbit(r - dr, a, out _, out double Lminus, out double OmegaMinus);
         double dLdr = (Lplus - Lminus) / (2.0 * dr);
         double dOmegadr = (OmegaPlus - OmegaMinus) / (2.0 * dr);
-        double redshift = E - Omega * L;   // = 1 / u^t
-        double w = redshift * dLdr;
-        if (i &gt; 0)
+        double clock = E - Omega * L;                       // = 1 / u^t
+        double w = clock * dLdr;                            // what the integral adds up
+        if (i > 0)
         {
-            integral += 0.5 * (w + previousW) * (r - previousR);   // trapezoid rule
+            integral += 0.5 * (w + previousW) * (r - previousR);    // mean height times width
         }
         previousW = w;
         previousR = r;
-        flux[i] = System.Math.Max(0.0, -dOmegadr / (redshift * redshift * r) * integral);
+        flux[i] = System.Math.Max(0.0, -dOmegadr / (clock * clock * r) * integral);
         peak = System.Math.Max(peak, flux[i]);
     }
     float[] table = new float[n];
@@ -313,36 +461,58 @@ static float[] DiskFluxTable(double a, double rIn, double rOut, int n)
     return table;
 }</code></pre>
 
-<p>In the shader the temperature is one lookup and a fourth root. The table's radii are relative to the ISCO, so any units work as long as $r$, the ISCO and <code>kDiskOuter</code> are all in them (the ISCO in the shader's units is the table's $r_\text{in}$, in $M$, times <code>kMass</code>). The exposure <code>g_BlackbodyNorm</code> is $1/Y(T_\text{peak})$, the <code>w</code> of <code>BlackbodyColor(T_peak)</code>, set from C# along with the peak temperature and the slope:</p>
+<p>In the shader only a few lines are left. First the temperature: read $F$ and take the root twice, which is the fourth root.</p>
 
-<pre class="language-hlsl"><code class="language-hlsl">// Temperature of the disk gas at Boyer-Lindquist radius r (world units), from the 256-entry flux table over
-// log(r / ISCO). 0 inside the ISCO, where the thin disk model has no heating.
+<pre class="language-hlsl"><code class="language-hlsl">Texture2D&lt;float> g_DiskFluxLUT;             // 256 x 1, the light of each ring
+SamplerState sampler_g_DiskFluxLUT;         // bilinear, clamp
+float g_IscoRadius;                         // the inner edge, in the units of the shader
+float g_PeakTemperature;                    // of the hottest gas, in K
+float g_TemperatureSlope;                   // 1 is physical
+float g_BlackbodyNorm;                      // the exposure, 1 / Y(g_PeakTemperature)
+
+// Temperature of the disk at the radius r (from KerrRadius). 0 inside the inner edge.
 float DiskTemperature(float r)
 {
-    float u = log(r / g_IscoRadius) / log(kDiskOuter / g_IscoRadius);
-    if (u &lt;= 0.0f)
+    float x = log(r / g_IscoRadius) / log(kDiskOuter / g_IscoRadius);
+    if (x &lt;= 0.0)
     {
-        return 0.0f;
+        return 0.0;
     }
-    float texel = (saturate(u) * 255.0f + 0.5f) / 256.0f;   // texel centers
-    float flux = g_DiskFluxLUT.SampleLevel(sampler_g_DiskFluxLUT, float2(texel, 0.5f), 0).r;
-    float relativeT = sqrt(sqrt(max(flux, 0.0f)));   // T is proportional to F^(1/4)
+    float u = (saturate(x) * 255.0 + 0.5) / 256.0;      // from the first texel center to the last
+    float flux = g_DiskFluxLUT.SampleLevel(sampler_g_DiskFluxLUT, float2(u, 0.5), 0);
+    float relativeT = sqrt(sqrt(max(flux, 0.0)));       // the fourth root
     return pow(relativeT, g_TemperatureSlope) * g_PeakTemperature;
-}
+}</code></pre>
 
-// In SampleBillowingDisk, per gas sample: g from lesson E2 (or E6 inside the ISCO), the texture's luminance
-// squared as in part C, and Blackbody from lesson E3.
-float T = DiskTemperature(rBL);
+<p>Then the color. $g$ comes from lesson E2, or from lesson E6 for gas that falls:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// In SampleBillowingDisk, for each piece of gas:
+float T = DiskTemperature(r);
 float3 emission = Blackbody(g * T).rgb * g_BlackbodyNorm * luminance * luminance * kDiskEmission;</code></pre>
 
-<h2 id="7">7. Takeaways</h2>
+<h2 id="10">10. Check yourself</h2>
+<p>Answer first, then open.</p>
+<details class="worked"><summary>One ring sends out 81 times as much light per square meter as another ring. How much hotter is it?</summary>
+<p>$\sqrt[4]{81} = 3$ times.</p>
+</details>
+<details class="worked"><summary>Why is the disk not hottest at its inner edge, although the most energy is there?</summary>
+<p>At the edge there is no friction. The gas inside falls freely, and nobody rubs against it.</p>
+</details>
+<details class="worked"><summary>Two holes shine at the same part of their limit. One has 16 times the mass of the other. Which disk is hotter, and by how much?</summary>
+<p>The one around the smaller hole. The larger one has 16 times the light on $16^2 = 256$ times the area, so 16 times less per square meter. The temperature is $\sqrt[4]{16} = 2$ times lower.</p>
+</details>
+<details class="worked"><summary>Gas has 4000 K, and $g = 1.25$. Which temperature do you look up in the color table? By which number do you divide?</summary>
+<p>$1.25\cdot4000 = 5000$ K. You divide by the brightness of the <i>hottest</i> gas of the disk, not of this gas. Otherwise all gas would look equally bright.</p>
+</details>
+
+<h2 id="11">11. Takeaways</h2>
 <ul>
-<li><b>A thin disk radiates the orbital energy its gas loses;</b> the Page–Thorne flux vanishes at the ISCO, peaks at 1.27 to 1.59 times its radius, and becomes Shakura and Sunyaev's far out.</li>
-<li><b>The temperature is the flux's fourth root.</b> A fast-spinning hole's disk is a small, very hot center inside a much cooler disk.</li>
-<li><b>Real disks are $4\times10^4$ to $10^7$ K;</b> in visible light anything above about 30 000 K is the same pale blue-white. A gold disk is an artistic choice.</li>
-<li><b>Color from a temperature:</b> Planck's spectrum, the CIE matching functions, a matrix to linear sRGB, negative values clamped (below about 1900 K), all baked into a table over $\log T$.</li>
-<li><b>Divide by the luminance of the hottest gas</b> to fix the exposure; the visible brightness profile still depends on the peak temperature.</li>
-<li><b>The camera sees a blackbody at $gT$:</b> shift the temperature, not the color.</li>
+<li><b>Friction heats the gas.</b> The light that a ring must send out falls as $1/r^3$ far away and is zero at the inner edge.</li>
+<li><b>The temperature is the fourth root of the light.</b> So it changes slowly, but the visible brightness changes fast.</li>
+<li><b>Real disks are very hot</b> and would look light blue. A golden disk is an artistic choice.</li>
+<li><b>The eye needs only three numbers.</b> Add up the spectrum with three weights, and a matrix gives red, green and blue.</li>
+<li><b>Divide by the brightness of the hottest gas,</b> so that the picture has the same exposure for every temperature.</li>
+<li><b>Shift the temperature, not the color:</b> look up $gT$.</li>
 </ul>
 
 <p class="small">References: N. I. Shakura and R. A. Sunyaev, "Black holes in binary systems. Observational appearance", <i>Astronomy and Astrophysics</i> 24, 337 (1973). I. D. Novikov and K. S. Thorne, "Astrophysics of black holes", in <i>Black Holes (Les Astres Occlus)</i>, Gordon and Breach (1973). D. N. Page and K. S. Thorne, "Disk-accretion onto a black hole. I. Time-averaged structure of accretion disk", <i>Astrophysical Journal</i> 191, 499 (1974). R. Narayan and I. Yi, "Advection-dominated accretion: a self-similar solution", <i>Astrophysical Journal Letters</i> 428, L13 (1994). C. Wyman, P.-P. Sloan and P. Shirley, "Simple analytic approximations to the CIE XYZ color matching functions", <i>Journal of Computer Graphics Techniques</i> 2(2), 1 (2013). IEC 61966-2-1, the sRGB standard (1999). K. S. Thorne, <i>The Science of Interstellar</i>, W. W. Norton (2014), for Gargantua's mass.</p>

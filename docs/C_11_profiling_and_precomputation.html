@@ -28,23 +28,32 @@
 </nav>
 
 <h1>Measuring by removal, and what precomputing can buy</h1>
-<p class="sub">Copies of the shader with one piece of work removed bound what optimizing that piece can save, as long as nothing else changes with it. The disk's remaining costs, a lookup texture slower than the math it holds, and why baking the noise, the empty space or the light paths into tables does not pay here.</p>
+<p class="sub">Which part of the shader is worth improving? Take a part out, and look at the clock. This simple trick answers the question before you have written a single line of new code.</p>
 
-<p class="lead">Lesson C10 took everything that was free: every early exit that skips work whose result is already known is in. What remains is real work, and two ideas compete for it. One is precomputation: do the work once, store the result in a texture or a table, and read it back. The other is an exact shortcut in the math. This lesson builds the tool for choosing between them, a measurement of how much each piece of the frame can save at most, applies it to the disk, and checks every precomputation idea against the numbers. They lose here, and the reason they lose points to the shortcut of lesson C12.</p>
+<p class="lead">In lesson C10 we used all shortcuts that are free. What is left is real work. If you want to make the shader even faster, you first have to know which part is worth your time. There is a simple trick for this: remove a part completely and measure again. The picture will be wrong, but that does not matter now. The time tells you how much you could win at most. We do this for each part of the disk. Then we ask about the classic idea "calculate it once, and store it in a table". The answer will surprise you.</p>
 
-<div class="callout key">
-<strong>One-sentence summary.</strong> A copy of the shader with one piece of work removed bounds what optimizing that piece can ever save, as long as the copy does the same work everywhere else, which the step and sample counts check: removing the disk made two views slower, and a cheap stand-in for the arctangent moved the billows; measured this way, the disk's remaining costs are small except the detail noise read, whose cost is mostly the read itself rather than cache misses, and a 256 × 1 float texture of the color ramp was slower than computing it; the precomputations on offer cost memory or accuracy for less than they could save, and a table of light paths, possible because every ray starts at the camera's radius, breaks within a pixel of the shadow, but the symmetry behind it can be used directly.
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>What a gas sample does</b> (<a href="C_07_procedural_noise.html#5">C7</a>): it reads the coarse noise, often also the fine noise, and gets the density. If there is gas, it also needs the color, the brightness and the streak texture (<a href="C_05_thin_disk.html#5">C5</a>).</li>
+<li><b>Measuring</b> (<a href="C_10_performance.html#1">C10</a>): the same view, the same size, the average of many pictures. And count the steps and samples, not only the time.</li>
+<li><b>Impact parameter</b> $b$ (<a href="B_08_light_around_black_hole.html#1">B8</a>): the one number that decides the shape of a light path.</li>
+</ul>
+<p>This is an extra lesson. Chapter D does not need it.</p>
 </div>
 
-<h2 id="1">1. What is left to cut</h2>
+<div class="callout key">
+<strong>One-sentence summary.</strong> Remove one part of the shader and measure: no improvement of this part can ever save more than this, provided that all other parts still do the same work, which you check by counting the steps and samples; for our disk only the fine noise read is worth a closer look; reading a table is not free, and a small table with colors was even slower than calculating the colors; so precomputing does not pay here, not even for the light paths, but the idea behind the last one leads to lesson C12.
+</div>
 
-<p>After lessons C4 to C7, the work left in a frame is work whose result is not known in advance: integrating each ray, and marching the disk wherever a ray is inside the slab. Lesson C10's profile splits the default view about evenly between the two. To choose what to work on next, a finer split is needed. How much do the two noise reads cost, the disk texture, the color ramp, the arctangent, the brightness profile?</p>
-<p>A GPU timer gives the time of a whole dispatch, not of one line of HLSL. Instruction-level profilers, such as the shader profiler in NVIDIA Nsight Graphics, sample where the shader stalls and why, which is useful but does not directly say what an optimization would save: a stalled instruction may be stalling because of the one before it.</p>
+<h2 id="1">1. The trick</h2>
 
-<h2 id="2">2. Upper bounds by removal</h2>
-
-<p>A simpler measurement answers the question that matters. Make a copy of the shader with one piece of work removed, or replaced by a constant, and time it against the original at the same views. Whatever an optimization of that piece achieves, it cannot be faster than not doing the work at all: the copy's speed-up is an <i>upper bound</i> on what optimizing the piece can save. When the bound is small, the piece is not worth any effort; when it is large, it is worth a closer look.</p>
-<p>The copy renders a wrong image, and that is fine: only its time matters. Keeping the copies in the shader behind switches makes sure every copy is compiled from the same source:</p>
+<p>You have a program that takes 10 seconds. You suspect that one function is slow. You could spend a week to make it faster. Or you do this first: replace the function by one that returns a constant, and measure. Now it takes 9.5 seconds.</p>
+<p>So this function costs half a second. Even if you made it infinitely fast, you could not win more. You have saved yourself a week.</p>
+<div class="eqbox">
+time with everything &minus; time without the part = the most you can win
+</div>
+<p>For a shader this is especially useful, because the GPU can only tell you the time of the whole shader, and not of a single line. We add switches to the code:</p>
 
 <pre><code class="language-hlsl">// Removal switches for measuring. Each removes one piece of work; any of them on breaks the image.
 #define REMOVE_DETAIL_READ  0   // the billow detail becomes the coarse value
@@ -64,27 +73,33 @@
     float luminance = g_DiskTex.SampleLevel(sampler_g_DiskTex, float2(u, v), 0);
 #endif</code></pre>
 
-<p>Measured this way on a complete renderer of this chapter, at 1920×1080 on an RTX 5070, in milliseconds per frame, with the saving against the full frame in parentheses:</p>
+<p>Look at the small detail in the second one, <code>1e-6 * u</code>. If the brightness were simply 0.8, nobody would need <code>u</code> any more. The compiler would notice and remove the calculation of <code>u</code> as well. Then we would measure two parts at once. With the tiny term, <code>u</code> is still needed.</p>
 
-<table class="c11num">
-<tr><th>work removed</th><th>default camera</th><th>close</th><th>over the disk</th><th>straight down</th><th>from above</th><th>edge-on</th></tr>
-<tr><td>nothing: the full frame</td><td>3.64</td><td>2.28</td><td>1.59</td><td>1.00</td><td>2.54</td><td>2.78</td></tr>
-<tr><td>the disk: integration, planet and sky only</td><td>1.86</td><td>2.14</td><td class="c11slow">1.97 (+0.38)</td><td class="c11slow">1.72 (+0.72)</td><td>1.79</td><td>1.76</td></tr>
-<tr><td>the detail noise read</td><td>3.14 (−0.50)</td><td>2.03 (−0.25)</td><td>1.37 (−0.22)</td><td>0.72 (−0.29)</td><td>2.23 (−0.31)</td><td>2.51 (−0.27)</td></tr>
-<tr><td>the color ramp read from a 256 × 1 texture, computed instead</td><td>3.42 (−0.22)</td><td>2.21 (−0.08)</td><td>1.49 (−0.10)</td><td>0.81 (−0.19)</td><td>2.50 (−0.05)</td><td>2.66 (−0.12)</td></tr>
-<tr><td>the disk texture reads</td><td>3.56 (−0.08)</td><td>2.27 (−0.01)</td><td>1.57 (−0.02)</td><td>0.87 (−0.13)</td><td>2.54 (0.00)</td><td>2.79 (+0.01)</td></tr>
-<tr><td>the arctangent, a linear stand-in</td><td>3.59 (−0.05)</td><td>2.23 (−0.05)</td><td>1.56 (−0.03)</td><td>1.01 (+0.01)</td><td class="c11slow">2.61 (+0.07)</td><td>2.80 (+0.02)</td></tr>
-<tr><td>the brightness profile's <code>pow</code> and <code>sqrt</code></td><td>3.59 (−0.05)</td><td>2.26 (−0.03)</td><td>1.57 (−0.02)</td><td>0.99 (−0.01)</td><td>2.52 (−0.03)</td><td>2.76 (−0.02)</td></tr>
-</table>
+<h2 id="2">2. The results</h2>
 
-<p>Two pieces stand out: the detail noise read, up to half a millisecond, and the color ramp. That renderer read the detail for every slab sample below the highest possible surface; lesson C7's skip, which it did not have yet, saves 0.01 to 0.14 ms of that. And it kept the color ramp in a texture, where lesson C5 computes it (section 4 explains why that matters). Everything else is a few hundredths of a millisecond: not worth a table, and not worth an approximation either. Timings vary by a few hundredths between runs, so treat smaller differences as zero.</p>
+<p>In milliseconds per picture, in full HD on an RTX 5070. The number in parentheses is what the removal saves:</p>
+<div class="tablewrap"><table class="c11num">
+<tr><th>Removed</th><th>Usual view</th><th>Close</th><th>Over the disk</th><th>Straight down</th></tr>
+<tr><td>Nothing</td><td>3.64</td><td>2.28</td><td>1.59</td><td>1.00</td></tr>
+<tr><td>The fine noise read</td><td>3.14 (−0.50)</td><td>2.03 (−0.25)</td><td>1.37 (−0.22)</td><td>0.72 (−0.29)</td></tr>
+<tr><td>The color table (we calculate the colors instead)</td><td>3.42 (−0.22)</td><td>2.21 (−0.08)</td><td>1.49 (−0.10)</td><td>0.81 (−0.19)</td></tr>
+<tr><td>The streak texture</td><td>3.56 (−0.08)</td><td>2.27 (−0.01)</td><td>1.57 (−0.02)</td><td>0.87 (−0.13)</td></tr>
+<tr><td>The angle (<code>atan2</code>)</td><td>3.59 (−0.05)</td><td>2.23 (−0.05)</td><td>1.56 (−0.03)</td><td>1.01 (+0.01)</td></tr>
+<tr><td>The brightness formula</td><td>3.59 (−0.05)</td><td>2.26 (−0.03)</td><td>1.57 (−0.02)</td><td>0.99 (−0.01)</td></tr>
+<tr><td>The whole disk</td><td>1.86</td><td>2.14</td><td class="c11slow">1.97 (+0.38)</td><td class="c11slow">1.72 (+0.72)</td></tr>
+</table></div>
+<p>What do we learn?</p>
+<ul>
+<li><b>Only two parts are interesting:</b> the fine noise and the color table.</li>
+<li><b>All others are not worth it.</b> People love to replace <code>atan2</code> by a faster approximation. Here this could save at most 0.05 ms, about 1%. That is as much as the measurement changes from one run to the next.</li>
+<li><b>And the last line is crazy.</b> Without the disk, two of the views are <i>slower</i>. How can that be?</li>
+</ul>
 
-<h2 id="3">3. When removal lies</h2>
+<h2 id="3">3. When the trick lies</h2>
 
-<p>The bound holds only if the copy does exactly the same work everywhere else. Two things break that, and the table has an example of each (the red entries).</p>
-<p><b>Work moves somewhere else.</b> Without the disk, the views over the disk and straight down got <i>slower</i>, by 0.38 and 0.72 ms. The disk's opaque gas stops most of their rays within a few samples (lesson C6); without it, the same rays trace on through the lensed regions and out to the escape radius. There, "no disk" is not the cost of the integration, and the difference is not the cost of the disk. Figure 1 shows it live: switch the disk off and watch the steps per pixel.</p>
-<p><b>A stand-in that changes the control flow.</b> Replacing the arctangent by a cheap linear expression of the position changes the noise coordinates, so the billows move: samples that were empty get gas and samples with gas become empty, and the march does different work. Seen from above, the copy was 0.07 ms <i>slower</i> than the full frame. Lesson C12 meets a worse case: a stand-in for a sine and a cosine looked like a third of a millisecond of savings, because it moved the rays themselves and they missed much of the disk.</p>
-<p>The guard is cheap: count the steps and gas samples per pixel, as lesson C10 does, in the original and in the copy. If the counts differ, the time difference mixes the removed work with changed work. A good stand-in keeps the data dependence, so that the compiler cannot delete the code feeding it, and keeps the control flow, so that the counts stay the same. The disk texture can become a constant because the luminance decides nothing: it only scales the emission. The detail read cannot become a constant without changing which samples have gas, so its row in the table is approximate.</p>
+<p>If you look down at the disk, most rays stop in the dense gas after a few steps. Without the disk, there is no gas to stop them. They fly on, around the black hole and into the sky. That is much more work. So we did not only remove the disk. We also <b>added</b> work somewhere else.</p>
+<p>The rule is therefore: the trick is only valid if everything else does the same work as before. You can check this by counting, as in lesson C10. If the number of steps or samples has changed, do not trust the time.</p>
+<p>It can also go wrong in a hidden way. If you replace <code>atan2</code> by something simpler, the clouds move to other places. So the rays find gas at other points and do a different amount of work.</p>
 
 <figure>
 <div id="lv11" role="img" aria-label="A live render with camera presets, a switch for the disk, and readouts of the steps and gas samples per pixel and the time per frame."></div>
@@ -103,39 +118,45 @@
   <button id="rmT" type="button">time it</button>
 </div>
 <div class="panel" id="rmRead"></div>
-<figcaption>Figure 1. Removing the disk. "RK4 steps" colors each pixel by its number of integration steps (dark 0, white 200). Switch the disk off and the steps per pixel grow in every view, most where the opaque gas used to stop the rays early: here from 39 to 75 close to the disk and from 44 to 83 over it. Whether the time grows too depends on how the march compares with the steps. In this browser the march is the larger part and the time still drops; on the renderer of the table, over the disk and straight down, the extra steps cost more than the march saved. Either way the copy without the disk does different integration work, so its time is not the integration's cost. The readout keeps every timing; they are this browser's WebGPU at the canvas size, about half of 1080p, so compare them with each other, not with the table.</figcaption>
+<figcaption>Figure 1. Live: choose the view "over the disk", show the RK4 steps, and switch the disk off. The steps per pixel grow from 44 to 83, since nothing stops the rays any more. With "time it" you can measure on your own graphics card.</figcaption>
 </figure>
 
-<h2 id="4">4. Reading a texture, or computing</h2>
+<h2 id="4">4. A table is not free</h2>
 
-<p>A lookup texture trades arithmetic for a memory read, and on a GPU a read is not free, even when it hits the cache. It takes hundreds of cycles to return. The GPU hides that time by running other threads while one waits, but a loop that reads at every iteration with little arithmetic in between gives it little to run meanwhile. The renderer measured above kept the color ramp of lesson C5 in a 256 × 1 texture of float4 texels, filled once from C#. Computing the ramp instead, three exponentials and a smoothstep, saved 0.05 to 0.22 ms. The formula is what lesson C5 uses.</p>
-<p>The detail noise read is the opposite case: its texture is real data, too expensive to compute per sample, and it is the largest single cost on the list. Is that cost memory traffic or the read itself? A quick test tells them apart: read from a coarser mip level, which is 8 or 64 times smaller and stays in the cache. That changes the image, but only the time matters here:</p>
+<p>"Calculate it once, store it in a texture, and only read it later." That sounds like it must be faster. But in our table, the shader became <b>faster</b> when we threw the color table away and calculated the colors with three exponential functions each time! Why?</p>
+<p>A GPU calculates incredibly fast, but reading from memory takes long. After it asks for a value, it takes hundreds of clock cycles until it arrives. In this time, the GPU could have done hundreds of multiplications. Normally it works on other pixels while it waits. But if every pixel reads something in every step, there is a queue.</p>
+<div class="callout">
+<b>Rule of thumb.</b> A table pays off if one read replaces <b>a lot</b> of calculation. The noise is such a case: one value needs dozens of random numbers. Three exponential functions are not.
+</div>
+<p>Then what about the fine noise, our most expensive part? Perhaps the texture is just too large for the fast memory (cache) of the GPU. This is easy to test: read from a version that is 64 times smaller. If the memory were the problem, it should now be fast.</p>
+<div class="tablewrap"><table class="c11num">
+<tr><th>Fine noise</th><th>Usual view</th><th>Close</th><th>Over the disk</th><th>Straight down</th></tr>
+<tr><td>Full size, $128^3$</td><td>3.63</td><td>2.28</td><td>1.59</td><td>1.00</td></tr>
+<tr><td>64 times smaller, $32^3$</td><td>3.49 (−0.14)</td><td>2.19 (−0.09)</td><td>1.55 (−0.05)</td><td>0.92 (−0.08)</td></tr>
+<tr><td>Not read at all</td><td>3.14 (−0.50)</td><td>2.03 (−0.25)</td><td>1.37 (−0.22)</td><td>0.72 (−0.29)</td></tr>
+</table></div>
+<p>A tiny texture brings only about a third of the possible gain. So the size is not the main problem. Each read costs time, no matter how small the texture is. The only thing that helps is to <b>read less often</b>, and the shortcut of lesson C7 does exactly that.</p>
 
-<table class="c11num">
-<tr><th>detail noise read from</th><th>default camera</th><th>close</th><th>over the disk</th><th>straight down</th><th>from above</th><th>edge-on</th></tr>
-<tr><td>mip 0, 128³ texels (full frame)</td><td>3.63</td><td>2.28</td><td>1.59</td><td>1.00</td><td>2.54</td><td>2.81</td></tr>
-<tr><td>mip 1, 64³</td><td>3.54 (−0.09)</td><td>2.23 (−0.05)</td><td>1.57 (−0.03)</td><td>0.96 (−0.04)</td><td>2.40 (−0.14)</td><td>2.73 (−0.08)</td></tr>
-<tr><td>mip 2, 32³</td><td>3.49 (−0.14)</td><td>2.19 (−0.09)</td><td>1.55 (−0.05)</td><td>0.92 (−0.08)</td><td>2.35 (−0.19)</td><td>2.70 (−0.10)</td></tr>
-<tr><td>not read at all (section 2)</td><td>3.14 (−0.50)</td><td>2.03 (−0.25)</td><td>1.37 (−0.22)</td><td>0.72 (−0.29)</td><td>2.23 (−0.31)</td><td>2.51 (−0.27)</td></tr>
-</table>
+<h2 id="5">5. Three ideas, tested on paper</h2>
 
-<p>A texture 64 times smaller saves between a quarter and three fifths of what not reading at all saves, about a third in most views. Most of the cost is the read itself, issued about sixty times per pixel, not misses in the cache. Compressing or shrinking the noise would not fix it; reading it less often does, and that is what lesson C7's skip does.</p>
-<p>Two rules of thumb follow. A table pays when one read replaces a lot of arithmetic, and that arithmetic would run inside a loop; a table of something cheap to compute makes the shader slower. And before shrinking or compressing a texture to make it faster, check whether the cost is the memory traffic at all.</p>
-
-<h2 id="5">5. What precomputation could buy here</h2>
-
-<p>With the bounds in hand, every precomputation idea can be weighed before it is written:</p>
+<p>Now we can judge ideas before we build them:</p>
 <ul>
-<li><b>Both noise reads in one texture.</b> The detail repeats five times across a noise tile (lesson C7), so a texture of the blended noise needs five times the resolution along each axis: 640 × 640 texels across a tile, and about 220 texels over the slab's height, which covers $2 \times 0.29 / 1.7 = 0.34$ of a tile vertically. That is about 90 MB at one byte per texel, and every read from it would behave like today's detail read, the expensive one. It would save the coarse read at most, and cost 90 MB.</li>
-<li><b>A map of where the gas can be.</b> A 2D texture holding, for each column of the disk, the highest the billows reach would let a sample above it skip the noise. The samples it could skip are the ones that read the noise and find no gas, about 24 per pixel from the default camera, and with lesson C7's skip each costs about one coarse read: about 0.1 ms in all. The map's own read, at every slab sample, would take much of that back.</li>
-<li><b>The brightness profile or the arctangent in a table.</b> Their bounds are 0.05 ms each, before the read is paid for.</li>
-<li><b>The light paths.</b> The integration is half the frame, so this is the one that could matter. The next section takes it seriously.</li>
+<li><b>Store both noise reads in one texture.</b> The fine noise is 5 times finer, so the texture needs 5 times as many points in each direction. That is $640\times640\times220$ points, or 90 MB instead of 2. And we would still have to read it. Not worth it.</li>
+<li><b>A map of the highest clouds.</b> For each place on the disk, we store how high the clouds are, so that we can skip the empty space above. The empty samples cost only 0.1 ms in total, and reading the map costs something, too. Not worth it.</li>
+<li><b>A table for the brightness or the angle.</b> We can win at most 0.05 ms, and the table is not free. Not worth it.</li>
 </ul>
+<p>Three no's in five minutes, without one line of code. That is the value of measuring first.</p>
 
-<h2 id="6">6. A table of light paths</h2>
+<h2 id="6">6. The big idea: a table of light paths</h2>
 
-<p>Every ray of a frame starts at the same radius, the camera's. Lesson B8 showed that a ray around a Schwarzschild black hole stays in a plane through the center and that its shape there, $u(\phi) = 1/r(\phi)$ with $\phi$ measured from the camera's direction, is fixed by its impact parameter $b$ (and by whether it starts inward or outward). So all the paths of a frame form a one-parameter family, and a table $u(\phi; b)$ computed once per frame, a few thousand short integrations instead of two million long ones, could replace the integration of every ray by reads. The camera moving only means recomputing the table, which is cheap.</p>
-<p>The trouble is the photon ring. Near the critical impact parameter $b_c = \frac{3\sqrt3}{2}r_s$ the paths wind around the black hole, as many times as $b$ is close to $b_c$: the bending grows like $-\ln(b - b_c)$ (lessons B8 and C10). A table stores rows at fixed values of $b$, and a ray between two rows is interpolated, which is only accurate while the paths change slowly with $b$. Figure 2 shows it fail. With rows every $0.01$ in $b$, about a thousand rows over the frame, the interpolated ray's final direction is a hundredth of a pixel off at $b - b_c = 1$, 1.4 pixels off at $0.1$, 18 at $0.03$ and 380 at $0.01$. Rows ten times closer still miss by 1.2 pixels at $0.01$ and 11 at $0.003$. From the default camera one pixel spans about $0.01$ in $b$, so the photon ring and the lensed images just outside the shadow sit exactly where the table breaks. Rows packed ever closer toward $b_c$, on a logarithmic scale, would push the problem inward at the price of a bigger table, and every step of every ray would still pay for a read, which section 4 showed is not cheap.</p>
+<p>About half of the time goes into the bent rays themselves. Can we store <i>them</i> in a table?</p>
+<p>It is possible, and the reason is beautiful. Every ray of a picture starts at the same place, at the camera. And lesson B8 showed that the shape of a ray depends only on <b>one number</b>, the impact parameter $b$. So for one picture, it is enough to calculate about a thousand paths, for a thousand values of $b$. Every pixel then takes the two paths closest to its own $b$ and mixes them. We would calculate a thousand rays and not two million!</p>
+<p>For rays far from the black hole, this works perfectly. But near the shadow it does not. There, two neighboring paths are very different. One goes once around the black hole and flies off to the left, and the next one flies off to the right. If you mix the two, you get a path that does not exist.</p>
+<div class="tablewrap"><table>
+<tr><th>Distance of the ray from the edge of the shadow (in $b$)</th><td class="num">1</td><td class="num">0.1</td><td class="num">0.03</td><td class="num">0.01</td></tr>
+<tr><th>Error of the table, in pixels, up to about</th><td class="num">0.01</td><td class="num">1.5</td><td class="num">18</td><td class="num">over 300</td></tr>
+</table></div>
+<p>One pixel is about 0.01 in $b$. So exactly the thin rings, the finest part of the picture, would be wrong.</p>
 
 <figure>
 <div class="svgfig" id="ltBox"><svg id="ltFig" role="img" aria-label="Light rays in their plane around a black hole: two rows of a lookup table, the exact ray between them, and the ray interpolated from the table, which goes wrong close to the photon sphere."></svg></div>
@@ -153,18 +174,31 @@
   <span><i class="swatch" style="border-color:var(--orange)"></i> the exact ray</span>
   <span><i class="swatch dash" style="border-color:var(--blue)"></i> the ray interpolated from the table</span>
 </div>
-<figcaption>Figure 2. A table of light paths, in the plane of the rays ($r_s = 1$, camera at $r = 10.98$ on the right, rays leaving it toward the black hole). Every curve is integrated from the orbit equation. Far from $b_c$ the interpolated ray is the exact one; move toward $b_c$ and it peels away after the first turn around the photon sphere (dashed circle), and the readout's error in the final direction grows to hundreds of pixels. Pixels are those of a 60° view at 1080p.</figcaption>
+<figcaption>Figure 2. Two paths from the table (gray), the true ray between them (orange) and the mixed one (blue, dashed). Move the slider to the left, closer to the edge of the shadow. At first, orange and blue are the same. Then they part after the turn around the black hole.</figcaption>
 </figure>
 
-<p>The idea is still a good one, used differently. What makes the table possible is the symmetry: each ray stays in its own plane, and in that plane its path obeys an equation for one number. A shader can use that per pixel, integrating its own ray's $u(\phi)$ from its own $b$, with no table and no interpolation. Lesson C12 does exactly that, and takes up to 46% off the frame.</p>
+<p>So we do not use the table. But keep the idea in mind: the path of a ray is a <b>flat curve</b> that depends on one number only. If this is so, why do we calculate with three-dimensional vectors at all? Lesson C12 does without them, and this saves up to 46% of the time.</p>
 
-<h2 id="7">7. Takeaways</h2>
+<h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>A picture takes 5 ms. Without the shadows it takes 4.8 ms. A colleague has an idea to make the shadows twice as fast. How much does it save?</summary>
+<p>The shadows cost 0.2 ms, so it saves 0.1 ms, or 2%. You can tell your colleague before the work begins.</p>
+</details>
+<details class="worked"><summary>You remove the planet, and the picture becomes slower. How is this possible?</summary>
+<p>The planet stops the rays that hit it. Without it, they fly on. If the planet fills a large part of the picture, this can cost more than the test for the planet.</p>
+</details>
+<details class="worked"><summary>Your shader calculates $x\cdot x\cdot x$ very often. Should you store the results in a texture?</summary>
+<p>No. Two multiplications are far faster than a read from a texture.</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
 <ul>
-<li>A copy of the shader with one piece of work removed bounds what optimizing that piece can save. Time it against the original at fixed views, with the copies behind switches in one source.</li>
-<li>The bound holds only when everything else does the same work: compare the step and sample counts. Removing the disk made two views slower; a stand-in for the arctangent moved the billows.</li>
-<li>A read has latency: a table of something cheap to compute is a slowdown (the ramp texture was 0.05 to 0.22 ms slower than its formula). The detail noise read costs mostly the read itself, not cache misses: a 64 times smaller mip saved about a third of it in most views.</li>
-<li>Precompute where one read replaces a lot of work in a loop. Here nothing qualifies: about 90 MB for the blended noise, about 0.1 ms of skippable samples for a height map, 0.05 ms bounds for the rest.</li>
-<li>A table of light paths is possible, since every ray starts at the camera's radius, but it breaks within a pixel of the shadow. The symmetry behind it can be used per pixel instead: lesson C12.</li>
+<li><b>Remove a part and measure.</b> The difference is the most that you can win.</li>
+<li><b>Count, too.</b> If the steps or samples have changed, the result is not valid.</li>
+<li><b>Reading costs time.</b> A table must replace a lot of work. Smaller textures help only a little. Fewer reads help a lot.</li>
+<li><b>For our disk</b>, no table is worth it.</li>
+<li><b>A table of light paths</b> fails near the shadow. But a ray is a flat curve, and we can use this directly.</li>
 </ul>
 
 <p class="small">References: V. Volkov, "Better performance at lower occupancy", <i>GPU Technology Conference</i> (2010), on hiding memory latency. NVIDIA, <i>CUDA C++ Best Practices Guide</i>, chapters on memory optimizations and execution configuration. NVIDIA, <i>Nsight Graphics User Guide</i>, "Shader Profiler". C. Darwin, "The gravity field of a particle", <i>Proc. R. Soc. Lond. A</i> 249, 180 (1959), and V. Bozza, "Gravitational lensing in the strong field limit", <i>Phys. Rev. D</i> 66, 103001 (2002), for the logarithmic growth of the bending near the photon sphere.</p>
@@ -350,7 +384,7 @@ function ltDraw() {
   var clip = fgEl('clipPath', { id: 'ltClip' }, defs);
   fgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h }, clip);
   var g = fgEl('g', { 'clip-path': 'url(#ltClip)' }, svg);
-  fgCircle(g, cx, cy, scale, { fill: 'var(--ink)' });
+  fgCircle(g, cx, cy, scale, { fill: 'var(--hole)', stroke: 'var(--muted)', width: 1 });
   fgCircle(g, cx, cy, 1.5 * scale, { fill: 'none', stroke: 'var(--muted)', width: 1, dash: '4 4' });
 
   var b = LT_BC + Math.pow(10, fgValue('ltB'));

@@ -23,47 +23,52 @@
 </nav>
 
 <h1>From the orbit equation to a 3D acceleration</h1>
-<p class="sub">The derivation behind the shader: from light's radial equation to $\vect a = -\frac32 r_s h^2\,\vect r/r^5$, why that formula is exact, what position and velocity mean along a light ray, how the camera should aim its rays, and a test, made once per pixel, for rays that will fall in.</p>
+<p class="sub">This is the lesson where the theory becomes one line of shader code. We derive it, test it with a calculator, and then learn two things about the camera: how to aim it, and how to know in advance which rays fall in.</p>
 
-<p class="lead">The shader of chapter C moves a point along every camera ray in small steps, and all it needs from general relativity is one formula: the acceleration of a light ray at a given position. This lesson derives that formula from the radial equation of lesson B8. The result looks like Newton's law of gravity with a strange power of $r$, yet it is not an approximation: it reproduces the null geodesics of the Schwarzschild metric exactly. Along the way it settles what the shader's <code>pos</code> and <code>vel</code> really are, why using a pixel's direction directly as the ray's velocity slightly magnifies the black hole, and how to tell, before the first step, which rays end on the horizon.</p>
+<p class="lead">The shader of chapter C moves a point along every camera ray, in small steps. In each step it needs one thing: the acceleration of the ray at this place. In this lesson we find the formula, $\vect a = -\frac32\,r_s\,h^2\,\vect r/r^5$. It looks a bit like Newton's law of gravity, but it is not an approximation. The curve that it produces is exactly the path of light around a black hole.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Angular momentum</b> (<a href="A_01_vectors_and_derivatives.html#3">A1</a>): $h = |\vect r\times\vect v|$. In polar coordinates $h = r^2\dot\phi$. A pull toward the center never changes it.</li>
+<li><b>Acceleration in polar coordinates</b> (<a href="A_02_coordinates_and_bases.html#4">A2</a>): its outward part is $\ddot r - r\dot\phi^2$.</li>
+<li><b>Distance of a light ray</b> (<a href="B_08_light_around_black_hole.html#1">B8</a>): $\dot r^2 = E^2 - \frac{h^2}{r^2}\left(1 - \frac{r_s}{r}\right)$, with the constants $E$ (energy) and $h$.</li>
+<li><b>Impact parameter</b> (<a href="B_08_light_around_black_hole.html#3">B8</a>): $b = h/E$. A ray from far away falls in if $b \lt b_c = 2.598\,r_s$.</li>
+<li><b>Integrators</b> (<a href="A_14_stormer_verlet.html#2">A14</a>, <a href="A_15_runge_kutta.html#2">A15</a>): Verlet and RK4 follow a point in small steps, if we give them its acceleration.</li>
+</ul>
+</div>
 
 <div class="callout key">
-<strong>One-sentence summary.</strong> Differentiating light's radial equation gives $\ddot r = h^2/r^3 - \frac32 r_s h^2/r^4$, whose first term is only the bookkeeping of polar coordinates, so in Cartesian form a light ray obeys $\vect a = -\frac32 r_s h^2\,\vect r/r^5$ with $h = |\vect r \times \vect v|$ fixed per ray; this is exact for Schwarzschild coordinates drawn as if space were flat, with the affine parameter as "time", and the ray falls in exactly when it moves inward with $b^2 = h^2 r^3/(|\vect v|^2 r^3 - r_s h^2)$ below $\frac{27}{4}r_s^2$ (for a camera outside the photon sphere).
+<strong>One-sentence summary.</strong> A light ray around a black hole moves exactly like a point with the acceleration $\vect a = -\frac32 r_sh^2\,\vect r/r^5$, where $h = |\vect r\times\vect v|$ is calculated once at the camera and stays constant; only the direction of $\vect v$ matters; a camera at rest first has to shrink the radial part of each pixel's direction by $\sqrt{1 - r_s/r}$; and a ray falls in when it moves inward with $b^2 = h^2r^3/(|\vect v|^2r^3 - r_sh^2)$ below $\frac{27}{4}r_s^2$ (for a camera outside the photon sphere).
 </div>
 
-<h2 id="1">1. What a ray tracer needs</h2>
+<h2 id="1">1. The formula, tried out</h2>
 
-<p>Lessons A13 to A15 integrate a state $y$ that obeys $y' = f(y)$. For a light ray the natural state is a position and a velocity in three dimensions, so $f$ needs the acceleration as a function of them. The geodesic equation of lesson A6 provides it in principle, but in four coordinates, time included, with the Christoffel symbols of the Schwarzschild metric at every step. It is much simpler to start from what lesson B8 already has: the ray stays in a plane through the center, and in that plane its radial motion obeys</p>
-$$\dot r^2 = E^2 - \frac{h^2}{r^2}\left(1 - \frac{r_s}{r}\right), \qquad h = r^2\dot\phi,$$
-<p>where the dot is a derivative by the affine parameter $\lambda$. Three steps turn this into the shader's formula: differentiate to get the radial acceleration (section 2), convert it from polar to Cartesian components (section 3), and check that nothing was lost on the way (section 4).</p>
-
-<h2 id="2">2. The radial acceleration</h2>
-
-<p>Differentiate the radial equation by $\lambda$. The left side gives $2\dot r\ddot r$; the right side, by the chain rule, $\left(2h^2/r^3 - 3r_s h^2/r^4\right)\dot r$. Dividing by $2\dot r$:</p>
+<p>Here it is, and how to read it:</p>
 <div class="eqbox">
-$$\ddot r = \frac{h^2}{r^3} - \frac32\,\frac{r_s h^2}{r^4}.$$
+$$\vect a = -\frac32\,r_s\,h^2\,\frac{\vect r}{r^5}, \qquad h = \left|\vect r\times\vect v\right|.$$
 </div>
-<p>The energy $E$ has dropped out: every ray with the same $h$ feels the same radial acceleration at the same radius. Dividing by $\dot r$ is not allowed at a turning point, where $\dot r = 0$, but both sides are continuous there, so the result holds there too; the worked example below derives it without any division.</p>
-<p>The first term exists in flat space as well. Lesson A2 showed that a straight line, written in polar coordinates, has $\ddot r = r\dot\phi^2 = h^2/r^3$: the distance from the center first shrinks and then grows, although nothing pushes the point. Only the second term is gravity. A ray aimed straight at the center has $h = 0$ and so $\ddot r = 0$: in the affine parameter, radial light falls in at the constant rate $\dot r = -E$.</p>
+<ul>
+<li>$\vect r$ is the vector from the black hole to the ray, and the minus sign makes the acceleration point to the center.</li>
+<li>$\vect r/r^5$ has the length $1/r^4$. So the pull is strong near the black hole and dies out quickly.</li>
+<li>$h$ is the angular momentum of the ray (lesson A1). It measures how much the ray moves sideways.</li>
+</ul>
+<p>Let us test it with the photon sphere. Lesson B8 says that light can go around on a circle with $r = 1.5$ (and $r_s = 1$). Take the speed 1. The motion is sideways, so $h = 1.5\cdot1$. The formula gives</p>
+$$a = 1.5\cdot\frac{h^2}{r^4} = 1.5\cdot\frac{2.25}{5.0625} = 0.667.$$
+<p>To stay on a circle, a point needs the acceleration $v^2/r = 1/1.5 = 0.667$. <b>It fits.</b> Try another circle, for example $r = 2$ with $h = 2$: the formula gives 0.375, but a circle would need 0.5. The pull is too weak there, and the light leaves. At $r = 1.2$ it is the other way around, and the light falls in.</p>
 
-<details class="worked"><summary>Worked example: the same result from the geodesic equation</summary>
-<p>The $r$ component of the geodesic equation of lesson A6, in the plane $\theta = \pi/2$, is $\ddot r = -\Gamma^r_{tt}\dot t^2 - \Gamma^r_{rr}\dot r^2 - \Gamma^r_{\phi\phi}\dot\phi^2$, with the Christoffel symbols of the Schwarzschild metric (lesson A5's recipe applied to the metric of lesson B5):</p>
-$$\Gamma^r_{tt} = \frac{r_s}{2r^2}\left(1 - \frac{r_s}{r}\right), \qquad \Gamma^r_{rr} = -\frac{r_s}{2r^2}\left(1 - \frac{r_s}{r}\right)^{-1}, \qquad \Gamma^r_{\phi\phi} = -r\left(1 - \frac{r_s}{r}\right).$$
-<p>With $\dot t = E/(1 - r_s/r)$ and $\dot\phi = h/r^2$:</p>
-$$\ddot r = \frac{r_s}{2r^2\left(1 - r_s/r\right)}\left(\dot r^2 - E^2\right) + \left(1 - \frac{r_s}{r}\right)\frac{h^2}{r^3}.$$
-<p>For light, $\dot r^2 - E^2 = -(1 - r_s/r)\,h^2/r^2$, so the first term is $-\frac{r_s h^2}{2r^4}$, and</p>
-$$\ddot r = -\frac{r_s h^2}{2r^4} + \frac{h^2}{r^3} - \frac{r_s h^2}{r^4} = \frac{h^2}{r^3} - \frac32\,\frac{r_s h^2}{r^4}.$$
-</details>
+<h2 id="2">2. Where it comes from</h2>
 
-<h2 id="3">3. From polar to Cartesian</h2>
-
-<p>Lesson A2 wrote the acceleration of a point in polar components:</p>
-$$\vect a = \left(\ddot r - r\dot\phi^2\right)\uvec r + \left(r\ddot\phi + 2\dot r\dot\phi\right)\uvec\phi.$$
-<p>The sideways part is $\frac1r\frac{\dd}{\dd\lambda}\left(r^2\dot\phi\right) = \frac1r\frac{\dd h}{\dd\lambda} = 0$, because $h$ is conserved. In the radial part, $r\dot\phi^2 = h^2/r^3$ cancels the first term of $\ddot r$ exactly, leaving only gravity: $a_r = -\frac32 r_s h^2/r^4$. Multiplying by $\uvec r = \vect r/r$:</p>
-<div class="eqbox">
-$$\vect a = -\frac32\,r_s\,h^2\,\frac{\vect r}{r^5}, \qquad h = \left|\vect r \times \vect v\right|.$$
-</div>
-<p>The formula names no axis, so it holds for a ray in any plane through the center: in 3D, every ray moves in the plane that contains the center, its starting point and its starting direction, and the shader never needs to know which plane that is. It computes $h^2 = |\vect r \times \vect v|^2$ once per pixel, at the camera, and then only evaluates one vector formula per step.</p>
+<p>We start with the equation of lesson B8 for the distance $r$ of a ray. A dot means a derivative by the parameter $\lambda$, which counts our way along the ray:</p>
+$$\dot r^2 = E^2 - \frac{h^2}{r^2} + \frac{r_s\,h^2}{r^3}.$$
+<p><b>Step 1: take the derivative.</b> On the left it is $2\,\dot r\,\ddot r$. On the right, $E^2$ does not change. The slope of $-\frac{h^2}{r^2}$ is $+\frac{2h^2}{r^3}$, and the slope of $\frac{r_sh^2}{r^3}$ is $-\frac{3r_sh^2}{r^4}$. By the chain rule each one is multiplied by $\dot r$:</p>
+$$2\,\dot r\,\ddot r = \left(\frac{2h^2}{r^3} - \frac{3r_sh^2}{r^4}\right)\dot r.$$
+<p>Divide by $2\,\dot r$:</p>
+$$\ddot r = \frac{h^2}{r^3} - \frac32\,\frac{r_s\,h^2}{r^4}.$$
+<p><b>Step 2: understand the first term.</b> It is positive, so it pushes the ray away from the center. But it is there even without a black hole ($r_s = 0$)! Remember lesson A2: a point that moves on a straight line first comes closer to the center and then goes away. Its distance $r$ changes in a curved way, although nothing pushes it. That is all this term says. It belongs to the coordinate $r$, not to gravity.</p>
+<p><b>Step 3: go back to $x, y, z$.</b> In polar coordinates, the outward part of the real acceleration is $\ddot r - r\dot\phi^2$ (lesson A2). And since $h = r^2\dot\phi$, we have $r\dot\phi^2 = h^2/r^3$. So the first term cancels exactly, and only gravity is left:</p>
+$$a_\text{outward} = -\frac32\,\frac{r_s\,h^2}{r^4}.$$
+<p>The sideways part of the acceleration is zero, because $h$ does not change. So the acceleration points along $\vect r$. Multiply by the unit vector $\vect r/r$, and the formula of section 1 is there.</p>
 
 <figure>
 <div class="svgfig" id="acBox"><svg id="acFig" role="img" aria-label="Left: a light ray passing a black hole, with a moving point and its velocity and acceleration arrows. Right: the radial acceleration along the ray split into its flat-space part and its gravity part."></svg></div>
@@ -78,8 +83,10 @@ $$\vect a = -\frac32\,r_s\,h^2\,\frac{\vect r}{r^5}, \qquad h = \left|\vect r \t
   <span><i class="swatch dash" style="border-color:var(--green)"></i> $h^2/r^3$, flat-space part of $\ddot r$</span>
   <span><i class="swatch" style="border-color:var(--purple)"></i> $\ddot r$</span>
 </div>
-<figcaption>Figure 1. A ray integrated with $\vect a = -\frac32 r_s h^2\,\vect r/r^5$ (RK4, $r_s = 1$). Left: the acceleration always points at the center and is drawn relative to its largest value along this ray; the velocity grows near the black hole. Right: $\ddot r$ (purple) is the sum of the flat-space term $h^2/r^3$ (green), which a straight line has too, and the gravity term (red), the only part that is a real acceleration. Near $b = 2.6$ the two balance on the photon sphere, where $\ddot r = 0$. The readouts recompute $h$ and $E^2$ from the current position and velocity: they stay constant to many digits.</figcaption>
+<figcaption>Figure 1. Left: a ray, with its velocity (blue) and its acceleration (red), which always points to the center. Right: the parts of $\ddot r$. The green part is only there because we use $r$ as a coordinate, and a straight line has it, too. The red part is gravity. Set the impact parameter to 2.6: the two parts cancel at the photon sphere, and the ray circles.</figcaption>
 </figure>
+
+<p>The formula does not mention any plane or axis. So it works in 3D as it is. Each ray moves in its own plane through the center of the black hole, and the shader does not even need to know that.</p>
 
 <figure>
 <div id="pl3d" role="img" aria-label="A camera near a black hole sending a grid of rays; each ray bends in its own plane through the center, and one selected ray is shown with its plane and its angular momentum vector."></div>
@@ -94,10 +101,30 @@ $$\vect a = -\frac32\,r_s\,h^2\,\frac{\vect r}{r^5}, \qquad h = \left|\vect r \t
   <span><i class="swatch" style="border-color:var(--orange)"></i> selected ray and its plane</span>
   <span><i class="swatch" style="border-color:var(--green)"></i> $\vect r \times \vect v$ at the camera</span>
 </div>
-<figcaption>Figure 2. A camera $10.5\,r_s$ from the black hole sends a grid of 35 rays, each integrated in 3D with the formula above (units of $r_s$; drag to rotate). Every ray bends within its own plane through the center, perpendicular to its vector $\vect r \times \vect v$, whose length is $h$; the readout shows how far the selected ray strays from its plane, which is rounding error only.</figcaption>
+<figcaption>Figure 2. A camera at $10.5\,r_s$ sends out 35 rays, and each of them follows the formula in 3D (drag to rotate). The orange ray stays in its own plane. The green arrow is $\vect r\times\vect v$. It stands perpendicular on that plane, and its length is $h$.</figcaption>
 </figure>
 
-<p><b>Compared with Newton.</b> In the same units ($c = 1$, so $GM = r_s/2$) Newton's acceleration toward a mass is $-\frac{r_s}{2}\,\vect r/r^3$. The shader's formula differs in three ways: it falls off as $1/r^4$ instead of $1/r^2$, it is proportional to $h^2$, so it depends on how sideways the ray moves, and a radial ray feels none at all. It still gives the right bending. For a ray passing far away along the line $(x, b)$, with $|\vect v| \approx 1$ and $h \approx b$, the sideways acceleration is $\frac32 r_s b^3/r^5$, three times Newton's at the closest point but concentrated on a shorter stretch, and its total over the line is twice Newton's.</p>
+<details class="worked"><summary>The same result from the geodesic equation</summary>
+<p>If you do not trust the shortcut, here is the long way with lesson A6. In the plane of the equator, $\ddot r = -\Gamma^r_{tt}\dot t^2 - \Gamma^r_{rr}\dot r^2 - \Gamma^r_{\phi\phi}\dot\phi^2$ with</p>
+$$\Gamma^r_{tt} = \frac{r_s}{2r^2}\left(1 - \frac{r_s}{r}\right), \qquad \Gamma^r_{rr} = -\frac{r_s}{2r^2}\left(1 - \frac{r_s}{r}\right)^{-1}, \qquad \Gamma^r_{\phi\phi} = -r\left(1 - \frac{r_s}{r}\right).$$
+<p>Put in $\dot t = E/(1 - r_s/r)$ and $\dot\phi = h/r^2$:</p>
+$$\ddot r = \frac{r_s}{2r^2(1 - r_s/r)}\left(\dot r^2 - E^2\right) + \left(1 - \frac{r_s}{r}\right)\frac{h^2}{r^3}.$$
+<p>For light, $\dot r^2 - E^2 = -(1 - r_s/r)\,h^2/r^2$. So</p>
+$$\ddot r = -\frac{r_sh^2}{2r^4} + \frac{h^2}{r^3} - \frac{r_sh^2}{r^4} = \frac{h^2}{r^3} - \frac32\,\frac{r_sh^2}{r^4}.$$
+<p>This way there is no division by $\dot r$, so the result also holds at the closest point, where $\dot r = 0$.</p>
+</details>
+
+<h2 id="3">3. Compared with Newton</h2>
+
+<p>Newton's gravity, in the same units, is $-\frac12r_s\,\vect r/r^3$. Compare the two for a ray that passes at $b = 3$:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>Newton</th><th>Light in general relativity</th></tr>
+<tr><td>Falls off as</td><td>$1/r^2$</td><td>$1/r^4$</td></tr>
+<tr><td>Depends on the motion?</td><td>no</td><td>yes, through $h^2$. A ray straight to the center is not accelerated at all.</td></tr>
+<tr><td>Largest value at $b = 3$</td><td class="num">0.056</td><td class="num">0.167, three times as much</td></tr>
+<tr><td>Total bending at $b = 3$, first estimate</td><td class="num">19°</td><td class="num">38°, twice as much</td></tr>
+</table></div>
+<p>The pull is three times as strong, but it acts only along a short piece of the way. Together this gives twice the bending. So the famous factor 2 of lesson B8 is built into our formula.</p>
 
 <figure>
 <div class="svgfig" id="nwBox"><svg id="nwFig" role="img" aria-label="The sideways acceleration felt along a straight line past a black hole: the relativistic curve is three times higher but narrower than Newton's, and its area is twice as large."></svg></div>
@@ -109,66 +136,57 @@ $$\vect a = -\frac32\,r_s\,h^2\,\frac{\vect r}{r^5}, \qquad h = \left|\vect r \t
   <span><i class="swatch" style="border-color:var(--orange)"></i> $\frac32 r_s b^3/r^5$, the shader's formula</span>
   <span><i class="swatch" style="border-color:var(--green)"></i> $\frac12 r_s b/r^3$, Newton</span>
 </div>
-<figcaption>Figure 3. The sideways acceleration along a straight line at distance $b$ from the center ($r_s = 1$). The area under each curve is the total change of direction: $2r_s/b$ for the shader's formula and $r_s/b$ for Newton's, whatever $b$ is. The readout compares $2r_s/b$ with the exact deflection: it is the first term of lesson B8's series, 18% low at $b = 10\,r_s$ and 3% low at $50\,r_s$.</figcaption>
+<figcaption>Figure 3. How strongly a passing ray is pulled sideways, at each place along a straight line. The area under a curve is the total bending. The orange area is always twice as large as the green one. The readout also shows the exact bending, which is larger for small $b$, because the real ray does not stay on the straight line.</figcaption>
 </figure>
 
-<details class="worked"><summary>Worked example: both integrals</summary>
-<p>Substitute $x = b\tan\theta$, so $r = b/\cos\theta$ and $\dd x = b\,\dd\theta/\cos^2\theta$. For the shader's formula:</p>
-$$\int_{-\infty}^{\infty}\frac{3r_s b^3}{2r^5}\,\dd x = \frac{3r_s}{2b}\int_{-\pi/2}^{\pi/2}\cos^3\theta\,\dd\theta = \frac{3r_s}{2b}\cdot\frac43 = \frac{2r_s}{b}.$$
-<p>For Newton's:</p>
-$$\int_{-\infty}^{\infty}\frac{r_s b}{2r^3}\,\dd x = \frac{r_s}{2b}\int_{-\pi/2}^{\pi/2}\cos\theta\,\dd\theta = \frac{r_s}{b}.$$
-<p>The first is the light bending of lesson B8, $2r_s/b = 4GM/c^2b$, obtained here from nothing but the shader's acceleration.</p>
+<details class="worked"><summary>Worked example: calculating the two areas</summary>
+<p>On a straight line at the distance $b$, with $h \approx b$, the sideways pull is $\frac32r_sb^3/r^5$ for our formula and $\frac12r_sb/r^3$ for Newton. Use the angle $\theta$ as seen from the center: $x = b\tan\theta$ and $r = b/\cos\theta$. A small step is $\dd x = b\,\dd\theta/\cos^2\theta$. So $\frac{1}{r^5}\,\dd x = \frac{\cos^5\theta}{b^5}\cdot\frac{b}{\cos^2\theta}\,\dd\theta = \frac{\cos^3\theta}{b^4}\,\dd\theta$, and in the same way $\frac{1}{r^3}\,\dd x = \frac{\cos\theta}{b^2}\,\dd\theta$. Then</p>
+$$\int\frac{3r_sb^3}{2r^5}\,\dd x = \frac{3r_s}{2b}\int_{-\pi/2}^{\pi/2}\cos^3\theta\,\dd\theta = \frac{3r_s}{2b}\cdot\frac43 = \frac{2r_s}{b}, \qquad \int\frac{r_sb}{2r^3}\,\dd x = \frac{r_s}{2b}\int_{-\pi/2}^{\pi/2}\cos\theta\,\dd\theta = \frac{r_s}{b}.$$
+<p>The second sum is easy: the function with the slope $\cos\theta$ is $\sin\theta$, and it goes from $-1$ to $1$, so the sum is 2. For the first one, write $\cos^3\theta = \cos\theta\,(1 - \sin^2\theta)$. The function with this slope is $\sin\theta - \frac13\sin^3\theta$, and it goes from $-\frac23$ to $\frac23$. So the sum is $\frac43$.</p>
 </details>
 
-<h2 id="4">4. Why the formula is exact</h2>
+<h2 id="4">4. It is exact</h2>
 
-<p>Nothing in the derivation assumed a weak field or a small $r_s/r$. To see that the Cartesian equation loses nothing, run the argument backward:</p>
-<ul>
-<li>The acceleration points along $\vect r$, so $\frac{\dd}{\dd\lambda}(\vect r \times \vect v) = \vect v \times \vect v + \vect r \times \vect a = 0$: the ray keeps the plane and the $h$ it starts with, those of the geodesic.</li>
-<li>In that plane, the polar components of $\ddot{\vect r} = \vect a$ say that $r^2\dot\phi$ is constant and that $\ddot r = h^2/r^3 - \frac32 r_s h^2/r^4$: the geodesic's own equations.</li>
-<li>The same equations from the same starting point and direction have the same solution, so the computed $r(\lambda)$ and $\phi(\lambda)$ are the geodesic's.</li>
-</ul>
-<p>The energy is conserved too. Differentiating $|\vect v|^2 - r_s h^2/r^3$ gives $2\vect v\cdot\vect a + 3r_s h^2\dot r/r^4 = -3r_s h^2(\vect r\cdot\vect v)/r^5 + 3r_s h^2\dot r/r^4 = 0$, since $\vect r\cdot\vect v = r\dot r$. So</p>
+<p>We did not leave anything out on the way. If you start a point with this acceleration, it keeps its plane, its $h$, and its equation for $\ddot r$. These are the equations of the light ray, so the two curves are the same. There is a second number that stays constant, and you can use it to test your code. Solve the first equation of section 2 for $E^2$. It contains $\dot r^2 + \frac{h^2}{r^2}$, the squares of the outward and the sideways part of the velocity. Together they are $|\vect v|^2$:</p>
 <div class="eqbox">
-$$E^2 = |\vect v|^2 - \frac{r_s h^2}{r^3}\quad\text{stays constant along the ray.}$$
+$$E^2 = \dot r^2 + \frac{h^2}{r^2} - \frac{r_s\,h^2}{r^3} = |\vect v|^2 - \frac{r_s\,h^2}{r^3}.$$
 </div>
-<p>Only the time coordinate $t(\lambda)$ has been dropped. Where a ray goes does not depend on it, so a renderer of a still scene does not need it; when it is needed, for moving gas in part E, it follows from $\dot t = E/(1 - r_s/r)$, integrated alongside. What remains inexact are two numerical choices: the step size (lesson C3), and the radius at which the ray is declared straight.</p>
+<p>Two sources of error remain, and both are choices that you make: the size of the steps (lesson C3), and the distance at which you stop and treat the ray as straight.</p>
+<p>Only the time $t$ is lost. The formula tells where the ray goes, not when. For a picture that is all we need. Chapter E brings the time back for gas that moves.</p>
 
-<details class="worked"><summary>Worked example: keep $h$ fixed, or recompute it at every stage?</summary>
-<p>RK4 evaluates the acceleration at three trial points inside each step (lesson A15). These are not on the true ray, so the shader can either use the $h^2$ computed at the camera everywhere, or recompute $|\vect r \times \vect v|^2$ from each trial point. Both give the same exact solution; they differ only in their numerical error. Rays from $30\,r_s$ away, final direction compared with a run 50 times finer:</p>
-<table>
-<tr><th>$b$</th><th>step $\Delta\lambda$</th><th>$h$ fixed</th><th>$h$ recomputed</th></tr>
-<tr><td>2.65</td><td>0.1</td><td>$8\times10^{-6}$ rad</td><td>$2.7\times10^{-5}$ rad</td></tr>
-<tr><td>2.65</td><td>0.2</td><td>$8\times10^{-5}$ rad</td><td>$4.2\times10^{-4}$ rad</td></tr>
-<tr><td>3</td><td>0.2</td><td>$5.5\times10^{-6}$ rad</td><td>$1.5\times10^{-5}$ rad</td></tr>
-<tr><td>5</td><td>0.2</td><td>$1.3\times10^{-7}$ rad</td><td>$1.5\times10^{-7}$ rad</td></tr>
-</table>
-<p>Near the photon sphere the fixed $h$ is 3 to 5 times more accurate, and it saves a cross product per stage. With a step size that shrinks near the photon sphere (lesson C3) both errors stay far below a pixel, so either choice works.</p>
-</details>
-
-<details class="worked"><summary>Worked example: how far must a ray go before it is straight?</summary>
-<p>A shader stops integrating at some escape radius $R$ and looks up the sky along the ray's final velocity. The bending still to come after $R$ is lost. For a ray leaving with impact parameter $b \ll R$, the area under the curve of Figure 3 beyond $x = R$ is about $\frac38 r_s b^3/R^4$. Measured, for rays leaving outward:</p>
+<details class="worked"><summary>When can we stop? The escape radius in numbers</summary>
+<p>A shader stops at some radius $R$ and looks up the sky in the direction of $\vect v$. The rest of the bending is lost. This is how large it is, for rays that leave with the impact parameter $b$:</p>
 <table>
 <tr><th>$b$</th><th>$R = 20\,r_s$</th><th>$R = 50\,r_s$</th></tr>
-<tr><td>2.7 (photon ring)</td><td>$0.003°$</td><td>$0.0001°$</td></tr>
+<tr><td>2.7 (next to the shadow)</td><td>$0.003°$</td><td>$0.0001°$</td></tr>
 <tr><td>5</td><td>$0.017°$</td><td>$0.0004°$</td></tr>
 <tr><td>10</td><td>$0.15°$</td><td>$0.003°$</td></tr>
 <tr><td>15</td><td>$0.55°$</td><td>$0.012°$</td></tr>
 <tr><td>19.5</td><td>$1.7°$</td><td>$0.025°$</td></tr>
 </table>
-<p>At 1080 pixels over $60°$ a pixel is $0.056°$. Rays near the shadow are straight long before $R$, but rays that pass close to the escape radius still have to turn by up to $r_s/b$, and the sky behind them is shifted by many pixels. An escape radius several times larger than the camera's distance avoids it, for a few cheap far-field steps (lesson C3).</p>
+<p>With 1080 lines and a field of view of 60°, a pixel is $0.056°$. So near the shadow, $R = 20$ is more than enough. But rays that pass far from the black hole, close to the radius $R$ itself, still have to bend a lot. For them, an escape radius several times the distance of the camera is better. The extra steps are large and cheap.</p>
 </details>
 
-<h2 id="5">5. What position and velocity mean</h2>
+<details class="worked"><summary>Keep $h$, or calculate it again in every step?</summary>
+<p>RK4 tries out points that are not exactly on the ray. You can use the $h^2$ from the camera everywhere, or calculate $|\vect r\times\vect v|^2$ again at each point. Both are correct for small steps. For a ray with $b = 2.65$ and steps of 0.2, the direction at the end is wrong by $8\times10^{-5}$ with the fixed $h$, and by $42\times10^{-5}$ with the recalculated one. So the fixed $h$ is about 5 times better, and it saves work, too.</p>
+</details>
 
-<p><b>Position.</b> <code>pos</code> holds the Schwarzschild coordinates $r, \theta, \phi$ drawn as if they were ordinary spherical coordinates in flat space. Far from the black hole this is ordinary space. Close to it, the picture hides lesson B5's stretching: the distance between two spheres is longer than the difference of their radii, and the picture shows only the latter. The shader never measures a distance along the way, so this costs nothing; it only means that the picture's straight lines and lengths near the hole are not the ones an observer there would measure.</p>
-<p><b>Velocity.</b> <code>vel</code> is $\dd\vect r/\dd\lambda$, a velocity in this picture with the affine parameter as its clock. Its length is not the speed of light: anyone at the spot measures light at exactly 1 (lesson B6), but in the picture</p>
-$$|\vect v|^2 = \dot r^2 + \frac{h^2}{r^2} = E^2 + \frac{r_s h^2}{r^3},$$
-<p>which is constant only for radial rays. The critical ray on the photon sphere moves $\sqrt3$ times faster than it did far away, and a step of $\Delta\lambda$ covers $|\vect v|\,\Delta\lambda$ of the picture.</p>
-<p><b>Only the direction counts.</b> Multiply the starting velocity by $k$: $h$ grows by $k$ and the acceleration by $k^2$, which is the same ray run $k$ times faster in $\lambda$. So the length of the camera's ray direction is free; unit length is the usual choice.</p>
-<p><b>The camera.</b> Using the pixel's direction directly as <code>vel</code> means the camera measures angles in the flat picture. A real camera at rest at radius $r$, a static observer, measures with its own rulers, in which radial lengths are longer by $1/\sqrt{1 - r_s/r}$. From the metric, the light's momentum in the camera's frame has a radial part $\dot r/\sqrt{1 - r_s/r}$ and a sideways part $r\dot\phi$, so a ray the camera sees at an angle $\alpha$ from the direction to the black hole has a direction in the picture at an angle $\psi$ with</p>
-$$\tan\psi = \frac{\tan\alpha}{\sqrt{1 - r_s/r}}.$$
-<p>To model a static camera, shrink the radial part of each pixel's direction by $\sqrt{1 - r_s/r}$ before tracing (code in section 7). Without that, the camera sees the region around the black hole magnified by up to $1/\sqrt{1 - r_s/r}$: $5\%$ at $11\,r_s$, $13\%$ at $3\,r_s$, while inside the photon sphere it sees the shadow smaller than it is. Lesson B8's formula for the shadow holds for the static camera. Cameras that fall or orbit see the sky shifted again by their own motion (part E).</p>
+<h2 id="5">5. What <code>pos</code> and <code>vel</code> mean</h2>
+
+<p><b><code>pos</code></b> contains the coordinates $r, \theta, \phi$ of lesson B5, drawn as if space were flat. It is a map. Near the black hole, the real distances toward the center are longer than on this map. The shader never measures them, so this does no harm.</p>
+<p><b><code>vel</code></b> is the change of <code>pos</code> with the parameter $\lambda$. It is <b>not</b> the speed of light. Everybody who measures light on the spot finds exactly $c$. But on our map, the length of <code>vel</code> changes. For a ray that skims the photon sphere, it grows by $\sqrt3 = 1.73$. So do not normalize it on the way. That would destroy the path.</p>
+<p>At the start, its length does not matter. If you double <code>vel</code>, $h$ doubles and $\vect a$ becomes four times as large. The point runs along the same curve, twice as fast. So start with the length 1.</p>
+
+<h3>Aiming the camera</h3>
+<p>The simplest camera takes the direction of the pixel and uses it as <code>vel</code>. This works, but it is a little wrong. The camera measures angles with real rulers, and we just said that the map does not show real distances. Radial distances are longer in reality, by $1/\sqrt{1 - r_s/r}$ (lesson B5). So for a camera at rest, we must shorten the radial part of the direction before we use it on the map:</p>
+$$\text{radial part of } \texttt{vel} = \sqrt{1 - \frac{r_s}{r}}\,\cdot\,\text{radial part of the pixel's direction}.$$
+<p>How much does it matter? If you leave it out, the shadow appears too large:</p>
+<div class="tablewrap"><table>
+<tr><th>Camera at $r/r_s$</th><td class="num">50</td><td class="num">11</td><td class="num">5</td><td class="num">3</td></tr>
+<tr><th>Correct radius of the shadow</th><td class="num">2.95°</td><td class="num">13.0°</td><td class="num">27.7°</td><td class="num">45°</td></tr>
+<tr><th>Without the correction</th><td class="num">2.98°</td><td class="num">13.6°</td><td class="num">30.4°</td><td class="num">50.8°</td></tr>
+</table></div>
+<p>For a nice picture nobody will notice. To compare your renderer with the formula of lesson B8, you need the correction.</p>
 
 <figure>
 <div class="svgfig" id="cmBox"><svg id="cmFig" role="img" aria-label="Left: the angular radius of the shadow against the camera's distance, for a static camera and for a camera that uses pixel directions directly. Right: the two shadows drawn in a 60 degree frame."></svg></div>
@@ -181,26 +199,30 @@ $$\tan\psi = \frac{\tan\alpha}{\sqrt{1 - r_s/r}}.$$
   <span><i class="swatch dash" style="border-color:var(--blue)"></i> pixel directions used as they are</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> far-away estimate $b_c/r$</span>
 </div>
-<figcaption>Figure 4. Left: the shadow's angular radius against the camera's distance (units of $r_s$). Right: the shadow in a 16:9 frame with a $60°$ vertical field of view, filled for the static camera and dashed for the camera that uses pixel directions directly. The difference is largest a few $r_s$ from the black hole and fades as $r_s/2r$ far away.</figcaption>
+<figcaption>Figure 4. Left: the size of the shadow against the distance of the camera. Orange: a camera at rest, corrected. Blue, dashed: the direction of the pixel used directly. Right: both shadows in the picture. A camera that moves sees something else again (chapter E).</figcaption>
 </figure>
 
-<h2 id="6">6. Which rays fall in: a test per pixel</h2>
-
-<p>Lesson B8 showed that a ray from a camera outside the photon sphere falls in exactly when it moves inward and its impact parameter is below $b_c = \frac{3\sqrt3}{2}r_s$. The shader knows <code>pos</code> and <code>vel</code> at the camera, so it needs $b$ from them. The conserved energy of section 4 gives it:</p>
-<div class="eqbox">
-$$b^2 = \frac{h^2}{E^2} = \frac{h^2 r^3}{|\vect v|^2 r^3 - r_s h^2}.$$
-</div>
-<p>With a unit direction, $b^2 = h^2/(1 - r_s h^2/r^3)$, slightly more than $h^2$: the camera is not infinitely far away, and $h$ alone is the impact parameter of the ray's straight tangent at the camera, not of the ray far away.</p>
-
-<details class="worked"><summary>Worked example: what goes wrong with $h$ instead of $b$</summary>
-<p>At $r = 11\,r_s$ and near the edge of the shadow, $b/h - 1 = 0.25\%$. A test with $h$ would mark as captured every ray with $h \lt b_c \lt b$: a ring $0.035°$ wide just outside the shadow. At 1080 pixels over $60°$ that is 0.64 pixels wide and about 900 pixels around the shadow. Worse, these are exactly the rays with $b/b_c - 1 \lt 0.0025$, which wind around the photon sphere by more than $319°$ (lesson B8): the rays that carry the thin photon ring would be stopped and drawn black.</p>
+<details class="worked"><summary>The same as a formula for angles</summary>
+<p>A ray that the camera sees at the angle $\alpha$ from the direction to the black hole starts on the map at the angle $\psi$, with</p>
+$$\tan\psi = \frac{\tan\alpha}{\sqrt{1 - r_s/r}}.$$
+<p>The sideways part of the direction is the same, and the radial part is shorter on the map.</p>
 </details>
 
-<p><b>Inside the photon sphere</b> ($r_s \lt r \lt 1.5\,r_s$) the potential of lesson B8 rises outward from the camera. Every inward ray falls in, since nothing turns it back, and an outward ray falls back if $b \gt b_c$, because it meets the potential barrier from inside; only outward rays with $b \lt b_c$ escape. Together:</p>
+<h2 id="6">6. Which rays fall in?</h2>
+
+<p>Lesson B8 said: a ray falls in when its impact parameter is below $b_c = 2.598\,r_s$. To use this at the camera, we need $b$ from <code>pos</code> and <code>vel</code>. By lesson B8, $b = h/E$, and $E$ is in section 4:</p>
 <div class="eqbox">
-$$\text{captured} \iff \begin{cases} \text{inward and } b \lt b_c, & r \ge 1.5\,r_s,\\ \text{inward or } b \gt b_c, & r \lt 1.5\,r_s. \end{cases}$$
+$$b^2 = \frac{h^2}{E^2} = \frac{h^2\,r^3}{|\vect v|^2\,r^3 - r_s\,h^2}.$$
 </div>
-<p>"Inward" is $\vect r\cdot\vect v \lt 0$. Squaring and multiplying out, $b \lt b_c$ becomes $4h^2r^3 \lt 27r_s^2\left(|\vect v|^2r^3 - r_s h^2\right)$, with no square root and no division. The simpler test, "inward and $b \lt b_c$" everywhere, misses some rays from a camera inside the photon sphere but never marks an escaping ray as captured, which is the error that would show. Tried on 3000 random cameras and directions and traced with RK4, the complete test agreed with the traced fate on every ray (two rays within $0.1\%$ of $b_c$ were skipped); the simpler one missed 21, all from inside the photon sphere.</p>
+<p>An example. The camera is at $r = 11$, and a ray with the length 1 starts with $h = 2.594$. Then $b^2 = 6.729\cdot1331/(1331 - 6.729) = 6.763$, so $b = 2.6006$. That is above 2.598: this ray escapes.</p>
+<p>It is tempting to use $h$ instead of $b$, because the two are almost equal. But 2.594 is <i>below</i> 2.598. The shortcut would paint this ray black, although it escapes. This happens in a ring around the shadow that is only 0.6 pixels wide, but these pixels are exactly the ones with the photon ring.</p>
+<p>The ray must also move <b>inward</b>, $\vect r\cdot\vect v \lt 0$. A ray that already moves away does not come back (unless the camera is inside the photon sphere, see the box). So the test costs one comparison per pixel, and then you know the end of the ray before you take the first step. Lesson C4 uses it to save time.</p>
+
+<details class="worked"><summary>A camera inside the photon sphere</summary>
+<p>Think of the hill of lesson A11. Inside $1.5\,r_s$ the camera stands on the inner side of the hill, the side of the black hole. Every ray that goes inward falls in. A ray that goes outward has to get over the top, and it can do this only with $b \lt b_c$. Together:</p>
+$$\text{falls in} \iff \begin{cases} \text{inward and } b \lt b_c, & r \ge 1.5\,r_s,\\ \text{inward or } b \gt b_c, & r \lt 1.5\,r_s. \end{cases}$$
+<p>If you use only the first line everywhere, you miss some rays of a camera inside the photon sphere. This costs a little time, but it never makes a mistake that you can see, because no escaping ray is marked as captured. We compared the full test with 3000 traced rays from random places, and it was right for all of them (two rays within 0.1% of $b_c$ were left out, because there even the tracing is not sure).</p>
+</details>
 
 <figure>
 <div class="svgfig" id="cpBox"><svg id="cpFig" role="img" aria-label="Left: a map of camera distance against ray angle, with the region of rays that fall in shaded and dots showing traced fates. Right: the ray selected on the map, traced around the black hole."></svg></div>
@@ -211,12 +233,14 @@ $$\text{captured} \iff \begin{cases} \text{inward and } b \lt b_c, & r \ge 1.5\,
   <span><i class="swatch" style="border-color:var(--ink)"></i> traced: filled dots fall in, rings escape</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> selected ray</span>
 </div>
-<figcaption>Figure 5. Left: every ray from a camera at rest at radius $r$ (horizontal, logarithmic), by its angle $\psi$ from the direction to the black hole in the shader's picture (vertical); drag to pick one. The shaded region is the test above; the dots are rays traced with RK4. Outside the photon sphere the region ends at the shadow's edge; inside it, it reaches past $90°$, and the red wedge is what "inward and $b \lt b_c$" alone would miss. Right: the selected ray.</figcaption>
+<figcaption>Figure 5. Left: a map of all rays. Horizontal: the distance of the camera. Vertical: the angle between the ray and the direction to the black hole. The shaded rays fall in, according to the test, and the dots are traced rays that confirm it. Drag to choose a ray. Right: this ray. The red area is what the simple test misses.</figcaption>
 </figure>
 
 <h2 id="7">7. The shader code</h2>
 
-<pre class="language-hlsl"><code class="language-hlsl">// Acceleration of a light ray around a Schwarzschild black hole: exact, in the shader's picture.
+<p>These four functions are the heart of the renderer. The last one contains the test of section 6, multiplied out, so that it needs no division:</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// Acceleration of a light ray around a Schwarzschild black hole. Exact, on the shader's map.
 // h2 = |pos x vel|^2 is conserved along the ray: compute it once per pixel, at the camera.
 float3 GetAcceleration(float3 pos, float h2, float rs)
 {
@@ -224,8 +248,9 @@ float3 GetAcceleration(float3 pos, float h2, float rs)
     return pos * (-1.5 * rs * h2 / (r2 * r2 * sqrt(r2)));
 }
 
-// Starting velocity for a camera at rest at pos (a static observer). dir is the pixel's direction in
-// the camera's own frame; in the picture its radial part is shorter by sqrt(1 - rs / r).
+// Starting velocity for a camera at rest at pos (a static observer).
+// dir is the pixel's direction in the camera's own frame.
+// On the map, its radial part is shorter by sqrt(1 - rs / r).
 float3 StaticCameraVelocity(float3 pos, float3 dir, float rs)
 {
     float3 n      = normalize(pos);
@@ -243,7 +268,8 @@ float ImpactParameterSquared(float3 pos, float3 vel, float rs)
     return h2 * r3 / (dot(vel, vel) * r3 - rs * h2);
 }
 
-// Will the ray starting at (pos, vel) fall into the black hole? Exact for any camera outside the horizon.
+// Will the ray starting at (pos, vel) fall into the black hole?
+// Exact for any camera outside the horizon.
 bool IsCaptured(float3 pos, float3 vel, float rs)
 {
     float3 L  = cross(pos, vel);
@@ -251,27 +277,45 @@ bool IsCaptured(float3 pos, float3 vel, float rs)
     float  r2 = dot(pos, pos);
     float  r3 = r2 * sqrt(r2);
 
-    // b^2 &lt; 27/4 rs^2, multiplied out: the denominator dot(vel, vel) r^3 - rs h^2 = E^2 r^3 is positive.
-    bool belowCritical = 4.0 * h2 * r3 &lt; 27.0 * rs * rs * (dot(vel, vel) * r3 - rs * h2);
+    // b^2 &lt; 27/4 rs^2, multiplied out. This is allowed, because E^2 r^3 is positive.
+    float E2r3 = dot(vel, vel) * r3 - rs * h2;
+    bool belowCritical = 4.0 * h2 * r3 &lt; 27.0 * rs * rs * E2r3;
     bool inward        = dot(pos, vel) &lt; 0.0;
 
     if (r2 >= 2.25 * rs * rs)
     {
         return inward &amp;&amp; belowCritical;     // outside the photon sphere
     }
-    return inward || !belowCritical;        // inside it: every inward ray, and outward rays with b > b_c
+    // Inside it: every inward ray, and outward rays with b > b_c.
+    return inward || !belowCritical;
 }</code></pre>
 
-<p>Lesson C2 puts <code>GetAcceleration</code> into a Størmer–Verlet loop and lesson C3 into RK4; lesson C4 stops captured rays early.</p>
+<p>Lesson C2 puts <code>GetAcceleration</code> into a loop with Størmer–Verlet, lesson C3 uses RK4, and lesson C4 stops the captured rays early.</p>
 
-<h2 id="8">8. Takeaways</h2>
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+<details class="worked"><summary>A ray is at $\vect r = (4, 0, 0)$ with $\vect v = (0, 1, 0)$, and $r_s = 1$. Calculate $h$ and $\vect a$.</summary>
+<p>$\vect r\times\vect v = (0, 0, 4)$, so $h = 4$ and $h^2 = 16$. $r^5 = 1024$. $\vect a = -1.5\cdot16\cdot(4, 0, 0)/1024 = (-0.094, 0, 0)$. It points to the black hole.</p>
+</details>
+<details class="worked"><summary>Does this ray fall in? (It moves exactly sideways.)</summary>
+<p>No. $b^2 = 16\cdot64/(64 - 16) = 21.3$, so $b = 4.6$, well above 2.6. It is just at its closest point and moves away from now on.</p>
+</details>
+<details class="worked"><summary>A ray starts directly toward the center. What is its acceleration?</summary>
+<p>Zero, because $\vect r\times\vect v = 0$ and so $h = 0$. It goes straight in at a constant rate.</p>
+</details>
+<details class="worked"><summary>Someone normalizes <code>vel</code> after every step "because light has a constant speed". What goes wrong?</summary>
+<p>The length of <code>vel</code> on the map has to change. If you reset it, $h$ and $E$ are no longer constant, and the ray leaves its true path. The shadow gets the wrong size.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
 <ul>
-<li><b>Radial acceleration:</b> $\ddot r = h^2/r^3 - \frac32 r_s h^2/r^4$; the first term is the flat-space bookkeeping of polar coordinates.</li>
-<li><b>Shader formula:</b> $\vect a = -\frac32 r_s h^2\,\vect r/r^5$ with $h = |\vect r \times \vect v|$ computed once per pixel. It gives $2r_s/b$ of bending, twice Newton's.</li>
-<li><b>Exact:</b> the curve is the null geodesic in Schwarzschild coordinates drawn as flat space; $h$ and $E^2 = |\vect v|^2 - r_s h^2/r^3$ stay constant; only $t$ is dropped. Errors come from the step size and the escape radius.</li>
-<li><b>Meaning:</b> <code>vel</code> is a velocity in the picture with $\lambda$ as clock; only its direction matters. A static camera shrinks the radial part of each pixel's direction by $\sqrt{1 - r_s/r}$.</li>
-<li><b>Capture:</b> outside the photon sphere, inward and $b^2 = h^2r^3/(|\vect v|^2r^3 - r_sh^2) \lt \frac{27}{4}r_s^2$; inside, inward or $b \gt b_c$.</li>
-<li><b>Back to the plane:</b> the 3D form is the simplest to write and the one chapter D generalizes; lesson C12 integrates the orbit equation itself in each ray's plane, which traces the same curves for less work.</li>
+<li><b>The formula:</b> $\vect a = -\frac32r_sh^2\,\vect r/r^5$, with $h = |\vect r\times\vect v|$ calculated once at the camera.</li>
+<li><b>It is exact.</b> The path is the one of light in Schwarzschild coordinates, drawn as flat space. Errors come only from the step size and the escape radius.</li>
+<li><b>$E^2 = |\vect v|^2 - r_sh^2/r^3$</b> stays constant. Never normalize <code>vel</code> on the way. Only its direction at the start matters.</li>
+<li><b>A camera at rest</b> shortens the radial part of each pixel's direction by $\sqrt{1 - r_s/r}$.</li>
+<li><b>Captured or not:</b> inward, and $b^2 = h^2r^3/(|\vect v|^2r^3 - r_sh^2) \lt \frac{27}{4}r_s^2$. Do not use $h$ in place of $b$.</li>
+<li><b>Another way:</b> lesson C12 integrates the orbit equation in the plane of each ray. It gives the same curves with less work.</li>
 </ul>
 
 <p class="small">References: K. Schwarzschild, "Über das Gravitationsfeld eines Massenpunktes nach der Einsteinschen Theorie", <i>Sitzungsberichte der Königlich Preußischen Akademie der Wissenschaften</i>, 189 (1916). C. W. Misner, K. S. Thorne and J. A. Wheeler, <i>Gravitation</i>, Freeman (1973), chapter 25. J. B. Hartle, <i>Gravity</i>, Addison-Wesley (2003), chapter 9. S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford University Press (1983), chapter 3. J. L. Synge, "The escape of photons from gravitationally intense stars", <i>Monthly Notices of the Royal Astronomical Society</i> 131, 463 (1966). T. Müller and F. Grave, "Catalogue of spacetimes", arXiv:0904.4184 (2009), for the frames of static observers. O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie <i>Interstellar</i>", <i>Classical and Quantum Gravity</i> 32, 065001 (2015). A. Riazuelo, "Seeing relativity I: ray tracing in a Schwarzschild metric to explore the maximal analytic extension of the metric and making a proper rendering of the stars", <i>International Journal of Modern Physics D</i> 28, 1950042 (2019).</p>
