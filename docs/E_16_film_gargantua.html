@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E16 — How the film's Gargantua was made — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style></style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="E_15_clocks_in_the_scene.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E15 — Clocks in the scene</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="F_01_wormhole.html" rel="next">F1 — A wormhole <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>How the film's Gargantua was made</h1>
+<p class="sub">In 2013 a visual effects studio and a physicist wrote a black hole renderer for a cinema screen. Ours runs on one graphics card, 60 times per second. Both solve the same equations. Where do they differ, and what can we borrow?</p>
+
+<p class="lead">Our renderer wants to look like the black hole Gargantua in the film <i>Interstellar</i> (2014). The people who made it wrote an article about how they did it, and everybody can read it for free (James, von Tunzelmann, Franklin and Thorne, 2015). If you have read the lessons so far, you know almost everything in it. So we go through their choices one after the other. After each one we ask: what do we do, and why? You can rebuild some of their famous test pictures live on this page. They are made by our tracer, with our own disk, so they are not pictures from the film.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The units of this chapter</b> (<a href="D_01_why_black_holes_spin.html">D1</a>): lengths in $M$, half of the Schwarzschild radius, so $r_s = 2M$. The spin $a/M$ goes from 0 to 1.</li>
+<li><b>The shadow with spin</b> (<a href="D_08_kerr_shadow.html#3">D8</a>): it moves to one side, and the side that comes toward you gets flat.</li>
+<li><b>The number $g$</b> (<a href="E_01_what_is_missing.html#1">E1</a>, <a href="E_02_redshift_factor.html">E2</a>): how much of its energy the light brings home. It changes the color, and the brightness goes with $g^4$ (<a href="E_03_brightness_under_shift.html">E3</a>).</li>
+<li><b>Miller's planet</b> (<a href="E_09_time_dilation.html#5">E9</a>): one hour there and seven years far away need a spin of almost exactly 1.</li>
+<li><b>The footprint of a pixel</b> (<a href="C_14_pixel_footprint.html#1">C14</a>): a pixel is not a point. It sees a small patch, and near the hole this patch gets long and thin.</li>
+<li><b>Bloom</b> (<a href="C_09_color_and_hdr.html#5">C9</a>): very bright light spills over its neighbors.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The film's program followed a thin bundle of light for each pixel instead of a single ray, so that nothing flickers on a huge screen, and it had half an hour or more per picture; the physics was then reduced on purpose, with a spin of 0.6 and without the change of color and brightness; our renderer follows one ray, has 3 milliseconds, and can borrow the bundle, the film's disk and its glow.
+</div>
+
+<h2 id="1">1. A different goal</h2>
+
+<p>Work began in May 2013, when the director Christopher Nolan asked for a black hole that is as correct as possible. The physicist Kip Thorne wrote down the equations step by step and tested them with a mathematics program. The visual effects studio Double Negative turned them into a renderer, called DNGR ("Double Negative Gravitational Renderer").</p>
+<p>There were already programs that calculate pictures of black holes. Astronomers use them. Why not take one of these? Because the goals are different:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>astronomy</th><th>film</th><th>our renderer</th></tr>
+<tr><td>who looks at it</td><td>people who compare it with a telescope</td><td>an audience in front of a screen as high as a house</td><td>somebody who flies through the scene</td></tr>
+<tr><td>most important</td><td>correct numbers</td><td>a smooth picture, without any flicker</td><td>a new picture every few milliseconds</td></tr>
+<tr><td>less important</td><td>beauty</td><td>speed</td><td>the last bit of smoothness</td></tr>
+</table></div>
+<p>An IMAX picture of this film has 23 million pixels. Full HD has 2.07 million, eleven times fewer. On such a screen, a star that blinks from one picture to the next is as annoying as a fly in the cinema. This one requirement shaped the whole program, as we will see in section 4.</p>
+
+<h2 id="2">2. One hole with two spins</h2>
+
+<p>The story needs seven years for one hour. Lesson E9 showed that this needs a spin that is smaller than the maximum by only about one part in 100 trillion. So the picture of Gargantua should show a hole with a spin of 1, more or less. It does not. For the picture, a spin of <b>0.6</b> was chosen. Why?</p>
+<p>Let us calculate the shadows, with the formulas of lesson D8. The camera is at the angle of the article, 3.4° above the disk. The numbers say how far the shadow reaches from the center of the picture, in $M$:</p>
+<div class="tablewrap"><table>
+<tr><th>spin $a/M$</th><th>left edge</th><th>right edge</th><th>width</th><th>moved to the right by</th></tr>
+<tr><td class="num">0</td><td class="num">$-5.20$</td><td class="num">5.20</td><td class="num">10.39</td><td class="num">0</td></tr>
+<tr><td class="num">0.6</td><td class="num">$-3.84$</td><td class="num">6.31</td><td class="num">10.15</td><td class="num">1.24</td></tr>
+<tr><td class="num">0.999</td><td class="num">$-2.08$</td><td class="num">6.99</td><td class="num">9.08</td><td class="num">2.46</td></tr>
+</table></div>
+<p>With the spin 0.999, the left side is almost a straight line. Also, several thin images of the disk lie next to each other there, and the shadow sits far off the middle of the disk. The team was afraid that this would confuse a large audience. With 0.6 the shadow is narrower by only 2%, so it looks like a circle, and it is only a little off the middle.</p>
+<p>So the Gargantua of the story and the Gargantua of the picture are two different holes. And if 0.6 looks almost like a circle, then no spin at all is not a bad approximation. That is the choice of chapter C.</p>
+
+<figure>
+<div id="fgHost"></div>
+<div class="ctl">
+  <span>spin:</span>
+  <button id="fgA0" type="button">0</button>
+  <button id="fgA1" type="button">0.6, the film</button>
+  <button id="fgA2" type="button">0.999</button>
+</div>
+<div class="ctl">
+  <span>light of the gas:</span>
+  <button id="fgL0" type="button">as it was sent</button>
+  <button id="fgL1" type="button">+ change of color</button>
+  <button id="fgL2" type="button">+ change of brightness</button>
+</div>
+<div class="ctl">
+  <span>glow:</span>
+  <button id="fgG0" type="button">off</button>
+  <button id="fgG1" type="button">on</button>
+</div>
+<div class="panel" id="fgRead"></div>
+<figcaption>Figure 1. Live, with the numbers of the article: the camera is $74.1M$ away and 3.4° above the disk. The disk reaches from $9.26M$ to $18.7M$, and all of its gas has 4500 K. Begin with the spin 0.999 and look at the left edge of the shadow. Then take 0.6 and add the changes of color and brightness one by one. (For the last one we set a shorter exposure, because the left side gets so bright.) Drag to look around.</figcaption>
+</figure>
+
+<h2 id="3">3. The disk: cool and polite</h2>
+
+<p>A disk that eats a lot of gas is hot. It would shine in X-rays and kill everybody on the planets nearby. So the film's disk is a hungry one: it has not swallowed anything big for a long time. All of its gas has the same temperature, 4500 K, a little cooler than the surface of the Sun. That is also why it can look so homely, yellowish white.</p>
+<p>What would the motion do to its light? We can calculate it with the formulas of chapter E. At the inner edge, $9.26M$, the gas goes around with 0.35 of the speed of light, and for a camera at the height of the disk:</p>
+<div class="tablewrap"><table>
+<tr><th>gas at the inner edge</th><th>$g$</th><th>seems to have</th><th>brightness $g^4$</th></tr>
+<tr><td>comes toward us (left)</td><td class="num">1.29</td><td class="num">$1.29\cdot4500 = 5800$ K, like the Sun</td><td class="num">2.8</td></tr>
+<tr><td>goes away (right)</td><td class="num">0.61</td><td class="num">$0.61\cdot4500 = 2700$ K, like an old light bulb</td><td class="num">0.13</td></tr>
+</table></div>
+<p>So one side should be 21 times as bright as the other. The team made these pictures, and they are in the article. (You have them in Figure 1: "change of brightness". The figure shows $g$ up to 1.31, because its camera is not infinitely far away and sits a little in the well, too.) They decided against it: too lopsided, and the shadow is hard to find in it. The disk in the film is the first version, "as it was sent", with a strong glow added. So here the film is knowingly wrong, and the article says so openly.</p>
+<p>How was the gas itself made? In three ways, depending on the distance:</p>
+<ol>
+<li><b>Flat</b>: an infinitely thin disk with a painted image on it. That is our lesson <a href="C_05_thin_disk.html">C5</a>.</li>
+<li><b>A volume</b>: a cloud of about 17 million small cubes (voxels), prepared by an artist with a program for effects. The renderer marches through it like we do in lesson <a href="C_06_volumetric_disk.html">C6</a>. From far away it reads a coarser version of the cloud, a mip level. That is the idea of lesson C14.</li>
+<li><b>Close up</b>: for shots near the surface, more detail was made by formulas during the rendering, like our noise in lesson <a href="C_07_procedural_noise.html">C7</a>. This was by far the slowest part.</li>
+</ol>
+<p>Compare the numbers with ours. With one byte per cube, 17 million cubes need 17 MB. Our noise has 2 million, repeated around the disk and read twice with different sizes. We can do this because our gas does not need to look the same as in any artist's design.</p>
+
+<h2 id="4">4. A bundle instead of a ray</h2>
+
+<p>Now to the heart of the film's program. Our shader sends one ray through the center of each pixel. The sky is full of stars, and a star is only a point. A ray hits it or misses it. So when the camera moves a bit, the star is there, then it is gone, then it is back. That is the flicker of lesson <a href="C_13_smooth_edges.html">C13</a>.</p>
+<p>DNGR sends a thin <b>bundle</b> of light instead, with a circle as its cross section. Think of a drinking straw that starts at the pixel. On its way around the hole, one side of the straw is a little closer to the hole than the other, so it is bent a little more. The circle becomes an ellipse. When the bundle arrives at the sky, it covers a small ellipse there, and the pixel collects the light of <i>all</i> stars inside of it.</p>
+<p>Let us do this for our camera, $22M$ from a hole without spin. The angle between the ray and the direction to the hole is called $\psi$ (psi). We ask how a small round pixel arrives at the sky:</p>
+<div class="tablewrap"><table>
+<tr><th>$\psi$</th><th>toward the hole it gets</th><th>around the hole it gets</th><th>area</th><th>a star looks</th></tr>
+<tr><td>60°, far from the hole</td><td class="num">1.23 times as long</td><td class="num">0.88 times as wide</td><td class="num">1.08</td><td>almost as always</td></tr>
+<tr><td>30°</td><td class="num">2.23</td><td class="num">0.14</td><td class="num">0.31</td><td>3.2 times as bright</td></tr>
+<tr><td>24°</td><td class="num">3.41</td><td class="num">0.52</td><td class="num">1.79</td><td>half as bright</td></tr>
+<tr><td>16°, close to the shadow</td><td class="num">15.3</td><td class="num">3.31</td><td class="num">51</td><td>50 times as faint</td></tr>
+</table></div>
+<p>The last column follows from the one before it. All the light of a star arrives in one pixel, but if the pixel covers a larger piece of the sky, then the same star shares it with more dark sky (lesson <a href="B_11_brightness_and_magnification.html">B11</a>). So the brightness of a star is 1 divided by the area.</p>
+
+<figure>
+<div class="svgfig" id="bmBox"><svg id="bmFig" role="img" aria-label="On the left, the view of the camera with the shadow and the chosen pixel; on the right, the ellipse on the sky that this pixel covers, compared with the size of the pixel."></svg></div>
+<div class="ctl">
+  <label>angle from the center $\psi$ = <input id="bmA" type="range" min="14" max="60" step="0.1" value="24"> <b id="bmAOut"></b></label>
+</div>
+<div class="panel" id="bmRead"></div>
+<figcaption>Figure 2. A bundle of light and its ellipse on the sky, for a camera at $r = 22M$ and no spin. Left: the view of the camera, with the black shadow and the ring on which a star exactly behind the hole would appear (dashed). Right: the patch of sky that the pixel covers (orange), and the size of the pixel without the hole (dashed). Move $\psi$ to 28.3°, to the dashed ring: the ellipse becomes a line.</figcaption>
+</figure>
+
+<p>How did the film calculate the ellipse? Lesson C14 had two ways: compare with the ray of the neighbor pixel, or derive an equation for the small difference. DNGR uses the second one. The equation is the one of lesson <a href="A_09_riemann_tensor.html">A9</a>, geodesic deviation, for a hole with spin. It makes every step about three times as expensive.</p>
+<p>There is one more trick against blinking. The bundles of neighboring pixels overlap. The radius of each one is twice the distance between two pixels, and it counts light in its center more than light at its edge. When a star wanders from one pixel to the next, it fades out here while it fades in there. The team chose the weights such that the sum stays the same within 2%.</p>
+<div class="callout">
+<b>We do the same with less.</b> In lesson C14 we calculate the ellipse for the disk and not for the stars, because our camera looks at streaks, and without spin the ellipse has a simple formula. The overlap is what lesson C13 calls a filter.
+</div>
+
+<h2 id="5">5. A camera with a shutter</h2>
+
+<p>A film camera does not take a picture of one moment. The shutter is open for a while, in this film for $\frac{1}{48}$ of a second, half the time between two pictures. What moves in this time becomes a streak. Without these streaks, 24 pictures per second look jerky.</p>
+<p>The simplest way is to render several moments and to average them. With four moments, a picture takes four times as long. The team did better. They knew how the ellipse of a pixel moves over the sky during the exposure. So they calculated the shape that it sweeps over, and looked for stars in this longer shape:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>no motion blur</th><th>4 moments, averaged</th><th>one longer shape</th></tr>
+<tr><td>time</td><td class="num">1</td><td class="num">4</td><td class="num">2</td></tr>
+</table></div>
+<p>A game has it easier. It shows 60 or more pictures per second and can also use the pictures before this one. Lesson <a href="C_15_blue_noise.html#7">C15</a> had this trick.</p>
+<p>By the way, what moves in $\frac{1}{48}$ of a second? Not the disk. For a hole of 100 million Suns, the gas at the inner edge needs almost 25 hours for one turn. It is the camera that moves.</p>
+
+<h2 id="6">6. The same rays, another way</h2>
+
+<p>How does a ray find its way in DNGR? It uses the coordinates of lesson <a href="D_02_kerr_metric.html">D2</a>, Hamilton's equations with the conserved numbers of lesson <a href="D_06_carter_constant.html">D6</a>, and a Runge–Kutta method that measures its own error and picks the step from it (lesson <a href="A_16_adaptive_steps.html#3">A16</a>). We use fixed rules for the step, because on a graphics card neighbors should do the same thing at the same time (lesson <a href="A_16_adaptive_steps.html#4">A16</a>). The film was calculated on normal processors, where each pixel can take its own time.</p>
+<p>One detail is nice. These coordinates break at the horizon (lesson <a href="D_09_kerr_schild.html#1">D9</a>). So the program could not look out from inside the hole. For the one view from in there, artists made the picture by hand. With the coordinates of lesson D9 our tracer can do it, see lesson <a href="E_12_falling_camera.html">E12</a>.</p>
+
+<h3>Half an hour or 3 milliseconds</h3>
+<p>One IMAX picture took from 30 minutes to several hours, on 10 processor cores. Let us take the best case. Per pixel:</p>
+$$\frac{1800\ \text{s}}{23{,}000{,}000} = 78\ \text{microseconds}, \qquad\text{ours: } \frac{0.0029\ \text{s}}{2{,}073{,}600} = 1.4\ \text{nanoseconds}.$$
+<p>That is a factor of 56,000. Are we so much better? No. The two are not the same work. The film has spin, bundles, motion blur and a cloud of 17 million cubes, and 10 processor cores of 2013 are not a graphics card of today, which has thousands of small ones. And nobody was waiting for these pictures: the studio had 1633 computers, and several hundred of them worked on it at the same time. What the comparison really says is this: the bending of light itself has become cheap.</p>
+
+<h2 id="7">7. The glow</h2>
+
+<p>The last step gives the picture its warmth. Light that enters a real lens is scattered a little, by the edge of the aperture, by dust and by the glass itself. Around a very bright thing you see a glow. The team wanted the glow of real film lenses, so that Gargantua fits to the scenes with actors. So they photographed a tiny lamp through such lenses, with many different exposures. The result is a picture that says "one bright point becomes this". Then they replaced every point of Gargantua with this picture and added everything up.</p>
+<p>That is what our bloom does, with a picture that we did not measure but chose: a sum of soft circles of different sizes (lesson C9). The idea is the same, "each bright point becomes a pattern". Switch the glow on in Figure 1 and look what it does to the thin rings. It hides how thin they are, and it tells your eye that the disk is dazzling, although the screen cannot be.</p>
+
+<h2 id="8">8. Side by side</h2>
+
+<p>Now both together. On the left is the black hole of chapter C. On the right is the same tracer, with everything that we know about the choices of the film.</p>
+
+<figure>
+<div style="position:relative">
+<canvas id="sbCanvas" width="1280" height="640" style="width:100%;display:block;border-radius:8px;cursor:ew-resize" role="img" aria-label="Two live renders with a movable line between them: our black hole and one with the settings of the film."></canvas>
+<div id="sbHost" style="position:absolute;left:-9999px;top:0;width:1100px"></div>
+</div>
+<div class="ctl">
+  <span>camera:</span>
+  <button id="sbC0" type="button">each its own</button>
+  <button id="sbC1" type="button">both ours</button>
+  <button id="sbC2" type="button">both the film's</button>
+</div>
+<div class="panel" id="sbRead"></div>
+<figcaption>Figure 3. Drag over the picture to move the line. Left: no spin, disk from $4M$ to $20M$, gas from white over gold to brown. Right: spin 0.6, disk from $9.26M$ to $18.7M$, all gas at 4500 K, no changes by motion, stronger glow. The clouds are ours on both sides.</figcaption>
+</figure>
+
+<div class="tablewrap"><table>
+<tr><th></th><th>the film</th><th>our renderer</th><th>lesson</th></tr>
+<tr><td>spin</td><td>0.6 in the picture, almost 1 in the story</td><td>0</td><td><a href="D_12_kerr_results.html">D12</a></td></tr>
+<tr><td>path of the light</td><td>coordinates of D2, steps that measure their error</td><td>one plane per ray, steps by a rule</td><td><a href="C_12_orbital_plane.html">C12</a></td></tr>
+<tr><td>one pixel</td><td>a bundle with a radius of 2 pixels</td><td>one ray</td><td><a href="C_14_pixel_footprint.html">C14</a></td></tr>
+<tr><td>disk</td><td>$9.26M$ to $18.7M$</td><td>$4M$ to $20M$</td><td><a href="E_06_inner_edge.html">E6</a></td></tr>
+<tr><td>gas</td><td>painted, or 17 million cubes</td><td>noise and a texture of streaks</td><td><a href="C_07_procedural_noise.html">C7</a></td></tr>
+<tr><td>color</td><td>4500 K everywhere</td><td>white, gold and brown, chosen</td><td><a href="E_07_temperature_color.html">E7</a></td></tr>
+<tr><td>Doppler effect</td><td>left out on purpose</td><td>left out</td><td><a href="E_05_doppler_beaming.html">E5</a></td></tr>
+<tr><td>distance of the camera</td><td>$74.1M$ in the article</td><td>$22M$</td><td><a href="C_01_unity_setup.html">C1</a></td></tr>
+<tr><td>glow</td><td>measured from real lenses</td><td>bloom</td><td><a href="C_09_color_and_hdr.html#5">C9</a></td></tr>
+<tr><td>motion blur</td><td>$\frac{1}{48}$ s</td><td>none</td><td><a href="C_15_blue_noise.html#7">C15</a></td></tr>
+<tr><td>time for one picture</td><td>30 minutes and more</td><td>3 milliseconds</td><td><a href="C_10_performance.html">C10</a></td></tr>
+</table></div>
+<p>One line in this table is a surprise. Our disk starts at $4M$. Without spin, no gas can stay on an orbit there, the smallest stable one is at $6M$ (lesson <a href="D_05_kerr_orbits.html">D5</a>). With the film's spin of 0.6 it would be at $3.83M$. So our disk belongs to a hole with the spin of the film, only our light does not know it.</p>
+
+<h2 id="9">9. What can we borrow?</h2>
+
+<p>Sorted by "how much it helps for how much work":</p>
+<ol>
+<li><b>The wide pixel.</b> It is the reason why the film does not flicker. Lesson C14 has the shader code for the disk.</li>
+<li><b>The camera position.</b> It costs nothing. From $74M$ with a long lens, the shadow is small in front of a wide disk. Try "both the film's" in Figure 3.</li>
+<li><b>One color for all gas.</b> Three numbers, see below. The picture becomes calmer, and the streaks do the work.</li>
+<li><b>Motion blur</b>, if you make a video and not a game. Render each picture several times, with the time and the camera moved a little within $\frac{1}{48}$ of a second, and average.</li>
+<li><b>Spin.</b> This is the largest step. The orbit is no longer in one plane, so the fast method of lesson C12 is gone, and the tracer of lesson <a href="D_10_hamiltonian_tracer.html">D10</a> has to do it. For 0.6 you get a shadow that is 2% narrower and a bit off the middle.</li>
+</ol>
+<p>The color of a gas at 4500 K comes from lesson E7. The screen's own white is that of 6500 K, and the film used the same white:</p>
+<div class="codefile">FilmGas.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// Light of the disk like in the film: one temperature everywhere, no change by motion or gravity.
+// The color is a blackbody at 4500 K in linear sRGB (white is about 6500 K), largest channel 1.
+static const float3 kGas4500K = float3(1.0, 0.732, 0.503);
+
+float3 FilmGasEmission(float streak, float contrast, float emission)
+{
+    // streak: the brightness from the disk texture, 0 to 1
+    return kGas4500K * pow(streak, contrast) * emission;
+}
+
+// The time inside the exposure for sample i of n, for motion blur: 0 is the middle of the picture.
+// exposure is 1.0 / 48.0 for a film with 24 pictures per second.
+float ShutterTime(uint i, uint n, float noise, float exposure)
+{
+    return ((i + noise) / n - 0.5) * exposure;
+}</code></pre>
+
+<h2 id="10">10. If you have the book</h2>
+<p>Kip Thorne wrote a book for everybody about the physics in the film, <i>The Science of Interstellar</i>. It goes well with these lessons:</p>
+<div class="tablewrap"><table>
+<tr><th>in the book</th><th>here</th></tr>
+<tr><td>chapter 4: tides</td><td><a href="A_09_riemann_tensor.html">A9</a>, <a href="B_06_horizon_and_infall.html">B6</a></td></tr>
+<tr><td>chapter 6: the size and the spin of Gargantua</td><td><a href="C_16_huge_black_hole.html">C16</a>, <a href="E_09_time_dilation.html">E9</a></td></tr>
+<tr><td>chapter 9, Figure 9.8: the paths of the light that make the ring above and below the shadow</td><td><a href="C_05_thin_disk.html">C5</a></td></tr>
+<tr><td>chapter 17: Miller's planet</td><td><a href="E_09_time_dilation.html#5">E9</a>, <a href="E_15_clocks_in_the_scene.html">E15</a></td></tr>
+</table></div>
+<p>A good exercise: the book says that the horizon of Gargantua is about as long around as the Earth's orbit around the Sun. Check it. With 100 million Suns, $M$ is 148 million km. At the largest spin the horizon is at $r = M$ (lesson <a href="D_03_horizons_ergosphere.html">D3</a>), and the Earth is 150 million km away from the Sun. It fits.</p>
+
+<h2 id="11">11. Check yourself</h2>
+<details class="worked"><summary>Why was the spin of the picture smaller than the spin of the story?</summary>
+<p>With a spin close to 1, the shadow has a flat side and is far off the middle, with several thin images of the disk next to the flat side. The team thought that this would confuse the audience. With 0.6 the shadow is almost a circle.</p>
+</details>
+<details class="worked"><summary>A pixel is stretched to 4 times its length and squeezed to $\frac14$ of its width. How bright is a star in it? And how bright is a glowing cloud?</summary>
+<p>The area is $4\cdot\frac14 = 1$. So the star is as bright as always. And the cloud is as bright as always, too, for any area. Bending does not change the brightness of a surface (lesson B11). Only points like stars change.</p>
+</details>
+<details class="worked"><summary>With the full physics, gas at $18.7M$ has $g = 1.21$ on one side and $0.74$ on the other. How many times brighter is one side?</summary>
+<p>$\left(\frac{1.21}{0.74}\right)^4 = 1.635^4 = 7.1$. At the inner edge it is 21. The outer gas is slower.</p>
+</details>
+<details class="worked"><summary>You make a video with 24 pictures per second from our renderer, with 16 moments per picture. How long does one second of video take?</summary>
+<p>$24\cdot16\cdot2.9$ ms $= 1.1$ s. So you can make a film with motion blur almost in real time.</p>
+</details>
+
+<h2 id="12">12. Takeaways</h2>
+<ul>
+<li>The film's Gargantua and ours follow the same equation for light. They differ in the goal: no flicker on a huge screen, or many pictures per second.</li>
+<li>DNGR follows a bundle of light per pixel. Its ellipse on the sky tells how to filter and how bright a star is.</li>
+<li>The physics was there, and it was reduced on purpose: a spin of 0.6, and no change of color and brightness.</li>
+<li>A cool disk of 4500 K, an inner edge at $9.26M$, and a glow measured from real lenses make the look.</li>
+<li>The wide pixel is the first thing to borrow.</li>
+</ul>
+
+<p class="small">References: O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie <i>Interstellar</i>", <i>Classical and Quantum Gravity</i> 32, 065001 (2015), <a href="https://arxiv.org/abs/1502.03808">arXiv:1502.03808</a> (all facts about DNGR in this lesson; Figures 13 to 16 are the ones that you can rebuild in Figure 1). K. S. Thorne, <i>The Science of Interstellar</i>, Norton (2014). The numbers for our renderer, the shadows, $g$ and the ellipses were calculated for this lesson.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="E_15_clocks_in_the_scene.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E15 — Clocks in the scene</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="F_01_wormhole.html" rel="next">F1 — A wormhole <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bhrender.js"></script>
+<script src="assets/natural.js"></script>
+<script>
+// ---------------------------------------------------------------- the two scenes
+
+// The film's setup from the figures of the article, in units of rs = 2M: disk from 9.26 M to 18.7 M, camera at 74.1 M,
+// 1.511 rad from the spin axis. All gas has 4500 K (tempSlope 0). Thickness, clouds and brightness are our choice.
+var E16_FILM = {
+  diskIn: 4.63, diskOut: 9.35, colorMix: 1, tempSlope: 0, tPeak: 4500, shiftMode: 0, emission: 1.9, texContrast: 3.2,
+  halfIn: 0.05, halfOut: 0.09, billowAmp: 1.1, outerFade: 0.75, extinction: 60, diskStepMin: 0.012, diskStepMax: 0.02, bloom: 0
+};
+var E16_FILM_CAM = { yaw: 0, pitch: Math.PI / 2 - 1.511, dist: 37.05, fov: 19 };
+var E16_OUR_CAM = { yaw: 0.012, pitch: 0.0368, dist: 10.98, fov: 60 };
+
+var e16 = { fg: null, spin: 0.6, light: 0, glow: 0, hid: null, split: null, cam: 0 };
+
+// ---------------------------------------------------------------- Figure 1: the choices of the film, live
+
+// Left and right edge of the shadow in M for a far camera 1.511 rad from the axis (lesson D8).
+function fgShadow(a) {
+  if (a === 0) {
+    return [-Math.sqrt(27), Math.sqrt(27)];
+  }
+  var s = Math.sin(1.511);
+  var c = Math.cos(1.511);
+  var r1 = 2 * (1 + Math.cos(2 / 3 * Math.acos(-a)));
+  var r2 = 2 * (1 + Math.cos(2 / 3 * Math.acos(a)));
+  var lo = 1e9;
+  var hi = -1e9;
+  var i;
+  for (i = 0; i <= 20000; i++) {
+    var r = r1 + (r2 - r1) * i / 20000;
+    var L = (r * r * (3 - r) - a * a * (r + 1)) / (a * (r - 1));
+    var Q = r * r * r * (4 * a * a - r * (r - 3) * (r - 3)) / (a * a * (r - 1) * (r - 1));
+    if (Q + a * a * c * c - L * L * c * c / (s * s) >= 0) {
+      lo = Math.min(lo, -L / s);
+      hi = Math.max(hi, -L / s);
+    }
+  }
+  return [lo, hi];
+}
+
+function fgParams() {
+  return natCinematic(e16.spin, natMerge(E16_FILM, { shiftMode: e16.light > 0 ? 2 : 0, shiftBright: e16.light === 2 ? 1 : 0, exposure: e16.light === 2 ? 0.42 : 1, bloom: e16.glow ? 0.55 : 0, bloomThreshold: 0.35 }));
+}
+
+function fgApply() {
+  e16.fg.set(fgParams());
+}
+
+function fgShowStats(st) {
+  var sh = fgShadow(e16.spin);
+  var range = '1 everywhere (left out)';
+  if (e16.light > 0 && st.gMin !== null) {
+    range = fgFmt(st.gMin, 2) + ' to ' + fgFmt(st.gMax, 2);
+  }
+  var box = document.getElementById('fgRead');
+  box.innerHTML = natRow('shadow, left and right edge', '$' + fgFmt(sh[0], 2) + 'M$ and $' + fgFmt(sh[1], 2) + 'M$') +
+    natRow('moved to the right by', '$' + fgFmt((sh[0] + sh[1]) / 2, 2) + 'M$') +
+    natRow('$g$ of the visible gas', range) +
+    natRow('brightness changes', e16.light === 2 ? 'yes, with $g^4$' : 'no');
+  learnRenderMath(box);
+}
+
+function fgSpin(k) {
+  e16.spin = [0, 0.6, 0.999][k];
+  fgApply();
+}
+
+function fgLight(k) {
+  e16.light = k;
+  fgApply();
+}
+
+function fgGlow(k) {
+  e16.glow = k;
+  fgApply();
+}
+
+function fgInit() {
+  e16.fg = new BHRender(document.getElementById('fgHost'), { aspect: 2, noise: true, params: fgParams(), camera: E16_FILM_CAM });
+  e16.fg.onStats(fgShowStats);
+  fgButtons(['fgA0', 'fgA1', 'fgA2'], fgSpin, 1);
+  fgButtons(['fgL0', 'fgL1', 'fgL2'], fgLight, 0);
+  fgButtons(['fgG0', 'fgG1'], fgGlow, 0);
+}
+
+// ---------------------------------------------------------------- Figure 2: the ellipse of a bundle
+
+var BM_R = 10.98;
+var BM_F = 1 - 1 / BM_R;
+var BM_DEG = Math.PI / 180;
+
+// Where on the sky a ray ends that leaves the camera at the angle psi from the direction to the hole: the angle from
+// straight ahead (rs = 1, no spin). Negative: it went around the hole. NaN: it fell in.
+function bmSky(psi) {
+  var b = BM_R * Math.sin(psi) / Math.sqrt(BM_F);
+  var u = 1 / BM_R;
+  var w = (psi < Math.PI / 2 ? 1 : -1) * Math.sqrt(Math.max(0, 1 / (b * b) - u * u + u * u * u));
+  var phi = 0;
+  var s = 0.004;
+  var i;
+  for (i = 0; i < 20000; i++) {
+    var a1 = 1.5 * u * u - u;
+    var u2 = u + s / 2 * w;
+    var w2 = w + s / 2 * a1;
+    var a2 = 1.5 * u2 * u2 - u2;
+    var u3 = u + s / 2 * w2;
+    var w3 = w + s / 2 * a2;
+    var a3 = 1.5 * u3 * u3 - u3;
+    var u4 = u + s * w3;
+    var w4 = w + s * a3;
+    var a4 = 1.5 * u4 * u4 - u4;
+    var un = u + s / 6 * (w + 2 * w2 + 2 * w3 + w4);
+    var wn = w + s / 6 * (a1 + 2 * a2 + 2 * a3 + a4);
+    if (un > 1) {
+      return NaN;
+    }
+    if (un <= 0) {
+      return Math.PI - (phi + s * u / (u - un));
+    }
+    u = un;
+    w = wn;
+    phi += s;
+  }
+  return NaN;
+}
+
+function bmDraw() {
+  var svg = document.getElementById('bmFig');
+  var sz = fgSetup(svg, 2.3, { minH: 330, maxH: 400 });
+  var deg = fgValue('bmA');
+  var psi = deg * BM_DEG;
+  var e = 2e-4;
+  var S = bmSky(psi);
+  var along = Math.abs(bmSky(psi + e) - bmSky(psi - e)) / (2 * e);
+  var across = Math.abs(Math.sin(S) / Math.sin(psi));
+  var half = sz.W / 2;
+  // left: the camera's view, angle from the center to the right
+  var cy = sz.H / 2 + 8;
+  var cx = half * 0.36;
+  var pd = Math.min((half - cx - 16) / 60, 1e9);
+  var clip = Math.min(sz.H / 2 - 26, cx - 8);
+  fgText(svg, half / 2, 18, 'what the camera sees', { anchor: 'middle', fill: 'var(--muted)', size: 13 });
+  fgCircle(svg, cx, cy, 13.04 * pd, { fill: '#000', stroke: 'var(--muted)', width: 1 });
+  if (28.28 * pd < clip + 60) {
+    fgCircle(svg, cx, cy, 28.28 * pd, { fill: 'none', stroke: 'var(--muted)', width: 1.2, dash: '4 4' });
+  }
+  fgLine(svg, cx, cy, cx + deg * pd, cy, 'var(--ink)', 1.2, { opacity: 0.6 });
+  fgText(svg, cx + deg * pd / 2 + 13.04 * pd / 2, cy - 8, 'ψ', { anchor: 'middle', fill: 'var(--ink)', size: 14, halo: true });
+  fgCircle(svg, cx + deg * pd, cy, 5, { fill: 'var(--orange)' });
+  fgText(svg, cx + deg * pd, cy + 22, 'pixel', { anchor: 'middle', fill: 'var(--orange)', size: 12.5, halo: true });
+  fgLine(svg, half, 30, half, sz.H - 12, 'var(--muted)', 1, { opacity: 0.4 });
+  // right: the patch on the sky, with the pixel's own size as a dashed circle
+  var ox = half + half / 2;
+  var room = Math.min(half / 2 - 24, 1e9);
+  var unit = Math.min(room / Math.max(along, 1), (sz.H / 2 - 40) / Math.max(across, 1), 62);
+  var pts = [];
+  var i;
+  for (i = 0; i <= 120; i++) {
+    var t = 2 * Math.PI * i / 120;
+    pts.push([ox + along * unit * Math.cos(t), cy + across * unit * Math.sin(t)]);
+  }
+  fgText(svg, ox, 18, 'the patch of sky in this pixel', { anchor: 'middle', fill: 'var(--muted)', size: 13 });
+  fgPath(svg, pts, { stroke: 'var(--orange)', width: 2.2, fill: 'var(--orange)', fillOpacity: 0.2, close: true });
+  fgCircle(svg, ox, cy, unit, { fill: 'none', stroke: 'var(--ink)', width: 1.4, dash: '4 4' });
+  fgText(svg, ox, sz.H - 10, 'left and right: along the line to the hole; up and down: around it', { anchor: 'middle', fill: 'var(--muted)', size: 12 });
+  var area = along * across;
+  document.getElementById('bmRead').innerHTML = natRow('toward the hole', fgFmt(along, 2) + ' × the pixel') +
+    natRow('around the hole', fgFmt(across, 2) + ' × the pixel') +
+    natRow('area', fgFmt(area, area < 10 ? 2 : 0)) +
+    natRow('a star looks', area < 1 ? (area < 0.004 ? 'extremely bright' : fgFmt(1 / area, 1) + ' × as bright') : 'as bright as 1/' + fgFmt(area, area < 10 ? 1 : 0)) +
+    natRow('the ray ends on the sky', fgFmt(Math.abs(S) / BM_DEG, 1) + '° from straight ahead') +
+    natRow('it passes the hole', S > 0 ? 'and stays on its side' : 'and crosses to the other side');
+}
+
+function bmDeg(v) {
+  return fgFmt(v, 1) + '°';
+}
+
+function bmInit() {
+  fgRange('bmA', bmDeg, bmDraw);
+  fgOnResize(document.getElementById('bmBox'), bmDraw);
+}
+
+// ---------------------------------------------------------------- Figure 3: side by side
+
+function sbCopy(params, cam, dst) {
+  dst.width = e16.split.cv.width;
+  dst.height = e16.split.cv.height;
+  natGrab(e16.hid, params, cam, dst);
+}
+
+function sbApply() {
+  if (!e16.hid || !e16.hid.gpu) {
+    return;
+  }
+  var camA = e16.cam === 2 ? E16_FILM_CAM : E16_OUR_CAM;
+  var camB = e16.cam === 1 ? E16_OUR_CAM : E16_FILM_CAM;
+  sbCopy(natCinematic(0, { bloom: 0.35 }), camA, e16.split.a);
+  sbCopy(natCinematic(0.6, natMerge(E16_FILM, { bloom: 0.55, bloomThreshold: 0.35 })), camB, e16.split.b);
+  e16.split.ready = true;
+  e16.split.composite();
+  var box = document.getElementById('sbRead');
+  box.innerHTML = natRow('camera, left', '$' + fgFmt(2 * camA.dist, 1) + 'M$ away, ' + fgFmt(camA.pitch / BM_DEG, 1) + '° above the disk') +
+    natRow('camera, right', '$' + fgFmt(2 * camB.dist, 1) + 'M$ away, ' + fgFmt(camB.pitch / BM_DEG, 1) + '° above the disk') +
+    natRow('field of view, left', fgFmt(camA.fov, 0) + '°') + natRow('field of view, right', fgFmt(camB.fov, 0) + '°');
+  learnRenderMath(box);
+}
+
+function sbCam(k) {
+  e16.cam = k;
+  sbApply();
+}
+
+function sbInit() {
+  e16.hid = new BHRender(document.getElementById('sbHost'), { aspect: 2, noise: true, key: false, params: natCinematic(0), camera: E16_OUR_CAM });
+  e16.split = new NatSplit(document.getElementById('sbCanvas'), 'our renderer', 'with the choices of the film');
+  fgButtons(['sbC0', 'sbC1', 'sbC2'], sbCam, 0);
+  natWhenGpu(e16.hid, sbApply, document.getElementById('sbRead'));
+}
+
+// ---------------------------------------------------------------- start
+
+function e16Init() {
+  bmInit();
+  fgInit();
+  sbInit();
+}
+
+learnWhenReady(e16Init);
+</script>
+</body>
+</html>

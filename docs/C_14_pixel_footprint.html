@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C14 — The footprint of a pixel: streaks without shimmer — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>#arL canvas,#arR canvas{image-rendering:pixelated;pointer-events:none}</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_13_smooth_edges.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C13 — Smooth edges: several rays per pixel</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_15_blue_noise.html" rel="next">C15 — Blue noise: turning bands into grain <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>The footprint of a pixel: streaks without shimmer</h1>
+<p class="sub">The fine streaks of the disk flicker, because one pixel covers many texels and we read only one of them. This page follows a second ray right next to the first one, for the price of two more numbers, and then we know exactly how much of the disk a pixel sees.</p>
+
+<p class="lead">Lesson C10 left a problem open: "With bent rays, it is not easy to calculate how much of the disk a pixel covers." Now we calculate it. We begin with a pixel in empty space, look at what goes wrong when the texture is finer than the pixels, and then let the black hole bend the light. At the end there is a small change of the shader that costs about 0.4 ms and cuts the flicker of the streaks to less than half.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Orbit equation</b> (<a href="C_12_orbital_plane.html#2">C12</a>): a ray stays on a flat sheet. On it, we follow $u = 1/r$ against the angle $\phi$ around the hole: $u'' = \frac32u^2 - u$, with $r_s = 1$. The slope $u'$ is called <code>w</code> in the code.</li>
+<li><b>Angular momentum</b> (<a href="A_01_vectors_and_derivatives.html#3">A1</a>, <a href="C_12_orbital_plane.html#5">C12</a>): $h = |\vect r\times\vect d|$. The camera is at the distance $r_c$, and the ray leaves it at the angle $\alpha$ from the direction to the hole. So $h = r_c\sin\alpha$.</li>
+<li><b>Mip level</b> (<a href="C_01_unity_setup.html#6">C1</a>): a texture is stored in several sizes. In each next level, one texel is the average of 2 × 2 texels of the level before.</li>
+<li><b>Disk texture</b> (<a href="C_05_thin_disk.html">C5</a>): $\tilde u$ goes once around the disk, $v$ goes from the inner edge ($r = 2$) to the outer edge ($r = 10$).</li>
+<li><b>Ray march</b> (<a href="C_06_volumetric_disk.html">C6</a>): inside the disk, a ray looks at the gas at many points, about 100 in the outer parts.</li>
+<li><b>Derivative</b> (<a href="A_01_vectors_and_derivatives.html#4">A1</a>): how much something changes, divided by how much we moved. We write $\delta$ for a small change.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The neighbor of a ray obeys $\delta u'' = (3u - 1)\,\delta u$, so two more numbers per ray give the size of the pixel at every point of its path; slide this small patch onto the disk, and let each gas sample read the texture at another place of the patch, and the streaks stop flickering for 0.3 to 0.5 ms per frame.
+</div>
+
+<h2 id="1">1. How large is a pixel?</h2>
+
+<p>Our picture has 1080 rows, and the camera sees 60° from top to bottom. At the distance 1, the picture is $2\tan30° = 1.155$ high. So one row is</p>
+$$\varepsilon = \frac{2\tan30°}{1080} = 0.00107$$
+<p>high at the distance 1. We call this number $\varepsilon$ ("epsilon"), the <b>pixel angle</b>. (It is an angle in radians. For such small angles, the angle and its tangent are the same.) At the distance 10, the same pixel is ten times as large: 0.0107. In empty space it is that simple: size = distance × pixel angle.</p>
+<p>Now compare this with the texture of the disk. Say it is 2048 texels long, once around the disk, and 1024 texels from the inner to the outer edge. The disk goes from $r = 2$ to $r = 10$. So one texel is $\frac{8}{1024} = 0.0078$ wide in the direction of the radius. The pixel is $\frac{0.0107}{0.0078} = 1.4$ texels large. That is harmless.</p>
+<p>But we never look at the disk straight from above. If the ray comes in flat, at 10° to the disk, the patch becomes long, like the light of a flashlight on the floor. It is longer by the factor $\frac{1}{\sin10°} = 5.8$, and the pixel now covers 8 texels. We call the patch the <b>footprint</b> of the pixel.</p>
+
+<h2 id="2">2. When the texture is finer than the pixels</h2>
+
+<p>Take a texture of stripes: 1, 0, 1, 0, 1, 0, and so on, one texel each. A pixel is 2.1 texels wide, and we read one texel per pixel. So we read at the places 0, 2.1, 4.2, 6.3, … The texel is the whole part of the number:</p>
+<div class="tablewrap"><table>
+<tr><th>Pixel</th><th>0</th><th>1</th><th>2</th><th>…</th><th>9</th><th>10</th><th>11</th><th>…</th><th>19</th><th>20</th></tr>
+<tr><td>place</td><td class="num">0</td><td class="num">2.1</td><td class="num">4.2</td><td>…</td><td class="num">18.9</td><td class="num">21.0</td><td class="num">23.1</td><td>…</td><td class="num">39.9</td><td class="num">42.0</td></tr>
+<tr><td>texel</td><td class="num">0</td><td class="num">2</td><td class="num">4</td><td>…</td><td class="num">18</td><td class="num">21</td><td class="num">23</td><td>…</td><td class="num">39</td><td class="num">42</td></tr>
+<tr><td>we read</td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td>…</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td>…</td><td class="num">0</td><td class="num">1</td></tr>
+</table></div>
+<p>Ten bright pixels, then ten dark ones, then ten bright ones. The picture shows wide stripes that do not exist. This is called a <b>moiré pattern</b>. Each pixel should show the average of the texels that it covers, and this is about 0.5 everywhere: an even gray.</p>
+<p>It gets worse when something moves. Shift the texture by only one texel, half a pixel. Now every bright pixel is dark, and every dark one is bright. That is the flicker.</p>
+<p>The remedy is as old as computer graphics: read a smaller copy of the texture, in which the averages are already made. In level 1 each texel covers 2 of the old ones, in level 2 it covers 4, in level 3 it covers 8. If the pixel covers $n$ texels, we want the level with $2^\text{level} = n$, so</p>
+$$\text{level} = \log_2 n.$$
+<p>For $n = 8$ this is level 3, and for $n = 2.1$ it is 1.07. (The graphics card mixes levels 1 and 2 for us.) The formula is easy. The hard part is $n$.</p>
+
+<figure>
+<div class="svgfig" id="stBox"><svg id="stFig" role="img" aria-label="Fine stripes of a texture, and what a row of pixels shows if each pixel reads one texel or the right mip level."></svg></div>
+<div class="ctl">
+  <label>texels per pixel <input id="stN" type="range" min="0.5" max="6" step="0.05" value="2.1"> <b id="stNOut"></b></label>
+  <label>shift, in texels <input id="stS" type="range" min="0" max="4" step="0.05" value="0"> <b id="stSOut"></b></label>
+</div>
+<div class="panel" id="stRead"></div>
+<figcaption>Figure 1. Top: the texture, with thin lines where the pixels begin. Middle: each pixel reads the texel at its left edge, as in the table. Bottom: each pixel reads the mip level $\log_2 n$. Move the shift slowly. The false stripes in the middle row jump, although the texture moved by less than a pixel.</figcaption>
+</figure>
+
+<h2 id="3">3. Two neighbors</h2>
+
+<p>We need the size of the pixel at the place where its ray meets the disk. In empty space it was distance × pixel angle. Near a black hole, two rays that start side by side are bent by different amounts, so they separate faster, or come together again.</p>
+<p>We could simply trace the ray of the neighboring pixel too, and compare. Lesson <a href="B_11_brightness_and_magnification.html#6">B11</a> did this for the sky, with a second pass that looks at the finished neighbors. For the disk this does not work well. The neighbor may hit another image of the disk, or miss it. And inside the gas we need the size at a hundred points, not only at the end.</p>
+<p>So we calculate the path of a neighbor that is <i>infinitely close</i>. There are two directions in which a neighbor can lie:</p>
+<ul>
+<li><b>Sideways.</b> The neighbor has the same angle $\alpha$ to the hole, but its sheet is turned a little. Section 4.</li>
+<li><b>On the same sheet.</b> Its angle $\alpha$ is a little larger. Section 5.</li>
+</ul>
+<p>Every other neighbor is a mixture of these two.</p>
+
+<h2 id="4">4. Sideways: turn the sheet</h2>
+
+<p>Everything around a Schwarzschild black hole looks the same if we turn it around the line from the camera to the hole. So take the sheet with our ray on it, and turn it around this line by a tiny angle $\chi$ ("chi"). The turned ray is again a correct ray. How far did its points move?</p>
+<p>A point of the ray at the distance $r$ and the angle $\phi$ is $r\sin\phi$ away from the line. When the sheet turns by $\chi$, the point moves by $\chi\,r\sin\phi$, just like a point on a wheel of this radius.</p>
+<p>How large must $\chi$ be, so that the turned ray belongs to the next pixel? Look at the direction in which the ray leaves the camera, an arrow of length 1. It has the angle $\alpha$ to the line, so its tip is $\sin\alpha$ away from the line. When the sheet turns, the tip moves by $\chi\sin\alpha$. For the next pixel, this must be $\varepsilon$. So $\chi = \varepsilon/\sin\alpha$, and the sideways size of the pixel is</p>
+<div class="eqbox">
+$$\text{sideways} = \varepsilon\;\frac{r\,|\sin\phi|}{\sin\alpha}.$$
+</div>
+<p>An example. The camera is at $r_c = 10.98$, and the ray starts at $\alpha = 17°$. Above the hole, at $\phi = 90°$, it is at $r = 2.574$. Then $\chi = \frac{0.00107}{0.2924} = 0.00366$, and the pixel is $0.00366\cdot2.574 = 0.0094$ wide there.</p>
+<p>And behind the hole, at $\phi = 180°$, the sine is zero. All the turned rays meet in one point on the line. This is why a star that is exactly behind the hole appears as a whole ring, the Einstein ring (lesson <a href="B_08_light_around_black_hole.html#4">B8</a>).</p>
+
+<h2 id="5">5. On the same sheet: the equation of the neighbor</h2>
+
+<p>Now the second neighbor. Its path obeys the same orbit equation, only with slightly different numbers. Let our ray have $u$, and the neighbor $u + \delta u$. What is the equation for the difference $\delta u$?</p>
+<p>First with numbers. Our ray is at $u = 0.5$, and its neighbor at $u = 0.51$.</p>
+<ul>
+<li>Our ray: $u'' = 1.5\cdot0.25 - 0.5 = -0.125$.</li>
+<li>The neighbor: $1.5\cdot0.2601 - 0.51 = -0.11985$.</li>
+<li>The difference: $0.00515$.</li>
+</ul>
+<p>The difference of the two paths is $\delta u = 0.01$, and this difference has the second derivative $0.00515$. Now with letters. We need $(u + \delta u)^2 = u^2 + 2u\,\delta u + \delta u^2$:</p>
+$$\underbrace{\tfrac32\left(u^2 + 2u\,\delta u + \delta u^2\right) - (u + \delta u)}_\text{neighbor} - \underbrace{\left(\tfrac32u^2 - u\right)}_\text{our ray} = 3u\,\delta u - \delta u + \tfrac32\,\delta u^2.$$
+<p>The last term is tiny: here $1.5\cdot0.0001 = 0.00015$. For a pixel, $\delta u$ is much smaller than 0.01, and we can drop this term. What remains is</p>
+<div class="eqbox">
+$$\delta u'' = (3u - 1)\,\delta u.$$
+</div>
+<p>With our numbers: $(1.5 - 1)\cdot0.01 = 0.005$. Together with the dropped 0.00015 it is exactly the 0.00515 from above.</p>
+<p>Look at the bracket. It tells what gravity does with two neighbors:</p>
+<ul>
+<li><b>Far away</b>, $u$ is small, and the bracket is nearly $-1$. This is the equation $\delta u'' = -\delta u$ of straight lines.</li>
+<li><b>Inside of $r = 3$</b>, $u$ is larger than $\frac13$, and the bracket is positive. The larger the difference, the faster it grows. The rays are driven apart.</li>
+<li><b>On the photon sphere</b>, $u = \frac23$, and the bracket is exactly 1. The function whose second derivative is the function itself is $e^\phi$ (lesson <a href="A_19_integrals_and_logarithm.html">A19</a>). In half a turn, $\phi = \pi$, it grows by the factor $e^\pi = 23.1$. This is the number of lesson <a href="B_08_light_around_black_hole.html#5">B8</a>: each image of the disk is about 23 times thinner than the one before. Here is the reason.</li>
+</ul>
+<div class="callout">
+<b>The connection with chapter A.</b> Lesson <a href="A_09_riemann_tensor.html#6">A9</a> had an equation for the distance between two neighbors in curved space, with the Riemann tensor in it. This is that equation, for light around a black hole. The curvature is hidden in the $3u$.
+</div>
+
+<h3>The start</h3>
+<p>Both rays start at the camera, so at the same distance: $\delta u = 0$. But they start with different slopes. The kernel of lesson <a href="C_12_orbital_plane.html#5">C12</a> divides the part of the direction that points to the hole, $\cos\alpha$, by $h$:</p>
+$$u' = \frac{\cos\alpha}{h} = \frac{\cos\alpha}{r_c\sin\alpha}.$$
+<p>How does it change with $\alpha$? This is a product of $\cos\alpha$ and $\frac{1}{\sin\alpha}$. The derivative of $\cos\alpha$ is $-\sin\alpha$. The derivative of $\frac{1}{\sin\alpha}$ is $-\frac{\cos\alpha}{\sin^2\alpha}$ (power rule and chain rule). With the product rule of lesson A1:</p>
+$$-\sin\alpha\cdot\frac{1}{\sin\alpha} - \cos\alpha\cdot\frac{\cos\alpha}{\sin^2\alpha} = -\frac{\sin^2\alpha + \cos^2\alpha}{\sin^2\alpha} = -\frac{1}{\sin^2\alpha}, \qquad\text{so}\qquad \delta u' = -\frac{1}{r_c\sin^2\alpha}\quad\text{per radian}.$$
+<p>For $\alpha = 17°$: $\sin^2\alpha = 0.0855$, and $\delta u' = -\frac{1}{10.98\cdot0.0855} = -1.065$. The minus sign says that a ray that aims farther away from the hole comes closer more slowly. We want a size, so the sign will not matter.</p>
+<p>In the shader we do not multiply by $\varepsilon$ yet. We follow the change <b>per radian</b>, because these numbers have a normal size, and multiply by $\varepsilon$ at the end.</p>
+
+<h3>From $\delta u$ to a size</h3>
+<p>$\delta u$ is a difference of $1/r$, and we want a length. The derivative of $r = \frac1u$ is $-\frac{1}{u^2}$, so the neighbor is farther out by $\delta r = \frac{|\delta u|}{u^2}$. But this is measured along the radius, and the ray crosses the radius at some angle. The width of the pixel is measured straight across the ray, so it is shorter by the sine of this angle.</p>
+<p>Lesson C12 gave us the direction of the ray: $u$ parts around the hole, and $u'$ parts along the radius. Its length is $\sqrt{u^2 + u'^2}$. So the sine of the angle between the ray and the radius is $\frac{u}{\sqrt{u^2 + u'^2}}$, and</p>
+<div class="eqbox">
+$$\text{on the sheet} = \varepsilon\;\frac{|\delta u|}{u\sqrt{u^2 + u'^2}}.$$
+</div>
+
+<figure>
+<div class="svgfig" id="buBox"><svg id="buFig" role="img" aria-label="A bundle of light rays bends around the black hole and spreads before it reaches the far side of the disk. A graph shows the size of one pixel along the way."></svg></div>
+<div class="ctl">
+  <label>angle to the hole $\alpha$ <input id="buA" type="range" min="13.9" max="21.5" step="0.1" value="17"> <b id="buAOut"></b></label>
+</div>
+<div class="panel" id="buRead"></div>
+<figcaption>Figure 2. The sheet of paper from the side. The camera is on the right, in the plane of the disk (thick lines). The blue band is a bundle 20 pixels wide. It goes over the black hole and falls on the far side of the disk. Below: the two sizes of a single pixel along the way. The last two rows of the readout compare our equation with two separate rays, half a pixel to each side.</figcaption>
+</figure>
+
+<p>With $\alpha = 17°$, one pixel covers 5.9 texels in the direction of the radius when it lands on the far side of the disk. In empty space, after a path of the same length, it would be about 2 texels. And this is only the first image. A ray can also go once around the hole and land on the near side of the disk, at $\phi = 360°$. This is the thin ring next to the shadow. If it lands at the same radius, 3.47, one pixel covers 194 texels. No filter can show details there.</p>
+
+<h2 id="6">6. Slide it onto the disk</h2>
+
+<p>Now we have two short arrows. Both are perpendicular to the ray: $\vect a$ points sideways, out of the sheet, and $\vect b$ lies on the sheet. Together they are the edges of the pixel at this place. But the texture lies flat on the disk. So we slide each arrow along the ray until it lies in the plane of the disk, where the height $y$ does not change.</p>
+<p>Say the ray comes down at 10°, with the direction $\vect d = (0.985, -0.174, 0)$, and one arrow is $\vect a = (0.00174, 0.00985, 0)$. It is 0.01 long and perpendicular to $\vect d$. We are allowed to add any multiple of $\vect d$ to it, because this only slides it along the ray. We choose the multiple so that the height becomes zero:</p>
+$$\vect a - \frac{a_y}{d_y}\,\vect d = (0.00174,\ 0.00985,\ 0) + 0.0566\cdot(0.985,\ -0.174,\ 0) = (0.0575,\ 0,\ 0).$$
+<p>The arrow is now 5.8 times as long, the flashlight on the floor from section 1.</p>
+<p>The last step is from lengths to texels. We split the flat arrow into a part along the radius and a part around the disk (two dot products). Once around is $2\pi r$, and this is 2048 texels. From the inner to the outer edge is 8, and this is 1024 texels. So at $r = 5$, an arrow of 0.0575 along the radius covers $\frac{0.0575}{8}\cdot1024 = 7.4$ texels, and the same arrow around the disk covers $\frac{0.0575}{31.4}\cdot2048 = 3.7$ texels.</p>
+
+<figure>
+<div id="mapHost"></div>
+<div class="ctl">
+  <button id="mapA" type="button">texels per pixel</button>
+  <button id="mapB" type="button">the picture</button>
+</div>
+<div class="ctl" id="mapKey"></div>
+<figcaption>Figure 3. Live, from the code of section 8. The color shows the longest side of the footprint, in texels, where the ray first meets gas. In front, a pixel covers 1 or 2 texels. In the arch above the shadow it covers 4 to 16, along the far edge where we look flat over the disk about 30, and in the thin ring more than 100. Drag to look from above: the numbers fall.</figcaption>
+</figure>
+
+<h2 id="7">7. Reading a long, thin patch</h2>
+
+<p>If the footprint were a square, we could take $\text{level} = \log_2 n$ and be done. But it is long and thin, for example 16 texels by 2. A mip level is always square. So which number should we use?</p>
+<ul>
+<li><b>The longest side</b>, 16: level 4. Nothing flickers. But we average over 16 texels in the short direction too, where 2 would be right. Fine streaks become a blur.</li>
+<li><b>The shortest side</b>, 2: level 1. The picture is sharp, but along the long side we read only 2 of the 16 texels. It still flickers.</li>
+<li><b>Several reads along the long side</b>, each from a fine level, and then the average. This is called <b>anisotropic filtering</b>. The graphics card can do it for us (<code>SampleGrad</code> with a sampler for it). It is the best of the three, but a single read becomes up to 8 or 16 reads.</li>
+</ul>
+<p>Now remember where we are: in the middle of a ray march. A ray reads the texture at <i>every</i> point where it finds gas, up to a hundred times, and adds everything up. So the many reads are already there! They only all look at the same place of the patch, the middle.</p>
+<p>So we let <b>each gas sample look at another place along the long side</b>. The first one close to the middle, the next one farther out, and so on. The ray adds them up, and out comes the average over the patch.</p>
+<p>Which places? They should cover the side evenly, no matter how many samples there are. The same trick as in lesson <a href="C_13_smooth_edges.html#5">C13</a> does it in one dimension: go forward by 0.618 each time, and keep only the part after the decimal point. Starting at 0.5, this gives 0.118, 0.736, 0.354, 0.972, 0.590, 0.208, … Each new number falls into one of the largest gaps. And each pixel starts with another number, the noise of lesson C6.</p>
+<p>One more improvement. In thick gas, a ray sees only two or three samples before it is dark. Then we may get only places on the left. So each sample reads the texture <i>twice</i>: once to the left, and once the same distance to the right. Each read takes the mip level for half of the long side.</p>
+
+<figure>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div><div id="arL"></div><p class="small" style="text-align:center;margin:6px 0 0">one texel per read</p></div>
+<div><div id="arR"></div><p class="small" style="text-align:center;margin:6px 0 0" id="arName"></p></div>
+</div>
+<div class="ctl">
+  <button id="arA" type="button">longest side</button>
+  <button id="arB" type="button">spread along the patch</button>
+  <button id="arC" type="button">64 rays per pixel</button>
+  <label><input id="arMove" type="checkbox" checked> turn the disk</label>
+</div>
+<figcaption>Figure 4. Live. A small window at the top of the arch above the shadow, with the pixels of a full HD picture, magnified. The streaks have more contrast here than usual. Left, the texture is read without a footprint: a pattern of short dashes that is not in the texture, and it runs and flickers when the disk turns. On the right you can choose. "64 rays per pixel" is the correct picture. Stop the disk to compare the details.</figcaption>
+</figure>
+
+<h2 id="8">8. The code</h2>
+
+<p>We start with the kernel of lesson C12. Before the loop, we set up the neighbor. <code>du</code> and <code>dw</code> are $\delta u$ and $\delta u'$, per radian:</p>
+<pre class="language-hlsl"><code class="language-hlsl">    // Lesson C14: how u and w change if the ray turns by one radian on its sheet.
+    float sinAlpha = max(h / camR, 1e-4);
+    float du = 0.0;
+    float dw = 1.0 / (camR * sinAlpha * sinAlpha);
+    float pixelAngle = 2.0 * g_TanHalfFov / g_Resolution.y;
+    s_Spread = offset / kDiskMaxStep;       // the noise of this pixel, 0 to 1</code></pre>
+<p>In the loop, <code>du</code> and <code>dw</code> take the same RK4 step as <code>u</code> and <code>w</code>. The four slopes use the values of $u$ that the step has already computed. Put this <b>before</b> the two lines that change <code>u</code> and <code>w</code>:</p>
+<pre class="language-hlsl"><code class="language-hlsl">        // The neighbor: du'' = (3 u - 1) du, with u at the start, twice in the middle, at the end.
+        float halfPhi = 0.5 * stepPhi;
+        float n1u = dw;
+        float n1w = (3.0 * kRs * u - 1.0) * du;
+        float n2u = dw + halfPhi * n1w;
+        float n2w = (3.0 * kRs * (u + halfPhi * k1u) - 1.0) * (du + halfPhi * n1u);
+        float n3u = dw + halfPhi * n2w;
+        float n3w = (3.0 * kRs * (u + halfPhi * k2u) - 1.0) * (du + halfPhi * n2u);
+        float n4u = dw + stepPhi * n3w;
+        float n4w = (3.0 * kRs * (u + stepPhi * k3u) - 1.0) * (du + stepPhi * n3u);
+        du += (stepPhi / 6.0) * (n1u + 2.0 * n2u + 2.0 * n3u + n4u);
+        dw += (stepPhi / 6.0) * (n1w + 2.0 * n2w + 2.0 * n3w + n4w);</code></pre>
+<p>After the step, and before the call of <code>SampleBillowingDisk</code>, the two arrows:</p>
+<pre class="language-hlsl"><code class="language-hlsl">        float3 dirNow = InPlaneDirection(ex, ey, cosPhi, sinPhi, u, w);
+        float uSafe = max(u, 0.5 / kEscapeRadius);                    // as for pos above
+        float across = abs(sinPhi) / (uSafe * sinAlpha);              // section 4
+        float inside = abs(du) / (uSafe * sqrt(uSafe * uSafe + w * w)); // section 5
+        s_PixelSide = normal * (across * pixelAngle);
+        s_PixelPlane = cross(normal, dirNow) * (inside * pixelAngle);</code></pre>
+<p>And this function replaces the read of <code>g_DiskTex</code> in the ray march. It needs the same <code>uv</code> as before, the point <code>p</code>, its radius <code>r</code>, and the direction <code>dir</code> of the straight segment:</p>
+<div class="codefile">DiskFootprint.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">static float3 s_PixelSide;      // the pixel at the current step: two arrows across the ray
+static float3 s_PixelPlane;
+static float s_Spread;          // 0 to 1, changes with every gas sample
+
+#define kDiskTexSize float2(2048.0, 1024.0)
+
+// Slides an arrow along the ray onto the plane of the disk. Returns it in texture units.
+float2 ArrowOnDisk(float3 a, float3 dir, float3 p, float r)
+{
+    // A ray that is almost parallel to the disk would make the arrow endless.
+    float dirY = dir.y < 0.0 ? min(dir.y, -0.02) : max(dir.y, 0.02);
+    a -= dir * (a.y / dirY);
+    float2 outward = p.xz / r;
+    float2 around = float2(-outward.y, outward.x);
+    return float2(dot(a.xz, around) / (2.0 * PI * r),
+                  dot(a.xz, outward) / (kDiskOuter - kDiskInner));
+}
+
+// The streaks at the gas sample p, averaged over the pixel's footprint.
+float DiskLuminanceFiltered(float2 uv, float3 p, float r, float3 dir)
+{
+    float2 side = ArrowOnDisk(s_PixelSide, dir, p, r);
+    float2 plane = ArrowOnDisk(s_PixelPlane, dir, p, r);
+    float2 sideTexels = side * kDiskTexSize;
+    float2 planeTexels = plane * kDiskTexSize;
+    float sideLength = length(sideTexels);
+    float planeLength = length(planeTexels);
+
+    // The longest side, and the width of the patch across it (area / longest side).
+    float longest = max(max(sideLength, planeLength), 1e-6);
+    float2 longSide = sideLength > planeLength ? side : plane;
+    float area = abs(sideTexels.x * planeTexels.y - sideTexels.y * planeTexels.x);
+    float level = log2(max(1.0, max(area / longest, 0.5 * longest)));
+
+    // Another place for every gas sample. The two reads go in opposite directions.
+    s_Spread = frac(s_Spread + 0.61803399);
+    longSide *= min(1.0, 128.0 / longest);          // the far images: not over half the disk
+    float2 shift = longSide * (0.25 * s_Spread);
+    float a = g_DiskTex.SampleLevel(sampler_g_DiskTex, uv + shift, level);
+    float b = g_DiskTex.SampleLevel(sampler_g_DiskTex, uv - shift, level);
+    return 0.5 * (a + b);
+}</code></pre>
+<p>Three details:</p>
+<ul>
+<li>Why <code>0.25 * s_Spread</code>? Each read has the width of half the long side. Its middle may go up to a quarter of the side away from the center. Then it reaches exactly to the end of the patch: $\frac14 + \frac14 = \frac12$.</li>
+<li>The texture needs <b>mip maps</b> (a check box in the import settings) and the filter mode <b>Trilinear</b>, so that levels between two whole numbers are mixed.</li>
+<li>Some disks read the texture twice anyway, from two copies that turn at slightly different speeds, so that the streaks keep changing. Then give one of the two reads to each copy, and there is no additional read at all.</li>
+</ul>
+
+<h2 id="9">9. Does it work?</h2>
+
+<p>We measured it in Unity, with the clouds of lesson C7, a texture of 2048 × 1024 texels, 1920 × 1080 pixels, on an RTX 5070. The disk of this test already read its texture twice, from two copies, as in the last point above. The correct picture has 64 rays per pixel. The table shows the typical error of a pixel on the screen, from 0 to 255. It leaves out the pixels at hard edges, such as the edge of the shadow, because no texture filter can help there.</p>
+<div class="tablewrap"><table>
+<tr><th>View</th><th>one texel</th><th>longest side</th><th>anisotropic, 8 ×</th><th>spread along the patch</th></tr>
+<tr><td>Usual view</td><td class="num">2.8</td><td class="num">2.2</td><td class="num">1.9</td><td class="num"><b>1.7</b></td></tr>
+<tr><td>Close to the disk</td><td class="num">1.0</td><td class="num">1.0</td><td class="num">0.7</td><td class="num"><b>0.5</b></td></tr>
+<tr><td>From above</td><td class="num">1.1</td><td class="num"><b>0.4</b></td><td class="num">0.6</td><td class="num">0.5</td></tr>
+<tr><td>From the side</td><td class="num">4.0</td><td class="num">1.6</td><td class="num"><b>1.3</b></td><td class="num">1.5</td></tr>
+<tr><td>Time per frame, usual view</td><td class="num">2.9 ms</td><td class="num">3.3 ms</td><td class="num">6.7 ms</td><td class="num">3.5 ms</td></tr>
+</table></div>
+<p>The spread reads are as good as the real anisotropic filter. But they cost 0.3 to 0.5 ms, not 1 to 4 ms. Most of this time is the footprint itself. The simple mip level from the longest side needs it too, and costs 0.2 to 0.4 ms.</p>
+<p>And the flicker? We let the disk turn at its normal speed, one turn in ten seconds. In each frame we compared the picture with the correct one, and looked at how much the error jumps from one frame to the next:</p>
+<div class="tablewrap"><table>
+<tr><th>Flicker of the streaks</th><th>one texel</th><th>longest side</th><th>anisotropic, 8 ×</th><th>spread along the patch</th></tr>
+<tr><td>Usual view</td><td class="num">3.7</td><td class="num">2.2</td><td class="num">1.7</td><td class="num"><b>1.7</b></td></tr>
+<tr><td>From the side</td><td class="num">5.1</td><td class="num">1.7</td><td class="num"><b>1.3</b></td><td class="num">1.5</td></tr>
+</table></div>
+<div class="callout warn">
+<b>What it does not repair.</b> The thin ring around the shadow, and the edges of the disk and the planet. There, the problem is not the texture. The ray hits the ring, or it misses it. Only more rays help, and that is lesson <a href="C_13_smooth_edges.html">C13</a>. The two remedies work on different pixels, so you can use both.
+</div>
+<p>We also tried the same with the 3D noise of the clouds. It did not help. In the usual view the error even grew from 2.8 to 2.9. The mip level makes the clouds smoother, and a smoother cloud has its surface at another place. The average of many rough surfaces is not a smooth surface.</p>
+
+<h2 id="10">10. The sky, without a second pass</h2>
+
+<p>Lesson B11 needed the finished directions of the neighboring pixels to choose a mip level for the sky. With $\delta u$ we do not need them. We know how much the final direction of the ray changes.</p>
+<p>Let $\psi$ ("psi") be the angle between the final direction and the line from the hole to the camera. The direction has $u$ parts around the hole and $-u'$ parts outward, and the outward direction itself is turned by $\phi$. So</p>
+$$\psi = \phi + \operatorname{atan2}(u, -u').$$
+<p>When the point $(x, y)$ moves by $(\delta x, \delta y)$, its angle changes by $\frac{x\,\delta y - y\,\delta x}{x^2 + y^2}$ (the cross product, divided by the length twice; lesson A1). With $x = -u'$ and $y = u$:</p>
+$$\delta\psi = \frac{u\,\delta u' - u'\,\delta u}{u^2 + u'^2}.$$
+<p>Sideways, section 4 gives the factor $\frac{\sin\psi}{\sin\alpha}$, because now the tip of the final direction turns around the line. The product of both is the piece of sky that the pixel sees:</p>
+<pre class="language-hlsl"><code class="language-hlsl">// The mip level of the sky for a ray that escaped (lessons B11 and C14).
+// ex: from the hole to the camera, dir: the final direction.
+// g_SkyFaceSize: texels along one edge of the sky cube.
+float SkyLevel(float3 ex, float3 dir, float u, float w, float du, float dw,
+               float sinAlpha, float pixelAngle)
+{
+    float inside = abs(u * dw - w * du) / (u * u + w * w);
+    float across = length(cross(ex, dir)) / sinAlpha;
+    float skyArea = inside * across * pixelAngle * pixelAngle;
+    float texelArea = 4.0 * PI / (6.0 * g_SkyFaceSize * g_SkyFaceSize);
+    return max(0.0, 0.5 * log2(skyArea / texelArea));
+}</code></pre>
+<p>Some values for our camera, as the area of sky per area of the pixel: 1.7 at $\alpha = 25°$, 11 at 20°, 40 at 17°, 191 at 14.5°, and 4700 at 13.7°, right next to the shadow. There, one pixel sees a piece of sky as large as 4700 pixels without the black hole. (The sky texture needs mip maps for this too.)</p>
+
+<h2 id="11">11. Check yourself</h2>
+<details class="worked"><summary>A pixel covers 6 texels in one direction and 1.5 in the other. Which mip level do you get from the longest side? And how wide is each read if we spread them along the patch?</summary>
+<p>$\log_2 6 = 2.58$. With the spread, each read has the width $\max(1.5,\ 3) = 3$ texels, so level $\log_2 3 = 1.58$. Two such reads next to each other cover the 6 texels.</p>
+</details>
+<details class="worked"><summary>At which radius does gravity neither pull two neighbors on the sheet together nor push them apart?</summary>
+<p>Where the bracket is zero: $3u - 1 = 0$, so $u = \frac13$ and $r = 3\,r_s$. There, for a moment, $\delta u$ changes at a constant rate.</p>
+</details>
+<details class="worked"><summary>A ray circles the photon sphere one and a half times before it escapes. By about how much are neighboring rays driven apart, compared to a ray that does not circle?</summary>
+<p>One and a half turns are $\phi = 3\pi$. The factor is $e^{3\pi} = 23.1^3 \approx 12400$. A pixel there sees everything at once, and no mip level can save it. This is why the shader limits the long side to 128 texels.</p>
+</details>
+<details class="worked"><summary>Why does the sideways size not need a differential equation?</summary>
+<p>Because of the symmetry. Everything looks the same after a turn around the line from the camera to the hole. So the neighbor is our own path, only turned. For a rotating black hole (chapter D) this is no longer true, and one needs equations for both directions.</p>
+</details>
+
+<h2 id="12">12. Takeaways</h2>
+<ul>
+<li>Flicker in a texture means: the pixel covers many texels, and we read only one.</li>
+<li>In empty space, a pixel has the size distance × pixel angle. Near a black hole, its neighbor obeys $\delta u'' = (3u - 1)\,\delta u$ on the sheet, and sideways it is $\varepsilon\,r\sin\phi/\sin\alpha$, without any equation.</li>
+<li>On the photon sphere neighbors separate like $e^\phi$: 23 times per half turn. This makes each image of the disk 23 times thinner.</li>
+<li>Slide the two arrows along the ray onto the disk, and measure them in texels.</li>
+<li>A ray march reads the texture many times anyway. Let each read look at another place of the footprint, and the average is free.</li>
+</ul>
+
+<p class="small">References: H. Igehy, "Tracing ray differentials", SIGGRAPH (1999) (following a neighbor of each ray by derivatives). P. Heckbert, <i>Fundamentals of Texture Mapping and Image Warping</i>, UC Berkeley (1989) (footprints and elliptical filters). O. James, E. von Tunzelmann, P. Franklin and K. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie <i>Interstellar</i>", <i>Classical and Quantum Gravity</i> 32, 065001 (2015) (bundles of rays instead of single rays, for the film). S. Weinberg, <i>Gravitation and Cosmology</i>, Wiley (1972), section 6.10 (geodesic deviation).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_13_smooth_edges.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C13 — Smooth edges: several rays per pixel</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_15_blue_noise.html" rel="next">C15 — Blue noise: turning bands into grain <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bluenoise.js"></script>
+<script src="assets/bhrender.js"></script>
+<script>
+// ---------------------------------------------------------------- small helpers
+
+function c14Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function c14Gray(v) {
+  var g = Math.round(255 * Math.pow(0.03 + 0.97 * v, 1 / 2.2));
+  return 'rgb(' + g + ',' + Math.round(g * 0.95) + ',' + Math.round(g * 0.85) + ')';
+}
+
+// ---------------------------------------------------------------- Figure 1: stripes, pixels and mip levels
+
+var ST_PIXELS = 32;
+
+function stTexel(i) {
+  return ((i % 2) + 2) % 2 === 0 ? 1 : 0;
+}
+
+// Average of the stripes from a to b, exact.
+function stAverage(a, b) {
+  var sum = 0;
+  var x = a;
+  while (x < b - 1e-9) {
+    var next = Math.min(b, Math.floor(x + 1e-9) + 1);
+    sum += stTexel(Math.floor(x + 1e-9)) * (next - x);
+    x = next;
+  }
+  return sum / (b - a);
+}
+
+// One texel of a mip level that starts at a multiple of 2^level, mixed linearly with its neighbor like the graphics card does.
+function stLevel(x, level) {
+  var size = Math.pow(2, level);
+  var p = x / size - 0.5;
+  var i = Math.floor(p);
+  var f = p - i;
+  return stAverage(i * size, (i + 1) * size) * (1 - f) + stAverage((i + 1) * size, (i + 2) * size) * f;
+}
+
+function stMip(x, level) {
+  var l0 = Math.floor(level);
+  var f = level - l0;
+  return stLevel(x, l0) * (1 - f) + stLevel(x, l0 + 1) * f;
+}
+
+function stDraw() {
+  var svg = document.getElementById('stFig');
+  var sz = fgSetup(svg, 4.4, { minH: 235 });
+  var n = fgValue('stN');
+  var shift = fgValue('stS');
+  var x0 = 10;
+  var w = (sz.W - 20) / ST_PIXELS;
+  var rowH = 38;
+  var y1 = 24;
+  var y2 = 98;
+  var y3 = 172;
+  var i;
+  fgText(svg, x0, y1 - 8, 'the texture', { anchor: 'start', size: 13, fill: 'var(--muted)' });
+  fgText(svg, x0, y2 - 8, 'one texel per pixel', { anchor: 'start', size: 13, fill: 'var(--muted)' });
+  fgText(svg, x0, y3 - 8, 'mip level log_{2} n', { anchor: 'start', size: 13, fill: 'var(--muted)' });
+  var first = Math.floor(-shift);
+  var last = Math.ceil(ST_PIXELS * n - shift);
+  for (i = first; i < last; i++) {
+    var a = Math.max(0, (i + shift) / n);
+    var b = Math.min(ST_PIXELS, (i + 1 + shift) / n);
+    if (b > a) {
+      fgEl('rect', { x: x0 + a * w, y: y1, width: (b - a) * w, height: rowH, fill: c14Gray(stTexel(i)) }, svg);
+    }
+  }
+  var level = Math.max(0, Math.log(n) / Math.LN2);
+  var e1 = 0;
+  var e2 = 0;
+  for (i = 0; i < ST_PIXELS; i++) {
+    var left = i * n - shift;
+    var one = stTexel(Math.floor(left + 1e-9));
+    var mip = stMip(left + 0.5 * n, level);
+    var right = stAverage(left, left + n);
+    e1 += (one - right) * (one - right);
+    e2 += (mip - right) * (mip - right);
+    fgEl('rect', { x: x0 + i * w, y: y2, width: w + 0.5, height: rowH, fill: c14Gray(one) }, svg);
+    fgEl('rect', { x: x0 + i * w, y: y3, width: w + 0.5, height: rowH, fill: c14Gray(mip) }, svg);
+    fgLine(svg, x0 + i * w, y1 + rowH, x0 + i * w, y1 + rowH + 6, 'var(--orange)', 1.2);
+  }
+  fgEl('rect', { x: x0, y: y1, width: w * ST_PIXELS, height: rowH, fill: 'none', stroke: 'var(--axis)' }, svg);
+  fgEl('rect', { x: x0, y: y2, width: w * ST_PIXELS, height: rowH, fill: 'none', stroke: 'var(--axis)' }, svg);
+  fgEl('rect', { x: x0, y: y3, width: w * ST_PIXELS, height: rowH, fill: 'none', stroke: 'var(--axis)' }, svg);
+  document.getElementById('stRead').innerHTML =
+    c14Row('mip level', level.toFixed(2)) +
+    c14Row('typical error, one texel per pixel', (100 * Math.sqrt(e1 / ST_PIXELS)).toFixed(0) + '%') +
+    c14Row('typical error, mip level', (100 * Math.sqrt(e2 / ST_PIXELS)).toFixed(0) + '%');
+}
+
+function stFmt(v) {
+  return Number(v).toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 2: a bundle of rays over the hole
+
+var BU_R = 10.98;
+var BU_PIXEL = 2 * Math.tan(Math.PI / 6) / 1080;
+var BU_STEPS = 720;
+
+function buSlope(s) {
+  return [s[1], 1.5 * s[0] * s[0] - s[0], s[3], (3 * s[0] - 1) * s[2]];
+}
+
+function buAdd(s, k, d) {
+  return [s[0] + d * k[0], s[1] + d * k[1], s[2] + d * k[2], s[3] + d * k[3]];
+}
+
+// Follows u, u', du, du' from the camera to phi = 180 degrees. Returns an array of states.
+function buTrace(alpha) {
+  var sa = Math.sin(alpha);
+  var s = [1 / BU_R, Math.cos(alpha) / (BU_R * sa), 0, -1 / (BU_R * sa * sa)];
+  var d = Math.PI / BU_STEPS;
+  var out = [s];
+  var i;
+  var j;
+  for (i = 0; i < BU_STEPS; i++) {
+    var a = buSlope(s);
+    var b = buSlope(buAdd(s, a, 0.5 * d));
+    var c = buSlope(buAdd(s, b, 0.5 * d));
+    var e = buSlope(buAdd(s, c, d));
+    var n = [0, 0, 0, 0];
+    for (j = 0; j < 4; j++) {
+      n[j] = s[j] + d / 6 * (a[j] + 2 * b[j] + 2 * c[j] + e[j]);
+    }
+    s = n;
+    out.push(s);
+  }
+  return out;
+}
+
+function buDraw() {
+  var svg = document.getElementById('buFig');
+  var sz = fgSetup(svg, 1.62, { minH: 440 });
+  var deg = fgValue('buA');
+  var alpha = deg * Math.PI / 180;
+  var mid = buTrace(alpha);
+  var lo = buTrace(alpha - 10 * BU_PIXEL);
+  var hi = buTrace(alpha + 10 * BU_PIXEL);
+  var topH = sz.H * 0.52;
+  var k = Math.min((sz.W - 40) / 22.6, (topH - 34) / 5.2);
+  var cx = sz.W / 2 - 0.5 * k;
+  var cy = topH - 30;
+  function px(r, phi) {
+    return [cx + r * Math.cos(phi) * k, cy - r * Math.sin(phi) * k];
+  }
+  var i;
+  var band = [];
+  var line = [];
+  for (i = 0; i <= BU_STEPS; i += 4) {
+    var phi = Math.PI * i / BU_STEPS;
+    line.push(px(1 / mid[i][0], phi));
+    band.push(px(Math.min(30, 1 / hi[i][0]), phi));
+  }
+  for (i = BU_STEPS; i >= 0; i -= 4) {
+    band.push(px(1 / lo[i][0], Math.PI * i / BU_STEPS));
+  }
+  fgPath(svg, band, { fill: 'var(--blue)', fillOpacity: 0.3, stroke: 'var(--blue)', width: 0.8, close: true });
+  fgPath(svg, line, { stroke: 'var(--blue)', width: 1.8 });
+  fgLine(svg, cx - 10 * k, cy, cx - 2 * k, cy, 'var(--orange)', 5);
+  fgLine(svg, cx + 2 * k, cy, cx + 10 * k, cy, 'var(--orange)', 5);
+  fgLine(svg, cx - 10.6 * k, cy, cx + BU_R * k, cy, 'var(--muted)', 0.8, { dash: '4 4' });
+  fgEl('circle', { cx: cx, cy: cy, r: k, fill: '#000', stroke: 'var(--axis)' }, svg);
+  fgCircle(svg, cx + BU_R * k, cy, 5, { fill: 'var(--ink)' });
+  fgText(svg, cx + BU_R * k, cy + 20, 'camera', { anchor: 'middle', size: 13 });
+  fgText(svg, cx - 6 * k, cy + 20, 'far side of the disk', { anchor: 'middle', size: 13, fill: 'var(--orange)' });
+  fgText(svg, cx + 6 * k, cy + 20, 'near side', { anchor: 'middle', size: 13, fill: 'var(--orange)' });
+
+  var box = { x: 62, y: topH + 34, w: sz.W - 84, h: sz.H - topH - 80 };
+  var side = [];
+  var plane = [];
+  var top = 0.01;
+  for (i = 0; i <= BU_STEPS; i++) {
+    var p = Math.PI * i / BU_STEPS;
+    var s = mid[i];
+    var a = BU_PIXEL * Math.sin(p) / (s[0] * Math.sin(alpha));
+    var b = BU_PIXEL * Math.abs(s[2]) / (s[0] * Math.sqrt(s[0] * s[0] + s[1] * s[1]));
+    side.push(a);
+    plane.push(b);
+    top = Math.max(top, a, b);
+  }
+  top = Math.ceil(top / 0.02) * 0.02;
+  var sx = fgScale(0, 180, box.x, box.x + box.w);
+  var sy = fgScale(0, top, box.y + box.h, box.y);
+  function fmtSize(v) {
+    return v.toFixed(2);
+  }
+  function fmtDeg(v) {
+    return v + '°';
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 30, 60, 90, 120, 150, 180], yTicks: [0, top / 2, top], xFmt: fmtDeg, yFmt: fmtSize, xLabel: 'angle *φ* around the hole', yLabel: 'size of one pixel, in *r*_{s}' });
+  var ptsA = [];
+  var ptsB = [];
+  for (i = 0; i <= BU_STEPS; i += 4) {
+    ptsA.push([sx(180 * i / BU_STEPS), sy(side[i])]);
+    ptsB.push([sx(180 * i / BU_STEPS), sy(plane[i])]);
+  }
+  fgPath(svg, ptsA, { stroke: 'var(--orange)', width: 2 });
+  fgPath(svg, ptsB, { stroke: 'var(--blue)', width: 2 });
+  fgText(svg, sx(60), sy(side[240]) - 9, 'sideways', { anchor: 'end', size: 13, fill: 'var(--orange)' });
+  fgText(svg, sx(150), sy(plane[600]) - 9, 'on the sheet', { anchor: 'end', size: 13, fill: 'var(--blue)' });
+
+  var end = mid[BU_STEPS];
+  var land = 1 / end[0];
+  var dr = Math.abs(end[2]) / (end[0] * end[0]) * BU_PIXEL;
+  var one = 1 / buTrace(alpha - 0.5 * BU_PIXEL)[BU_STEPS][0];
+  var two = 1 / buTrace(alpha + 0.5 * BU_PIXEL)[BU_STEPS][0];
+  document.getElementById('buRead').innerHTML =
+    c14Row('lands on the disk at', 'r = ' + land.toFixed(2)) +
+    c14Row('texels per pixel, along the radius', (dr * 128).toFixed(1)) +
+    c14Row('size on the disk, from our equation', dr.toFixed(5)) +
+    c14Row('size on the disk, from two rays', Math.abs(two - one).toFixed(5));
+}
+
+function buFmt(v) {
+  return Number(v).toFixed(1) + '°';
+}
+
+// ---------------------------------------------------------------- Figures 3 and 4: live pictures
+
+BH_DISK = { W: 2048, H: 1024, layers: 6, gain: 0.8 };
+
+var C14_PARAMS = { integrator: 4, diskMode: 3, earlyExit: 1, layerTwist: 0.01, layerDrift: 0.02, skyStars: 0, noiseKind: 2 };
+var c14 = { map: null, left: null, right: null, turn: 0, last: null };
+
+function c14Params(extra) {
+  var p = {};
+  var k;
+  for (k in C14_PARAMS) {
+    p[k] = C14_PARAMS[k];
+  }
+  for (k in extra) {
+    p[k] = extra[k];
+  }
+  return p;
+}
+
+function mapPick(i) {
+  c14.map.set({ view: i === 0 ? 6 : 0 });
+  document.getElementById('mapKey').style.visibility = i === 0 ? 'visible' : 'hidden';
+}
+
+function mapInit() {
+  c14.map = new BHRender(document.getElementById('mapHost'), {
+    aspect: 16 / 9, noise: true, maxWidth: 1920, scale: 4, params: c14Params({ view: 6 })
+  });
+  var stops = 'rgb(13,8,46),rgb(89,26,140) 25%,rgb(217,64,77) 50%,rgb(250,166,38) 75%,rgb(255,255,217)';
+  document.getElementById('mapKey').innerHTML = '<span>1 texel</span><span style="flex:1;max-width:420px;height:14px;border-radius:4px;background:linear-gradient(90deg,' + stops + ')"></span><span>128 and more</span><span class="small">(each quarter of the bar is a factor of 3.4)</span>';
+}
+
+var AR_NAMES = ['mip level from the longest side', 'every gas sample at another place of the patch', '64 rays per pixel'];
+var AR_SETS = [{ diskFilter: 1, average: 1 }, { diskFilter: 2, average: 1 }, { diskFilter: 0, average: 64 }];
+
+function arPick(i) {
+  c14.right.set(AR_SETS[i]);
+  document.getElementById('arName').textContent = AR_NAMES[i];
+}
+
+// Turns the disk by one turn in ten seconds; the right picture copies the angle of the left one.
+function arTick(t) {
+  if (!document.getElementById('arMove').checked) {
+    c14.last = null;
+    return false;
+  }
+  if (c14.last !== null) {
+    c14.turn = (c14.turn + Math.min(0.1, t - c14.last) * 0.1) % 1000;
+  }
+  c14.last = t;
+  c14.left.setParams({ rotation: c14.turn });
+  c14.right.set({ rotation: c14.turn });
+  return true;
+}
+
+function arMove() {
+  c14.left.animate(arTick);
+}
+
+function arInit() {
+  var cam = { yaw: 0.012, pitch: -0.325, dist: 11.55, fov: 7.5, target: [0, 4.05, 0], minDist: 11.55, maxDist: 11.55 };
+  function make(id) {
+    return new BHRender(document.getElementById(id), { aspect: 1.6, noise: true, maxWidth: 200, key: false, camera: cam, params: c14Params({ texContrast: 4 }) });
+  }
+  c14.left = make('arL');
+  c14.right = make('arR');
+  document.getElementById('arMove').addEventListener('change', arMove);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgRange('stN', stFmt, stDraw);
+  fgRange('stS', stFmt, stDraw);
+  fgOnResize(document.getElementById('stBox'), stDraw);
+  fgRange('buA', buFmt, buDraw);
+  fgOnResize(document.getElementById('buBox'), buDraw);
+  mapInit();
+  fgButtons(['mapA', 'mapB'], mapPick, 0);
+  mapPick(0);
+  arInit();
+  fgButtons(['arA', 'arB', 'arC'], arPick, 1);
+  arPick(1);
+  arMove();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

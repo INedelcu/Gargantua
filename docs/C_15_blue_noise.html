@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C15 — Blue noise: turning bands into grain — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>#diL canvas,#diR canvas,#frL canvas,#frR canvas{image-rendering:pixelated}#frL canvas,#frR canvas{pointer-events:none}</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_14_pixel_footprint.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C14 — The footprint of a pixel: streaks without shimmer</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_16_huge_black_hole.html" rel="next">C16 — A black hole as large as Gargantua <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Blue noise: turning bands into grain</h1>
+<p class="sub">Rings on the disk that have nothing to do with the gas: they come from the steps of the ray march. This page shows why a random start removes them, why the noise should be blue, what the noise costs, and three ways to spoil it.</p>
+
+<p class="lead">In lesson C6 we hid the stripes of the ray march with a noise texture, in three sentences. It worked, but why? The noise does not make a single pixel more correct. We begin with a small example that you can check in your head, then look at three kinds of noise, and then at the disk itself, magnified. At the end you will know which knob to turn when you see bands, and which one when you see grain.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Ray march</b> (<a href="C_06_volumetric_disk.html">C6</a>): inside the disk, the ray looks at the gas after every step, and treats the gas as constant until the next look. The steps are 0.008 to 0.02 long.</li>
+<li><b>Offset</b> (<a href="C_06_volumetric_disk.html#4">C6</a>): the distance to the first look. Each pixel gets another one, from a noise texture.</li>
+<li><b>Transmittance</b> (<a href="C_06_volumetric_disk.html">C6</a>): the part of the light that gets through, $e^{-\kappa\,\rho\,s}$ for a path of the length $s$ through gas of the density $\rho$. Our gas has $\kappa = 100$.</li>
+<li><b>Clouds</b> (<a href="C_07_procedural_noise.html">C7</a>): 3D noise moves the surface of the disk up and down.</li>
+<li><b>Average over frames</b> (<a href="C_13_smooth_edges.html#5">C13</a>): each frame moves the picture a part of the way, $A + \frac{L - A}{n + 1}$, or always by 10%.</li>
+<li><b>Footprint</b> (<a href="C_14_pixel_footprint.html">C14</a>): flicker that comes from the <i>texture</i> is another problem, with another remedy.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Fixed steps make an error that is the same for a whole region, and the eye sees it as bands; a random offset of up to one step makes the same error different in every pixel, so that the average over a few pixels is right; blue noise makes sure that a few pixels are enough, and if the noise changes in each frame, the average over a few frames is right as well.
+</div>
+
+<h2 id="1">1. Where do the bands come from?</h2>
+
+<p>Forget the black hole for a moment. A ray flies straight through a layer of gas, and we want to know how thick the layer is. The ray looks around after every 10 units: at 10, 20, 30, and so on. Each look that finds gas counts as 10 units of gas.</p>
+<p>The layer is 23 thick, for all pixels. But it does not begin at the same distance for all of them, because we look at the disk from an angle:</p>
+<div class="tablewrap"><table>
+<tr><th>The gas is from … to …</th><th>Looks that find gas</th><th>Measured</th><th>Correct</th></tr>
+<tr><td class="num">36.5 to 59.5</td><td class="num">40, 50</td><td class="num">20</td><td class="num">23</td></tr>
+<tr><td class="num">37.5 to 60.5</td><td class="num">40, 50, 60</td><td class="num">30</td><td class="num">23</td></tr>
+<tr><td class="num">38.5 to 61.5</td><td class="num">40, 50, 60</td><td class="num">30</td><td class="num">23</td></tr>
+<tr><td class="num">39.5 to 62.5</td><td class="num">40, 50, 60</td><td class="num">30</td><td class="num">23</td></tr>
+<tr><td class="num">40.5 to 63.5</td><td class="num">50, 60</td><td class="num">20</td><td class="num">23</td></tr>
+<tr><td class="num">41.5 to 64.5</td><td class="num">50, 60</td><td class="num">20</td><td class="num">23</td></tr>
+</table></div>
+<p>We always measure 20 or 30, never 23. That alone would not be so bad. The problem is the <b>order</b>. The distance of the gas changes slowly from pixel to pixel. So a whole group of neighbors measures 20, then the next group measures 30, and then 20 again. Each group is a band in the picture. The bands follow the places with the same distance to the camera. On a flat disk, these places are circles around the point below you. That is why we see rings.</p>
+<p>Notice how often each value occurs. The result is 30 if the gas begins in the last 3 of every 10 units (between 37 and 40, between 47 and 50, and so on), and 20 for the other 7. The average is</p>
+$$0.7\cdot20 + 0.3\cdot30 = 14 + 9 = 23.$$
+<p>That is exactly right! The error is not that we measure too much or too little <i>on average</i>. The error is that neighbors all make the same mistake.</p>
+
+<h2 id="2">2. Everybody starts somewhere else</h2>
+
+<p>So we let each pixel begin at another place. Pixel by pixel, we take a random number $\xi$ ("xi") between 0 and 1, and the first look is at $10\,\xi$ instead of 10. After that, the steps are 10 again.</p>
+<p>Take the first row of the table, with gas from 36.5 to 59.5. A pixel with $\xi = 0.2$ looks at 2, 12, 22, 32, 42, 52, 62. Two of them find gas: 20. A pixel with $\xi = 0.8$ looks at 8, 18, 28, 38, 48, 58. Three find gas: 30. In general we find gas three times if $\xi$ is between 0.65 and 0.95, and this happens in 3 of 10 pixels. So the average over many pixels is 23 <b>for every row of the table</b>, and not only for all rows together.</p>
+<p>What did we win? Look at the error of a single pixel. It is still $-3$ or $+7$. The typical size is</p>
+$$\sqrt{0.7\cdot3^2 + 0.3\cdot7^2} = \sqrt{6.3 + 14.7} = \sqrt{21} = 4.6,$$
+<p>exactly as large as before. The noise has <b>not made any pixel better</b>. But now neighbors make different mistakes. When you look at the picture from a normal distance, your eye mixes neighbors, and the mistakes cancel. The bands have become grain.</p>
+
+<figure>
+<div class="svgfig" id="maBox"><svg id="maFig" role="img" aria-label="Many rays march down through a tilted layer of gas. Dots mark the looks, and bars below show the measured thickness of each ray."></svg></div>
+<div class="ctl">
+  <button id="maA" type="button">same start for all</button>
+  <button id="maB" type="button">white noise</button>
+  <button id="maC" type="button">blue noise</button>
+  <label>step <input id="maS" type="range" min="4" max="20" step="1" value="10"> <b id="maSOut"></b></label>
+</div>
+<div class="panel" id="maRead"></div>
+<figcaption>Figure 1. Each column is a pixel. Its ray goes down and looks at the dots; the orange ones find gas. The layer is 23 thick everywhere. Below, the bars show what each ray measures, and the line is the correct value. With the same start for all, the bars form groups. With noise the groups disappear, but each single bar is as wrong as before. The blue line is the average of four neighbors.</figcaption>
+</figure>
+
+<h2 id="3">3. White noise and blue noise</h2>
+
+<p>The eye mixes only a few neighbors. So it is not enough if the average over a thousand pixels is right. We want that already four or nine neighbors have a good average.</p>
+<p>With ordinary random numbers, this is luck. Four pixels might get 0.1, 0.2, 0.15 and 0.3. All four begin early, and all four make the same mistake. There will always be such clumps somewhere, and the eye finds them at once. This noise is called <b>white noise</b>: every pixel is independent of its neighbors.</p>
+<p>It would be better if neighbors shared the work: 0.1, 0.6, 0.35 and 0.85. Then each quarter of the step is used once. A texture in which this is true everywhere, for all small groups of neighbors, is called <b>blue noise</b>.</p>
+<p>Why "blue"? Every picture can be split into waves. Slow waves change over many pixels, fast waves change from pixel to pixel. White light contains all waves, and so does white noise. In blue light the fast waves are strong, and in blue noise too. The slow waves are missing. And slow waves are exactly what we see as clumps.</p>
+
+<figure>
+<div id="noGrid" style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:8px 12px;align-items:center;font-size:13px"></div>
+<figcaption>Figure 2. Three kinds of noise, 128 × 128 pixels. First row: the values. Second row: each pixel averaged with its neighbors, as the eye does from a distance (four times the contrast). White noise turns into clouds, blue noise into a flat gray. Third row: the strength of the waves. The middle of each square stands for the slowest waves, the border for the fastest. Blue noise has a dark hole in the middle: no slow waves.</figcaption>
+</figure>
+
+<h3>A formula instead of a texture</h3>
+<p>The third column is not a texture. It is a formula by Jorge Jimenez, called <b>interleaved gradient noise</b>. It takes only the position of the pixel:</p>
+<pre class="language-hlsl"><code class="language-hlsl">// Interleaved gradient noise (Jimenez 2014): well spread values without a texture.
+float GradientNoise(uint2 pixel)
+{
+    return frac(52.9829189 * frac(dot(float2(pixel), float2(0.06711056, 0.00583715))));
+}</code></pre>
+<p>It has a visible pattern of slanted lines, and its waves are a few bright points instead of a ring. But every group of 3 × 3 pixels contains nine well spread values, and that is what we need. The live pictures of the earlier lessons use it.</p>
+
+<details class="worked"><summary>How do you make a blue noise texture?</summary>
+<p>The method is called <b>void and cluster</b> (Robert Ulichney, 1993), and it is a game with dots on a grid.</p>
+<ol>
+<li>Give every dot a soft halo, bright at the dot and weaker with the distance. Add up all halos. Where the sum is large, there is a <b>cluster</b>: too many dots. Where it is small, there is a <b>void</b>: a hole.</li>
+<li>Throw some dots on the grid at random. Take the dot in the tightest cluster, and put it into the largest void. Repeat until nothing changes. Now the dots are evenly spread.</li>
+<li>Number these dots: take away the tightest one again and again, and count backward.</li>
+<li>Continue with the empty places. Always put the next dot into the largest void, and number it, until the grid is full.</li>
+</ol>
+<p>Every pixel now has a number, from 0 to $128\cdot128 - 1$. Divide by the count of pixels, and this is the texture. Early and late numbers are always far from their own kind. The halos wrap around at the border, so the tile can be repeated without a seam. The tile on this page was made in this way.</p>
+</details>
+
+<h2 id="4">4. On the disk</h2>
+
+<p>Now the real thing. The next figure looks down on the disk from a small height. The gas is much brighter than the bands, so the picture has more contrast than usual, and you can make the steps longer than they should be.</p>
+
+<figure>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div><div id="diL"></div><p class="small" style="text-align:center;margin:6px 0 0">same start for all</p></div>
+<div><div id="diR"></div><p class="small" style="text-align:center;margin:6px 0 0" id="diName"></p></div>
+</div>
+<div class="ctl">
+  <button id="diA" type="button">white noise</button>
+  <button id="diB" type="button">formula</button>
+  <button id="diC" type="button">blue noise</button>
+  <button id="diD" type="button">correct</button>
+  <label>steps × <input id="diS" type="range" min="1" max="4" step="0.5" value="3"> <b id="diSOut"></b></label>
+</div>
+<figcaption>Figure 3. Live. The same piece of the disk, with large pixels. Left: every ray starts in the same way, and rings appear around the point below the camera. Right: with noise the rings are gone, and there is grain. Compare white and blue noise from a distance of two meters. Then set the steps to × 1, the normal value. Drag the right picture to look around.</figcaption>
+</figure>
+
+<p>We measured the same thing in Unity, with the full disk, the normal steps and 1920 × 1080 pixels. The correct picture has steps that are 8 times shorter. The error is on the scale of the screen, from 0 to 255. The second number is the error after neighbors are mixed (a blur with a radius of 1.5 pixels), so roughly what you see:</p>
+<div class="tablewrap"><table>
+<tr><th rowspan="2">Start of the ray</th><th colspan="2">Looking down</th><th colspan="2">Low over the disk</th></tr>
+<tr><th>one pixel</th><th>neighbors mixed</th><th>one pixel</th><th>neighbors mixed</th></tr>
+<tr><td>same for all</td><td class="num">0.79</td><td class="num">0.69</td><td class="num">0.62</td><td class="num">0.48</td></tr>
+<tr><td>white noise</td><td class="num">0.79</td><td class="num">0.18</td><td class="num">0.61</td><td class="num">0.13</td></tr>
+<tr><td>formula</td><td class="num">0.79</td><td class="num"><b>0.11</b></td><td class="num">0.61</td><td class="num">0.10</td></tr>
+<tr><td>blue noise</td><td class="num">0.79</td><td class="num">0.12</td><td class="num">0.61</td><td class="num"><b>0.09</b></td></tr>
+</table></div>
+<p>The first column is the lesson of section 2: four times the same number. The noise changes nothing for a single pixel. The second column is what we see: the bands were 5 to 6 times stronger than the rest that blue noise leaves behind. And the formula is as good as the texture.</p>
+
+<h2 id="5">5. Bands or grain: which knob?</h2>
+
+<p>The noise turns bands into grain. If the <i>grain</i> disturbs you, better noise will not help. The error of the single pixel has to become smaller, and for this you need shorter steps:</p>
+<div class="tablewrap"><table>
+<tr><th>Steps, with blue noise</th><th>one pixel</th><th>neighbors mixed</th><th>time per frame</th></tr>
+<tr><td>twice as long</td><td class="num">2.21</td><td class="num">0.46</td><td class="num">0.6 ms</td></tr>
+<tr><td>normal</td><td class="num">0.79</td><td class="num">0.12</td><td class="num">1.0 ms</td></tr>
+<tr><td>half as long</td><td class="num">0.26</td><td class="num">0.03</td><td class="num">1.8 ms</td></tr>
+</table></div>
+<p>Half the step makes the error about three times smaller. (For the view that looks down on the disk, as above.)</p>
+<div class="callout">
+<b>And the average density of a step?</b> Lesson C10 suggested another way: calculate the average density along each step, and not only the density at one point. We have tried it. If the depth below the surface changes evenly along a step, the average has an exact formula, and it costs almost nothing. But the picture did not get better: 0.78 instead of 0.79 for a single pixel, and 0.22 instead of 0.12 with the neighbors mixed. The reason is that our gas is so dense. One step of 0.018 lets only $e^{-100\cdot0.018} = 17\%$ of the light through. So nearly all the light of a pixel comes from the first two looks. The error is not <i>how much</i> gas they find, but <i>where</i> they look, and there the streaks have another brightness. For thin gas, such as fog, the formula is a good idea.
+</div>
+
+<h2 id="6">6. Three ways to spoil it</h2>
+
+<h3>The wrong length</h3>
+<p>The offset must be spread over exactly <b>one step</b>. If it goes only up to half a step, some places are never looked at, and weak bands remain. If it goes up to one and a half steps, some places are used twice. In section 1, $\xi = 0.1$ and $\xi = 1.1$ give the same looks, only that the second ray begins one step later.</p>
+<p>In our disk the steps have different lengths, 0.008 at the inner edge and 0.02 at the outer one, and the offset goes up to 0.02. So near the inner edge it is up to 2.5 steps long. We have tested whether this hurts, and it does not: with an offset of exactly one local step, all numbers in the table stay the same. On the way through the disk the length of the steps changes, and that shuffles the values again.</p>
+
+<h3>Steps that shrink on the way to the surface</h3>
+<p>Here is a tempting idea. The sample knows how far it is above the clouds. So why not take long steps in the empty space, and short ones near the surface? For example, always half of the remaining distance. Say the surface is at 37, and two pixels start at 0 and at 8:</p>
+<div class="tablewrap"><table>
+<tr><th>Look</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+<tr><td>first pixel</td><td class="num">0</td><td class="num">18.5</td><td class="num">27.75</td><td class="num">32.38</td><td class="num">34.69</td></tr>
+<tr><td>second pixel</td><td class="num">8</td><td class="num">22.5</td><td class="num">29.75</td><td class="num">33.38</td><td class="num">35.19</td></tr>
+<tr><td>difference</td><td class="num">8</td><td class="num">4</td><td class="num">2</td><td class="num">1</td><td class="num">0.5</td></tr>
+</table></div>
+<p>The noise melts away. When the two rays reach the gas, they are nearly at the same place, and all neighbors make the same mistake again. The bands are back. In our test, the error with mixed neighbors went from 0.12 up to 0.36, and with other settings to 0.6, almost as bad as without any noise. The error of the single pixels was even smaller than before. So watch the right number!</p>
+<p>If you want to skip empty space, skip a <b>whole number of steps</b>: 1, 2 or 5, but not 2.7. Then every ray stays on its own places, and the picture remains the same. (For our disk this saved at most 3% of the time, so we left it out.)</p>
+
+<h3>The wrong texture settings</h3>
+<p>Blue noise is a table of numbers, not a photo. In Unity's import settings, switch off <b>sRGB</b> (or the values are bent), <b>mip maps</b> and <b>compression</b> (both mix neighbors, and different neighbors are the whole point). Set the filter mode to <b>Point</b>, and check that the size is not reduced.</p>
+
+<h2 id="7">7. New noise in every frame</h2>
+
+<p>So far, neighbors helped each other. Frames can do that too. If a pixel starts at another place in each frame, the average over some frames is right, without any blur. Lesson C13 already keeps such an average for the thin ring, so this comes for free.</p>
+<p>We do not need a new texture for each frame. We add the same number to all pixels, and keep the part after the decimal point:</p>
+$$\xi_\text{frame} = \operatorname{frac}(\xi + 0.618\cdot\text{frame}).$$
+<p>All pixels move together, so in each frame it is still blue noise. And for each single pixel, the numbers $0.618\cdot\text{frame}$ are well spread, as in lesson C14. Test it with our gas from 37 to 60 and a pixel with $\xi = 0$. The first ten starts are 0, 6.2, 2.4, 8.5, 4.7, 0.9, 7.1, 3.3, 9.4 and 5.6. Three times gas is found if the start is between 7 and 10. That happens for 8.5, 7.1 and 9.4, so for 3 of 10. The average is $\frac{3\cdot30 + 7\cdot20}{10} = 23$. After ten frames the result is exact.</p>
+
+<figure>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div><div id="frL"></div><p class="small" style="text-align:center;margin:6px 0 0">average of the frames, always the same noise</p></div>
+<div><div id="frR"></div><p class="small" style="text-align:center;margin:6px 0 0">average of the frames, new noise in each frame</p></div>
+</div>
+<div class="ctl">
+  <button id="frGo" type="button">start again</button>
+  <label><input id="frMove" type="checkbox"> fly over the disk (each new frame counts 10%)</label>
+  <span class="small">frames so far: <b id="frN">0</b></span>
+</div>
+<figcaption>Figure 4. Live, five new frames per second, so that you can watch. Left: the average of the same picture is the same picture, and the grain stays. Right: after 4 frames most of the grain is gone, after 16 it is clean. Then switch on the flight. On the left the grain sticks to the screen, like dirt on a window. On the right it is almost invisible, but the picture is a little softer.</figcaption>
+</figure>
+
+<p>In Unity, looking down, blue noise, normal steps:</p>
+<div class="tablewrap"><table>
+<tr><th>Frames in the average</th><th>1</th><th>4</th><th>8</th><th>16</th></tr>
+<tr><td>error of one pixel</td><td class="num">0.79</td><td class="num">0.20</td><td class="num">0.14</td><td class="num">0.12</td></tr>
+</table></div>
+<p>With ordinary random numbers, 4 frames make the error 2 times smaller, because the error falls like $\frac{1}{\sqrt n}$ (lesson C13). Here it is 4 times smaller, like $\frac1n$. That is the reward for well spread numbers. After 16 frames, only the error remains that the length of the steps makes for all starts together.</p>
+<div class="callout warn">
+<b>Only change the noise if you average.</b> Without an average over frames, noise that changes is worse than noise that stands still: the grain dances. If you have no such average, keep the noise fixed.
+</div>
+
+<h2 id="8">8. The code</h2>
+<p>It is short. This goes into the kernel of lesson C12, in front of the loop:</p>
+<div class="codefile">DiskOffset.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">Texture2D&lt;float&gt; g_BlueNoise;     // one number from 0 to 1 per pixel (no sRGB, no mips)
+#define kBlueNoiseSize 128        // pixels along one edge of the tile
+
+float g_NoiseShift;               // 0 without an average over frames, else 0.618 * frame
+
+// The distance to the first look at the gas: 0 to 1 step, different for all neighbors.
+float FirstDiskSample(uint2 pixel)
+{
+    float noise = g_BlueNoise[pixel % kBlueNoiseSize];
+    return frac(noise + g_NoiseShift) * kDiskMaxStep;
+}</code></pre>
+<p>In the kernel, the start value of the march is then <code>float offset = FirstDiskSample(id.xy);</code>. The operator <code>%</code> is the rest of a division. It repeats the tile over the whole screen: pixel 130 reads the column 2.</p>
+<p>And in the script, with the number of frames from lesson C13:</p>
+<pre class="language-csharp"><code class="language-csharp">public Texture2D blueNoise;
+public bool averageFrames;
+
+void SetNoise(ComputeShader shader, int kernel, int frameIndex)
+{
+    // Doubles and the rest of the division keep the number exact, also after hours.
+    double shift = averageFrames ? (frameIndex * 0.6180339887498949) % 1.0 : 0.0;
+    shader.SetFloat("g_NoiseShift", (float)shift);
+    shader.SetTexture(kernel, "g_BlueNoise", blueNoise);
+}</code></pre>
+<p>If you use the spread reads of lesson C14, they start with the same number: <code>s_Spread = offset / kDiskMaxStep</code>. So they get new places in every frame too.</p>
+
+<h2 id="9">9. Which remedy for which problem?</h2>
+<div class="tablewrap"><table>
+<tr><th>You see</th><th>It comes from</th><th>Remedy</th></tr>
+<tr><td>rings or stripes on the disk that stay in place when it turns</td><td>equal steps for all pixels</td><td>noise as offset (this lesson)</td></tr>
+<tr><td>fine grain on the disk</td><td>steps too long, hidden by noise</td><td>shorter steps, or an average over frames with changing noise</td></tr>
+<tr><td>clumps in the grain</td><td>white noise, or a wrong import setting</td><td>blue noise or the formula</td></tr>
+<tr><td>dashes and flicker in the streaks</td><td>one pixel covers many texels</td><td>footprint and mip levels (<a href="C_14_pixel_footprint.html">C14</a>)</td></tr>
+<tr><td>beads on the thin ring, stairs at the shadow</td><td>one ray per pixel</td><td>more rays there, or an average over frames (<a href="C_13_smooth_edges.html">C13</a>)</td></tr>
+</table></div>
+<p>To find out which problem you have, test it. Make the steps 4 times shorter: if it goes away, it was the march. Set the streaks to one color: if it goes away, it was the texture. If neither helps, it is an edge.</p>
+<p>For our disk in the usual view, the answer is clear. The march makes an error of 0.4, the streaks make 2.8, and the edges of the ring and the shadow are far above that. The blue noise has done its job. The next thing to repair is the footprint, and then the edges.</p>
+
+<h2 id="10">10. Check yourself</h2>
+<details class="worked"><summary>The layer of gas is 12 thick, and the step is 10. Which values can one ray measure, how often, and what is the average?</summary>
+<p>One look (10) or two looks (20). Two looks happen if the first one is within the first 2 units of the gas, so in 2 of 10 cases. The average is $0.8\cdot10 + 0.2\cdot20 = 12$.</p>
+</details>
+<details class="worked"><summary>You make the noise texture larger, 1024 × 1024 instead of 128 × 128. Does the grain get finer?</summary>
+<p>No. The grain has the size of a pixel in both cases. A larger tile only repeats less often. In a small tile you may see the repetition if the pattern is very regular, but 128 pixels are enough here.</p>
+</details>
+<details class="worked"><summary>A colleague saves the blue noise texture as a JPEG. What happens?</summary>
+<p>JPEG throws away fast waves first, because the eye hardly sees them. But blue noise consists of nothing else. What remains is noise with clumps.</p>
+</details>
+<details class="worked"><summary>Why does the error with one frame not change when we go from no noise to blue noise, although the picture looks much better?</summary>
+<p>The number measures each pixel alone, and each pixel is wrong by the same amount as before. Only the arrangement of the errors has changed. A single number cannot describe a picture. So also measure after mixing the neighbors.</p>
+</details>
+
+<h2 id="11">11. Takeaways</h2>
+<ul>
+<li>Equal steps make equal mistakes for neighbors, and the eye sees bands. On average over all positions, the result is right.</li>
+<li>A random offset of one step does not make the error smaller. It mixes it, so that the average over neighbors is right.</li>
+<li>Blue noise has no slow waves. Already a few neighbors have a good average, and there are no clumps.</li>
+<li>Bands: add noise. Grain: shorter steps, or changing noise and an average over frames.</li>
+<li>Steps that shrink toward the surface destroy the noise. Skip empty space only in whole steps.</li>
+</ul>
+
+<p class="small">References: R. Ulichney, "The void-and-cluster method for dither array generation", <i>Proc. SPIE</i> 1913 (1993). J. Jimenez, "Next generation post processing in Call of Duty: Advanced Warfare", SIGGRAPH course <i>Advances in Real-Time Rendering in Games</i> (2014) (interleaved gradient noise). I. Georgiev and M. Fajardo, "Blue-noise dithered sampling", SIGGRAPH Talks (2016). M. Gjøl and M. Svendsen, "Low complexity, high fidelity: the rendering of <i>INSIDE</i>", Game Developers Conference (2016) (noise against bands in games). A. Wolfe, N. Morrical, T. Akenine-Möller and R. Ramamoorthi, "Spatiotemporal blue noise masks", Eurographics Symposium on Rendering (2022). C. Peters, "Free blue noise textures", momentsingraphics.de (2016).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_14_pixel_footprint.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C14 — The footprint of a pixel: streaks without shimmer</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_16_huge_black_hole.html" rel="next">C16 — A black hole as large as Gargantua <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/bluenoise.js"></script>
+<script src="assets/bhrender.js"></script>
+<script>
+// ---------------------------------------------------------------- small helpers
+
+function c15Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+// ---------------------------------------------------------------- Figure 1: rays through a layer of gas
+
+var MA_COUNT = 64;
+var MA_THICK = 23;
+var ma = { kind: 0, white: [], blue: [] };
+
+// A fixed row of random numbers, so that the picture is the same on every visit.
+function maMakeWhite() {
+  var seed = 7;
+  var i;
+  for (i = 0; i < MA_COUNT; i++) {
+    seed = (seed * 16807) % 2147483647;
+    ma.white.push(seed / 2147483647);
+  }
+}
+
+// Void and cluster in one dimension: always number the place that is farthest from the numbered ones.
+function maMakeBlue() {
+  var halo = [];
+  var i;
+  var j;
+  for (i = 0; i < MA_COUNT; i++) {
+    halo.push(ma.white[i] * 1e-3);
+    ma.blue.push(-1);
+  }
+  for (j = 0; j < MA_COUNT; j++) {
+    var best = -1;
+    for (i = 0; i < MA_COUNT; i++) {
+      if (ma.blue[i] < 0 && (best < 0 || halo[i] < halo[best])) {
+        best = i;
+      }
+    }
+    ma.blue[best] = (j + 0.5) / MA_COUNT;
+    for (i = 0; i < MA_COUNT; i++) {
+      var d = Math.abs(i - best);
+      d = Math.min(d, MA_COUNT - d);
+      halo[i] += Math.exp(-d * d / 4.5);
+    }
+  }
+}
+
+// Where the gas begins for column i: it changes slowly from pixel to pixel.
+function maFront(i) {
+  return 33 + 44 * i / (MA_COUNT - 1);
+}
+
+function maStart(i, step) {
+  if (ma.kind === 0) {
+    return step;
+  }
+  return step * (ma.kind === 1 ? ma.white[i] : ma.blue[i]);
+}
+
+function maDraw() {
+  var svg = document.getElementById('maFig');
+  var sz = fgSetup(svg, 2.1, { minH: 440 });
+  var step = fgValue('maS');
+  var depth = 108;
+  var x0 = 58;
+  var w = (sz.W - x0 - 14) / MA_COUNT;
+  var y0 = 14;
+  var h1 = sz.H * 0.60;
+  var sy = fgScale(0, depth, y0, y0 + h1);
+  var barY = y0 + h1 + 34;
+  var barH = sz.H - barY - 14;
+  var most = 40;
+  var sb = fgScale(0, most, barY + barH, barY);
+  var i;
+  var gas = [];
+  for (i = 0; i < MA_COUNT; i++) {
+    gas.push([x0 + (i + 0.5) * w, sy(maFront(i))]);
+  }
+  for (i = MA_COUNT - 1; i >= 0; i--) {
+    gas.push([x0 + (i + 0.5) * w, sy(maFront(i) + MA_THICK)]);
+  }
+  fgPath(svg, gas, { fill: 'var(--orange)', fillOpacity: 0.16, stroke: 'var(--orange)', width: 1, close: true });
+  var found = [];
+  var err = 0;
+  for (i = 0; i < MA_COUNT; i++) {
+    var x = x0 + (i + 0.5) * w;
+    var a = maFront(i);
+    var n = 0;
+    var t;
+    for (t = maStart(i, step); t < depth; t += step) {
+      var hit = t >= a && t < a + MA_THICK;
+      n += hit ? 1 : 0;
+      fgCircle(svg, x, sy(t), hit ? 3 : 1.7, { fill: hit ? 'var(--orange)' : 'var(--muted)', opacity: hit ? 1 : 0.55 });
+    }
+    found.push(n * step);
+    err += (n * step - MA_THICK) * (n * step - MA_THICK);
+    fgEl('rect', { x: x - 0.4 * w, y: sb(Math.min(most, n * step)), width: 0.8 * w, height: barY + barH - sb(Math.min(most, n * step)), fill: 'var(--orange)', 'fill-opacity': 0.55 }, svg);
+  }
+  var mean = [];
+  var errMean = 0;
+  for (i = 1; i < MA_COUNT - 2; i++) {
+    var m = (found[i - 1] + found[i] + found[i + 1] + found[i + 2]) / 4;
+    mean.push([x0 + (i + 1) * w, sb(m)]);
+    errMean += (m - MA_THICK) * (m - MA_THICK);
+  }
+  fgLine(svg, x0, sb(MA_THICK), x0 + MA_COUNT * w, sb(MA_THICK), 'var(--ink)', 1.4, { dash: '5 4' });
+  fgPath(svg, mean, { stroke: 'var(--blue)', width: 2.4 });
+  fgLine(svg, x0, barY + barH, x0 + MA_COUNT * w, barY + barH, 'var(--axis)', 1.2);
+  fgText(svg, x0 - 8, sb(MA_THICK) + 4, '23', { anchor: 'end', size: 12.5 });
+  fgText(svg, x0 - 8, barY + barH + 4, '0', { anchor: 'end', size: 12.5, fill: 'var(--muted)' });
+  fgText(svg, x0 - 8, sy(0) + 8, '0', { anchor: 'end', size: 12.5, fill: 'var(--muted)' });
+  fgText(svg, x0 - 8, sy(50) + 4, '50', { anchor: 'end', size: 12.5, fill: 'var(--muted)' });
+  fgText(svg, x0 - 8, sy(100) + 4, '100', { anchor: 'end', size: 12.5, fill: 'var(--muted)' });
+  fgText(svg, x0, barY - 10, 'measured thickness', { anchor: 'start', size: 13, fill: 'var(--muted)' });
+  document.getElementById('maRead').innerHTML =
+    c15Row('typical error of one ray', Math.sqrt(err / MA_COUNT).toFixed(1)) +
+    c15Row('typical error of the average of four neighbors', Math.sqrt(errMean / mean.length).toFixed(1));
+}
+
+function maPick(i) {
+  ma.kind = i;
+  maDraw();
+}
+
+function maFmt(v) {
+  return String(Math.round(v));
+}
+
+// ---------------------------------------------------------------- Figure 2: three kinds of noise
+
+var NO_SIZE = 128;
+
+function noFract(v) {
+  return v - Math.floor(v);
+}
+
+function noWhite() {
+  var out = new Float64Array(NO_SIZE * NO_SIZE);
+  var seed = 12345;
+  var i;
+  for (i = 0; i < out.length; i++) {
+    seed = (seed * 16807) % 2147483647;
+    out[i] = seed / 2147483647;
+  }
+  return out;
+}
+
+function noBlue() {
+  var b = blueNoiseBytes();
+  var out = new Float64Array(NO_SIZE * NO_SIZE);
+  var i;
+  for (i = 0; i < out.length; i++) {
+    out[i] = (b[i] + 0.5) / 256;
+  }
+  return out;
+}
+
+function noFormula() {
+  var out = new Float64Array(NO_SIZE * NO_SIZE);
+  var x;
+  var y;
+  for (y = 0; y < NO_SIZE; y++) {
+    for (x = 0; x < NO_SIZE; x++) {
+      out[y * NO_SIZE + x] = noFract(52.9829189 * noFract(x * 0.06711056 + y * 0.00583715));
+    }
+  }
+  return out;
+}
+
+// Mixes each pixel with its neighbors: Gaussian weights with a radius of 1.5 pixels.
+function noBlur(v) {
+  var weights = [];
+  var sum = 0;
+  var k;
+  for (k = -5; k <= 5; k++) {
+    weights.push(Math.exp(-k * k / 4.5));
+    sum += weights[k + 5];
+  }
+  var src = v;
+  var pass;
+  for (pass = 0; pass < 2; pass++) {
+    var out = new Float64Array(v.length);
+    var dx = pass === 0 ? 1 : 0;
+    var dy = 1 - dx;
+    var x;
+    var y;
+    for (y = 0; y < NO_SIZE; y++) {
+      for (x = 0; x < NO_SIZE; x++) {
+        var a = 0;
+        for (k = -5; k <= 5; k++) {
+          var xx = (x + k * dx + NO_SIZE) % NO_SIZE;
+          var yy = (y + k * dy + NO_SIZE) % NO_SIZE;
+          a += src[yy * NO_SIZE + xx] * weights[k + 5];
+        }
+        out[y * NO_SIZE + x] = a / sum;
+      }
+    }
+    src = out;
+  }
+  return src;
+}
+
+// The strength of all waves in the picture, slowest in the middle, 1 = as strong as in white noise.
+function noWaves(v) {
+  var n = NO_SIZE;
+  var re = new Float64Array(n * n);
+  var im = new Float64Array(n * n);
+  var c = [];
+  var s = [];
+  var i;
+  var j;
+  var k;
+  for (i = 0; i < n; i++) {
+    c.push(Math.cos(2 * Math.PI * i / n));
+    s.push(Math.sin(2 * Math.PI * i / n));
+  }
+  for (j = 0; j < n; j++) {
+    for (k = 0; k < n; k++) {
+      var a = 0;
+      var b = 0;
+      for (i = 0; i < n; i++) {
+        a += (v[j * n + i] - 0.5) * c[i * k % n];
+        b -= (v[j * n + i] - 0.5) * s[i * k % n];
+      }
+      re[j * n + k] = a;
+      im[j * n + k] = b;
+    }
+  }
+  var out = new Float64Array(n * n);
+  for (k = 0; k < n; k++) {
+    for (j = 0; j < n; j++) {
+      var p = 0;
+      var q = 0;
+      for (i = 0; i < n; i++) {
+        var ci = c[i * j % n];
+        var si = s[i * j % n];
+        p += re[i * n + k] * ci + im[i * n + k] * si;
+        q += im[i * n + k] * ci - re[i * n + k] * si;
+      }
+      var x = (k + n / 2) % n;
+      var y = (j + n / 2) % n;
+      out[y * n + x] = (p * p + q * q) * 12 / (n * n);
+    }
+  }
+  out[n / 2 * n + n / 2] = 0;
+  return out;
+}
+
+function noShow(host, v, scale, offset) {
+  var canvas = document.createElement('canvas');
+  canvas.width = NO_SIZE;
+  canvas.height = NO_SIZE;
+  canvas.style.cssText = 'width:100%;max-width:256px;image-rendering:pixelated;display:block;border:1px solid var(--line)';
+  var ctx = canvas.getContext('2d');
+  var img = ctx.createImageData(NO_SIZE, NO_SIZE);
+  var i;
+  for (i = 0; i < v.length; i++) {
+    var g = Math.max(0, Math.min(255, Math.round(255 * (v[i] * scale + offset))));
+    img.data[4 * i] = g;
+    img.data[4 * i + 1] = g;
+    img.data[4 * i + 2] = g;
+    img.data[4 * i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  host.appendChild(canvas);
+}
+
+function noLabel(host, text) {
+  var d = document.createElement('div');
+  d.innerHTML = text;
+  host.appendChild(d);
+}
+
+function noInit() {
+  var host = document.getElementById('noGrid');
+  var sets = [noWhite(), noBlue(), noFormula()];
+  var i;
+  noLabel(host, '');
+  noLabel(host, '<b>white noise</b>');
+  noLabel(host, '<b>blue noise</b>');
+  noLabel(host, '<b>formula</b>');
+  noLabel(host, 'the values');
+  for (i = 0; i < 3; i++) {
+    noShow(host, sets[i], 1, 0);
+  }
+  noLabel(host, 'neighbors<br>mixed');
+  for (i = 0; i < 3; i++) {
+    noShow(host, noBlur(sets[i]), 4, -1.5);
+  }
+  noLabel(host, 'strength of<br>the waves');
+  for (i = 0; i < 3; i++) {
+    noShow(host, noWaves(sets[i]), 0.3, 0);
+  }
+}
+
+// ---------------------------------------------------------------- Figures 3 and 4: live pictures
+
+BH_DISK = { W: 2048, H: 1024, layers: 6, gain: 0.8 };
+
+var C15_CAMERA = { yaw: -0.93, pitch: 1.1, dist: 1.2, fov: 50, target: [-3.6, 0, 2.5], minDist: 0.3, maxDist: 6 };
+var C15_PARAMS = {
+  integrator: 4, diskMode: 3, earlyExit: 1, layerTwist: 0.01, layerDrift: 0.02, skyStars: 0, subpixel: 0, gain: 2, mid: 0.72
+};
+var c15 = { left: null, right: null, kind: 2, still: null, live: null, timer: 0, move: false, time: 0, last: null };
+
+// The step lengths of lesson C6, k times as long.
+function c15Steps(k) {
+  return { diskStepScale: 0.1 * k, diskStepMin: 0.008 * k, diskStepMax: 0.02 * k };
+}
+
+function c15Make(id, extra) {
+  var p = {};
+  var k;
+  for (k in C15_PARAMS) {
+    p[k] = C15_PARAMS[k];
+  }
+  for (k in extra) {
+    p[k] = extra[k];
+  }
+  return new BHRender(document.getElementById(id), { aspect: 1.6, noise: true, maxWidth: 300, key: false, camera: C15_CAMERA, params: p });
+}
+
+var DI_NAMES = ['white noise', 'the formula', 'blue noise', 'correct: very short steps, average of 16 pictures'];
+var DI_KINDS = [1, 0, 2, 2];
+
+function diUpdate() {
+  var k = fgValue('diS');
+  var right = c15Steps(c15.kind === 3 ? 0.25 : k);
+  right.noiseKind = DI_KINDS[c15.kind];
+  right.average = c15.kind === 3 ? 16 : 1;
+  c15.left.set(c15Steps(k));
+  c15.right.set(right);
+  document.getElementById('diName').textContent = DI_NAMES[c15.kind];
+}
+
+function diPick(i) {
+  c15.kind = i;
+  diUpdate();
+}
+
+function diFmt(v) {
+  return Number(v).toFixed(1);
+}
+
+function diFollowRight(cam) {
+  c15.left.setCamera({ yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist });
+}
+
+function diFollowLeft(cam) {
+  c15.right.setCamera({ yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist });
+}
+
+function diInit() {
+  c15.left = c15Make('diL', { jitter: 0 });
+  c15.right = c15Make('diR', {});
+  c15.left.onCamera = diFollowLeft;
+  c15.right.onCamera = diFollowRight;
+}
+
+var FR_LAST = 32;
+
+function frShowCount() {
+  document.getElementById('frN').textContent = c15.move ? 'flying' : String(c15.live.runCount);
+}
+
+// Five times per second: one more frame for both pictures.
+function frTimer() {
+  if (!c15.move && c15.live.gpu && c15.live.onScreen && c15.live.runCount < FR_LAST) {
+    c15.still.requestDraw();
+    c15.live.requestDraw();
+  }
+  frShowCount();
+}
+
+function frRestart() {
+  c15.still.runCount = 0;
+  c15.live.runCount = 0;
+  c15.still.requestDraw();
+  c15.live.requestDraw();
+}
+
+// The camera swings slowly to and fro over the disk; both pictures share it.
+function frTick(t) {
+  if (!c15.move) {
+    c15.last = null;
+    return false;
+  }
+  if (c15.last !== null) {
+    c15.time += Math.min(0.1, t - c15.last);
+  }
+  c15.last = t;
+  var cam = { yaw: C15_CAMERA.yaw + 0.25 * Math.sin(0.35 * c15.time), pitch: C15_CAMERA.pitch, dist: C15_CAMERA.dist };
+  c15.live.setCamera(cam);
+  c15.still.setCamera(cam);
+  return true;
+}
+
+function frMove() {
+  c15.move = document.getElementById('frMove').checked;
+  c15.still.setParams({ memory: c15.move ? 0.1 : 0 });
+  c15.live.setParams({ memory: c15.move ? 0.1 : 0 });
+  frRestart();
+  if (c15.move) {
+    c15.live.animate(frTick);
+  }
+}
+
+function frInit() {
+  var still = c15Steps(3);
+  still.noiseKind = 2;
+  still.running = 1;
+  still.animateNoise = 0;
+  c15.still = c15Make('frL', still);
+  still.animateNoise = 1;
+  c15.live = c15Make('frR', still);
+  document.getElementById('frGo').addEventListener('click', frRestart);
+  document.getElementById('frMove').addEventListener('change', frMove);
+  c15.timer = setInterval(frTimer, 200);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  maMakeWhite();
+  maMakeBlue();
+  fgButtons(['maA', 'maB', 'maC'], maPick, 0);
+  fgRange('maS', maFmt, maDraw);
+  fgOnResize(document.getElementById('maBox'), maDraw);
+  noInit();
+  diInit();
+  fgButtons(['diA', 'diB', 'diC', 'diD'], diPick, 2);
+  fgRange('diS', diFmt, diUpdate);
+  diPick(2);
+  frInit();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

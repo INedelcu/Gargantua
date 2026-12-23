@@ -153,7 +153,16 @@ export const CHAPTERS = [
         ['orbit equation', 'RK4 in φ', 'symmetry']],
       ['smooth_edges', 'Smooth edges: several rays per pixel',
         'Why the thin ring around the shadow flickers, how many rays per pixel it takes, spending them only where they are needed, and one jittered ray per frame.',
-        ['anti-aliasing', 'sampling', 'HLSL']]
+        ['anti-aliasing', 'sampling', 'HLSL']],
+      ['pixel_footprint', 'The footprint of a pixel: streaks without shimmer',
+        'How much of the disk one pixel sees: a neighbor of each ray for two more numbers, $\\delta u\'\' = (3u - 1)\\,\\delta u$, the right mip level, and a filter that is almost free inside a ray march.',
+        ['ray differentials', 'mip levels', 'HLSL']],
+      ['blue_noise', 'Blue noise: turning bands into grain',
+        'Where the rings on the disk come from, why a random start hides them, white and blue noise, noise that changes in every frame, and three ways to spoil it.',
+        ['blue noise', 'ray march', 'HLSL']],
+      ['huge_black_hole', 'A black hole as large as Gargantua',
+        'What happens to a shader when the hole has 100 million Suns: why the picture has no size, where 32 bits break, and how a planet can live next to a giant.',
+        ['float32', 'scale invariance', 'camera-relative']]
     ]
   },
   {
@@ -254,7 +263,13 @@ export const CHAPTERS = [
         ['slow light', 'Shapiro delay', 'hot spot']],
       ['polarization', 'Polarization',
         'The direction in which light swings, carried along a bent ray, synchrotron light from a magnetic field, and a picture like the one of M87* from 2021.',
-        ['parallel transport', 'magnetic field', 'EHT']]
+        ['parallel transport', 'magnetic field', 'EHT']],
+      ['clocks_in_the_scene', 'Clocks in the scene',
+        'Clocks around the hole and one for the observer: one time that drives all of them, why one clock shows two times at once, and a maneuver that costs 51 years.',
+        ['time dilation', 'proper time', 'HLSL']],
+      ['film_gargantua', 'How the film\'s Gargantua was made',
+        'Bundles of light instead of rays, a spin of 0.6, a cool disk and the glow of real lenses: the choices of the film, live, next to ours.',
+        ['Interstellar', 'ray bundles', 'DNGR']]
     ]
   },
   {

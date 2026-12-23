@@ -10,12 +10,18 @@
 // temperature (colorMix; shiftBright 0 shifts their color but keeps the unshifted brightness), the inner edge at the innermost stable orbit with optional plunging gas, a map of g
 // (view 5), and cameras carried by a static, zero-angular-momentum or orbiting observer, optionally boosted.
 //
+// Lessons C14 and C15: noiseKind picks the noise that shifts the first disk sample (0 formula, 1 white, 2 the blue noise
+// tile of bluenoise.js, which the page must load first), diskFilter blurs the disk texture by the pixel's footprint
+// (1 mip level from its longest side, 2 the samples spread along it; integrator 4 only), view 6 draws that footprint,
+// average: n traces n frames and shows their mean, running: 1 adds one frame per render (memory: smallest weight),
+// gain and mid stretch the contrast of the final picture.
+//
 // Usage: var r = new BHRender(hostDiv, { aspect: 16 / 9, params: { ... }, camera: { ... } });
 //        r.set({ diskMode: 2 });  r.onStats(fn);  r.animate(fn);
 
-var BH = { state: 'init', device: null, format: null, waiting: [], pipes: null, diskTex: null, noiseTex: null, noiseMean: 0.5, dummy3d: null, instances: [] };
+var BH = { state: 'init', device: null, format: null, waiting: [], pipes: null, diskTex: null, noiseTex: null, noiseMean: 0.5, dummy3d: null, blueTex: null, instances: [] };
 
-// Parameter block, in the order of the WGSL struct (104 floats).
+// Parameter block, in the order of the WGSL struct (108 floats).
 var BH_FIELDS = [
   'camX', 'camY', 'camZ', 'fovTan',
   'rightX', 'rightY', 'rightZ', 'aspect',
@@ -38,11 +44,12 @@ var BH_FIELDS = [
   'tPeak', 'bbNorm', 'isco', 'plunge',
   'plungeTemp', 'iscoE', 'iscoL', 'gRange',
   'skyBeam', 'camMode', 'tempSlope', 'shiftBright',
-  'iscoEdge', 'gasMotion', 'pad2', 'pad3',
+  'iscoEdge', 'gasMotion', 'noiseKind', 'diskFilter',
   'e0t', 'e0x', 'e0y', 'e0z',
   'e1t', 'e1x', 'e1y', 'e1z',
   'e2t', 'e2x', 'e2y', 'e2z',
-  'e3t', 'e3x', 'e3y', 'e3z'
+  'e3t', 'e3x', 'e3y', 'e3z',
+  'subX', 'subY', 'noiseAdd', 'pad3'
 ];
 
 function bhDefaults() {
@@ -62,6 +69,7 @@ function bhDefaults() {
     heatMax: 200, captureTest: 1, secondSpeed: 0.85, markExhausted: 0, exitRadius: 0, spin: 0, kerrSign: 1,
     shiftMode: 0, shiftAmount: 1, beamPow: 0, colorMix: 0, tPeak: 5000, plunge: 0, plungeTemp: 0.4, gRange: 1, skyBeam: 0, tempSlope: 1, shiftBright: 1, iscoEdge: 0, gasMotion: 0,
     observer: 0, boost: 0,
+    noiseKind: 0, diskFilter: 0, average: 1, running: 0, memory: 0, subpixel: 1, animateNoise: 1, gain: 0, mid: 0.5,
     exposure: 1, tonemap: 3, bloom: 0, bloomThreshold: 1, showRing: 0
   };
 }
@@ -91,8 +99,9 @@ var BH_TRACE_WGSL = [
   '  tPeak: f32, bbNorm: f32, isco: f32, plunge: f32,',
   '  plungeTemp: f32, iscoE: f32, iscoL: f32, gRange: f32,',
   '  skyBeam: f32, camMode: f32, tempSlope: f32, shiftBright: f32,',
-  '  iscoEdge: f32, gasMotion: f32, pad2: f32, pad3: f32,',
+  '  iscoEdge: f32, gasMotion: f32, noiseKind: f32, diskFilter: f32,',
   '  e0: vec4f, e1: vec4f, e2: vec4f, e3: vec4f,',
+  '  subPixel: vec2f, noiseAdd: f32, pad3: f32,',
   '};',
   '',
   '@group(0) @binding(0) var<uniform> P: Params;',
@@ -103,6 +112,7 @@ var BH_TRACE_WGSL = [
   '@group(0) @binding(5) var samp: sampler;',
   // 0..511: linear sRGB of a blackbody (w: luminance), log10 T from 2.8 to 7; 512..767: Novikov-Thorne flux / peak (x)
   '@group(0) @binding(6) var<storage, read> tab: array<vec4f>;',
+  '@group(0) @binding(7) var blueTex: texture_2d<f32>;',
   '',
   'const PI = 3.14159265;',
   '',
@@ -119,6 +129,14 @@ var BH_TRACE_WGSL = [
   'var<private> gMax: f32 = -1.0;',
   // integrator 4: false when the ray's orbital plane passes farther than the planet's radius from its center
   'var<private> gPlanetNear: bool = true;',
+  // lesson C14: the two sides of the pixel's footprint at the current segment (across and inside the orbital plane), and
+  // the texture shift and mip level they lead to for the current disk sample
+  'var<private> gSide: vec3f = vec3f(0.0);',
+  'var<private> gPlane: vec3f = vec3f(0.0);',
+  'var<private> gTap: f32 = 0.0;',
+  'var<private> gTapUv: vec2f = vec2f(0.0);',
+  'var<private> gLod: f32 = 0.0;',
+  'var<private> gTexels: f32 = 0.0;',
   '',
   'fn hash13(p3in: vec3f) -> f32 {',
   '  var p3 = fract(p3in * 0.1031);',
@@ -257,8 +275,8 @@ var BH_TRACE_WGSL = [
   'fn diskLuminance(u: f32, v: f32, height: f32) -> f32 {',
   '  let lu = u + P.layerTwist * height;',
   '  let lv = clamp(v + P.layerDrift * abs(height), 0.0, 1.0);',
-  '  let a = textureSampleLevel(diskTex, samp, vec2f(P.rotation + lu, lv), 0.0).r;',
-  '  let b = textureSampleLevel(diskTex, samp, vec2f(P.rotation * P.secondSpeed + lu, lv), 0.0).r;',
+  '  let a = textureSampleLevel(diskTex, samp, vec2f(P.rotation + lu, lv) + gTapUv, gLod).r;',
+  '  let b = textureSampleLevel(diskTex, samp, vec2f(P.rotation * P.secondSpeed + lu, lv) - gTapUv, gLod).r;',
   '  return 0.5 * (a + b);',
   '}',
   '',
@@ -447,6 +465,56 @@ var BH_TRACE_WGSL = [
   '',
   'struct March { color: vec3f, T: f32, offset: f32, samples: u32, crossings: u32, firstHit: u32, planetHits: u32, };',
   '',
+  // lesson C14: slide the footprint along the ray onto the plane y = const, and measure it in texels of the disk texture
+  'fn footprintOnDisk(sp: vec3f, r: f32, dir: vec3f, weight: f32) {',
+  '  gLod = 0.0;',
+  '  gTapUv = vec2f(0.0);',
+  '  if (P.diskFilter < 0.5 && P.view < 5.5) {',
+  '    return;',
+  '  }',
+  '  let slope = select(min(dir.y, -0.02), max(dir.y, 0.02), dir.y >= 0.0);',
+  '  let a = gSide - dir * (gSide.y / slope);',
+  '  let b = gPlane - dir * (gPlane.y / slope);',
+  '  let er = sp.xz / r;',
+  '  let ep = vec2f(-er.y, er.x);',
+  '  let toUv = vec2f(1.0 / (2.0 * PI * r), 1.0 / (P.diskOut - P.diskIn));',
+  '  let auv = vec2f(dot(a.xz, ep), dot(a.xz, er)) * toUv;',
+  '  let buv = vec2f(dot(b.xz, ep), dot(b.xz, er)) * toUv;',
+  '  let size = vec2f(textureDimensions(diskTex));',
+  '  let at = auv * size;',
+  '  let bt = buv * size;',
+  '  let la = length(at);',
+  '  let lb = length(bt);',
+  '  let longest = max(max(la, lb), 1e-6);',
+  '  let shortest = abs(at.x * bt.y - at.y * bt.x) / longest;',
+  '  if (gTexels == 0.0 && weight > 0.02) {',
+  '    gTexels = longest;',
+  '  }',
+  '  if (P.diskFilter < 0.5) {',
+  '    return;',
+  '  }',
+  '  if (P.diskFilter < 1.5) {',
+  '    gLod = log2(max(1.0, longest));',
+  '    return;',
+  '  }',
+  '  gTap = fract(gTap + 0.61803399);',
+  '  gLod = log2(max(1.0, max(shortest, 0.5 * longest)));',
+  '  gTapUv = select(buv, auv, la > lb) * min(1.0, 128.0 / longest) * 0.25 * gTap;',
+  '}',
+  '',
+  '// The number from 0 to 1 that shifts the first disk sample of this pixel (lesson C15).',
+  'fn pixelNoise(id: vec2u) -> f32 {',
+  '  var n = 0.0;',
+  '  if (P.noiseKind < 0.5) {',
+  '    n = fract(52.9829189 * fract(0.06711056 * f32(id.x) + 0.00583715 * f32(id.y)));',
+  '  } else if (P.noiseKind < 1.5) {',
+  '    n = hash13(vec3f(vec2f(id), 7.0));',
+  '  } else {',
+  '    n = textureLoad(blueTex, id % textureDimensions(blueTex), 0).r;',
+  '  }',
+  '  return fract(n + P.noiseAdd);',
+  '}',
+  '',
   'fn thinDisk(a: vec3f, b: vec3f, m: ptr<function, March>) {',
   '  if (a.y * b.y > 0.0 || a.y == b.y) {',
   '    return;',
@@ -460,6 +528,7 @@ var BH_TRACE_WGSL = [
   '  let v = (r - P.diskIn) / (P.diskOut - P.diskIn);',
   '  let grad = diskGradient(v);',
   '  let alpha = clamp(grad.a * outerFade(v) * innerFactor(hit, r), 0.0, 1.0);',
+  '  footprintOnDisk(hit, r, normalize(b - a), alpha * (*m).T);',
   '  let emission = gasLight(hit, r, v, diskU(hit), 0.0, grad);',
   '  noteShift(alpha * (*m).T);',
   '  (*m).color += emission * alpha * (*m).T;',
@@ -524,6 +593,7 @@ var BH_TRACE_WGSL = [
   '          let grad = diskGradient(v);',
   '          density *= grad.a * outerFade(v) * innerFactor(sp, r);',
   '          if (density > 0.0) {',
+  '            footprintOnDisk(sp, r, dir, density);',
   '            let emission = gasLight(sp, r, v, u, height, grad);',
   '            let st = exp(-density * P.extinction * stepDisk * gasPath(sp));',
   '            noteShift((1.0 - st) * (*m).T);',
@@ -738,7 +808,7 @@ var BH_TRACE_WGSL = [
   '  if (id.x >= res.x || id.y >= res.y) {',
   '    return;',
   '  }',
-  '  let ndc = (vec2f(id.xy) + 0.5) / P.res * 2.0 - 1.0;',
+  '  let ndc = (vec2f(id.xy) + 0.5 + P.subPixel) / P.res * 2.0 - 1.0;',
   '  var dir = normalize(P.camFwd + P.camRight * (ndc.x * P.fovTan * P.aspect) - P.camUp * (ndc.y * P.fovTan));',
   '  var pos = P.camPos;',
   '  let rc = length(pos);',
@@ -754,8 +824,8 @@ var BH_TRACE_WGSL = [
   '  m.crossings = 0u;',
   '  m.firstHit = 0u;',
   '  m.planetHits = 0u;',
-  '  let ign = fract(52.9829189 * fract(0.06711056 * f32(id.x) + 0.00583715 * f32(id.y)));',
-  '  m.offset = select(0.0, ign, P.jitter > 0.5) * P.diskStepMax;',
+  '  gTap = pixelNoise(id.xy);',
+  '  m.offset = select(0.0, gTap, P.jitter > 0.5) * P.diskStepMax;',
   '  var steps = 0u;',
   '  var outcome = 0u;',
   '  let L0 = cross(pos, vel);',
@@ -836,6 +906,12 @@ var BH_TRACE_WGSL = [
   '    var w = -dot(ex, vel) / h;',
   '    var phi = 0.0;',
   '    var cs = vec2f(1.0, 0.0);',
+  // lesson C14: how u and w change when the ray turns a little inside its plane, per radian
+  '    let sinA = max(h / rc, 1e-4);',
+  '    let pixelAngle = 2.0 * P.fovTan / P.res.y;',
+  '    let track = P.diskFilter > 0.5 || P.view > 5.5;',
+  '    var du = 0.0;',
+  '    var dw = 1.0 / (rc * sinA * sinA);',
   '    for (var i = 0u; i < maxSteps; i++) {',
   '      if (u > 1.0) { outcome = 1u; break; }',
   '      if (u * u * exitR2 > 1.0) { outcome = 4u; break; }',
@@ -850,12 +926,29 @@ var BH_TRACE_WGSL = [
   '      let k3w = binetAccel(u + 0.5 * dphi * k2u);',
   '      let k4u = w + dphi * k3w;',
   '      let k4w = binetAccel(u + dphi * k3u);',
+  '      if (track) {',
+  '        let half = 0.5 * dphi;',
+  '        let a1 = dw;',
+  '        let b1 = (3.0 * u - 1.0) * du;',
+  '        let a2 = dw + half * b1;',
+  '        let b2 = (3.0 * (u + half * k1u) - 1.0) * (du + half * a1);',
+  '        let a3 = dw + half * b2;',
+  '        let b3 = (3.0 * (u + half * k2u) - 1.0) * (du + half * a2);',
+  '        let a4 = dw + dphi * b3;',
+  '        let b4 = (3.0 * (u + dphi * k3u) - 1.0) * (du + dphi * a3);',
+  '        du = du + (dphi / 6.0) * (a1 + 2.0 * a2 + 2.0 * a3 + a4);',
+  '        dw = dw + (dphi / 6.0) * (b1 + 2.0 * b2 + 2.0 * b3 + b4);',
+  '      }',
   '      u = u + (dphi / 6.0) * (k1u + 2.0 * k2u + 2.0 * k3u + k4u);',
   '      w = w + (dphi / 6.0) * (k1w + 2.0 * k2w + 2.0 * k3w + k4w);',
   '      phi = phi + dphi;',
   '      cs = vec2f(cos(phi), sin(phi));',
   '      pos = (cs.x * ex + cs.y * ey) / max(u, 0.5 / P.escapeR);',
   '      steps += 1u;',
+  '      if (track) {',
+  '        gSide = nrm * (abs(cs.y) / (u * sinA) * pixelAngle);',
+  '        gPlane = cross(nrm, inPlaneDir(ex, ey, cs, u, w)) * (abs(du) / (u * sqrt(u * u + w * w)) * pixelAngle);',
+  '      }',
   '      segment(prev, pos, &m);',
   '      if (m.T < P.frameCutoff) { outcome = 3u; break; }',
   '    }',
@@ -950,6 +1043,9 @@ var BH_TRACE_WGSL = [
   '    else if (m.firstHit >= 4u) { outc = vec3f(1.0, 1.0, 1.0); }',
   '    else { outc = vec3f(0.05) + 0.25 * vec3f(lum); }',
   '    if (m.firstHit > 0u) { outc = outc * (0.45 + 0.55 * sqrt(lum)); }',
+  '  } else if (view == 6u) {',
+  '    outc = vec3f(0.02);',
+  '    if (gTexels > 0.0) { outc = heat(log2(max(gTexels, 1.0)) / 7.0); }',
   '  }',
   '  textureStore(outTex, vec2i(id.xy), vec4f(outc, 1.0));',
   '  atomicAdd(&stats[0], steps);',
@@ -1004,7 +1100,7 @@ var BH_BLOOM_WGSL = [
 ].join('\n');
 
 var BH_SHOW_WGSL = [
-  'struct CP { exposure: f32, tonemap: f32, bloom: f32, view: f32, ringR: f32, aspect: f32, pad0: f32, pad1: f32, };',
+  'struct CP { exposure: f32, tonemap: f32, bloom: f32, view: f32, ringR: f32, aspect: f32, gain: f32, mid: f32, };',
   '@group(0) @binding(0) var hdr: texture_2d<f32>;',
   '@group(0) @binding(1) var bloomTex: texture_2d<f32>;',
   '@group(0) @binding(2) var samp: sampler;',
@@ -1056,6 +1152,9 @@ var BH_SHOW_WGSL = [
   '    c = hable(c * 2.0) / hable(vec3f(11.2));',
   '  }',
   '  c = srgb(clamp(c, vec3f(0.0), vec3f(1.0)));',
+  '  if (C.gain > 0.0) {',
+  '    c = clamp((c - vec3f(C.mid)) * C.gain + 0.5, vec3f(0.0), vec3f(1.0));',
+  '  }',
   '  if (C.ringR > 0.0) {',
   '    let p = vec2f((i.uv.x * 2.0 - 1.0) * C.aspect, i.uv.y * 2.0 - 1.0);',
   '    let dr = abs(length(p) - C.ringR);',
@@ -1064,6 +1163,21 @@ var BH_SHOW_WGSL = [
   '    c = mix(c, vec3f(0.2, 1.0, 0.4), a * 0.9);',
   '  }',
   '  return vec4f(c, 1.0);',
+  '}'
+].join('\n');
+
+// Adds one traced frame to the average; the blend constant is its weight.
+var BH_ACC_WGSL = [
+  '@group(0) @binding(0) var src: texture_2d<f32>;',
+  '',
+  '@vertex',
+  'fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {',
+  '  return vec4f(f32((i << 1u) & 2u) * 2.0 - 1.0, 1.0 - f32(i & 2u) * 2.0, 0.0, 1.0);',
+  '}',
+  '',
+  '@fragment',
+  'fn fs(@builtin(position) p: vec4f) -> @location(0) vec4f {',
+  '  return textureLoad(src, vec2i(p.xy), 0);',
   '}'
 ].join('\n');
 
@@ -1327,15 +1441,32 @@ function bhHash(x, y, z, s) {
   return (h >>> 0) / 4294967296;
 }
 
-// Disk luminance: 1024 x 256, u around the disk (wraps), v across it. Streaks along the orbit, values 0.46 to 1.
+// Size of the disk texture and how much each finer layer of streaks adds. A page can set other values before it creates
+// its first picture (lesson C14 needs streaks as fine as those of a real 2048 x 1024 texture).
+var BH_DISK = { W: 1024, H: 256, layers: 6, gain: 0.55 };
+
+// One layer of streaks: random values on a grid of fu x (fv + 1) points, and its weight a.
+function bhStreakLayer(fu, fv, layer, a) {
+  var values = new Float64Array(fu * (fv + 1));
+  var i;
+  var j;
+  for (j = 0; j <= fv; j++) {
+    for (i = 0; i < fu; i++) {
+      values[j * fu + i] = bhHash(i, j, layer, 7);
+    }
+  }
+  return { fu: fu, fv: fv, a: a, values: values };
+}
+
+// Disk luminance, u around the disk (wraps), v across it. Streaks along the orbit, values 0.46 to 1.
 function bhMakeDiskTexture() {
-  var W = 1024;
-  var H = 256;
+  var W = BH_DISK.W;
+  var H = BH_DISK.H;
   var data = new Uint8Array(W * H * 4);
   var lattice = [];
   var o;
-  for (o = 0; o < 6; o++) {
-    lattice.push({ fu: 6 << o, fv: 20 << o, a: Math.pow(0.55, o) });
+  for (o = 0; o < BH_DISK.layers; o++) {
+    lattice.push(bhStreakLayer(6 << o, 20 << o, o, Math.pow(BH_DISK.gain, o)));
   }
   var x;
   var y;
@@ -1355,10 +1486,10 @@ function bhMakeDiskTexture() {
         fv = fv * fv * (3 - 2 * fv);
         var u0 = iu % L.fu;
         var u1 = (iu + 1) % L.fu;
-        var a = bhHash(u0, iv, o, 7);
-        var b = bhHash(u1, iv, o, 7);
-        var c = bhHash(u0, iv + 1, o, 7);
-        var d = bhHash(u1, iv + 1, o, 7);
+        var a = L.values[iv * L.fu + u0];
+        var b = L.values[iv * L.fu + u1];
+        var c = L.values[(iv + 1) * L.fu + u0];
+        var d = L.values[(iv + 1) * L.fu + u1];
         s += L.a * ((a * (1 - fu) + b * fu) * (1 - fv) + (c * (1 - fu) + d * fu) * fv);
         norm += L.a;
       }
@@ -1370,6 +1501,28 @@ function bhMakeDiskTexture() {
       data[k + 1] = byte;
       data[k + 2] = byte;
       data[k + 3] = 255;
+    }
+  }
+  return { W: W, H: H, data: data };
+}
+
+// The next mip level of an RGBA image: the mean of each 2 x 2 block.
+function bhHalveImage(img) {
+  var W = Math.max(1, img.W >> 1);
+  var H = Math.max(1, img.H >> 1);
+  var data = new Uint8Array(W * H * 4);
+  var x;
+  var y;
+  var c;
+  for (y = 0; y < H; y++) {
+    for (x = 0; x < W; x++) {
+      var x0 = Math.min(2 * x, img.W - 1);
+      var x1 = Math.min(2 * x + 1, img.W - 1);
+      var y0 = Math.min(2 * y, img.H - 1) * img.W;
+      var y1 = Math.min(2 * y + 1, img.H - 1) * img.W;
+      for (c = 0; c < 4; c++) {
+        data[(y * W + x) * 4 + c] = Math.round((img.data[(y0 + x0) * 4 + c] + img.data[(y0 + x1) * 4 + c] + img.data[(y1 + x0) * 4 + c] + img.data[(y1 + x1) * 4 + c]) / 4);
+      }
     }
   }
   return { W: W, H: H, data: data };
@@ -1587,10 +1740,18 @@ function bhOnDevice(device) {
   var trace = device.createShaderModule({ code: BH_TRACE_WGSL });
   var bloom = device.createShaderModule({ code: BH_BLOOM_WGSL });
   var show = device.createShaderModule({ code: BH_SHOW_WGSL });
+  var acc = device.createShaderModule({ code: BH_ACC_WGSL });
+  var mean = { srcFactor: 'constant', dstFactor: 'one-minus-constant', operation: 'add' };
   BH.pipes = {
     trace: device.createComputePipeline({ layout: 'auto', compute: { module: trace, entryPoint: 'main' } }),
     down: device.createComputePipeline({ layout: 'auto', compute: { module: bloom, entryPoint: 'down' } }),
     blur: device.createComputePipeline({ layout: 'auto', compute: { module: bloom, entryPoint: 'blur' } }),
+    acc: device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module: acc, entryPoint: 'vs' },
+      fragment: { module: acc, entryPoint: 'fs', targets: [{ format: 'rgba16float', blend: { color: mean, alpha: mean } }] },
+      primitive: { topology: 'triangle-list' }
+    }),
     show: device.createRenderPipeline({
       layout: 'auto',
       vertex: { module: show, entryPoint: 'vs' },
@@ -1598,11 +1759,19 @@ function bhOnDevice(device) {
       primitive: { topology: 'triangle-list' }
     })
   };
-  BH.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' });
+  BH.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' });
   BH.clampSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   var disk = bhMakeDiskTexture();
-  BH.diskTex = device.createTexture({ size: [disk.W, disk.H], format: 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
-  device.queue.writeTexture({ texture: BH.diskTex }, disk.data, { bytesPerRow: disk.W * 4 }, [disk.W, disk.H]);
+  var levels = 1 + Math.floor(Math.log(Math.max(disk.W, disk.H)) / Math.LN2 + 1e-6);
+  var level;
+  BH.diskTex = device.createTexture({ size: [disk.W, disk.H], mipLevelCount: levels, format: 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+  for (level = 0; level < levels; level++) {
+    device.queue.writeTexture({ texture: BH.diskTex, mipLevel: level }, disk.data, { bytesPerRow: disk.W * 4 }, [disk.W, disk.H]);
+    disk = bhHalveImage(disk);
+  }
+  var blue = typeof BLUE_NOISE === 'undefined' ? { size: 1, bytes: new Uint8Array([128]) } : { size: BLUE_NOISE.size, bytes: blueNoiseBytes() };
+  BH.blueTex = device.createTexture({ size: [blue.size, blue.size], format: 'r8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+  device.queue.writeTexture({ texture: BH.blueTex }, blue.bytes, { bytesPerRow: blue.size }, [blue.size, blue.size]);
   BH.dummy3d = device.createTexture({ size: [1, 1, 1], dimension: '3d', format: 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
   device.queue.writeTexture({ texture: BH.dummy3d }, new Uint8Array([128, 128, 128, 255]), { bytesPerRow: 4, rowsPerImage: 1 }, [1, 1, 1]);
   BH.state = 'gpu';
@@ -1667,6 +1836,8 @@ function BHRender(host, opts) {
   this.mapping = false;
   this.animFn = null;
   this.gpu = null;
+  this.runCount = 0;
+  this.meanKey = '';
   this.drag = null;
   host.classList.add('fig3d');
   this.canvas = document.createElement('canvas');
@@ -1836,7 +2007,7 @@ BHRender.prototype.initGpu = function bhInitGpu() {
   ctx.configure({ device: device, format: BH.format, alphaMode: 'opaque' });
   this.gpu = {
     ctx: ctx,
-    ubuf: device.createBuffer({ size: 416, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
+    ubuf: device.createBuffer({ size: 432, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
     cbuf: device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
     bdown: device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
     bh: device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
@@ -1858,10 +2029,13 @@ BHRender.prototype.makeTargets = function bhMakeTargets() {
   var g = this.gpu;
   if (g.hdr) {
     g.hdr.destroy();
+    g.mean.destroy();
     g.b1.destroy();
     g.b2.destroy();
   }
   g.hdr = device.createTexture({ size: [this.W, this.H], format: 'rgba16float', usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING });
+  g.mean = device.createTexture({ size: [this.W, this.H], format: 'rgba16float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+  this.runCount = 0;
   var bw = Math.max(1, Math.ceil(this.W / 4));
   var bhh = Math.max(1, Math.ceil(this.H / 4));
   g.b1 = device.createTexture({ size: [bw, bhh], format: 'rgba16float', usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING });
@@ -1878,17 +2052,13 @@ BHRender.prototype.makeTargets = function bhMakeTargets() {
       { binding: 3, resource: BH.diskTex.createView() },
       { binding: 4, resource: noise.createView() },
       { binding: 5, resource: BH.sampler },
-      { binding: 6, resource: { buffer: g.tbuf } }
+      { binding: 6, resource: { buffer: g.tbuf } },
+      { binding: 7, resource: BH.blueTex.createView() }
     ]
   });
-  g.downBG = device.createBindGroup({
-    layout: BH.pipes.down.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: g.hdr.createView() },
-      { binding: 1, resource: g.b1.createView() },
-      { binding: 2, resource: { buffer: g.bdown } }
-    ]
-  });
+  g.accBG = device.createBindGroup({ layout: BH.pipes.acc.getBindGroupLayout(0), entries: [{ binding: 0, resource: g.hdr.createView() }] });
+  g.downBG = bhDownGroup(g, g.hdr);
+  g.downMeanBG = bhDownGroup(g, g.mean);
   g.blurHBG = device.createBindGroup({
     layout: BH.pipes.blur.getBindGroupLayout(0),
     entries: [
@@ -1905,16 +2075,33 @@ BHRender.prototype.makeTargets = function bhMakeTargets() {
       { binding: 2, resource: { buffer: g.bv } }
     ]
   });
-  g.showBG = device.createBindGroup({
+  g.showBG = bhShowGroup(g, g.hdr);
+  g.showMeanBG = bhShowGroup(g, g.mean);
+};
+
+// Bind groups that read the traced picture, or the mean of several.
+function bhDownGroup(g, picture) {
+  return BH.device.createBindGroup({
+    layout: BH.pipes.down.getBindGroupLayout(0),
+    entries: [
+      { binding: 0, resource: picture.createView() },
+      { binding: 1, resource: g.b1.createView() },
+      { binding: 2, resource: { buffer: g.bdown } }
+    ]
+  });
+}
+
+function bhShowGroup(g, picture) {
+  return BH.device.createBindGroup({
     layout: BH.pipes.show.getBindGroupLayout(0),
     entries: [
-      { binding: 0, resource: g.hdr.createView() },
+      { binding: 0, resource: picture.createView() },
       { binding: 1, resource: g.b1.createView() },
       { binding: 2, resource: BH.clampSampler },
       { binding: 3, resource: { buffer: g.cbuf } }
     ]
   });
-};
+}
 
 BHRender.prototype.cameraBasis = function bhCameraBasis() {
   var c = this.cam;
@@ -1979,14 +2166,18 @@ BHRender.prototype.render = function bhRender() {
   p.resX = this.W;
   p.resY = this.H;
   this.updateE(B);
-  var u = new Float32Array(104);
-  var i;
-  for (i = 0; i < BH_FIELDS.length; i++) {
-    u[i] = p[BH_FIELDS[i]] || 0;
+  var count = Math.max(1, Math.round(p.average));
+  var useMean = p.view === 0 && (count > 1 || p.running > 0);
+  p.subX = 0;
+  p.subY = 0;
+  p.noiseAdd = 0;
+  if (useMean) {
+    this.traceMean(count);
+  } else {
+    this.writeUniforms();
   }
-  device.queue.writeBuffer(g.ubuf, 0, u);
   var ring = p.showRing > 0 ? Math.tan(p.showRing) / p.fovTan : 0;
-  device.queue.writeBuffer(g.cbuf, 0, new Float32Array([p.exposure, p.tonemap, p.bloom, p.view, ring, p.aspect, 0, 0]));
+  device.queue.writeBuffer(g.cbuf, 0, new Float32Array([p.exposure, p.tonemap, p.bloom, p.view, ring, p.aspect, p.gain, p.mid]));
   device.queue.writeBuffer(g.bdown, 0, new Float32Array([0, 0, p.bloomThreshold, 0]));
   var wantStats = this.statsFns.length > 0 && !this.mapping;
   if (wantStats) {
@@ -1996,12 +2187,14 @@ BHRender.prototype.render = function bhRender() {
   }
   var enc = device.createCommandEncoder();
   var pass = enc.beginComputePass();
-  pass.setPipeline(BH.pipes.trace);
-  pass.setBindGroup(0, g.traceBG);
-  pass.dispatchWorkgroups(Math.ceil(this.W / 8), Math.ceil(this.H / 8));
+  if (!useMean) {
+    pass.setPipeline(BH.pipes.trace);
+    pass.setBindGroup(0, g.traceBG);
+    pass.dispatchWorkgroups(Math.ceil(this.W / 8), Math.ceil(this.H / 8));
+  }
   if (p.bloom > 0 && p.view === 0) {
     pass.setPipeline(BH.pipes.down);
-    pass.setBindGroup(0, g.downBG);
+    pass.setBindGroup(0, useMean ? g.downMeanBG : g.downBG);
     pass.dispatchWorkgroups(Math.ceil(g.bw / 8), Math.ceil(g.bhh / 8));
     pass.setPipeline(BH.pipes.blur);
     pass.setBindGroup(0, g.blurHBG);
@@ -2014,7 +2207,7 @@ BHRender.prototype.render = function bhRender() {
     colorAttachments: [{ view: g.ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 1 } }]
   });
   rp.setPipeline(BH.pipes.show);
-  rp.setBindGroup(0, g.showBG);
+  rp.setBindGroup(0, useMean ? g.showMeanBG : g.showBG);
   rp.draw(3);
   rp.end();
   if (wantStats) {
@@ -2023,6 +2216,54 @@ BHRender.prototype.render = function bhRender() {
   device.queue.submit([enc.finish()]);
   if (wantStats) {
     this.readStats();
+  }
+};
+
+BHRender.prototype.writeUniforms = function bhWriteUniforms() {
+  var u = new Float32Array(BH_FIELDS.length);
+  var i;
+  for (i = 0; i < BH_FIELDS.length; i++) {
+    u[i] = this.p[BH_FIELDS[i]] || 0;
+  }
+  BH.device.queue.writeBuffer(this.gpu.ubuf, 0, u);
+};
+
+// Traces frames with other points in the pixel (subpixel) and other noise (animateNoise) and averages them: all of them
+// again for average > 1, one more per call for running. A moved camera starts the running average again.
+BHRender.prototype.traceMean = function bhTraceMean(count) {
+  var p = this.p;
+  var g = this.gpu;
+  var key = [p.camX, p.camY, p.camZ, p.fovTan].join('/');
+  if (!p.running || (key !== this.meanKey && !p.memory)) {
+    this.runCount = 0;
+  }
+  this.meanKey = key;
+  var i;
+  for (i = 0; i < count; i++) {
+    var n = this.runCount;
+    if (p.subpixel) {
+      p.subX = (0.5 + n * 0.7548777) % 1 - 0.5;
+      p.subY = (0.5 + n * 0.5698403) % 1 - 0.5;
+    }
+    if (p.animateNoise) {
+      p.noiseAdd = (n * 0.61803399) % 1;
+    }
+    this.writeUniforms();
+    var enc = BH.device.createCommandEncoder();
+    var pass = enc.beginComputePass();
+    pass.setPipeline(BH.pipes.trace);
+    pass.setBindGroup(0, g.traceBG);
+    pass.dispatchWorkgroups(Math.ceil(this.W / 8), Math.ceil(this.H / 8));
+    pass.end();
+    var weight = n === 0 ? 1 : Math.max(1 / (n + 1), p.running ? p.memory : 0);
+    var rp = enc.beginRenderPass({ colorAttachments: [{ view: g.mean.createView(), loadOp: 'load', storeOp: 'store' }] });
+    rp.setPipeline(BH.pipes.acc);
+    rp.setBindGroup(0, g.accBG);
+    rp.setBlendConstant({ r: weight, g: weight, b: weight, a: weight });
+    rp.draw(3);
+    rp.end();
+    BH.device.queue.submit([enc.finish()]);
+    this.runCount = n + 1;
   }
 };
 

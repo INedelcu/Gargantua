@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E15 — Clocks in the scene — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style></style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="E_14_polarization.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E14 — Polarization</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_16_film_gargantua.html" rel="next">E16 — How the film's Gargantua was made <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Clocks in the scene</h1>
+<p class="sub">Hang a few clocks around the black hole, wear one yourself, and fly from one to the next. Which time does each of them show, how does a program keep track of it, and why does a clock behind the hole show two times at once?</p>
+
+<p class="lead">In lesson E9 we calculated how slowly a clock ticks on Miller's planet. That was a number on paper. Now we want to see it: clocks in the picture, a clock for the observer in the corner of the screen, and a flight that costs time. It is less code than you might think, because every clock needs only one number, its rate. But we have to be careful with three things: what drives all the clocks, what happens while you fly, and that you never see a clock as it is <i>now</i>.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Own time</b> (<a href="B_01_spacetime.html#5">B1</a>): the time $\tau$ (tau) that a clock shows which you carry with you. $t$ is the time of the <b>map</b>, the time of a clock very far away.</li>
+<li><b>Slow clocks</b> (<a href="B_05_schwarzschild_solution.html#5">B5</a>): while $t$ grows by 1, a clock at rest at the distance $r$ grows by $\sqrt{1 - \frac{r_s}{r}}$.</li>
+<li><b>Moving clocks</b> (<a href="B_01_spacetime.html">B1</a>): a clock that flies past you with the speed $v$ ticks slower for you by $\sqrt{1 - v^2}$. We measure speeds in units of the speed of light.</li>
+<li><b>Circular orbits</b> (<a href="B_07_orbits_of_matter.html#4">B7</a>): how fast things go around the hole.</li>
+<li><b>Light needs time</b> (<a href="E_13_light_needs_time.html#2">E13</a>): along a ray we can add up how old the light is. Lengths are in $r_s$, times in $r_s/c$, the time that light needs for $r_s$.</li>
+<li><b>Gargantua</b> (<a href="C_16_huge_black_hole.html#1">C16</a>): with 100 million Suns, $r_s/c$ is 985 seconds, about 16 minutes.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Keep one time for everything, the time $t$ of the map; in each frame, the observer's own seconds are divided by the observer's rate to get the step of $t$, and each clock adds this step times its own rate; and because light needs time, a pixel that shows a clock must draw the hands as they were when the light left.
+</div>
+
+<h2 id="1">1. The rate of a clock</h2>
+
+<p>We begin with a hole without spin. Take a clock that hovers at $r = 2$, held by a rocket. Its rate is $\sqrt{1 - \frac12} = 0.707$. So while one hour passes on the map, it moves on by 0.707 hours, or 42.4 minutes.</p>
+<p>But who sits at the map? Nobody. "Very far away" is no place where a player can be. Our camera is at $r = 10.98$, and its clock is slow too: $\sqrt{1 - \frac{1}{10.98}} = 0.953$. Now compare the two:</p>
+$$\frac{\text{clock at 2}}{\text{clock of the camera}} = \frac{0.707}{0.953} = 0.742.$$
+<p>While one hour passes for you, the clock at $r = 2$ moves on by 0.742 hours, 44.5 minutes. Here are some more:</p>
+<div class="tablewrap"><table>
+<tr><th>clock hovers at $r$ =</th><th>1.01</th><th>1.1</th><th>1.5</th><th>2</th><th>3</th><th>5</th><th>very far</th></tr>
+<tr><td>its rate, compared with the map</td><td class="num">0.100</td><td class="num">0.302</td><td class="num">0.577</td><td class="num">0.707</td><td class="num">0.816</td><td class="num">0.894</td><td class="num">1</td></tr>
+<tr><td>minutes in one hour of the camera</td><td class="num">6.3</td><td class="num">19.0</td><td class="num">36.3</td><td class="num">44.5</td><td class="num">51.4</td><td class="num">56.3</td><td class="num">62.9</td></tr>
+</table></div>
+<p>The last number is larger than 60. For a clock far away, <b>you</b> are the slow one.</p>
+
+<h3>A wall clock without a wall</h3>
+<p>A clock that hovers needs a rocket that burns all the time. It is easier to let it fly on an orbit. Then it is slow for two reasons, as in lesson <a href="B_07_orbits_of_matter.html#4">B7</a>: the well, and its motion. Take $r = 3$:</p>
+<ul>
+<li>The well: $\sqrt{1 - \frac13} = 0.816$.</li>
+<li>The motion: on this orbit the clock flies with half the speed of light past somebody who hovers there (lesson B7). So $\sqrt{1 - 0.5^2} = 0.866$.</li>
+<li>Together: $0.816\cdot0.866 = 0.707$.</li>
+</ul>
+<p>For any circular orbit, the two together make a very short formula:</p>
+$$\text{rate on an orbit} = \sqrt{1 - \frac{3\,r_s}{2\,r}}.$$
+
+<details class="worked"><summary>From the two factors to the short formula</summary>
+<p>We use $r_s = 1$. The speed on a circular orbit, measured by somebody who hovers there, is $v^2 = \frac{1}{2(r - 1)}$ (lesson B7). Check it at $r = 3$: $\frac14$, so $v = 0.5$.</p>
+<p>Now multiply the squares of the two factors:</p>
+$$\left(1 - \frac1r\right)\left(1 - \frac{1}{2(r - 1)}\right) = \frac{r - 1}{r}\cdot\frac{2(r - 1) - 1}{2(r - 1)} = \frac{2r - 3}{2r} = 1 - \frac{3}{2r}.$$
+<p>The factor $r - 1$ cancels. The root of this is the rate. At $r = 3$ it is $\sqrt{0.5} = 0.707$, as above.</p>
+</details>
+
+<p>At $r = 3$ this gives 0.707, the same number as for the clock that <i>hovers</i> at $r = 2$. And at $r = 1.5$ the formula gives 0. That is the photon sphere: there, only light can go around in a circle, and for light no time passes.</p>
+
+<figure>
+<div class="svgfig" id="rtBox"><svg id="rtFig" role="img" aria-label="Rate of a hovering and of an orbiting clock against the distance, compared with the clock of an observer whose distance can be chosen."></svg></div>
+<div class="ctl">
+  <label>you hover at $r$ = <input id="rtO" type="range" min="1.05" max="12" step="0.01" value="10.98"> <b id="rtOOut"></b></label>
+</div>
+<div class="panel" id="rtRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> a clock that hovers</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> a clock on an orbit (dashed: the orbit is not stable)</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> you</span>
+</div>
+<figcaption>Figure 1. How many minutes other clocks move on while one hour passes on yours. Your own clock always makes 60 minutes. Move closer to the hole: all other clocks seem to speed up. At 1.05, a clock far away makes more than 4 hours in one of yours.</figcaption>
+</figure>
+
+<h2 id="2">2. One time to drive them all</h2>
+
+<p>Now we write a program with many clocks and an observer who flies around. A tempting idea is this: in each frame, let every clock move on by its rate compared to the observer. It works, but soon you have ten clocks, two players and a table of ratios. There is a better way. All clocks share one time, the time $t$ of the map. Nobody sees it, but everybody can be compared to it.</p>
+<p>What drives the program? The person in front of the screen. This person lives in real seconds, and in the scene they <i>are</i> the observer. So real seconds are the observer's own time, not the time of the map. Each frame has three steps:</p>
+<ol>
+<li>The observer's clock moves on by the time of the frame (times the time lapse).</li>
+<li>Divide this by the observer's rate. That is the step of the map.</li>
+<li>Each other clock moves on by the step of the map times its own rate.</li>
+</ol>
+<p>An example. One second on the screen is one hour in the scene, and the game runs at 60 frames per second. So in one frame, one minute passes for the observer:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>rate</th><th>one frame</th><th>after 60 frames</th></tr>
+<tr><td>observer at 10.98</td><td class="num">0.9534</td><td class="num">1 minute</td><td class="num">1 h 00 min</td></tr>
+<tr><td>map</td><td class="num">1</td><td class="num">$1/0.9534 = 1.0489$ minutes</td><td class="num">1 h 03 min</td></tr>
+<tr><td>clock at 2</td><td class="num">0.7071</td><td class="num">$1.0489\cdot0.7071 = 0.7417$ minutes</td><td class="num">44.5 min</td></tr>
+</table></div>
+<p>These are the numbers of section 1. The advantage comes now.</p>
+
+<h2 id="3">3. A flight costs time</h2>
+
+<p>You leave your ship at $r = 10.98$ and fly down to $r = 1.1$. There you stay for 3 hours of your own time, and then you fly back. (We forget the time of the flight itself for a moment.) How long did the others on the ship wait?</p>
+<ul>
+<li>Your rate at 1.1 is 0.302. The map moves on by $\frac{3}{0.302} = 9.95$ hours.</li>
+<li>The clock on the ship has the rate 0.9534. It moves on by $9.95\cdot0.9534 = 9.49$ hours.</li>
+</ul>
+<p>You are 6.5 hours younger than the others. In the program there was nothing to do for this. While you fly, your rate changes in every frame, and step 2 does the rest. When you are back, you put your clock next to the one of the ship, and both show the right difference.</p>
+<p>That is also the test whether a program does it right: <b>meet again and compare</b>. While two clocks are far apart, one can argue what "at the same time" means (lesson B1). When they are side by side, there is nothing to argue about.</p>
+
+<figure>
+<div id="ckHost"></div>
+<div class="ctl">
+  <span>go to:</span>
+  <button id="ckG5" type="button">ship, 10.98</button>
+  <button id="ckG0" type="button">A, 1.25</button>
+  <button id="ckG1" type="button">B, 2</button>
+  <button id="ckG2" type="button">C, 3</button>
+  <button id="ckG3" type="button">D, 6</button>
+  <button id="ckG4" type="button">E, 6 (behind)</button>
+</div>
+<div class="ctl">
+  <button id="ckPlay" type="button">stop the time</button>
+  <button id="ckReset" type="button">set all to 0:00</button>
+  <label>one second is <input id="ckL" type="range" min="0" max="180" step="5" value="60"> <b id="ckLOut"></b></label>
+</div>
+<div class="ctl">
+  <span>hands:</span>
+  <button id="ckS0" type="button">as we see them</button>
+  <button id="ckS1" type="button">as they are now, on the map</button>
+  <span>disk:</span>
+  <button id="ckD0" type="button">off</button>
+  <button id="ckD1" type="button">on</button>
+</div>
+<div class="panel" id="ckRead"></div>
+<figcaption>Figure 2. Live. Five clocks hover around Gargantua, and yours is in the corner. They are far too large, so that you can see them: D is as wide as the hole itself. Drag to look around, scroll to change your distance, or fly to a clock. Go to A, wait a little, and come back to the ship: compare your clock with the one of the ship. E is a special clock: its face changes the color every 30 minutes. We need that in section 4. The program treats you as hovering at every moment, so the speed of the flight itself is not included.</figcaption>
+</figure>
+
+<h2 id="4">4. You never see "now"</h2>
+
+<p>Go to the ship and look at the clock E in Figure 2. It is behind the hole, and gravity bends its light around both sides. So there are two images: a large one on the right, and one on the left that is squeezed into a thin arc next to the shadow (leave the disk off, because it covers the arc). The hands of the thin one are hard to read. That is why this clock also has colors. Compare them: the two images have <b>different</b> colors. How can one clock show two times?</p>
+<p>The light of the thin image had a longer way around the hole. It left earlier, so it shows an older clock. For this camera, the difference is 65 minutes on the clock, about two colors. (The last row under the figure calculates it with the sum of lesson E13.) Press "as they are now", and both images get the same color. No camera could ever take that picture.</p>
+<p>And even the large image is old. By how much? Take the clock B at $r = 2$, straight in front of the camera. Lesson E13 has the time for light that runs straight out:</p>
+$$(10.98 - 2) + \ln\frac{10.98 - 1}{2 - 1} = 8.98 + 2.30 = 11.28.$$
+<p>The unit is $r_s/c$, 985 seconds for Gargantua. So the light needs 11,100 seconds, 3 hours and 5 minutes! The clock runs with the rate 0.707. In this time, its hands move by 2 hours and 11 minutes. What you see is always 2 hours and 11 minutes behind of what the clock shows "now".</p>
+<p>For a clock at rest and a camera at rest, this delay stays the same. So you see the hands move with the right rate, and only the reading is old. When you fly toward the clock, the delay shrinks, and its hands seem to run faster. That is the Doppler effect, for free.</p>
+<div class="callout warn">
+<b>Two correct answers.</b> "What does the clock show now?" is the ledger of section 2. "What do I see?" is the ledger minus the delay. A game probably wants the first one as a number on the screen. A picture must show the second one. If you mix them, clocks jump when you fly.
+</div>
+
+<h2 id="5">5. A maneuver for 51 years</h2>
+
+<p>Near the end of the film, the ship flies closely around Gargantua, and this maneuver costs the crew 51 years. How much would it cost around our hole without spin?</p>
+<p>Something that falls from far away and flies past, without using its engine, keeps its energy. If it started from rest, then on its way (lesson <a href="B_06_horizon_and_infall.html">B6</a>)</p>
+$$\frac{\text{own time}}{\text{map time}} = 1 - \frac{r_s}{r}.$$
+<p>There is no root here, because the well and the falling motion both slow the clock down, each by $\sqrt{1 - \frac{r_s}{r}}$. How close can it get? Lesson B7 had the valley and the hill: whoever comes from rest far away and gets closer than $r = 2$ falls in. So at the closest point the rate is at least $1 - \frac12 = 0.5$. The ship can never lose more than one hour per hour!</p>
+
+<figure>
+<div class="svgfig" id="fbBox"><svg id="fbFig" role="img" aria-label="Path of a ship that falls past the black hole and comes out again, with marks for each hour of its own time and each hour of the map."></svg></div>
+<div class="ctl">
+  <label>closest point $r$ = <input id="fbR" type="range" min="2.002" max="6" step="0.002" value="2.25"> <b id="fbROut"></b></label>
+  <label>mass of the hole <input id="fbM" type="range" min="6" max="10" step="0.01" value="8"> <b id="fbMOut"></b></label>
+</div>
+<div class="panel" id="fbRead"></div>
+<figcaption>Figure 3. A ship falls past the hole without its engine, from $r = 10.98$ and back out to 10.98. The dots have equal distances in the ship's own time. Close to $r = 2$ it circles around the hole several times before it leaves. That costs the most time.</figcaption>
+</figure>
+
+<p>For Gargantua, a pass with the closest point at $r = 2.25$ costs 6.7 hours. Even with more than three rounds, at $r = 2.004$, it is only 12.9 hours. But 51 years are 447,000 hours. So a maneuver around a hole without spin cannot do it, by a factor of more than 30,000.</p>
+<p>This is the same problem as on Miller's planet, and it has the same solution: spin. Around a hole that spins almost as fast as possible, there are orbits very close to the horizon, and lesson E9 shows how the rate goes to zero there. For the picture, the film could use a slow spin. For the story, it could not.</p>
+
+<h2 id="6">6. The code</h2>
+
+<p>First the ledger. Everything is in double precision, because these numbers grow for hours, and small steps are added (lesson <a href="A_17_floating_point.html#4">A17</a>):</p>
+<div class="codefile">ClockLedger.cs</div>
+<pre class="language-csharp"><code class="language-csharp">public class ClockLedger
+{
+    public double mapTime;                  // hours, the time of a clock very far away
+    public double observerTime;             // hours, the clock of the player
+    public double[] radius;                 // distance of each clock from the center, in rs
+    public bool[] onOrbit;                  // on a circular orbit, or hovering?
+    public double[] reading;                // hours, what each clock shows
+
+    // Own time per time of the map. A clock on an orbit needs r > 1.5, a stable one r >= 3.
+    public static double Rate(double r, bool onOrbit)
+    {
+        double lost = onOrbit ? 1.5 / r : 1.0 / r;
+        return System.Math.Sqrt(System.Math.Max(0.0, 1.0 - lost));
+    }
+
+    // realSeconds: the time of this frame. lapse: hours in the scene per second on the screen.
+    public void Advance(double realSeconds, double lapse, double observerRadius)
+    {
+        double own = realSeconds * lapse;                       // 1. the player's clock
+        double map = own / Rate(observerRadius, false);         // 2. the map
+        observerTime += own;
+        mapTime += map;
+        for (int i = 0; i &lt; reading.Length; i++)
+        {
+            reading[i] += map * Rate(radius[i], onOrbit[i]);    // 3. everybody else
+        }
+    }
+}</code></pre>
+<p>The distance of the observer must stay above 1. At the horizon nobody can hover, the rate is 0, and step 2 would divide by it.</p>
+<p>Then the clock face. The shader gets the reading in hours. For the hands, only the part within 12 hours matters, so the script sends <code>(float)(reading % 12.0)</code>:</p>
+<div class="codefile">ClockFace.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// Distance from p to the line from the center to the tip of a hand, minus half its width.
+// turns: 0 is 12 o'clock, 0.25 is 3 o'clock.
+float HandDistance(float2 p, float turns, float len, float halfWidth)
+{
+    float2 dir = float2(sin(2.0 * PI * turns), cos(2.0 * PI * turns));
+    float along = clamp(dot(p, dir), 0.0, len);
+    return length(p - along * dir) - halfWidth;
+}
+
+// The color of a clock face. p goes from -1 to 1 across the face, hours is the reading.
+float3 ClockFace(float2 p, float hours, float3 rim)
+{
+    float r = length(p);
+    float turn = atan2(p.x, p.y) / (2.0 * PI);
+    float toMark = abs(frac(turn * 12.0 + 0.5) - 0.5) / 12.0 * 2.0 * PI * r;
+    bool mark = r &gt; 0.72 &amp;&amp; r &lt; 0.86 &amp;&amp; toMark &lt; 0.025;
+    float hands = min(HandDistance(p, frac(hours), 0.70, 0.025),
+                      HandDistance(p, hours / 12.0, 0.45, 0.045));
+    float3 color = (mark || hands &lt; 0.0) ? 0.02 : 0.85;
+    return r &gt; 0.90 ? rim : color;
+}</code></pre>
+<p>Finally, the age of the light. The kernel of lesson E13 already adds up <code>delay</code> along the ray, in units of $r_s/c$. Where the ray hits a clock, one line turns the hands back:</p>
+<pre class="language-hlsl"><code class="language-hlsl">#define kHoursPerTime 0.2736        // rs/c in hours: 985 s for a hole of 100 million Suns
+
+// What a ray sees that needed the time delay from the clock to the camera.
+float SeenReading(float readingNow, float rate, float delay)
+{
+    float hours = readingNow - rate * delay * kHoursPerTime;
+    return hours - 12.0 * floor(hours / 12.0);
+}</code></pre>
+<p>The clock itself is a disk that faces the camera, and the test whether a piece of the ray goes through it is the one of lesson <a href="C_05_thin_disk.html">C5</a>, only with another plane.</p>
+
+<h3>With spin</h3>
+<p>Only the function <code>Rate</code> changes. For an orbit it is $\frac{1}{u^t}$, with the $u^t$ of lesson <a href="E_04_disk_motion.html#3">E4</a>. A clock that hovers must stay outside of the ergosphere (lesson <a href="D_03_horizons_ergosphere.html">D3</a>), because inside, nothing can stand still.</p>
+
+<h2 id="7">7. Check yourself</h2>
+<details class="worked"><summary>You hover at $r = 2$. How many minutes does a clock very far away move on in one hour of yours?</summary>
+<p>Your rate is 0.707. In one hour of yours, the map moves on by $\frac{1}{0.707} = 1.414$ hours, 85 minutes. A clock far away shows the time of the map.</p>
+</details>
+<details class="worked"><summary>One clock orbits at $r = 6$, another hovers next to it. Which one is slower, and by how much?</summary>
+<p>The one on the orbit: $\sqrt{1 - \frac{1.5}{6}} = 0.866$, against $\sqrt{1 - \frac16} = 0.913$. Compared with each other: 0.949. In one hour of the hovering clock, the other one moves on by 57 minutes. That is only the motion, because both are equally deep in the well.</p>
+</details>
+<details class="worked"><summary>A program lets the time of the <i>map</i> run with the real seconds, instead of the observer's time. What does the player notice?</summary>
+<p>Nothing, while they are far away. Near the hole, the whole scene should run faster for them: the disk turns faster, far clocks race. In this program it would not. Instead, the player's own clock would run slowly, although it is their own.</p>
+</details>
+<details class="worked"><summary>You look at your own wrist watch while you hover at $r = 1.01$. Is it slow?</summary>
+<p>No. It ticks as always, and so does your heart. "Slow" is only the comparison with others.</p>
+</details>
+<details class="worked"><summary>Clock E shows 4:10 in one image and 3:05 in the other. Which one had the longer way, and is one of them wrong?</summary>
+<p>The one with 3:05. Its light left earlier. None of them is wrong: both show what the clock really showed when the light left it. The clock "now" shows a later time than both.</p>
+</details>
+
+<h2 id="8">8. Takeaways</h2>
+<ul>
+<li>A hovering clock has the rate $\sqrt{1 - \frac{r_s}{r}}$, a clock on an orbit $\sqrt{1 - \frac{3r_s}{2r}}$.</li>
+<li>The player's real seconds are the observer's own time. Divide by the observer's rate, and you have the step of the map. All others multiply with their rate.</li>
+<li>Flights need no extra code, because the rate is read again in every frame. The test is to meet again and compare.</li>
+<li>A pixel shows an old clock. Two images of one clock show two times.</li>
+<li>Falling past a hole without spin never costs more than one hour per hour. For 51 years you need spin.</li>
+</ul>
+
+<p class="small">References: J. B. Hartle, <i>Gravity: An Introduction to Einstein's General Relativity</i>, Addison-Wesley (2003), chapter 9 (clocks and orbits around a black hole). K. S. Thorne, <i>The Science of Interstellar</i>, Norton (2014), chapters 6 and 17 (the slowing of time and Miller's planet). J. C. Hafele and R. E. Keating, "Around-the-world atomic clocks: observed relativistic time gains", <i>Science</i> 177, 168 (1972) (clocks that flew around the Earth and were compared afterwards).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="E_14_polarization.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> E14 — Polarization</a>
+  <a class="toc" href="index.html#ch-E">Table of contents</a>
+  <a class="next" href="E_16_film_gargantua.html" rel="next">E16 — How the film's Gargantua was made <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/fragview.js"></script>
+<script>
+// ---------------------------------------------------------------- small helpers
+
+var E15_HOURS = 985.13 / 3600;          // rs/c in hours for 100 million Suns
+var E15_SHIP = 10.98;
+
+function e15Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+function e15Hover(r) {
+  return Math.sqrt(Math.max(0, 1 - 1 / r));
+}
+
+function e15Orbit(r) {
+  return Math.sqrt(Math.max(0, 1 - 1.5 / r));
+}
+
+// 26.5 -> "26:30"
+function e15Clock(h) {
+  var sign = h < 0 ? '−' : '';
+  var m = Math.floor(Math.abs(h) * 60 + 1e-6);
+  var mm = m % 60;
+  return sign + Math.floor(m / 60) + ':' + (mm < 10 ? '0' : '') + mm;
+}
+
+function e15Two(v) {
+  return fgFmt(v, 2);
+}
+
+function e15Three(v) {
+  return fgFmt(v, 3);
+}
+
+// ---------------------------------------------------------------- Figure 1: rates
+
+function rtDraw() {
+  var svg = document.getElementById('rtFig');
+  var sz = fgSetup(svg, 2.2, { minH: 360, maxH: 450 });
+  var ro = fgValue('rtO');
+  var own = e15Hover(ro);
+  var top1 = Math.max(75, 66 / own);
+  var box = { x: 56, y: 28, w: sz.W - 76, h: sz.H - 74 };
+  var sx = fgScale(1, 12, box.x, box.x + box.w);
+  var sy = fgScale(0, top1, box.y + box.h, box.y);
+  var ticks = [];
+  var step = top1 > 160 ? 60 : (top1 > 100 ? 30 : 15);
+  var i;
+  for (i = 0; i <= top1; i += step) {
+    ticks.push(i);
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], yTicks: ticks, xLabel: 'distance of the clock from the center, in rₛ', yLabel: 'minutes in one hour of yours' });
+  var hov = [];
+  var sta = [];
+  var uns = [];
+  for (i = 0; i <= 440; i++) {
+    var r = 1 + 11 * i / 440;
+    hov.push([sx(r), sy(60 * e15Hover(r) / own)]);
+    if (r >= 3) {
+      sta.push([sx(r), sy(60 * e15Orbit(r) / own)]);
+    }
+    if (r >= 1.5 && r <= 3) {
+      uns.push([sx(r), sy(60 * e15Orbit(r) / own)]);
+    }
+  }
+  fgLine(svg, box.x, sy(60 / own), box.x + box.w, sy(60 / own), 'var(--muted)', 1.2, { dash: '2 5' });
+  fgText(svg, box.x + box.w - 6, sy(60 / own) - 7, 'a clock very far away', { anchor: 'end', fill: 'var(--muted)', size: 12, halo: true });
+  fgPath(svg, hov, { stroke: 'var(--blue)', width: 2.6 });
+  fgPath(svg, uns, { stroke: 'var(--orange)', width: 2.2, dash: '6 5' });
+  fgPath(svg, sta, { stroke: 'var(--orange)', width: 2.6 });
+  fgCircle(svg, sx(ro), sy(60), 6, { fill: 'var(--green)' });
+  fgText(svg, sx(ro), sy(60) + 22, 'you', { anchor: 'middle', fill: 'var(--green)', size: 13, halo: true });
+  document.getElementById('rtRead').innerHTML = e15Row('your rate, compared with the map', e15Three(own)) +
+    e15Row('in one hour of yours, very far away', fgFmt(60 / own, 1) + ' min') +
+    e15Row('hovers at 2', fgFmt(60 * e15Hover(2) / own, 1) + ' min') +
+    e15Row('on an orbit at 3', fgFmt(60 * e15Orbit(3) / own, 1) + ' min') +
+    e15Row('on an orbit at 6', fgFmt(60 * e15Orbit(6) / own, 1) + ' min');
+}
+
+function rtInit() {
+  fgRange('rtO', e15Two, rtDraw);
+  fgOnResize(document.getElementById('rtBox'), rtDraw);
+}
+
+// ---------------------------------------------------------------- Figure 2: clocks around the hole, live
+
+// azimuth in degrees (0: toward the starting camera, positive: right), height, distance, radius of the face, rim color
+var CK_CLOCKS = [
+  { name: 'A', r: 1.25, az: -28, y: 0.22, size: 0.20, rgb: [1.0, 0.25, 0.2] },
+  { name: 'B', r: 2.0, az: 38, y: 0.75, size: 0.32, rgb: [1.0, 0.65, 0.1] },
+  { name: 'C', r: 3.0, az: -100, y: 0.9, size: 0.55, rgb: [0.25, 0.85, 0.3] },
+  { name: 'D', r: 6.0, az: 62, y: 1.9, size: 1.0, rgb: [0.2, 0.6, 1.0] },
+  { name: 'E', r: 6.0, az: 152, y: 0.9, size: 1.1, rgb: [0.85, 0.85, 0.9] }
+];
+
+function ckArrays() {
+  var i;
+  var s = '';
+  for (i = 0; i < CK_CLOCKS.length; i++) {
+    var c = CK_CLOCKS[i];
+    var a = c.az * Math.PI / 180;
+    var flat = Math.sqrt(c.r * c.r - c.y * c.y);
+    c.pos = [flat * Math.sin(a), c.y, flat * Math.cos(a)];
+    s += '  if (i == ' + i + ') { return Clock(vec3f(' + c.pos[0].toFixed(5) + ', ' + c.pos[1].toFixed(5) + ', ' + c.pos[2].toFixed(5) + '), ' + c.size.toFixed(3) +
+      ', vec3f(' + c.rgb[0].toFixed(2) + ', ' + c.rgb[1].toFixed(2) + ', ' + c.rgb[2].toFixed(2) + '), u.h' + i + ', ' + e15Hover(c.r).toFixed(6) + '); }\n';
+  }
+  return s;
+}
+
+function ckCode() {
+  return [
+    'struct Clock { pos: vec3f, size: f32, rim: vec3f, hours: f32, rate: f32, };',
+    'fn clockAt(i: i32) -> Clock {',
+    ckArrays() + '  return Clock(vec3f(0.0), 0.0, vec3f(0.0), 0.0, 0.0);',
+    '}',
+    'fn hand(p: vec2f, turns: f32, len: f32, half: f32) -> f32 {',
+    '  let dir = vec2f(sin(2.0 * PI * turns), cos(2.0 * PI * turns));',
+    '  return length(p - clamp(dot(p, dir), 0.0, len) * dir) - half;',
+    '}',
+    '// The colored clock: a new color every 30 minutes, 8 colors.',
+    'fn dial(hours: f32) -> vec3f {',
+    '  let k = floor(fract(hours / 4.0) * 8.0);',
+    '  if (k < 1.0) { return vec3f(0.85, 0.05, 0.04); }',
+    '  if (k < 2.0) { return vec3f(0.95, 0.35, 0.02); }',
+    '  if (k < 3.0) { return vec3f(0.90, 0.80, 0.05); }',
+    '  if (k < 4.0) { return vec3f(0.10, 0.60, 0.08); }',
+    '  if (k < 5.0) { return vec3f(0.05, 0.75, 0.75); }',
+    '  if (k < 6.0) { return vec3f(0.06, 0.16, 0.95); }',
+    '  if (k < 7.0) { return vec3f(0.45, 0.08, 0.80); }',
+    '  return vec3f(0.95, 0.35, 0.65);',
+    '}',
+    'fn face(p: vec2f, hours: f32, rim: vec3f, colored: bool) -> vec3f {',
+    '  let r = length(p);',
+    '  let turn = atan2(p.x, p.y) / (2.0 * PI);',
+    '  let toMark = abs(fract(turn * 12.0 + 0.5) - 0.5) / 12.0 * 2.0 * PI * r;',
+    '  let wide = select(0.025, 0.05, abs(fract(turn + 0.5) - 0.5) < 0.02);',
+    '  let marked = r > 0.68 && r < 0.86 && toMark < wide;',
+    '  let hands = min(hand(p, fract(hours), 0.70, 0.030), hand(p, hours / 12.0, 0.44, 0.055));',
+    '  let back = select(vec3f(0.55), dial(hours), colored);',
+    '  let c = select(back, vec3f(0.004), marked || hands < 0.0);',
+    '  return select(c, rim, r > 0.90);',
+    '}',
+    'fn perAngle(q: f32, b: f32) -> f32 {',
+    '  return 1.0 / (b * q * q * max(1.0 - q, 1e-4));',
+    '}',
+    '',
+    'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+    '  let n = normalize(u.camFwd + u.tanHalf * (ndc.x * u.aspect * u.camRight + ndc.y * u.camUp));',
+    '  var o = orbitBegin(u.camPos, n, 1.0);',
+    '  var color = vec3f(0.0);',
+    '  var through = 1.0;',
+    '  var p0 = u.camPos;',
+    '  var delay = 0.0;',
+    '  for (var i = 0; i < 700; i++) {',
+    '    var h = 0.03;',
+    '    if (o.q.y > 0.0) {',
+    '      h = min(h, 0.2 * o.q.x / o.q.y);',
+    '    }',
+    '    if (o.q.y < 0.0) {',
+    '      h = min(h, 0.35 * o.q.x / -o.q.y);',
+    '    }',
+    '    let q0 = o.q.x;',
+    '    let mid = binetStep(o.q, 0.5 * h).x;',
+    '    o.q = binetStep(o.q, h);',
+    '    o.phi += h;',
+    '    if (o.q.x > 0.999) {',
+    '      return color;',
+    '    }',
+    '    if (o.q.x < 1.0 / 60.0) {',
+    '      break;',
+    '    }',
+    '    let dt = h / 6.0 * (perAngle(q0, o.b) + 4.0 * perAngle(mid, o.b) + perAngle(o.q.x, o.b));',
+    '    let p1 = (cos(o.phi) * o.X + sin(o.phi) * o.Y) / o.q.x;',
+    '    var best = 2.0;',
+    '    var got = vec3f(0.0);',
+    '    for (var k = 0; k < 5; k++) {',
+    '      let c = clockAt(k);',
+    '      let toCam = normalize(u.camPos - c.pos);',
+    '      let d0 = dot(p0 - c.pos, toCam);',
+    '      let d1 = dot(p1 - c.pos, toCam);',
+    '      if (d0 * d1 <= 0.0 && d0 != d1) {',
+    '        let s = d0 / (d0 - d1);',
+    '        let local = mix(p0, p1, s) - c.pos;',
+    '        let right = normalize(cross(vec3f(0.0, 1.0, 0.0), toCam));',
+    '        let up = cross(toCam, right);',
+    '        var p = vec2f(dot(local, right), dot(local, up)) / c.size;',
+    '        if (d0 < d1) {',
+    '          p.x = -p.x;',
+    '        }',
+    '        if (s < best && dot(p, p) < 1.0 && dot(u.camPos - c.pos, u.camPos - c.pos) > c.size * c.size) {',
+    '          best = s;',
+    '          got = face(p, c.hours - u.seen * c.rate * (delay + s * dt) * ' + E15_HOURS.toFixed(6) + ', c.rim, k == 4);',
+    '        }',
+    '      }',
+    '    }',
+    '    if (p0.y * p1.y < 0.0) {',
+    '      let s = p0.y / (p0.y - p1.y);',
+    '      if (s < best) {',
+    '        let hit = mix(p0, p1, s);',
+    '        let rho = length(hit);',
+    '        let a = u.gas * diskAlpha(rho, 3.0, 9.0);',
+    '        color += through * a * 0.5 * diskLight(rho, atan2(hit.z, hit.x), 3.0, 9.0, 1.0);',
+    '        through *= 1.0 - a;',
+    '      }',
+    '    }',
+    '    if (best < 1.5) {',
+    '      return color + through * got;',
+    '    }',
+    '    delay += dt;',
+    '    p0 = p1;',
+    '  }',
+    '  let d = normalize(p0);',
+    '  return color + through * 0.7 * skyDefault(d, 0.0);',
+    '}'
+  ].join('\n');
+}
+
+var ck = { view: null, last: 0, running: true, seen: 1, own: 0, map: 0, ship: 0, read: [], fly: null, shown: 0, lamp: null };
+
+function ckSetZero() {
+  var i;
+  ck.own = 0;
+  ck.map = 0;
+  ck.ship = 0;
+  for (i = 0; i < CK_CLOCKS.length; i++) {
+    ck.read[i] = 0;
+  }
+  ckShow();
+}
+
+// The three steps of section 2.
+function ckAdvance(seconds) {
+  var own = seconds * fgValue('ckL') / 60;
+  var map = own / e15Hover(ck.view.cam.dist);
+  var i;
+  ck.own += own;
+  ck.map += map;
+  ck.ship += map * e15Hover(E15_SHIP);
+  for (i = 0; i < CK_CLOCKS.length; i++) {
+    ck.read[i] += map * e15Hover(CK_CLOCKS[i].r);
+  }
+}
+
+// Travel time of light between a clock at rE and a camera at rC that goes around the hole by the angle sweep, with b as
+// its impact parameter. The ray comes in to its closest point 1 / um and goes out again (lesson E13).
+function ckSweep(b, rE, rC) {
+  var lo = 0;
+  var hi = 2 / 3;
+  var i;
+  var k;
+  for (i = 0; i < 50; i++) {
+    var m = (lo + hi) / 2;
+    if (m * m - m * m * m < 1 / (b * b)) {
+      lo = m;
+    } else {
+      hi = m;
+    }
+  }
+  var phi = 0;
+  var t = 0;
+  var ends = [1 / rC, 1 / rE];
+  for (k = 0; k < 2; k++) {
+    for (i = 0; i < 400; i++) {
+      var s = (i + 0.5) / 400;
+      var q = lo - (lo - ends[k]) * s * s;
+      var d = 2 * (lo - ends[k]) * s / 400 / Math.sqrt(1 / (b * b) - q * q + q * q * q);
+      phi += d;
+      t += d / (b * q * q * (1 - q));
+    }
+  }
+  return { phi: phi, t: t };
+}
+
+// Age of the image whose light went around the hole by the angle sweep, or -1 if its way has no closest point in between.
+function ckAge(sweep, rE, rC) {
+  var small = Math.min(rE, rC);
+  var lo = 2.59808;
+  var hi = small / Math.sqrt(1 - 1 / small) * 0.99999;
+  var i;
+  if (small <= 1.6 || ckSweep(hi, rE, rC).phi > sweep) {
+    return -1;
+  }
+  for (i = 0; i < 40; i++) {
+    var m = (lo + hi) / 2;
+    if (ckSweep(m, rE, rC).phi > sweep) {
+      lo = m;
+    } else {
+      hi = m;
+    }
+  }
+  return ckSweep(lo, rE, rC).t * E15_HOURS;
+}
+
+// What the two images of clock E show.
+function ckImages() {
+  var c = CK_CLOCKS[4];
+  var B = ck.view.basis();
+  var d = ck.view.cam.dist;
+  var a = Math.acos(fgClamp((B.pos[0] * c.pos[0] + B.pos[1] * c.pos[1] + B.pos[2] * c.pos[2]) / (d * c.r), -1, 1));
+  var near = ckAge(a, c.r, d);
+  var far = ckAge(2 * Math.PI - a, c.r, d);
+  if (near < 0 || far < 0) {
+    return '–';
+  }
+  var rate = ck.seen * e15Hover(c.r);
+  return e15Clock(ck.read[4] - rate * near) + ' and ' + e15Clock(ck.read[4] - rate * far);
+}
+
+function ckShow() {
+  var v = {};
+  var i;
+  for (i = 0; i < CK_CLOCKS.length; i++) {
+    v['h' + i] = ((ck.read[i] % 12) + 12) % 12;
+  }
+  v.seen = ck.seen;
+  ck.view.setValues(v);
+  var s = e15Row('you, at ' + fgFmt(ck.view.cam.dist, 2), e15Clock(ck.own)) + e15Row('ship, at 10.98', e15Clock(ck.ship)) + e15Row('map (very far away)', e15Clock(ck.map));
+  for (i = 0; i < CK_CLOCKS.length; i++) {
+    s += e15Row('clock ' + CK_CLOCKS[i].name + ', at ' + CK_CLOCKS[i].r, e15Clock(ck.read[i]));
+  }
+  s += e15Row('the two images of E show', ckImages());
+  document.getElementById('ckRead').innerHTML = s;
+  ck.lamp.innerHTML = '<span style="opacity:.75">your clock</span><br><b style="font-size:22px;letter-spacing:.5px">' + e15Clock(ck.own) + '</b><br><span style="opacity:.75">you are ' +
+    fgFmt(Math.abs(ck.ship - ck.own), 2) + ' h ' + (ck.ship >= ck.own ? 'younger' : 'older') + '<br>than the crew of the ship</span>';
+}
+
+function ckEase(x) {
+  return x * x * (3 - 2 * x);
+}
+
+function ckStep(t) {
+  var dt = ck.last ? Math.min(t - ck.last, 0.1) : 0;
+  ck.last = t;
+  if (ck.fly) {
+    ck.fly.s = Math.min(1, ck.fly.s + dt / 2.5);
+    var e = ckEase(ck.fly.s);
+    ck.view.cam.yaw = ck.fly.yaw0 + (ck.fly.yaw1 - ck.fly.yaw0) * e;
+    ck.view.cam.pitch = ck.fly.pitch0 + (ck.fly.pitch1 - ck.fly.pitch0) * e;
+    ck.view.cam.dist = ck.fly.dist0 * Math.pow(ck.fly.dist1 / ck.fly.dist0, e);
+    if (ck.fly.s >= 1) {
+      ck.fly = null;
+    }
+  }
+  if (ck.running) {
+    ckAdvance(dt);
+  }
+  if (t - ck.shown > 0.08) {
+    ck.shown = t;
+    ckShow();
+  } else {
+    ckHandsOnly();
+  }
+  return ck.running || ck.fly !== null;
+}
+
+function ckHandsOnly() {
+  var v = {};
+  var i;
+  for (i = 0; i < CK_CLOCKS.length; i++) {
+    v['h' + i] = ((ck.read[i] % 12) + 12) % 12;
+  }
+  ck.view.setValues(v);
+}
+
+function ckWake() {
+  ck.last = 0;
+  ck.view.animate(ckStep);
+}
+
+function ckGo(k) {
+  var c = ck.view.cam;
+  var yaw = 0;
+  var pitch = 0.16;
+  var dist = E15_SHIP;
+  if (k < CK_CLOCKS.length) {
+    var q = CK_CLOCKS[k];
+    yaw = q.az * Math.PI / 180;
+    pitch = Math.asin(q.y / q.r);
+    dist = q.r + 3.2 * q.size;
+  }
+  while (yaw - c.yaw > Math.PI) {
+    yaw -= 2 * Math.PI;
+  }
+  while (yaw - c.yaw < -Math.PI) {
+    yaw += 2 * Math.PI;
+  }
+  ck.fly = { s: 0, yaw0: c.yaw, yaw1: yaw, pitch0: c.pitch, pitch1: pitch, dist0: c.dist, dist1: dist };
+  ckWake();
+}
+
+function ckPlay() {
+  ck.running = !ck.running;
+  document.getElementById('ckPlay').textContent = ck.running ? 'stop the time' : 'let the time run';
+  ckWake();
+}
+
+function ckReset() {
+  ckSetZero();
+  ck.view.requestDraw();
+}
+
+function ckSeen(k) {
+  ck.seen = k === 0 ? 1 : 0;
+  ck.view.set({ seen: ck.seen });
+}
+
+function ckDisk(k) {
+  ck.view.set({ gas: k === 0 ? 0 : 0.5 });
+}
+
+function ckCamera() {
+  ck.fly = null;
+  ckShow();
+}
+
+function ckLapse(v) {
+  return v === 0 ? 'stopped' : (v < 60 ? fgFmt(v, 0) + ' minutes' : (v === 60 ? '1 hour' : fgFmt(v / 60, 2) + ' hours'));
+}
+
+function ckInit() {
+  var host = document.getElementById('ckHost');
+  ck.view = new FragView(host, {
+    aspect: 1.75, code: ckCode(), uniforms: ['h0', 'h1', 'h2', 'h3', 'h4', 'seen', 'gas'], values: { seen: 1, gas: 0 },
+    camera: { yaw: 0, pitch: 0.16, dist: E15_SHIP, fov: 62, minDist: 1.15, maxDist: 25 }
+  });
+  ck.lamp = document.createElement('div');
+  ck.lamp.style.cssText = 'position:absolute;top:10px;right:10px;padding:8px 12px;border-radius:8px;background:rgba(10,12,18,.72);color:#fff;font-size:12.5px;line-height:1.45;text-align:right;pointer-events:none;font-variant-numeric:tabular-nums';
+  host.appendChild(ck.lamp);
+  ck.view.onCamera = ckCamera;
+  fgRange('ckL', ckLapse, null);
+  var i;
+  function goTo(k) {
+    function onGo() {
+      ckGo(k);
+    }
+    return onGo;
+  }
+  for (i = 0; i <= 5; i++) {
+    document.getElementById('ckG' + i).addEventListener('click', goTo(i));
+  }
+  document.getElementById('ckPlay').addEventListener('click', ckPlay);
+  document.getElementById('ckReset').addEventListener('click', ckReset);
+  fgButtons(['ckS0', 'ckS1'], ckSeen, 0);
+  fgButtons(['ckD0', 'ckD1'], ckDisk, 0);
+  ckSetZero();
+  ckWake();
+}
+
+// ---------------------------------------------------------------- Figure 3: falling past the hole
+
+// Path of a ship that starts from rest far away (energy 1) with the closest point rp: from r0 in, and back out to r0.
+// With r = rp + (r0 - rp) s^2 the root at the closest point disappears. Half of the path, from the closest point outward.
+function fbPath(rp, r0) {
+  var l2 = rp * rp / (rp - 1);
+  var n = 24000;
+  var tau = 0;
+  var t = 0;
+  var phi = 0;
+  var pts = [{ r: rp, phi: 0, tau: 0, t: 0 }];
+  var i;
+  for (i = 0; i < n; i++) {
+    // finer near the closest point: s = x^2
+    var x = (i + 0.5) / n;
+    var s = x * x;
+    var ds = 2 * x / n;
+    var r = rp + (r0 - rp) * s * s;
+    var f = 1 - 1 / r;
+    // (dr/dtau)^2 = (r - rp)(r - rp / (rp - 1)) / r^3, written with its roots, so that nothing cancels
+    var d = 2 * Math.sqrt((r0 - rp) * r * r * r / (r - rp / (rp - 1))) * ds;
+    tau += d;
+    t += d / f;
+    phi += d * Math.sqrt(l2) / (r * r);
+    if (i % 8 === 7) {
+      pts.push({ r: r, phi: phi, tau: tau, t: t });
+    }
+  }
+  return pts;
+}
+
+function fbDraw() {
+  var svg = document.getElementById('fbFig');
+  var sz = fgSetup(svg, 1.9, { minH: 420, maxH: 500 });
+  var rp = fgValue('fbR');
+  var m = Math.pow(10, fgValue('fbM'));
+  var hours = E15_HOURS * m / 1e8;
+  var pts = fbPath(rp, E15_SHIP);
+  var last = pts[pts.length - 1];
+  var scale = (sz.H / 2 - 12) / 11.2;
+  var cx = sz.W / 2;
+  var cy = sz.H / 2;
+  var i;
+  fgCircle(svg, cx, cy, 2 * scale, { fill: 'none', stroke: 'var(--muted)', width: 1, dash: '4 4' });
+  fgText(svg, cx, cy + 2 * scale + 15, 'r = 2', { anchor: 'middle', fill: 'var(--muted)', size: 12, halo: true });
+  fgCircle(svg, cx, cy, scale, { fill: '#000', stroke: 'var(--muted)', width: 1 });
+  var path = [];
+  // the closest point is at the top; the way in is the mirror image of the way out
+  for (i = pts.length - 1; i > 0; i--) {
+    path.push([cx + pts[i].r * scale * Math.sin(-pts[i].phi), cy - pts[i].r * scale * Math.cos(pts[i].phi)]);
+  }
+  for (i = 0; i < pts.length; i++) {
+    path.push([cx + pts[i].r * scale * Math.sin(pts[i].phi), cy - pts[i].r * scale * Math.cos(pts[i].phi)]);
+  }
+  fgPath(svg, path, { stroke: 'var(--orange)', width: 1.8 });
+  var total = 2 * last.tau;
+  var marks = 24;
+  var k;
+  var j = 0;
+  for (k = 0; k <= marks / 2; k++) {
+    var want = total * k / marks;
+    while (j < pts.length - 1 && pts[j].tau < want) {
+      j++;
+    }
+    var q = pts[j];
+    fgCircle(svg, cx + q.r * scale * Math.sin(q.phi), cy - q.r * scale * Math.cos(q.phi), 3.6, { fill: 'var(--ink)' });
+    if (k > 0) {
+      fgCircle(svg, cx - q.r * scale * Math.sin(q.phi), cy - q.r * scale * Math.cos(q.phi), 3.6, { fill: 'var(--ink)' });
+    }
+  }
+  var lost = 2 * (last.t - last.tau) * hours;
+  var years = 51 * 365.25 * 24;
+  document.getElementById('fbRead').innerHTML = e15Row('ship’s own time', fbTime(2 * last.tau * hours)) +
+    e15Row('time on the map', fbTime(2 * last.t * hours)) +
+    e15Row('the maneuver costs', fbTime(lost)) +
+    e15Row('rounds around the hole', fgFmt(last.phi / Math.PI, 2)) +
+    e15Row('needed for 51 years', c15Group(years / lost) + ' times more');
+}
+
+function c15Group(v) {
+  if (v < 100) {
+    return fgFmt(v, 1);
+  }
+  return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+function fbTime(h) {
+  if (h < 1) {
+    return fgFmt(h * 60, 0) + ' min';
+  }
+  if (h < 100) {
+    return fgFmt(h, 1) + ' h';
+  }
+  return h < 8766 ? fgFmt(h / 24, 0) + ' days' : fgFmt(h / 8766, 1) + ' years';
+}
+
+function fbMass(e) {
+  var m = Math.pow(10, e);
+  return m < 1e9 ? fgFmt(m / 1e6, m < 1e7 ? 1 : 0) + ' million Suns' : fgFmt(m / 1e9, 1) + ' billion Suns';
+}
+
+function fbInit() {
+  fgRange('fbR', e15Three, fbDraw);
+  fgRange('fbM', fbMass, fbDraw);
+  fgOnResize(document.getElementById('fbBox'), fbDraw);
+}
+
+// ---------------------------------------------------------------- start
+
+function e15Init() {
+  rtInit();
+  fbInit();
+  ckInit();
+}
+
+learnWhenReady(e15Init);
+</script>
+</body>
+</html>

@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C16 — A black hole as large as Gargantua — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style></style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_15_blue_noise.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C15 — Blue noise: turning bands into grain</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="D_01_why_black_holes_spin.html" rel="next">D1 — Why black holes spin <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>A black hole as large as Gargantua</h1>
+<p class="sub">What happens in the shader if the horizon becomes 300 million times larger? For the black hole itself: nothing. For a planet or a spaceship next to it: a disaster, unless you calculate it in its own small world.</p>
+
+<p class="lead">Our black hole has the radius 1. One what? So far it did not matter. But the hole in the film Interstellar has the mass of 100 million Suns, and a radius of 295 million km. If you want one like that, do you type a gigantic number into the shader? Do floats survive that? We first look at what really changes with the size, then we break the shader on purpose, and at the end a planet and a space station stay sharp next to the giant.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Schwarzschild radius</b> $r_s$ (<a href="B_05_schwarzschild_solution.html#9">B5</a>): the radius of the horizon. It is 2.95 km for each solar mass.</li>
+<li><b>Our unit</b> (<a href="C_01_unity_setup.html">C1</a>): in the shaders of this chapter $r_s = 1$. The disk goes from 2 to 10, and the camera is at 10.98.</li>
+<li><b>Acceleration of light</b> (<a href="C_02_bending_rays.html#1">C2</a>): $\vect a = -\frac32\,r_s\,h^2\,\frac{\vect r}{r^5}$. Here $\vect r$ is the position, $r$ its length, and $h$ the length of $\vect r\times\vect v$, which stays the same along the ray.</li>
+<li><b>Orbit equation</b> (<a href="C_12_orbital_plane.html#2">C12</a>): the same path, calculated with $u = 1/r$ in the plane of the ray.</li>
+<li><b>Float</b> (<a href="A_17_floating_point.html#2">A17</a>): a number with about 7 digits. The distance to the next float is called the <b>gap</b>. It is about a ten-millionth of the number itself. The largest float is $3.4\times10^{38}$, everything above is "infinity".</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> If every length grows by the same factor, the picture stays the same, so a larger hole needs no larger numbers, only another meaning of "one unit"; large numbers break formulas like $r^5$, which you cure with $r_s = 1$ or with ratios; and small things next to a large hole need more than 7 digits in any unit, so subtract the camera position in double precision on the CPU and trace them in meters, with straight rays, because near the camera light is straight enough.
+</div>
+
+<h2 id="1">1. How large is large?</h2>
+
+<p>The radius of a black hole grows with its mass, 2.95 km for each Sun. So a hole with a radius of 1 km would have a third of the mass of our Sun. No such hole has ever been found. The lightest known ones have about 3 Suns, and so a radius of about 9 km. Upward there is hardly any limit:</p>
+<div class="tablewrap"><table>
+<tr><th>Black hole</th><th>Mass in Suns</th><th>$r_s$</th><th>light needs for $r_s$</th><th>one orbit at $r = 2\,r_s$</th></tr>
+<tr><td>a toy</td><td class="num">0.34</td><td class="num">1 km</td><td class="num">3.3 millionths of a second</td><td class="num">0.084 ms</td></tr>
+<tr><td>Cygnus X-1</td><td class="num">21</td><td class="num">62 km</td><td class="num">0.2 ms</td><td class="num">5.2 ms</td></tr>
+<tr><td>Sagittarius A*</td><td class="num">4.3 million</td><td class="num">12.7 million km</td><td class="num">42 seconds</td><td class="num">18 minutes</td></tr>
+<tr><td><b>Gargantua</b></td><td class="num">100 million</td><td class="num">295 million km</td><td class="num">985 seconds</td><td class="num">6.9 hours</td></tr>
+<tr><td>M87*</td><td class="num">6.5 billion</td><td class="num">19 billion km</td><td class="num">18 hours</td><td class="num">19 days</td></tr>
+</table></div>
+<p>The mass of 100 million Suns is not in the film itself. It comes from Kip Thorne, the physicist behind the film, who explains it in chapter 6 of his book. A lighter hole would tear Miller's planet apart with its tides (lesson <a href="B_04_einstein_equations.html#8">B4</a>).</p>
+
+<figure>
+<div class="svgfig" id="ldBox"><svg id="ldFig" role="img" aria-label="A ruler from one meter to a trillion kilometers with the radius of the chosen black hole next to the Earth, the Sun and the orbits of planets."></svg></div>
+<div class="ctl">
+  <button id="ldB0" type="button">1 km</button>
+  <button id="ldB1" type="button">Cygnus X-1</button>
+  <button id="ldB2" type="button">Sagittarius A*</button>
+  <button id="ldB3" type="button">Gargantua</button>
+  <button id="ldB4" type="button">M87*</button>
+  <label>mass <input id="ldM" type="range" min="-0.47" max="10" step="0.01" value="8"> <b id="ldMOut"></b></label>
+</div>
+<div class="panel" id="ldRead"></div>
+<figcaption>Figure 1. The radius of a black hole on a ruler where each mark is 10 times farther than the one before. The orange line is $r_s$, the light band is the disk from 2 to 10 $r_s$. Move the mass and watch the last rows: the picture does not care about the size, but times and tides do.</figcaption>
+</figure>
+
+<h2 id="2">2. The picture has no size</h2>
+
+<p>Take a photo of a model train. If the model is good, you cannot tell whether it is large and far away or small and near. For black holes this is exactly true. Let us check it with numbers.</p>
+<p>A light ray is at the distance $r = 4$ from a hole with $r_s = 1$, and its $h$ is 3. How strong is the acceleration? Its length is $\frac32\,r_s\,h^2\,\frac{r}{r^5} = \frac32\,r_s\,\frac{h^2}{r^4}$:</p>
+$$\tfrac32\cdot1\cdot\frac{9}{256} = 0.0527.$$
+<p>Now everything is 10 times larger: $r_s = 10$, $r = 40$. The speed of the ray at the camera is still 1, so $h = r\cdot v_{\text{sideways}}$ is 10 times larger as well, $h = 30$:</p>
+$$\tfrac32\cdot10\cdot\frac{900}{2{,}560{,}000} = 0.00527.$$
+<p>The acceleration is 10 times <b>smaller</b>. But the way is 10 times longer, so the ray has 10 times more time to bend. Both cancel. The ray turns by the same angle, and its path is an exact enlargement of the small one.</p>
+
+<details class="worked"><summary>The proof for every factor $k$</summary>
+<p>Multiply every length by $k$: $r_s$, the position $\vect r$, and the step $\Delta\lambda$ of the integration. The velocity $\vect v$ stays, because it is 1 at the camera.</p>
+<p>$h$ is a length times a velocity, so it becomes $k\,h$. Put this into the acceleration:</p>
+$$\vect a' = -\tfrac32\,(k\,r_s)\,(k\,h)^2\,\frac{k\,\vect r}{(k\,r)^5} = \frac{k\cdot k^2\cdot k}{k^5}\,\vect a = \frac{1}{k}\,\vect a.$$
+<p>In one step, the velocity changes by $\vect a'\,(k\,\Delta\lambda) = \vect a\,\Delta\lambda$. That is the same as before. The position changes by $\vect v\,(k\,\Delta\lambda)$, and that is $k$ times as much as before. So after each step the new position is $k$ times the old one, and the velocity is the same. This is true for the first step, and so for all.</p>
+<p>The camera sees only directions, and an enlargement does not change directions. So the picture is the same.</p>
+</details>
+
+<p>Of course, this works only if you really multiply <b>every</b> length. That is a long list:</p>
+<div class="tablewrap"><table>
+<tr><th>Multiply by $k$</th><th>Divide by $k$</th><th>Leave alone</th></tr>
+<tr><td>$r_s$, inner and outer radius of the disk, its thickness, the size of the noise tiles, all step lengths, the escape radius, the position of the camera, position and radius of the planet</td><td>the extinction of the gas ("how much light is lost <i>per length</i>")</td><td>angles, the field of view, brightness and color, the number of steps, everything that counts tiles around the disk</td></tr>
+</table></div>
+<p>If you forget one, the picture changes. Suppose you only set <code>kRs</code> from 1 to 3 and leave the rest. The horizon now covers the inner part of the disk, which began at 2. The steps near the hole are 3 times too long for it. And the camera at 10.98 is only 3.7 radii away. You did not enlarge the hole, you built another scene.</p>
+
+<h3>Measured</h3>
+<p>I did this with the complete renderer of this chapter in Unity, at 1920 × 1080. Every length was multiplied by $k$, and the picture was compared with the one for $k = 1$:</p>
+<div class="tablewrap"><table>
+<tr><th>$k$</th><th>Pixels that are the same in every digit</th><th>Average difference, of 255 levels</th><th>Time per frame</th></tr>
+<tr><td class="num">1024</td><td class="num">100%</td><td class="num">0</td><td class="num">2.9 ms</td></tr>
+<tr><td class="num">$2^{30}$, about a billion</td><td class="num">100%</td><td class="num">0</td><td class="num">2.9 ms</td></tr>
+<tr><td class="num">1000</td><td class="num">60%</td><td class="num">0.0004</td><td class="num">2.9 ms</td></tr>
+<tr><td class="num">a trillion</td><td class="num">60%</td><td class="num">0.0004</td><td class="num">2.9 ms</td></tr>
+</table></div>
+<p>Why is $2^{30}$ perfect and 1000 not? A float is stored as digits times a power of two. A factor of $2^{30}$ changes only the power. All digits stay, and so every rounding stays the same too. A factor of 1000 changes the digits, and the last one is rounded in another way. You would never see it. But it is a nice trick for tests: scale by a power of two, and demand that <b>nothing</b> changes.</p>
+
+<h2 id="3">3. So what is one unit?</h2>
+
+<p>Here is the good news. To make the hole 300 million times larger, you change <b>nothing</b> in the shader. You only decide what one unit means. For Gargantua:</p>
+<div class="tablewrap"><table>
+<tr><th>Your scene</th><th>One unit is</th><th>The camera at 10.98 $r_s$ is</th></tr>
+<tr><td>$r_s = 1$</td><td class="num">295 million km</td><td class="num">3.2 billion km away</td></tr>
+<tr><td>$r_s = 1000$</td><td class="num">295,000 km</td><td class="num">3.2 billion km away</td></tr>
+</table></div>
+<p>The second row has a surprise. Light flies 299,792 km in one second. So with $r_s = 1000$, one unit is almost exactly one <b>light-second</b>. If you ever built a scene with $r_s = 1000$ and thought of meters, you had a tiny hole of 1 km. Think of light-seconds, and the same scene is Gargantua, without a single change.</p>
+
+<h3>What does change: time</h3>
+<p>The picture is the same, but the film is not. Gas at $r = 2\,r_s$ needs 0.084 milliseconds for one round of the 1 km hole. That is 12,000 rounds per second, and you would see a blur. Around Gargantua, one round takes 6.9 hours. You could look at the disk for a minute and see nothing move.</p>
+<p>The rule is simple. The path gets $k$ times longer, and the speed is the same. So everything takes $k$ times longer. If the inner edge of your disk turns once in 10 seconds, you show Gargantua in time lapse, $24{,}760 / 10 \approx 2500$ times too fast. That is a good choice for a renderer. You only have to know it, for example when you put clocks into the scene (lesson <a href="E_15_clocks_in_the_scene.html">E15</a>).</p>
+
+<div class="callout warn">
+<b>Two different wishes.</b> "I want a gigantic hole" needs no code at all. "I want a gigantic hole <i>and</i> a normal spaceship next to it" is a different matter. That is the rest of this page.
+</div>
+
+<h2 id="4">4. Large numbers: breaking the shader</h2>
+
+<p>What if you really type 295,300,000,000 for $r_s$, because you like meters? The gap is no problem: the digits stay 7, for small and large numbers. The problem is that floats <b>end</b>.</p>
+<p>Look at the acceleration. In lesson C2 we calculated $r^5$ first and divided by it. The fifth power grows extremely fast:</p>
+<div class="tablewrap"><table>
+<tr><th>$r$</th><th>$r^2$</th><th>$r^5$</th><th></th></tr>
+<tr><td class="num">10</td><td class="num">100</td><td class="num">100,000</td><td>fine</td></tr>
+<tr><td class="num">10,000</td><td class="num">$10^8$</td><td class="num">$10^{20}$</td><td>fine</td></tr>
+<tr><td class="num">$10^7$</td><td class="num">$10^{14}$</td><td class="num">$10^{35}$</td><td>still fine</td></tr>
+<tr><td class="num">$10^8$</td><td class="num">$10^{16}$</td><td class="num">$10^{40}$</td><td><b>infinity</b>, the largest float is $3.4\times10^{38}$</td></tr>
+</table></div>
+<p>The border is at $r = 5.1\times10^7$. What does the shader do beyond it? It calculates $-\frac32\,r_s\,h^2 / \infty$, and that is <b>zero</b>. There is no error message and no black pixel. The light simply flies straight on. So the most famous black hole of cinema becomes a small black ball in front of a flat ring:</p>
+
+<figure>
+<div id="scHost"></div>
+<div class="ctl">
+  <button id="scM0" type="button">$r^5$, as in C2</button>
+  <button id="scM1" type="button">ratios</button>
+  <button id="scM2" type="button">$r_s = 1$ in the shader</button>
+</div>
+<div class="ctl">
+  <button id="scP0" type="button">$r_s = 1$</button>
+  <button id="scP1" type="button">$10^7$</button>
+  <button id="scP2" type="button">Gargantua in meters</button>
+  <label>$r_s$ in the scene <input id="scE" type="range" min="0" max="20" step="0.01" value="0"> <b id="scEOut"></b></label>
+</div>
+<div class="panel" id="scRead"></div>
+<figcaption>Figure 2. Live, with the real floats of your graphics card. All lengths grow together, so the picture should never change. Take the first formula and move the slider slowly from $10^6$ to $10^8$. The bending disappears first where the light is far out, because $r^5$ overflows there first, and at last near the hole. With ratios the picture is good until $10^{18}$. With $r_s = 1$ the large number never reaches the shader.</figcaption>
+</figure>
+
+<p>Here are the numbers from Unity, for the same scene with clouds and planet. A pixel is "wrong" if it is off by more than 8 of 255 levels:</p>
+<div class="tablewrap"><table>
+<tr><th>$r_s$</th><th>3D formula with $r^5$</th><th>Orbit equation of C12</th></tr>
+<tr><td class="num">0.001</td><td>good</td><td><b>0.6% wrong</b>: a second black ball</td></tr>
+<tr><td class="num">1 to $10^6$</td><td>good</td><td>good</td></tr>
+<tr><td class="num">$10^7$</td><td><b>14% wrong</b></td><td>good</td></tr>
+<tr><td class="num">$3\times10^{11}$ (Gargantua in meters)</td><td><b>17% wrong</b>: no bending at all</td><td>good</td></tr>
+<tr><td class="num">$10^{15}$</td><td><b>17% wrong</b></td><td>good</td></tr>
+<tr><td class="num">$10^{18}$</td><td><b>17% wrong</b></td><td><b>31% wrong</b>: only the sky is left</td></tr>
+</table></div>
+<p>The orbit equation is much tougher, because it has no fifth power. $u'' = \frac32\,r_s\,u^2 - u$ needs only a square. And $u = 1/r$ gets smaller, not larger. That is why it does not break at the top end of the floats, but at the bottom end. The smallest normal float is $1.2\times10^{-38}$, and the graphics card rounds everything below it to zero. At $r > 9\times10^{18}$, $u^2$ is zero. The angle of the next step is $\Delta\phi = \Delta\lambda\,h\,u^2$, so it is zero as well, and the ray never leaves the camera.</p>
+
+<h3>A fixed threshold is a length too</h3>
+<p>The first row of the table is strange. Why does a <i>small</i> scene break? Lesson C12 has a line for rays that aim exactly at the center, because they have no plane. In the version that I measured, it was <code>if (h &lt; 0.001)</code>. For $r_s = 1$ this catches almost no pixel. But for $r_s = 0.001$, all rays in the middle of the picture have such a small $h$. The shader treats them as if they aimed exactly at the center, and draws a second black ball there.</p>
+<p>(With the 0.000001 of lesson C12, the same happens in a scene that is another 1000 times smaller.)</p>
+<p>0.001 looks like a harmless "very small number". But it is a length, and it should have been in the list of section 2. Whenever you write such a number, ask: small compared to <b>what</b>? The answer belongs into the code: <code>if (h &lt; 0.001 * kRs)</code>.</p>
+
+<h2 id="5">5. Two cures for large numbers</h2>
+
+<p><b>Cure 1: $r_s = 1$.</b> The best cure is to never give the shader a large number. The script knows the real size and divides by it. In the shader, everything stays between about 0.01 and 100.</p>
+<p><b>Cure 2: ratios.</b> If you must keep large numbers, divide <i>early</i>. Every formula of a black hole can be written with ratios of lengths, because the picture has no size. Take the acceleration:</p>
+$$\tfrac32\,r_s\,\frac{h^2}{r^5}\,\vect r = \tfrac32\cdot\frac{r_s}{r}\cdot\frac{h^2}{r^2}\cdot\frac{\vect r}{r^2}.$$
+<p>Count the $r$ on the right side: one, two and two make five. Nothing has changed, only the order. But $\frac{r_s}{r}$ is a number like 0.1, and $\frac{h^2}{r^2}$ is at most about 1. The largest thing that ever appears is $r^2$.</p>
+<p>The test "does this ray fall in?" of lesson <a href="C_04_early_exit.html">C4</a> is even worse than $r^5$ looks. It compares $4\,h^2r^3$ with $27\,r_s^2\,(r^3 - r_s h^2)$. Both sides are fifth powers of a length, and one has the factor 27. Divide both sides by $r^5$, and use the names $s = \frac{r_s}{r}$ and $q = \frac{h^2}{r^2}$:</p>
+$$4\,q \;\lt\; 27\,s^2\,(1 - s\,q).$$
+
+<details class="worked"><summary>The division, step by step</summary>
+<p>Left side: $\dfrac{4\,h^2r^3}{r^5} = 4\,\dfrac{h^2}{r^2} = 4q$.</p>
+<p>Right side: $\dfrac{27\,r_s^2\,(r^3 - r_sh^2)}{r^5} = 27\,\dfrac{r_s^2}{r^2}\cdot\dfrac{r^3 - r_sh^2}{r^3}$. The first factor is $s^2$. The second one is $1 - \dfrac{r_s}{r}\cdot\dfrac{h^2}{r^2} = 1 - s\,q$.</p>
+<p>Example with $r_s = 1$, $r = 11$, $h = 2.5$: $s = 0.0909$, $q = 0.0517$. Left: 0.207. Right: $27\cdot0.00826\cdot0.9953 = 0.222$. The left side is smaller, so the ray falls in. With all lengths a billion times larger, $s$ and $q$ are the same, and so is the answer.</p>
+</details>
+
+<p>In code:</p>
+<div class="codefile">ScaleFree.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// The acceleration of light (lesson C2), written with ratios. Nothing larger than r * r appears.
+float3 GetAccelerationScaleFree(float3 pos, float h2, float rs)
+{
+    float r2 = dot(pos, pos);
+    float s = rs / sqrt(r2);                    // rs / r
+    float q = h2 / r2;                          // (h / r)^2
+    return (-1.5 * s * q / r2) * pos;
+}
+
+// Does the ray fall in? Lesson C4, for a ray with speed 1 at the camera, written with ratios.
+bool IsCapturedScaleFree(float3 pos, float3 dir, float rs)
+{
+    float r = length(pos);
+    float3 up = pos / r;
+    float3 side = cross(up, dir);
+    float q = dot(side, side);                  // (h / r)^2, without squaring a length
+    float s = rs / r;
+    return dot(up, dir) &lt; 0.0 &amp;&amp; 4.0 * q &lt; 27.0 * s * s * (1.0 - s * q);
+}</code></pre>
+
+<h2 id="6">6. The real problem: small things next to a giant</h2>
+
+<p>Now we add a planet. It has the size of the Earth, a radius of 6371 km, and it orbits Gargantua at $8.9\,r_s$. That is 2.6 billion km from the center. We calculate in meters, with a formula that does not overflow. What can go wrong?</p>
+<p>The position of the planet is a number like 2,600,000,000,000. A float has 7 digits:</p>
+$$2{,}600{,}000{,}\underbrace{000{,}000}_{\text{not stored}}$$
+<p>The gap to the next float is 262,144 m. In other words: along this axis, all points in the world of the shader are 262 km apart. There is nothing between them. The planet is only 24 gaps from its center to its surface. It is made of building blocks.</p>
+<p>And a space station with a length of 100 m? The gap is 2600 times longer than the station. The station and the camera next to it are at the same point, or 262 km apart. There is no third possibility.</p>
+
+<figure>
+<div class="svgfig" id="gpBox"><svg id="gpFig" role="img" aria-label="A circle with the radius of the Earth, and the same circle with each point moved to the nearest float, which makes a staircase."></svg></div>
+<div class="ctl">
+  <label>mass of the hole <input id="gpM" type="range" min="6" max="10" step="0.02" value="8"> <b id="gpMOut"></b></label>
+</div>
+<div class="panel" id="gpRead"></div>
+<figcaption>Figure 3. A cut through a planet of the size of the Earth, at $8.9\,r_s$. Dashed: the true circle. Orange: the same points, stored as floats in meters. The faint lines are the places where floats exist. Next to Sagittarius A* (4.3 million Suns) it is round, next to Gargantua it has corners, and next to M87* it is a brick.</figcaption>
+</figure>
+
+<h3>Do other units help?</h3>
+<p>It is tempting to say: so let us use $r_s = 1$, then the numbers are small. Try it. The planet is at 8.9. The gap there is 0.00000095. In units of $r_s$ that sounds tiny. But one $r_s$ is 295 million km, so the gap is 282 <b>km</b>. We have won nothing.</p>
+<p>It has to be like this. A float has 7 digits, whatever the unit is. From $2.6\times10^{12}$ m down to 1 m, there are 13. Units move the decimal point. They do not add digits.</p>
+
+<h2 id="7">7. Two worlds</h2>
+
+<p>Where do the digits get lost? Not in the intersection of a ray and a sphere. This calculation needs only the position of the planet <b>relative to the camera</b>, for example "18,000 km in front of me". That is a small number, and a float can store it to within 1 m or 2 m. The digits get lost before, when both large positions are rounded:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>exact, in km</th><th>as a float in meters, in km</th></tr>
+<tr><td>planet</td><td class="num">2,625,518,711</td><td class="num">2,625,518,698</td></tr>
+<tr><td>camera</td><td class="num">2,625,500,711</td><td class="num">2,625,500,611</td></tr>
+<tr><td>difference</td><td class="num"><b>18,000</b></td><td class="num"><b>18,088</b></td></tr>
+</table></div>
+<p>The planet is suddenly 88 km farther away. And when the camera moves on a little, it jumps to the next gap, and the planet shakes.</p>
+<p>So change the order: <b>first subtract, then round</b>. That is the rule of lesson <a href="A_17_floating_point.html#3">A17</a> again. The subtraction happens in the script, with <code>double</code>, a number with 16 digits. At this distance its gap is half a millimeter. Then the difference becomes a float.</p>
+
+<figure>
+<div id="plHost"></div>
+<div class="ctl">
+  <button id="plM0" type="button">world, in meters</button>
+  <button id="plM1" type="button">world, in $r_s$</button>
+  <button id="plM2" type="button">relative to the camera</button>
+  <span>show:</span>
+  <button id="plO0" type="button">planet, 12,742 km</button>
+  <button id="plO1" type="button">station, 100 m</button>
+</div>
+<div class="ctl">
+  <label>mass of the hole <input id="plE" type="range" min="0" max="10" step="0.02" value="8"> <b id="plEOut"></b></label>
+  <button id="plGo" type="button">let it orbit</button>
+</div>
+<div class="panel" id="plRead"></div>
+<figcaption>Figure 4. Live, with the real floats of your graphics card. The object is at $8.9\,r_s$, and the camera flies next to it. Begin with the planet and move the mass up to 10 billion Suns. Then press "let it orbit": object and camera move together, so the picture should stand still. For the station, begin at 1 Sun and see how early it breaks. "Relative to the camera" is right in all cases.</figcaption>
+</figure>
+
+<h3>Is light straight enough?</h3>
+<p>There is one catch. Relative to the camera, the center of the hole is a gigantic number again. So we cannot bend the light in this small world. We must treat it as straight. When is that allowed?</p>
+<p>Take a ray that starts sideways, at right angles to the direction of the hole. Then $h = r$, and the acceleration is $\frac32\,r_s\,\frac{r^2}{r^4} = \frac{3\,r_s}{2\,r^2}$. After a way of the length $L$, a steady acceleration $a$ has moved the light to the side by $\frac12\,a\,L^2$, like a falling stone. Seen from the camera, that is an angle of</p>
+$$\frac{\text{sideways}}{L} = \tfrac12\,a\,L = \frac{3\,r_s\,L}{4\,r^2}.$$
+<p>One pixel of our camera is an angle of 0.00107 (60° on 1080 pixels). We allow half a pixel, 0.00053. At $r = 10.98$, with $r_s = 1$:</p>
+$$L = \frac{4\,r^2}{3}\cdot0.00053 = \frac{4\cdot120.6}{3}\cdot0.00053 = 0.086.$$
+<p>That does not sound like much. But the unit is $r_s$. For Gargantua, 0.086 is <b>25 million km</b>. That is 66 times the distance from the Earth to the Moon. You can put a planet with all its moons and a fleet of spaceships there, and draw everything with straight rays. (I checked the formula with a complete integration: at this distance the error is 0.50 pixels.)</p>
+<p>The makers of the film did the same. Parts of the disk that were very close to the camera were calculated as if spacetime were flat, to save time.</p>
+
+<h3>Do the two worlds meet?</h3>
+<p>Each world has its own error. In the near world, straight light gets more wrong with the distance. In the far world, a gap of a fixed size looks <i>smaller</i> with the distance. Figure 5 shows both.</p>
+
+<figure>
+<div class="svgfig" id="mtBox"><svg id="mtFig" role="img" aria-label="Error in pixels against the distance from the camera. The error of straight rays rises, the error of float positions falls, and they cross far below one pixel."></svg></div>
+<div class="ctl">
+  <label>camera at $r$ = <input id="mtR" type="range" min="1.6" max="20" step="0.02" value="10.98"> <b id="mtROut"></b> $r_s$</label>
+</div>
+<div class="panel" id="mtRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> near world: straight rays, meters</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> far world: bent rays, one float gap in $r_s$</span>
+</div>
+<figcaption>Figure 5. The error in pixels of an object at the distance $L$ from the camera, both axes with powers of 10. The horizontal line is half a pixel. In the green range, both worlds are good enough. So there is no hole between them.</figcaption>
+</figure>
+
+<p>They meet, and with a lot of room. At the distance where both errors are the same, each is only about a tenth of a pixel. So the rule is easy:</p>
+<ul>
+<li><b>Closer than about $0.0005\,r^2$</b> (with $r$ and the result in $r_s$): near world. Relative to the camera, meters, straight rays.</li>
+<li><b>Farther away:</b> far world. $r_s = 1$, bent rays, as always.</li>
+</ul>
+<p>At the camera of our scene this is $0.0005\cdot120.6 = 0.06\,r_s$, 18 million km for Gargantua.</p>
+
+<h2 id="8">8. The code</h2>
+
+<p>The script keeps all positions in double precision. A <code>Transform</code> in Unity cannot do that, because it stores floats. So we need our own small type:</p>
+<div class="codefile">TwoWorlds.cs</div>
+<pre class="language-csharp"><code class="language-csharp">// A position in meters from the center of the black hole. A double has 16 digits.
+public struct Double3
+{
+    public double x, y, z;
+    public Double3(double x, double y, double z) { this.x = x; this.y = y; this.z = z; }
+}
+
+public class TwoWorlds
+{
+    const double kMetersPerSun = 2953.34;           // Schwarzschild radius of one solar mass
+    public double massInSuns = 1e8;                 // Gargantua
+    public Double3 cameraPos;                       // in meters
+    public Double3 planetPos;                       // in meters
+    public double planetRadius = 6.371e6;
+
+    public void SetUniforms(ComputeShader shader)
+    {
+        double rs = massInSuns * kMetersPerSun;
+
+        // Far world: divide by rs, so that the shader only sees numbers like 10.98.
+        shader.SetVector("g_CameraPos", new Vector3((float)(cameraPos.x / rs),
+            (float)(cameraPos.y / rs), (float)(cameraPos.z / rs)));
+
+        // Near world: subtract first, in double. The result is small and may be a float.
+        shader.SetVector("g_PlanetFromCamera", new Vector3((float)(planetPos.x - cameraPos.x),
+            (float)(planetPos.y - cameraPos.y), (float)(planetPos.z - cameraPos.z)));
+        shader.SetFloat("g_PlanetRadius", (float)planetRadius);
+    }
+}</code></pre>
+<p>In the shader, the near world comes first. If the ray hits something there, we are done. If not, the ray goes on into the far world, exactly as before:</p>
+<div class="codefile">NearWorld.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">float3 g_PlanetFromCamera;      // in meters, subtracted in double precision by the script
+float g_PlanetRadius;           // in meters
+
+// A straight ray from the camera against the planet. dir must have the length 1.
+bool HitNearPlanet(float3 dir, out float3 normal)
+{
+    float along = dot(g_PlanetFromCamera, dir);             // how far until we pass the center
+    float3 miss = g_PlanetFromCamera - along * dir;         // by how much we miss it, sideways
+    float under = g_PlanetRadius * g_PlanetRadius - dot(miss, miss);
+
+    normal = 0.0;
+    if (along &lt; 0.0 || under &lt; 0.0)
+    {
+        return false;
+    }
+    normal = -(miss + sqrt(under) * dir) / g_PlanetRadius;  // from the center to the hit point
+    return true;
+}</code></pre>
+<p>This is not the formula from lesson <a href="C_08_opaque_objects.html#1">C8</a>. There we calculated $b^2 - c$, with $c = |\vect o|^2 - R^2$. For a small sphere far away, $b^2$ and $c$ are two huge, almost equal numbers, and their difference has few digits left. Here we first calculate the vector by which the ray misses the center. It is as small as the planet, so its square loses nothing.</p>
+<p>And why is the normal right? The hit point is <code>(along - sqrt(under)) * dir</code>. Subtract the center, $\text{along}\cdot\text{dir} + \text{miss}$. The large number "along" cancels <b>on paper</b>, and what is left is $-\text{miss} - \sqrt{\text{under}}\;\text{dir}$. A large number that never appears cannot cause a rounding error.</p>
+<p>In Unity, I put a planet of the size of the Earth next to a growing hole. With the world position, at the size of Gargantua, 2% of the pixels were wrong, with visible blocks on the surface. With a hole 20 times larger, the planet consisted of a few slabs. With the camera-relative version, the picture was the same for all sizes.</p>
+
+<h3>The same rule for the camera</h3>
+<p>If you fly a spaceship at 1 km per second, it moves 17 m in one frame. Added to a float position with a gap of 262 km, the result is: nothing. The ship stands still. So the flight must be added up in double precision too. Only the small world around the camera (the ship, its cockpit, a planet) consists of normal Unity objects, with the camera at the origin. This trick is called a <b>floating origin</b>, and every space game needs it, with or without a black hole.</p>
+
+<h2 id="9">9. Check yourself</h2>
+<details class="worked"><summary>Your scene has $r_s = 1$ and the extinction of the gas is 100. You want $r_s = 1000$ with the same picture. What is the new extinction?</summary>
+<p>0.1. The extinction says how much light is lost per length. The way through the gas is 1000 times longer, so each unit of length must take 1000 times less.</p>
+</details>
+<details class="worked"><summary>Your disk has the inner edge at 2 $r_s$ and turns there once in 10 seconds. How heavy must the hole be, so that this is real time?</summary>
+<p>One round takes 24,760 seconds for 100 million Suns, and time grows with the mass. So $10^8\cdot\frac{10}{24{,}760} \approx 40{,}000$ Suns. Its radius is 120,000 km, twice the radius of Saturn.</p>
+</details>
+<details class="worked"><summary>In which unit is the gap at the planet smallest: meters, kilometers or $r_s$?</summary>
+<p>It is about the same in all three. In meters it is 262 km, in $r_s$ it is 282 km. It changes a little, by a factor of 2 at most, because the gap jumps at powers of two. But 7 digits stay 7 digits.</p>
+</details>
+<details class="worked"><summary>The camera is at $r = 2$, very close to Gargantua. How far may a spaceship be away from you, so that you can draw it with straight rays?</summary>
+<p>$L = \frac{4\cdot2^2}{3}\cdot0.00053 = 0.0028\,r_s$, about 840,000 km. The box is 30 times smaller than at $r = 10.98$, but still larger than the orbit of the Moon.</p>
+</details>
+<details class="worked"><summary>A colleague fixes the overflow with <code>min(r5, 3e38)</code>. Is that a cure?</summary>
+<p>No. Then there is no infinity any more, but $r^5$ is still wrong, only in another way. The light bends too much far out. A clamp hides an overflow. Ratios avoid it.</p>
+</details>
+
+<h2 id="10">10. Takeaways</h2>
+<ul>
+<li>The picture of a black hole has no size. If all lengths grow together, nothing changes, and the extinction must shrink.</li>
+<li>What changes is time: 100 million Suns make one round at $2\,r_s$ last 6.9 hours.</li>
+<li>With $r_s = 1000$, one unit is one light-second for a hole of 100 million Suns.</li>
+<li>$r^5$ overflows beyond $r = 5\times10^7$, silently: the light flies straight on. Use $r_s = 1$, or divide early.</li>
+<li>Fixed thresholds are lengths. Compare with $r_s$.</li>
+<li>Small objects next to a large hole need more than 7 digits, in every unit. Subtract the camera in double precision, and use straight rays in meters up to about $0.0005\,r^2$.</li>
+</ul>
+
+<p class="small">References: The mass and the size of Gargantua: K. S. Thorne, <i>The Science of Interstellar</i>, Norton (2014), chapter 6. Layers close to the camera in flat spacetime: O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie <i>Interstellar</i>", <i>Classical and Quantum Gravity</i> 32, 065001 (2015), appendix A.6. Cygnus X-1: J. C. A. Miller-Jones et al., "Cygnus X-1 contains a 21-solar mass black hole", <i>Science</i> 371, 1046 (2021). M87*: Event Horizon Telescope Collaboration, <i>Astrophysical Journal Letters</i> 875, L1 (2019). The sphere test: E. Haines, J. Günther and T. Akenine-Möller, "Precision improvements for ray/sphere intersection", <i>Ray Tracing Gems</i>, chapter 7 (2019). Floating origin: C. Thorne, "Using a floating origin to improve fidelity and performance of large, distributed virtual worlds", <i>Proc. Int. Conf. on Cyberworlds</i> (2005).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_15_blue_noise.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C15 — Blue noise: turning bands into grain</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="D_01_why_black_holes_spin.html" rel="next">D1 — Why black holes spin <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/fragview.js"></script>
+<script>
+// ---------------------------------------------------------------- small helpers
+
+var C16_KM_PER_SUN = 2.95334;
+var C16_C = 299792.458;
+var C16_ORBIT = 8.89;            // the planet's distance from the center, in rs
+var C16_PIXEL = 2 * Math.tan(Math.PI / 6) / 1080;
+
+function c16Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+// The gap from the float nearest to x to the next larger one.
+function c16Gap(x) {
+  var b = new Float32Array([x]);
+  var n = new Uint32Array(b.buffer);
+  var a = b[0];
+  n[0]++;
+  return b[0] - a;
+}
+
+function c16Group(v) {
+  return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+function c16Km(km) {
+  if (km < 1e-3) {
+    return fgSci(km * 1e6, 1) + ' mm';
+  }
+  if (km < 1) {
+    return fgFmt(km * 1000, km < 0.01 ? 1 : 0) + ' m';
+  }
+  if (km < 1e6) {
+    return (km < 100 ? fgFmt(km, 1) : c16Group(km)) + ' km';
+  }
+  if (km < 1e9) {
+    return fgFmt(km / 1e6, km < 1e8 ? 1 : 0) + ' million km';
+  }
+  if (km < 1e12) {
+    return fgFmt(km / 1e9, km < 1e11 ? 1 : 0) + ' billion km';
+  }
+  return fgFmt(km / 1e12, 1) + ' trillion km';
+}
+
+function c16Time(s) {
+  if (s < 1e-3) {
+    return fgSci(s * 1000, 2) + ' ms';
+  }
+  if (s < 1) {
+    return fgFmt(s * 1000, 1) + ' ms';
+  }
+  if (s < 120) {
+    return fgFmt(s, 1) + ' s';
+  }
+  if (s < 7200) {
+    return fgFmt(s / 60, 1) + ' minutes';
+  }
+  if (s < 172800) {
+    return fgFmt(s / 3600, 1) + ' hours';
+  }
+  if (s < 3.156e7) {
+    return fgFmt(s / 86400, 0) + ' days';
+  }
+  return fgFmt(s / 3.156e7, 1) + ' years';
+}
+
+function c16Suns(m) {
+  if (m < 1000) {
+    return fgFmt(m, m < 10 ? 2 : 0) + (m === 1 ? ' Sun' : ' Suns');
+  }
+  if (m < 1e6) {
+    return c16Group(Number(m.toPrecision(2))) + ' Suns';
+  }
+  if (m < 1e9) {
+    return fgFmt(m / 1e6, m < 1e7 ? 1 : 0) + ' million Suns';
+  }
+  if (m < 1e12) {
+    return fgFmt(m / 1e9, 1) + ' billion Suns';
+  }
+  return fgSci(m, 1) + ' Suns';
+}
+
+function c16SunsOf(e) {
+  return c16Suns(Math.pow(10, e));
+}
+
+// ---------------------------------------------------------------- Figure 1: the ruler
+
+var LD_MARKS = [
+  [8.849, 'Mount Everest'], [6371, 'radius of the Earth'], [384400, 'distance of the Moon'], [696000, 'radius of the Sun'],
+  [1.496e8, 'orbit of the Earth'], [4.5e9, 'orbit of Neptune'], [4.0e13, 'the nearest star']
+];
+var LD_PRESETS = [1 / C16_KM_PER_SUN, 21.2, 4.3e6, 1e8, 6.5e9];
+
+function ldDraw() {
+  var svg = document.getElementById('ldFig');
+  var sz = fgSetup(svg, 4.6, { minH: 230 });
+  var m = Math.pow(10, fgValue('ldM'));
+  var rs = m * C16_KM_PER_SUN;
+  var box = { x: 26, y: 30, w: sz.W - 52, h: sz.H - 66 };
+  var sx = fgScale(-1, 14, box.x, box.x + box.w);
+  var i;
+  var axis = box.y + box.h;
+  fgLine(svg, box.x, axis, box.x + box.w, axis, 'var(--axis)', 1.4);
+  for (i = -1; i <= 14; i++) {
+    fgLine(svg, sx(i), axis, sx(i), axis + 5, 'var(--axis)', 1);
+    if (i % 3 === 0) {
+      fgText(svg, sx(i), axis + 20, ['1 km', '1000 km', '1 million km', '1 billion km', '1 trillion km'][i / 3], { anchor: 'middle', fill: 'var(--muted)', size: 11.5 });
+    }
+  }
+  var a = sx(Math.log10(rs));
+  fgEl('rect', { x: sx(Math.log10(2 * rs)), y: box.y, width: sx(Math.log10(10 * rs)) - sx(Math.log10(2 * rs)), height: box.h, fill: 'var(--orange)', 'fill-opacity': 0.16 }, svg);
+  fgLine(svg, a, box.y - 6, a, axis, 'var(--orange)', 3);
+  fgText(svg, a, box.y - 12, c16Km(rs), { anchor: 'middle', fill: 'var(--orange)', size: 13, halo: true });
+  for (i = 0; i < LD_MARKS.length; i++) {
+    var x = sx(Math.log10(LD_MARKS[i][0]));
+    var y = box.y + 16 + (i % 3) * (box.h - 34) / 2;
+    fgLine(svg, x, y + 5, x, axis, 'var(--muted)', 1, { dash: '3 4' });
+    fgCircle(svg, x, axis, 3, { fill: 'var(--ink)' });
+    fgText(svg, x + (i === LD_MARKS.length - 1 ? 0 : 5), y, LD_MARKS[i][1], { anchor: i === LD_MARKS.length - 1 ? 'end' : 'start', fill: 'var(--ink)', size: 12, halo: true });
+  }
+  var unit = rs / C16_C;
+  document.getElementById('ldRead').innerHTML = c16Row('radius $r_s$', c16Km(rs)) +
+    c16Row('light needs for this length', c16Time(unit)) +
+    c16Row('one orbit of the gas at $2\\,r_s$', c16Time(2 * Math.PI * 4 * unit)) +
+    c16Row('one orbit at $10\\,r_s$', c16Time(2 * Math.PI * Math.sqrt(2000) * unit)) +
+    c16Row('tide at the horizon, on a person of 2 m (lesson B4)', fgSci(2 * C16_C * C16_C / (rs * rs), 1) + ' m/s²');
+  learnRenderMath(document.getElementById('ldRead'));
+}
+
+function ldPreset(k) {
+  var input = document.getElementById('ldM');
+  input.value = Math.log10(LD_PRESETS[k]);
+  input.dispatchEvent(new Event('input'));
+}
+
+function ldInit() {
+  fgRange('ldM', c16SunsOf, ldDraw);
+  fgButtons(['ldB0', 'ldB1', 'ldB2', 'ldB3', 'ldB4'], ldPreset, 3);
+  fgOnResize(document.getElementById('ldBox'), ldDraw);
+}
+
+// ---------------------------------------------------------------- Figure 2: a scene that grows, live
+
+var SC_CODE = [
+  '// Every length is multiplied by rs, with 32-bit floats. mode 0: r^5 as in lesson C2, 1: ratios.',
+  'fn accel(pos: vec3f, h2: f32) -> vec3f {',
+  '  let r2 = dot(pos, pos);',
+  '  if (u.mode < 0.5) {',
+  '    let r5 = r2 * r2 * sqrt(r2);',
+  '    return (-1.5 * u.rs * h2 / r5) * pos;',
+  '  }',
+  '  let s = u.rs / sqrt(r2);',
+  '  let q = h2 / r2;',
+  '  return (-1.5 * s * q / r2) * pos;',
+  '}',
+  '',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  var vel = normalize(u.camFwd + u.tanHalf * (ndc.x * u.aspect * u.camRight + ndc.y * u.camUp));',
+  '  var pos = u.camPos * u.rs;',
+  '  let L = cross(pos, vel);',
+  '  let h2 = dot(L, L);',
+  '  let h = length(cross(u.camPos, vel));',
+  '  var color = vec3f(0.0);',
+  '  var through = 1.0;',
+  '  for (var i = 0; i < 400; i++) {',
+  '    let r = length(pos) / u.rs;',
+  '    if (r < 1.0) {',
+  '      return color;',
+  '    }',
+  '    if (r > 30.0) {',
+  '      break;',
+  '    }',
+  '    let rEff = min(max(r, h), 1.5 * r);',
+  '    var dt = mix(0.03, 0.6, clamp((rEff - 1.5) / 8.5, 0.0, 1.0));',
+  '    if (r > 15.0) {',
+  '      dt = 3.0;',
+  '    }',
+  '    dt *= u.rs;',
+  '    let a1 = accel(pos, h2);',
+  '    let v2 = vel + 0.5 * dt * a1;',
+  '    let a2 = accel(pos + 0.5 * dt * vel, h2);',
+  '    let v3 = vel + 0.5 * dt * a2;',
+  '    let a3 = accel(pos + 0.5 * dt * v2, h2);',
+  '    let v4 = vel + dt * a3;',
+  '    let a4 = accel(pos + dt * v3, h2);',
+  '    let next = pos + dt / 6.0 * (vel + 2.0 * v2 + 2.0 * v3 + v4);',
+  '    vel += dt / 6.0 * (a1 + 2.0 * a2 + 2.0 * a3 + a4);',
+  '    if (pos.y * next.y < 0.0) {',
+  '      let hit = mix(pos, next, pos.y / (pos.y - next.y)) / u.rs;',
+  '      let rho = length(hit);',
+  '      let alpha = diskAlpha(rho, 2.0, 10.0);',
+  '      color += through * alpha * 5.0 * diskLight(rho, atan2(hit.z, hit.x), 2.0, 10.0, 2.0);',
+  '      through *= 1.0 - alpha;',
+  '    }',
+  '    pos = next;',
+  '  }',
+  '  let d = normalize(vel);',
+  '  return color + through * skyDefault(select(vec3f(0.0, 1.0, 0.0), d, d.x * d.x + d.y * d.y + d.z * d.z > 0.5), 0.0);',
+  '}'
+].join('\n');
+
+var sc = { mode: 0, view: null };
+
+function scVerdict(rs, broken) {
+  if (sc.mode === 2) {
+    return 'always good: the shader calculates with 1';
+  }
+  if (sc.mode === 0) {
+    if (broken > 11) {
+      return 'good';
+    }
+    return broken < 1 ? 'broken: no bending anywhere' : 'broken: no bending outside ' + fgFmt(broken, 1) + ' $r_s$';
+  }
+  return 11 * rs < Math.sqrt(3.4028235e38) ? 'good' : 'broken: even $r^2$ overflows';
+}
+
+function scUpdate() {
+  var e = fgValue('scE');
+  var rs = Math.pow(10, e);
+  var limit = Math.pow(3.4028235e38, 0.2);
+  sc.view.set({ rs: sc.mode === 2 ? 1 : rs, mode: sc.mode === 2 ? 1 : sc.mode });
+  var r5 = Math.pow(10.98 * rs, 5);
+  document.getElementById('scRead').innerHTML = c16Row('$r_s$ in the scene', fgSci(rs, 1)) +
+    c16Row('if one unit is a meter, the hole has', rs < 1000 ? 'much less than one Sun' : c16Suns(rs / 1000 / C16_KM_PER_SUN)) +
+    c16Row('$r^5$ at the camera', fgSci(r5, 1) + (r5 > 3.4028235e38 ? ' → stored as infinity' : '')) +
+    c16Row('$r^2$ at the camera', fgSci(Math.pow(10.98 * rs, 2), 1) + (Math.pow(10.98 * rs, 2) > 3.4028235e38 ? ' → stored as infinity' : '')) +
+    c16Row('picture', scVerdict(rs, limit / rs));
+  learnRenderMath(document.getElementById('scRead'));
+}
+
+function scMode(k) {
+  sc.mode = k;
+  scUpdate();
+}
+
+function scPreset(k) {
+  var input = document.getElementById('scE');
+  input.value = [0, 7, Math.log10(2.95334e11)][k];
+  input.dispatchEvent(new Event('input'));
+}
+
+function scFmt(e) {
+  return fgSci(Math.pow(10, e), 1);
+}
+
+function scInit() {
+  sc.view = new FragView(document.getElementById('scHost'), {
+    aspect: 1.9, code: SC_CODE, uniforms: ['rs', 'mode'], values: { rs: 1, mode: 0 },
+    camera: { yaw: 0.012, pitch: 0.06, dist: 10.98, fov: 60, minDist: 4, maxDist: 25 }
+  });
+  fgRange('scE', scFmt, scUpdate);
+  fgButtons(['scM0', 'scM1', 'scM2'], scMode, 0);
+  fgButtons(['scP0', 'scP1', 'scP2'], scPreset, 0);
+  scUpdate();
+}
+
+// ---------------------------------------------------------------- Figure 3: a circle made of floats
+
+var GP_DIR = [0.52, 0.8535];
+var GP_RADIUS = 6371;
+
+function gpDraw() {
+  var svg = document.getElementById('gpFig');
+  var sz = fgSetup(svg, 2.0, { minH: 360, maxH: 460 });
+  var m = Math.pow(10, fgValue('gpM'));
+  var orbit = C16_ORBIT * m * C16_KM_PER_SUN;
+  var cx = GP_DIR[0] * orbit * 1000;
+  var cy = GP_DIR[1] * orbit * 1000;
+  var gx = c16Gap(cx) / 1000;
+  var gy = c16Gap(cy) / 1000;
+  var half = GP_RADIUS * 1.25;
+  var scale = (sz.H - 20) / (2 * half);
+  var ox = sz.W / 2;
+  var oy = sz.H / 2;
+  var i;
+  var x0 = Math.fround(cx) / 1000 - cx / 1000;
+  var y0 = Math.fround(cy) / 1000 - cy / 1000;
+  var wide = Math.min(ox - 10, half * 1.5 * scale) / scale;
+  if (gx * scale > 5) {
+    for (i = -Math.ceil(wide / gx) - 1; i <= wide / gx + 1; i++) {
+      var x = ox + (x0 + i * gx) * scale;
+      if (x > ox - wide * scale && x < ox + wide * scale) {
+        fgLine(svg, x, 10, x, sz.H - 10, 'var(--grid)', 1);
+      }
+    }
+  }
+  if (gy * scale > 5) {
+    for (i = -Math.ceil(half / gy) - 1; i <= half / gy + 1; i++) {
+      var y = oy - (y0 + i * gy) * scale;
+      if (y > 10 && y < sz.H - 10) {
+        fgLine(svg, ox - wide * scale, y, ox + wide * scale, y, 'var(--grid)', 1);
+      }
+    }
+  }
+  var pts = [];
+  var last = null;
+  var n = 1440;
+  var corners = 0;
+  for (i = 0; i <= n; i++) {
+    var a = 2 * Math.PI * i / n;
+    var px = (Math.fround(cx + 1000 * GP_RADIUS * Math.cos(a)) - cx) / 1000;
+    var py = (Math.fround(cy + 1000 * GP_RADIUS * Math.sin(a)) - cy) / 1000;
+    if (last && (px !== last[0] || py !== last[1])) {
+      corners++;
+      pts.push([ox + px * scale, oy - last[1] * scale]);
+    }
+    pts.push([ox + px * scale, oy - py * scale]);
+    last = [px, py];
+  }
+  fgPath(svg, pts, { stroke: 'var(--orange)', width: 2.2, fill: 'var(--orange)', fillOpacity: 0.12 });
+  fgCircle(svg, ox, oy, GP_RADIUS * scale, { fill: 'none', stroke: 'var(--ink)', width: 1.4, dash: '5 4' });
+  document.getElementById('gpRead').innerHTML = c16Row('distance of the planet from the hole', c16Km(orbit)) +
+    c16Row('gap between floats: left and right / up and down', c16Km(gx) + ' / ' + c16Km(gy)) +
+    c16Row('gaps from the center to the surface', fgFmt(GP_RADIUS / gx, GP_RADIUS / gx < 10 ? 1 : 0) + ' / ' + fgFmt(GP_RADIUS / gy, GP_RADIUS / gy < 10 ? 1 : 0));
+}
+
+function gpInit() {
+  fgRange('gpM', c16SunsOf, gpDraw);
+  fgOnResize(document.getElementById('gpBox'), gpDraw);
+}
+
+// ---------------------------------------------------------------- Figure 4: a planet and a station next to the hole, live
+
+var PL_CODE = [
+  '// camera and object in the units of the chosen world. mode 2: the camera is the origin, and the object is given relative to it.',
+  'fn surface(n: vec3f, kind: f32) -> vec3f {',
+  '  if (kind < 0.5) {',
+  '    let land = smoothstep(0.50, 0.56, fbm3(n * 2.3 + 4.0));',
+  '    let detail = fbm3(n * 9.0);',
+  '    let sea = vec3f(0.02, 0.10, 0.22) * (0.8 + 0.4 * detail);',
+  '    let ground = mix(vec3f(0.18, 0.24, 0.08), vec3f(0.42, 0.34, 0.20), detail);',
+  '    let ice = smoothstep(0.80, 0.88, abs(n.y) + 0.12 * detail);',
+  '    return mix(mix(sea, ground, land), vec3f(0.85, 0.9, 0.95), ice);',
+  '  }',
+  '  let lat = asin(clamp(n.y, -1.0, 1.0)) * 12.0 / PI;',
+  '  let lon = atan2(n.z, n.x) * 12.0 / PI;',
+  '  let edge = min(abs(fract(lat) - 0.5), abs(fract(lon) - 0.5));',
+  '  let cell = hash13(vec3f(floor(lat), floor(lon), 3.0));',
+  '  let light = select(0.0, 1.6, cell > 0.72 && edge < 0.28 && abs(fract(lat) - 0.5) < 0.25 && abs(fract(lon) - 0.5) < 0.25);',
+  '  return vec3f(0.42, 0.44, 0.47) * (0.75 + 0.35 * cell) * select(1.0, 0.35, edge > 0.46) + vec3f(1.0, 0.8, 0.45) * light;',
+  '}',
+  '',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let dir = normalize(u.camFwd + u.tanHalf * (ndc.x * u.aspect * u.camRight + ndc.y * u.camUp));',
+  '  let cam = vec3f(u.camX, u.camY, u.camZ);',
+  '  let obj = vec3f(u.objX, u.objY, u.objZ);',
+  '  let o = cam - obj;',
+  '  let b = dot(o, dir);',
+  '  let miss = o - b * dir;',
+  '  let under = u.radius * u.radius - dot(miss, miss);',
+  '  if (under > 0.0) {',
+  '    let t = -b - sqrt(under);',
+  '    if (t > 0.0) {',
+  '      let hit = cam + t * dir;          // here the surface point is rounded to the floats of this world',
+  '      let n = normalize(hit - obj);',
+  '      let sun = normalize(vec3f(u.sunX, u.sunY, u.sunZ));',
+  '      let lit = max(dot(n, sun), 0.0);',
+  '      return surface(n, u.kind) * (0.03 + 1.6 * lit * vec3f(1.0, 0.86, 0.68));',
+  '    }',
+  '  }',
+  '  return skyDefault(dir, 0.0);',
+  '}'
+].join('\n');
+
+var PL_DIR = [0.52, 0.035, 0.8535];
+var pl = { world: 0, kind: 0, view: null, angle: 0, last: 0, going: false };
+
+// Positions in kilometers, in double precision.
+function plScene() {
+  var m = Math.pow(10, fgValue('plE'));
+  var rs = m * C16_KM_PER_SUN;
+  var R = pl.kind === 0 ? 6371 : 0.05;
+  var B = pl.view.basis();
+  var orbit = C16_ORBIT * rs;
+  var c = Math.cos(pl.angle);
+  var s = Math.sin(pl.angle);
+  var obj = [orbit * (PL_DIR[0] * c + PL_DIR[2] * s), orbit * PL_DIR[1], orbit * (PL_DIR[2] * c - PL_DIR[0] * s)];
+  return { rs: rs, R: R, orbit: orbit, obj: obj, cam: [obj[0] + B.pos[0] * R, obj[1] + B.pos[1] * R, obj[2] + B.pos[2] * R] };
+}
+
+function plUpdate() {
+  var S = plScene();
+  var k = pl.world === 1 ? 1 / S.rs : 1000;       // kilometers to rs or to meters
+  var i;
+  var cam = [];
+  var obj = [];
+  for (i = 0; i < 3; i++) {
+    cam.push(pl.world === 2 ? 0 : S.cam[i] * k);
+    obj.push(pl.world === 2 ? (S.obj[i] - S.cam[i]) * k : S.obj[i] * k);
+  }
+  pl.view.set({
+    camX: cam[0], camY: cam[1], camZ: cam[2], objX: obj[0], objY: obj[1], objZ: obj[2],
+    radius: S.R * k, kind: pl.kind, sunX: 0.55, sunY: 0.32, sunZ: 0.6
+  });
+  var gap = c16Gap(Math.max(Math.abs(obj[0]), Math.abs(obj[2]))) / k;
+  var size = Math.fround(Math.hypot(obj[0] - cam[0], obj[1] - cam[1], obj[2] - cam[2])) / k;
+  var seen = Math.hypot(Math.fround(cam[0]) - Math.fround(obj[0]), Math.fround(cam[1]) - Math.fround(obj[1]), Math.fround(cam[2]) - Math.fround(obj[2])) / k;
+  document.getElementById('plRead').innerHTML = c16Row('distance from the hole', c16Km(S.orbit)) +
+    c16Row('largest gap between two floats at the object', c16Km(gap)) +
+    c16Row('the gap compared to the radius of the object', gap / S.R < 1e-3 ? 'less than a thousandth' : fgSci(gap / S.R, 1) + ' times') +
+    c16Row('distance camera – object: true / in the shader', c16Km(size) + ' / ' + (seen === 0 ? '0' : c16Km(seen)));
+}
+
+function plWorld(k) {
+  pl.world = k;
+  plUpdate();
+}
+
+function plKind(k) {
+  pl.kind = k;
+  var input = document.getElementById('plE');
+  input.min = k === 0 ? 5 : 0;
+  input.value = k === 0 ? 8 : 0;
+  input.dispatchEvent(new Event('input'));
+}
+
+function plStep(t) {
+  var dt = pl.last ? Math.min(t - pl.last, 0.05) : 0;
+  pl.last = t;
+  var rs = Math.pow(10, fgValue('plE')) * C16_KM_PER_SUN;
+  // a circular orbit: one round takes 2 pi sqrt(2 r^3) in the time that light needs for rs
+  pl.angle += dt * C16_C / rs / Math.sqrt(2 * C16_ORBIT * C16_ORBIT * C16_ORBIT);
+  plUpdate();
+  return pl.going;
+}
+
+function plGo() {
+  pl.going = !pl.going;
+  pl.last = 0;
+  document.getElementById('plGo').textContent = pl.going ? 'stop' : 'let it orbit';
+  if (pl.going) {
+    pl.view.animate(plStep);
+  }
+}
+
+function plInit() {
+  document.getElementById('plE').min = 5;
+  pl.view = new FragView(document.getElementById('plHost'), {
+    aspect: 2.1, code: PL_CODE,
+    uniforms: ['camX', 'camY', 'camZ', 'radius', 'objX', 'objY', 'objZ', 'kind', 'sunX', 'sunY', 'sunZ'],
+    camera: { yaw: 0.3, pitch: 0.12, dist: 3.4, fov: 50, minDist: 1.6, maxDist: 12 }
+  });
+  pl.view.onCamera = plUpdate;
+  fgRange('plE', c16SunsOf, plUpdate);
+  fgButtons(['plM0', 'plM1', 'plM2'], plWorld, 0);
+  fgButtons(['plO0', 'plO1'], plKind, 0);
+  document.getElementById('plGo').addEventListener('click', plGo);
+  plUpdate();
+}
+
+// ---------------------------------------------------------------- Figure 5: where the two worlds meet
+
+// Error of a straight ray in pixels, for an object at the distance L (rs = 1).
+function mtNear(L, r) {
+  return 0.75 * L / (r * r) / C16_PIXEL;
+}
+
+// One float gap at the distance r from the hole, seen from the distance L, in pixels.
+function mtFar(L, r) {
+  return c16Gap(r) / L / C16_PIXEL;
+}
+
+function mtDraw() {
+  var svg = document.getElementById('mtFig');
+  var sz = fgSetup(svg, 2.2, { minH: 380, maxH: 460 });
+  var r = fgValue('mtR');
+  var box = { x: 66, y: 28, w: sz.W - 86, h: sz.H - 76 };
+  var sx = fgScale(-7, 1, box.x, box.x + box.w);
+  var sy = fgScale(-5, 4, box.y + box.h, box.y);
+  var lo = Math.log10(mtFar(1, r) / 0.5);
+  var hi = Math.log10(0.5 / mtNear(1, r));
+  fgEl('rect', { x: sx(lo), y: box.y, width: sx(hi) - sx(lo), height: box.h, fill: 'var(--green)', 'fill-opacity': 0.13 }, svg);
+  fgAxes(svg, box, sx, sy, {
+    xTicks: [-7, -6, -5, -4, -3, -2, -1, 0, 1], yTicks: [-4, -2, 0, 2, 4], xFmt: mtTick, yFmt: mtTick,
+    xLabel: 'distance from the camera, in rₛ', yLabel: 'error in pixels'
+  });
+  fgLine(svg, box.x, sy(Math.log10(0.5)), box.x + box.w, sy(Math.log10(0.5)), 'var(--muted)', 1.2, { dash: '5 4' });
+  fgText(svg, box.x + 8, sy(Math.log10(0.5)) - 6, 'half a pixel', { fill: 'var(--muted)', size: 12, halo: true });
+  var near = [];
+  var far = [];
+  var i;
+  for (i = 0; i <= 80; i++) {
+    var e = -7 + 0.1 * i;
+    var a = Math.log10(mtNear(Math.pow(10, e), r));
+    var b = Math.log10(mtFar(Math.pow(10, e), r));
+    near.push(a >= -5 && a <= 4 ? [sx(e), sy(a)] : null);
+    far.push(b >= -5 && b <= 4 ? [sx(e), sy(b)] : null);
+  }
+  fgPath(svg, far, { stroke: 'var(--blue)', width: 2.6 });
+  fgPath(svg, near, { stroke: 'var(--orange)', width: 2.6 });
+  var L = Math.sqrt(c16Gap(r) * r * r / 0.75);
+  fgCircle(svg, sx(Math.log10(L)), sy(Math.log10(mtNear(L, r))), 5, { fill: 'var(--ink)' });
+  var km = 1e8 * C16_KM_PER_SUN;
+  document.getElementById('mtRead').innerHTML = c16Row('the lines meet at', fgSci(L, 1) + ' $r_s$ = ' + c16Km(L * km) + ' for Gargantua') +
+    c16Row('error there', fgFmt(mtNear(L, r), 2) + ' pixels') +
+    c16Row('straight rays are good up to', fgSci(Math.pow(10, hi), 1) + ' $r_s$ = ' + c16Km(Math.pow(10, hi) * km)) +
+    c16Row('float positions are good from', fgSci(Math.pow(10, lo), 1) + ' $r_s$ = ' + c16Km(Math.pow(10, lo) * km)) +
+    c16Row('our rule, $0.0005\\,r^2$', fgSci(0.0005 * r * r, 1) + ' $r_s$');
+  learnRenderMath(document.getElementById('mtRead'));
+}
+
+function mtTick(e) {
+  return e === 0 ? '1' : (e === 1 ? '10' : (e === 2 ? '100' : '10' + mtSup(e)));
+}
+
+function mtSup(e) {
+  return (e < 0 ? '⁻' : '') + '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt(Math.abs(e));
+}
+
+function mtFmt(v) {
+  return fgFmt(v, 2);
+}
+
+function mtInit() {
+  fgRange('mtR', mtFmt, mtDraw);
+  fgOnResize(document.getElementById('mtBox'), mtDraw);
+}
+
+// ---------------------------------------------------------------- start
+
+function c16Init() {
+  ldInit();
+  gpInit();
+  mtInit();
+  scInit();
+  plInit();
+}
+
+learnWhenReady(c16Init);
+</script>
+</body>
+</html>
