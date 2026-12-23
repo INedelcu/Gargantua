@@ -408,15 +408,40 @@ if (density &gt; 0.0)
 
 <h2 id="6">6. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>Perlin noise in 1D: the slope at 0 is $-1$ and the slope at 1 is $+1$. What is the value at 0.5?</summary>
-<p>The suggestions are $-1\cdot0.5 = -0.5$ and $+1\cdot(-0.5) = -0.5$. The value is $-0.5$, a valley.</p>
+<p><b>Answer:</b> $-0.5$. There is a valley.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). At the whole numbers, the noise is zero. In between, each of the two neighbors makes a suggestion: its slope times the distance from it. Then the two suggestions are blended. A place to the left of a neighbor has a negative distance.</p>
+<p><b>Step 1. The suggestion of 0.</b> Its slope is $-1$. The place 0.5 is half a step to its <i>right</i>, so the distance is $+0.5$:</p>
+$$-1\cdot0.5 = -0.5.$$
+<p><b>Step 2. The suggestion of 1.</b> Its slope is $+1$. The place 0.5 is half a step to its <i>left</i>, so the distance is $-0.5$:</p>
+$$+1\cdot(-0.5) = -0.5.$$
+<p><b>Step 3. Blend them.</b> 0.5 is exactly in the middle, so both count one half:</p>
+$$0.5\cdot(-0.5) + 0.5\cdot(-0.5) = -0.5.$$
+<p><b>Think of the picture.</b> At 0, the curve starts at zero and goes down. At 1, it comes from below and goes up through zero. So in between it must be low. It is the example from the lesson, turned upside down.</p>
 </details>
+
 <details class="worked"><summary>We are at the height $y = 0.8\,H$. Is there gas for $n = 0.63$? For $n = 0.4$? For $n = 0.8$?</summary>
-<p>The depth without noise is 0.2. For $n = 0.63$: $\rho = 4\cdot0.2 = 0.8$. For $n = 0.4$: $0.2 - 0.37 \lt 0$, no gas. For $n = 0.8$: $0.2 + 0.27 = 0.47$, times 4 is more than 1, so it is full.</p>
+<p><b>Answer:</b> for $n = 0.63$ there is gas with the density 0.8. For $n = 0.4$ there is no gas. For $n = 0.8$ the gas is full.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>):</p>
+$$\rho = \text{saturate}\Big(4\cdot\big(1 - |y|/H + 1.6\cdot(n - 0.63)\big)\Big).$$
+<p>The bracket says how deep we are below the surface. The noise makes this depth larger or smaller.</p>
+<p><b>Step 1. The depth without noise:</b> $1 - 0.8 = 0.2$. We are a little below the surface.</p>
+<p><b>Step 2. $n = 0.63$.</b> This is the average of the noise, so it adds $1.6\cdot0 = 0$. The depth stays 0.2, and $\rho = 4\cdot0.2 = 0.8$.</p>
+<p><b>Step 3. $n = 0.4$.</b> The noise adds $1.6\cdot(0.4 - 0.63) = 1.6\cdot(-0.23) = -0.37$. The depth is $0.2 - 0.37 = -0.17$. It is negative, so we are above the surface. saturate turns it into 0. We are in the air above a valley.</p>
+<p><b>Step 4. $n = 0.8$.</b> The noise adds $1.6\cdot(0.8 - 0.63) = 1.6\cdot0.17 = 0.27$. The depth is $0.2 + 0.27 = 0.47$, and $4\cdot0.47 = 1.88$. saturate cuts it to 1. We are deep inside a hill.</p>
+<p><b>Check it with the table in section 5.</b> For $n = 0.4$ the surface is at 0.63 $H$, for $n = 0.63$ at 1.00 $H$, and for $n = 0.8$ at 1.27 $H$. We are at 0.8 $H$. So we are above the first surface and below the other two.</p>
 </details>
+
 <details class="worked"><summary>You make new noise with other settings, and suddenly the disk is thicker everywhere. What did you forget?</summary>
-<p>The new noise has another average. <code>kBillowMean</code> has to be set to it. The editor script prints the value.</p>
+<p><b>Answer:</b> you forgot to change <code>kBillowMean</code>. It must be the average of the new noise.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). The noise adds $1.6\cdot(n - 0.63)$ to the depth. The 0.63 is there so that the hills and the valleys cancel on average. This works only if 0.63 really is the average of the noise.</p>
+<p><b>Step 1. An example.</b> Suppose that the new noise has the average 0.75, and the shader still uses 0.63. Then the noise adds on average</p>
+$$1.6\cdot(0.75 - 0.63) = 1.6\cdot0.12 = 0.19.$$
+<p><b>Step 2. What does this do?</b> The surface is where the depth is zero, so at $\frac{|y|}{H} = 1 + 0.19 = 1.19$ on average. The disk is 19% thicker everywhere.</p>
+<p><b>Step 3. The cure.</b> Set <code>kBillowMean</code> to 0.75. Then the average push is $1.6\cdot(0.75 - 0.75) = 0$, and the disk has its old thickness again. The editor script prints the right number when it makes the noise.</p>
+<p><b>The opposite can happen, too.</b> If the new average is below 0.63, the disk becomes too thin, and in the valleys holes may open.</p>
 </details>
 
 <h2 id="7">7. Takeaways</h2>

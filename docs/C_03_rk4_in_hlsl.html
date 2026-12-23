@@ -287,21 +287,69 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 
 <h2 id="6">6. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>What is the step at $r = 5.75$, for a ray with a small $h$?</summary>
-<p>5.75 is exactly halfway between 1.5 and 10, so the step is halfway between 0.02 and 0.5: 0.26.</p>
+<p><b>Answer:</b> 0.26.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). In the near zone, the step grows evenly from 0.02 at $r = 1.5$ to 0.5 at $r = 10$. With a small $h$, the larger one of $r$ and $h$ is $r$ itself, so $r = 5.75$ goes into the rule.</p>
+<p><b>Step 1. How much of the zone is behind us?</b> The zone goes from 1.5 to 10. It is $10 - 1.5 = 8.5$ wide. At 5.75 we have done $5.75 - 1.5 = 4.25$ of it. This is</p>
+$$t = \frac{4.25}{8.5} = 0.5,$$
+<p>exactly half.</p>
+<p><b>Step 2. The step.</b> From 0.02 to 0.5 it grows by $0.5 - 0.02 = 0.48$. Half of this is added to the start:</p>
+$$0.02 + 0.5\cdot0.48 = 0.02 + 0.24 = 0.26.$$
+<p><b>In the code</b> these are the last two lines of <code>GetStepSize</code>. <code>saturate</code> computes the 0.5, and <code>lerp(0.02, 0.5, 0.5)</code> gives 0.26.</p>
 </details>
+
 <details class="worked"><summary>A ray with $h = 6$ is at $r = 5.5$. Which distance goes into the rule?</summary>
-<p>$\max(5.5, 6) = 6$. The limit is $1.5\cdot5.5 = 8.25$, so it does not matter. The step is 0.27.</p>
+<p><b>Answer:</b> 6, and the step is 0.27.</p>
+<p><b>The rule</b> (<a href="#limit">section 1</a>). The distance that goes into the rule is</p>
+$$r_\text{eff} = \min\big(\max(r, h),\ 1.5\,r\big).$$
+<p>First take the larger one of $r$ and $h$. Then make sure that it is not more than one and a half times the real distance.</p>
+<p><b>Step 1. The larger one:</b> $\max(5.5,\ 6) = 6$.</p>
+<p><b>Step 2. The limit:</b> $1.5\cdot5.5 = 8.25$.</p>
+<p><b>Step 3. The smaller one of the two:</b> $\min(6,\ 8.25) = 6$. So the limit does nothing here, and 6 goes into the rule.</p>
+<p><b>Step 4. The step:</b></p>
+$$0.02 + \frac{6 - 1.5}{8.5}\cdot0.48 = 0.02 + 0.529\cdot0.48 = 0.274.$$
+<p><b>Why does the limit do nothing here?</b> It only acts for rays that come closer than $r = 1.8$. Farther out, $h$ is never larger than $1.5\,r$. Here we are at 5.5.</p>
 </details>
+
 <details class="worked"><summary>And a ray with $h = 2.6$ at $r = 1.6$?</summary>
-<p>$\max(1.6, 2.6) = 2.6$, but the limit is $1.5\cdot1.6 = 2.4$. So 2.4 goes into the rule, and the step is $0.02 + \frac{0.9}{8.5}\cdot0.48 = 0.071$.</p>
+<p><b>Answer:</b> 2.4, and the step is 0.071.</p>
+<p><b>The rule</b> is the same as before: $r_\text{eff} = \min\big(\max(r, h),\ 1.5\,r\big)$. Now the ray is very close to the black hole, and the limit matters.</p>
+<p><b>Step 1. The larger one:</b> $\max(1.6,\ 2.6) = 2.6$.</p>
+<p><b>Step 2. The limit:</b> $1.5\cdot1.6 = 2.4$.</p>
+<p><b>Step 3. The smaller one of the two:</b> $\min(2.6,\ 2.4) = 2.4$. This time the limit wins.</p>
+<p><b>Step 4. The step:</b></p>
+$$0.02 + \frac{2.4 - 1.5}{8.5}\cdot0.48 = 0.02 + \frac{0.9}{8.5}\cdot0.48 = 0.02 + 0.051 = 0.071.$$
+<p><b>Compare the three possible rules</b> at this place:</p>
+<div class="tablewrap"><table>
+<tr><th>goes into the rule</th><th>step</th><th>comment</th></tr>
+<tr><td>only $r = 1.6$</td><td class="num">0.026</td><td>very safe, but the ray needs many steps</td></tr>
+<tr><td>$\max(r, h) = 2.6$</td><td class="num">0.082</td><td>cheap, but too large where the path bends most</td></tr>
+<tr><td>with the limit, 2.4</td><td class="num">0.071</td><td>a bit smaller, just to be safe</td></tr>
+</table></div>
 </details>
+
 <details class="worked"><summary>You halve all steps. How do the cost and the error of RK4 change?</summary>
-<p>Twice the cost, and about 16 times less error. With Verlet it would be 4 times less.</p>
+<p><b>Answer:</b> twice the cost, and about 16 times less error.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). RK4 has order 4: the error is proportional to the step to the power of 4.</p>
+<p><b>Step 1. The cost.</b> With half the step, the ray needs twice as many steps for the same way. Each step still needs four accelerations. So the work doubles.</p>
+<p><b>Step 2. The error.</b> The new step is $\frac12$ of the old one. The error changes by</p>
+$$\left(\frac12\right)^4 = \frac12\cdot\frac12\cdot\frac12\cdot\frac12 = \frac{1}{16}.$$
+<p><b>Step 3. Compare with Verlet.</b> It has order 2, so its error changes only by $\left(\frac12\right)^2 = \frac14$. For the same double cost, RK4 gains 4 times more.</p>
+<p><b>Is it really 16 in practice?</b> Not exactly. The table in section 2 shows a factor of about 10. The rule holds exactly only for very small steps. And in the shader there is a floor: the rounding errors of 32-bit numbers do not get smaller with smaller steps. Once they are larger than the error of the steps, smaller steps cost more and gain nothing.</p>
 </details>
+
 <details class="worked"><summary>Why is a step of 3 fine at $r = 20$, but not at $r = 2$?</summary>
-<p>At $r = 20$ the acceleration is $10^4 = 10{,}000$ times weaker than at $r = 2$. The ray is almost straight. At $r = 2$, a step of 3 would jump right across the black hole.</p>
+<p><b>Answer:</b> because at $r = 20$ the ray is almost straight, and at $r = 2$ it is strongly bent.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). The acceleration is proportional to $\frac{1}{r^4}$. Where it is weak, the ray hardly changes its direction, and a large step makes no mistake.</p>
+<p><b>Step 1. Compare the two places.</b> The distance is $\frac{20}{2} = 10$ times larger. So the acceleration is $10^4 = 10\cdot10\cdot10\cdot10 = 10\,000$ times weaker at $r = 20$.</p>
+<p><b>Step 2. Compare the step with the distance.</b> What counts is how much the surroundings change during one step.</p>
+<ul>
+<li>At $r = 20$, a step of 3 goes to about 17 or 23. That is 15% of the distance. The black hole is still far away.</li>
+<li>At $r = 2$, a step of 3 is longer than the distance itself. The ray could start on one side of the black hole and end on the other side, without having seen anything in between.</li>
+</ul>
+<p><b>Step 3. The numbers.</b> For a ray with $h = 3$, the acceleration at $r = 20$ is $1.5\cdot\frac{9}{160\,000} = 0.00008$. Over a step of 3, the direction turns by about $0.00025$ radians, or 0.015°. At $r = 2$ it is $1.5\cdot\frac{9}{16} = 0.84$. Over a step of 3 the direction would turn by more than 2 radians, more than a quarter turn. No integrator can handle this in one step.</p>
 </details>
 
 <h2 id="7">7. Takeaways</h2>

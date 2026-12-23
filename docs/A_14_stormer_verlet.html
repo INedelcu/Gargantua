@@ -208,18 +208,58 @@ void VerletStep(inout float3 pos, inout float3 vel, inout float3 acc,
 
 <h2 id="7">7. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>Do the ball of section 1 with the full recipe: $x = 0$, $v = 10$, $a = -10$, one step of $\Delta t = 1$.</summary>
-<p>Half kick: $v_{\text{mid}} = 5$. Drift: $x = 5$. Half kick: $v = 0$. Both are exactly right. For a constant acceleration Verlet makes no error at all, whatever the step.</p>
+<p><b>Answer:</b> $x = 5$ and $v = 0$. Both are exactly right.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). Kick, drift, kick: change the velocity for half a step, move the position for a full step, change the velocity for the other half.</p>
+<p><b>Step 1. The first half kick.</b> It brings the velocity to the middle of the step:</p>
+$$v_{\text{mid}} = v + \tfrac12\Delta t\cdot a = 10 + 0.5\cdot1\cdot(-10) = 10 - 5 = 5.$$
+<p><b>Step 2. The drift.</b> Move for the full step with this middle velocity:</p>
+$$x_{\text{new}} = x + \Delta t\cdot v_{\text{mid}} = 0 + 1\cdot5 = 5.$$
+<p><b>Step 3. The second half kick.</b> It needs the acceleration at the new place. Gravity is the same everywhere, so it is still $-10$:</p>
+$$v_{\text{new}} = v_{\text{mid}} + \tfrac12\Delta t\cdot a = 5 + 0.5\cdot1\cdot(-10) = 5 - 5 = 0.$$
+<p><b>Check it with the true motion.</b> The height is $x = 10t - \tfrac12\cdot10\,t^2$. At $t = 1$ it is $10 - 5 = 5$. The velocity is $v = 10 - 10t$, and at $t = 1$ it is $10 - 10 = 0$. Both agree exactly.</p>
+<p><b>Why is there no error at all?</b> With a constant acceleration, the velocity changes evenly. Then the velocity in the middle of the step is exactly the average velocity of the step. So the drift is exact, for every step size.</p>
 </details>
+
 <details class="worked"><summary>Between two steps there are two half kicks in a row, with the same acceleration. Can they be joined?</summary>
-<p>Yes, into one full kick. Then positions are known at the times 0, 1, 2, … and velocities at ½, 1½, 2½, … They jump over each other, and so this form is called <b>leapfrog</b>. Split the kick only where you need both at the same time.</p>
+<p><b>Answer:</b> yes. The two half kicks become one full kick. This form is called leapfrog.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). A half kick adds $\tfrac12\Delta t\cdot a(x)$ to the velocity. The acceleration depends only on the position, and a kick does not change the position.</p>
+<p><b>Step 1. Write two steps one after the other:</b></p>
+<ul>
+<li>step 1: half kick, drift, <b>half kick</b></li>
+<li>step 2: <b>half kick</b>, drift, half kick</li>
+</ul>
+<p><b>Step 2. Look at the two kicks in the middle.</b> No drift lies between them, so the position is the same for both. Then the acceleration $a$ is the same, too.</p>
+<p><b>Step 3. Add them:</b></p>
+$$\tfrac12\Delta t\cdot a + \tfrac12\Delta t\cdot a = \Delta t\cdot a.$$
+<p>This is one full kick.</p>
+<p><b>Step 4. What do we get?</b> The whole run is now: one half kick at the start, then drift, kick, drift, kick and so on. At the end comes one last half kick.</p>
+<p><b>Which times do the numbers belong to?</b> The positions are known at the times 0, 1, 2, … (counted in steps). The velocities are known in the middle, at ½, 1½, 2½, … They jump over each other, like children who play leapfrog. That is where the name comes from. If you need the position and the velocity at the same time, for example to compute the energy, split the kick into its two halves at this place.</p>
 </details>
+
 <details class="worked"><summary>Verlet has an error of $10^{-4}$. You make the step 10 times smaller. What do you expect?</summary>
-<p>Order 2 means 100 times less, $10^{-6}$. The cost is 10 times higher.</p>
+<p><b>Answer:</b> an error of about $10^{-6}$, for 10 times the work.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). Verlet has order 2: the total error is proportional to $\Delta t^2$.</p>
+<p><b>Step 1. Write the old error</b> as $C\cdot\Delta t^2 = 10^{-4}$, with a fixed number $C$.</p>
+<p><b>Step 2. Put in the new step,</b> $\frac{\Delta t}{10}$:</p>
+$$C\cdot\frac{\Delta t}{10}\cdot\frac{\Delta t}{10} = \frac{C\cdot\Delta t^2}{100}.$$
+<p>So the new error is the old error divided by 100:</p>
+$$\frac{10^{-4}}{100} = \frac{0.0001}{100} = 0.000001 = 10^{-6}.$$
+<p><b>Step 3. What does it cost?</b> The steps are 10 times shorter, so we need 10 times as many of them. Each step needs one acceleration. So the work is 10 times as much.</p>
+<p><b>Compare it with Euler.</b> Euler has order 1. With 10 times as many steps, its error would be only 10 times smaller. For the same work, Verlet gains 100 times.</p>
 </details>
+
 <details class="worked"><summary>After a million orbits, Verlet's energy is still right to 0.01%. Is the planet where it should be?</summary>
-<p>Not necessarily. The energy says that the orbit has the right size. If each orbit takes a tiny bit too long, the planet falls behind a little more every time, and after a million orbits it can be anywhere on the ellipse.</p>
+<p><b>Answer:</b> not necessarily. It is on the right orbit, but it can be at the wrong place on it.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). Verlet protects the energy. It follows exactly the motion of a slightly different, "shadow" problem, so the energy can only wobble. But nothing protects the timing.</p>
+<p><b>Step 1. What does the right energy tell us?</b> The energy of a planet fixes the size of its orbit. So the ellipse is as large as it should be, also after a million orbits.</p>
+<p><b>Step 2. What does it not tell us?</b> It does not say <i>where on the ellipse</i> the planet is. Two planets on the same orbit have the same energy, even if one is on the left side and the other on the right side.</p>
+<p><b>Step 3. How large can the mistake get?</b> The shadow problem is slightly different, so one round takes a slightly different time. Suppose each round takes one part in a million too long. You would never notice it in one round. But the delays add up:</p>
+$$1\,000\,000\cdot0.000001 = 1.$$
+<p>After a million orbits the planet is one whole orbit behind. On the way there it was a quarter behind, half behind, and so on. So it can be anywhere on the ellipse.</p>
+<p><b>There is one more small error:</b> the whole ellipse slowly turns. So also the direction in which it points can be wrong after a long time.</p>
 </details>
 
 <h2 id="8">8. Takeaways</h2>

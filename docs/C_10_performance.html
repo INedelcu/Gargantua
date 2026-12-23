@@ -206,15 +206,43 @@ lost light &le; transmittance &times; brightest possible light
 
 <h2 id="5">5. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>You make the gas 10 times brighter. Do you have to change the limit of 0.0001?</summary>
-<p>Yes. The lost light would be 10 times larger, 0.028. You need a limit of 0.00001.</p>
+<p><b>Answer:</b> yes. It must be 10 times smaller, 0.00001.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>):</p>
+$$\text{lost light} \le \text{transmittance}\cdot\text{brightest possible light}.$$
+<p><b>Step 1. How much is lost now?</b> The brightest gas glows with 28. With the limit 0.0001, at most $28\cdot0.0001 = 0.0028$ is lost. One step on the screen is about 0.003 in dark tones. So you cannot see it.</p>
+<p><b>Step 2. With the brighter gas.</b> It glows with $10\cdot28 = 280$. The same limit now loses up to</p>
+$$280\cdot0.0001 = 0.028.$$
+<p>This is about 10 steps on the screen. In a dark part of the picture you may see it. The table in section 3 shows an error of 26 of 255 for this amount.</p>
+<p><b>Step 3. The new limit.</b> We want to lose at most 0.0028 again. So</p>
+$$\text{limit} = \frac{0.0028}{280} = 0.00001.$$
+<p><b>What do we learn?</b> The limit does not stand alone. It belongs to the brightness of the scene. Whenever you change <code>kDiskEmission</code>, think of this number, too. A clean way is to compute the limit from the brightness in the code.</p>
 </details>
+
 <details class="worked"><summary>You want to add a shadow test: 6 more reads of the noise for each gas sample. In the usual view, a pixel of the disk has 114 samples. Is it a good idea?</summary>
-<p>It is $6\cdot114 = 684$ more reads for each of these pixels. In a renderer like this one, such a test took more than half of the whole time: 5 of 9 ms. Everything that runs once per sample is expensive.</p>
+<p><b>Answer:</b> no. It would be the most expensive part of the whole shader.</p>
+<p><b>The rule:</b> what runs once per sample must be multiplied by the number of samples.</p>
+<p><b>Step 1. How many new reads are that?</b> Each sample needs 6 more reads, and a pixel of the disk has 114 samples:</p>
+$$6\cdot114 = 684\ \text{more reads per pixel}.$$
+<p><b>Step 2. Compare with what we have now.</b> One sample reads the noise at most twice. That is at most $2\cdot114 = 228$ reads. So the shadow test would need three times as many reads as everything else together. In total there would be four times as many.</p>
+<p><b>Step 3. What did it cost in practice?</b> In a renderer like this one, it took 5 of 9 ms per picture, more than half of the time. For 120 pictures per second you have only 8.3 ms.</p>
+<p><b>What could you do instead?</b> Do the test less often. For example, compute the shadow only once for a whole region and store it. Or ask first if the picture needs it at all. In general: before you write something into the innermost loop, multiply it by the number of samples. The result is often a surprise.</p>
 </details>
+
 <details class="worked"><summary>Two pictures look exactly the same to you. Your comparison says the largest difference is 3.5. How can that be?</summary>
-<p>Perhaps a pixel had the light 25 and now has 21.5. Both are pure white on the screen. This is why we compare the raw numbers. With a lower exposure, you would see the error.</p>
+<p><b>Answer:</b> the difference is in a pixel that is far brighter than white. On the screen, both values look the same.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). The screen can show only 0 to 1. Everything above is pressed together by the tone curve. The comparison uses the raw numbers, before the curve.</p>
+<p><b>Step 1. An example.</b> One picture has the light 25 in a pixel, and the other one has 21.5. The difference is $25 - 21.5 = 3.5$.</p>
+<p><b>Step 2. What arrives on the screen?</b> Both numbers are far up on the curve, where it is flat. Both become 1, pure white. Your eye sees no difference at all.</p>
+<p><b>Step 3. Is it still an error?</b> Yes. The shortcut has changed 14% of the light in this pixel. You do not see it now, but you would see it</p>
+<ul>
+<li>with a lower exposure, when 25 and 21.5 are no longer both white,</li>
+<li>in the bloom, which works with the raw numbers and spreads them over many pixels,</li>
+<li>in another view, where the same mistake happens in darker gas.</li>
+</ul>
+<p><b>So do not trust your eyes</b> to compare two pictures. Compare the numbers. And if the largest difference is not 0, look at the place where it is, and find out why.</p>
 </details>
 
 <h2 id="6">6. Takeaways</h2>

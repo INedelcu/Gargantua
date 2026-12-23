@@ -240,18 +240,57 @@ $$I_\text{out} - G = (I_\text{in} - G)\,T \quad\Rightarrow\quad I_\text{out} = I
 
 <h2 id="6">6. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>A wall of fog lets through 50%. How much do three such walls let through?</summary>
-<p>$0.5\cdot0.5\cdot0.5 = 12.5\%$.</p>
+<p><b>Answer:</b> 12.5%.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). Each wall lets through the same <i>fraction</i> of the light that arrives at it. So the fractions are multiplied.</p>
+<p><b>Step 1. After the first wall:</b> 0.5 of the light is left.</p>
+<p><b>Step 2. After the second wall:</b> half of this half, $0.5\cdot0.5 = 0.25$.</p>
+<p><b>Step 3. After the third wall:</b> half of this, $0.25\cdot0.5 = 0.125$. This is 12.5%.</p>
+<p><b>A common mistake</b> is to subtract: the first wall takes 50%, the second takes 50%, so nothing would be left after two walls. But the second wall takes 50% of <i>what arrives</i>, and only half of the light arrives there.</p>
+<p><b>The same with the exponential function.</b> One wall has the exponent 0.693, because $e^{-0.693} = 0.5$. Three walls have $3\cdot0.693 = 2.079$, and $e^{-2.079} = 0.125$. Multiplying the fractions is the same as adding the exponents.</p>
 </details>
+
 <details class="worked"><summary>The gas has $\kappa = 100$, the density is 0.5 and the step 0.02. How much gets through one step?</summary>
-<p>The exponent is $100\cdot0.5\cdot0.02 = 1$, so $T = e^{-1} = 37\%$.</p>
+<p><b>Answer:</b> 37%.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). The fraction that gets through a step is</p>
+$$T = e^{-\kappa\,\rho\,\Delta s},$$
+<p>with the absorption $\kappa$, the density $\rho$ and the length $\Delta s$ of the step.</p>
+<p><b>Step 1. The exponent.</b> Multiply the three numbers:</p>
+$$\kappa\,\rho\,\Delta s = 100\cdot0.5\cdot0.02 = 50\cdot0.02 = 1.$$
+<p><b>Step 2. The exponential function:</b> $T = e^{-1} = \frac{1}{2.718} = 0.37$. So 37% gets through.</p>
+<p><b>What does the gas add?</b> The rest, $1 - T = 0.63$. If the gas glows with 10, this step adds $10\cdot0.63 = 6.3$, times the light that still gets through from there to the camera.</p>
+<p><b>Check it with half the step.</b> Two steps of 0.01 have the exponent 0.5 each, and $e^{-0.5} = 0.607$. Both together let through $0.607\cdot0.607 = 0.37$. The same. So the result does not depend on how we cut the way into pieces, as long as the density is the same along it. That is the great advantage of this formula.</p>
 </details>
+
 <details class="worked"><summary>At $y = 0.09$ and $r = 6$, is there gas? How dense, without the opacity ramp?</summary>
-<p>$H = 0.115$, so $|y|/H = 0.78$ and $\rho = 4\cdot0.22 = 0.87$. Nearly full.</p>
+<p><b>Answer:</b> yes, and it is nearly full. The density is 0.87.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). The half thickness is $H = 0.05 + 0.13\,v$, where $v$ goes from 0 at $r = 2$ to 1 at $r = 10$. The density is</p>
+$$\rho = \text{saturate}\!\left(4\cdot\left(1 - \frac{|y|}{H}\right)\right).$$
+<p><b>Step 1. Where are we across the disk?</b> $v = \frac{6 - 2}{10 - 2} = \frac48 = 0.5$.</p>
+<p><b>Step 2. The half thickness there:</b> $H = 0.05 + 0.13\cdot0.5 = 0.115$.</p>
+<p><b>Step 3. How high are we, compared with it?</b> $\frac{0.09}{0.115} = 0.783$. This is less than 1, so we are inside the gas, at 78% of the way from the middle to the surface.</p>
+<p><b>Step 4. The density:</b> $4\cdot(1 - 0.783) = 4\cdot0.217 = 0.87$. It lies between 0 and 1, so saturate does not change it.</p>
+<p><b>Is this in the soft layer?</b> Yes. The density becomes smaller than 1 above $0.75\,H$, which is $0.75\cdot0.115 = 0.086$. We are at 0.09, just above this. A little lower, the gas would be completely full.</p>
+<p><b>In the shader</b> the opacity ramp comes on top. At $r = 6$ it is 0.37, so the gas is thinner there than 0.87.</p>
 </details>
+
 <details class="worked"><summary>Why does the jitter not make the picture darker or brighter on average?</summary>
-<p>Some pixels start a bit earlier and get a bit too much gas, others get a bit too little. Over many pixels, the errors cancel.</p>
+<p><b>Answer:</b> because some pixels get a bit too much gas and others a bit too little. On average it is exactly right.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>). The jitter moves the points of a ray by a random distance between 0 and one step. All these distances are equally likely.</p>
+<p><b>Step 1. Take a simple example.</b> The gas begins at 0.013 and ends at 0.063 along the ray. So it is 0.05 thick. The step is 0.02. Every point that lies in the gas counts for 0.02 of gas.</p>
+<p><b>Step 2. Try different starts:</b></p>
+<div class="tablewrap"><table>
+<tr><th>start</th><th>points</th><th>in the gas</th><th>gas found</th></tr>
+<tr><td class="num">0</td><td>0, 0.02, 0.04, 0.06</td><td class="num">3</td><td class="num">0.06</td></tr>
+<tr><td class="num">0.005</td><td>0.005, 0.025, 0.045, 0.065</td><td class="num">2</td><td class="num">0.04</td></tr>
+<tr><td class="num">0.010</td><td>0.010, 0.030, 0.050, 0.070</td><td class="num">2</td><td class="num">0.04</td></tr>
+<tr><td class="num">0.015</td><td>0.015, 0.035, 0.055, 0.075</td><td class="num">3</td><td class="num">0.06</td></tr>
+</table></div>
+<p><b>Step 3. The average:</b> $\frac{0.06 + 0.04 + 0.04 + 0.06}{4} = \frac{0.20}{4} = 0.05$. This is the true thickness.</p>
+<p><b>Step 4. What does it mean?</b> No single pixel is right. One has 0.06 and another one 0.04. But the errors go in both directions, and over many pixels they cancel.</p>
+<p><b>And without the jitter?</b> Then all pixels in a region would have the same start, for example 0. All of them would find 0.06, and the whole region would be too bright. The next region would be too dark. These are the rings that we wanted to get rid of.</p>
 </details>
 
 <h2 id="7">7. Takeaways</h2>

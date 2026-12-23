@@ -313,18 +313,51 @@ float StrongDeflection(float b, float rs)
 
 <h2 id="7">7. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>A ray passes with $b = 100\,r_s$. By how many degrees is it bent?</summary>
-<p>$2/100 = 0.02$ radians, or 1.15°.</p>
+<p><b>Answer:</b> by about 1.15 degrees.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>). Far away from the black hole, the bending is about $\frac{2r_s}{b}$, in radians.</p>
+<p><b>Step 1. Put in $b$:</b></p>
+$$\frac{2\,r_s}{100\,r_s} = 0.02\ \text{radians}.$$
+<p>The $r_s$ cancels, so you do not need to know the size of the black hole.</p>
+<p><b>Step 2. Change to degrees.</b> Half a turn is $\pi$ radians or 180°. So one radian is $\frac{180°}{\pi} = 57.3°$:</p>
+$$0.02\cdot57.3° = 1.15°.$$
+<p><b>Is the simple formula good enough here?</b> Look at the next term of the series, $\frac{15\pi}{16}\left(\frac{r_s}{b}\right)^2 = 2.945\cdot0.0001 = 0.0003$ radians. That is only 0.02°. So the simple formula is right to about 1.5%.</p>
+<p><b>With Newton's gravity alone</b> you would get half of it, 0.57°.</p>
 </details>
+
 <details class="worked"><summary>Why is the shadow larger than the horizon?</summary>
-<p>Because rays that would pass the horizon at some distance are bent in. Everything that aims closer than 2.6 falls in, not only what aims closer than 1.</p>
+<p><b>Answer:</b> because gravity pulls in rays that would have missed the horizon.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). A ray from far away falls in if its impact parameter $b$ is smaller than $b_c = 2.598\,r_s$. The horizon is at $1\,r_s$.</p>
+<p><b>Step 1. Without gravity,</b> light moves in straight lines. A ray would hit the black ball only if it aims closer than $1\,r_s$ to the center. Then the black disk would have the radius 1.</p>
+<p><b>Step 2. With gravity,</b> a ray that aims at $b = 2$, for example, is bent toward the center on its way. It comes closer and closer and falls in. This happens to every ray up to $b = 2.598$.</p>
+<p><b>Step 3. Turn it around.</b> The camera follows its rays backward. All rays with $b$ below 2.598 end at the horizon, and no light comes from there. So all of these pixels are black. The black disk has the radius $2.598\,r_s$, not $1\,r_s$.</p>
+<p><b>Why not 1.5, the photon sphere?</b> The photon sphere is the smallest distance at which a ray can still turn around. The number 2.598 is where this ray was <i>aimed</i> before it was bent. We see the direction from which the light arrives, so the aim is what counts.</p>
+<p><b>Compare it with a lens.</b> The black hole magnifies its own dark image by the factor 2.6.</p>
 </details>
+
 <details class="worked"><summary>A ray has $b = 2.601\,r_s$. Another one has $b = 2.595\,r_s$. What happens to them?</summary>
-<p>The first is above 2.598, by 0.1%. It goes around about once and leaves. The second falls in.</p>
+<p><b>Answer:</b> the first one goes around about once and then escapes. The second one falls in.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). Compare $b$ with $b_c = 2.598\,r_s$. Above it, the ray escapes. Below it, the ray falls in. Close to $b_c$, a tiny difference decides.</p>
+<p><b>Step 1. The first ray.</b> $2.601$ is larger than $2.598$. So it escapes.</p>
+<p><b>Step 2. How far does it go around?</b> Use the formula from the box "Better formulas for the bending". With the more precise $b_c = 2.59808$:</p>
+$$\frac{b}{b_c} - 1 = \frac{2.601}{2.59808} - 1 = 0.00112.$$
+<p>The logarithm is $\ln0.00112 = -6.79$. So the bending is $6.79 - 0.40 = 6.39$ radians. In degrees this is $6.39\cdot57.3° = 366°$. This is one full turn and a little more.</p>
+<p><b>Step 3. The second ray.</b> $2.595$ is smaller than $2.598$. It comes to the photon sphere, too, and may circle a while. But it ends up on the inner side and falls in.</p>
+<p><b>Compare the two.</b> They were aimed only $0.006\,r_s$ apart, about 0.2%. One of them leaves, and the other one is lost. This is the ball on the top of the hill: the smallest difference decides on which side it rolls down. In a picture it is the sharp edge of the shadow.</p>
 </details>
+
 <details class="worked"><summary>If the second image of a disk is 0.34 wide, how wide would you expect the image after the next two half turns to be?</summary>
-<p>Roughly $0.34/23^2 = 0.0006$. (That is the fourth image, about a twentieth of a pixel in the example above.)</p>
+<p><b>Answer:</b> about $0.0006\,r_s$.</p>
+<p><b>The rule</b> (<a href="#4">sections 2 and 4</a>). Every half turn more makes an image thinner by the factor $e^\pi = 23.1$. The reason is that errors near the photon sphere grow by this factor in every half turn. So the aim must be 23 times better.</p>
+<p><b>Step 1. One more half turn.</b> The next image, the third one, is about</p>
+$$\frac{0.34}{23.1} = 0.015$$
+<p>wide. The table in <a href="#5">section 5</a> says 2.604 to 2.614, which is 0.01. So our estimate has the right size. It is not exact, because the rule holds only very close to $b_c$, and the second image is still a little far from it.</p>
+<p><b>Step 2. Two more half turns.</b> Divide by 23.1 once more:</p>
+$$\frac{0.34}{23.1\cdot23.1} = \frac{0.34}{534} = 0.00064.$$
+<p>This is the fourth image.</p>
+<p><b>What does it mean for a renderer?</b> In the example of section 5, a pixel is about 0.01 wide. So the fourth image is only $\frac{0.0006}{0.01} = 0.06$ pixels wide, about a twentieth of a pixel. Most rays miss it. And the images after it are again 23 times thinner. So it is not worth following a ray for more than two or three crossings of the disk.</p>
 </details>
 
 <h2 id="8">8. Takeaways</h2>

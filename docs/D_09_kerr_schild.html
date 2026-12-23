@@ -245,18 +245,70 @@ void KerrMetric(float3 q, float a, out float r, out float f, out float3 k)
 
 <h2 id="8">8. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>What are $r$, $f$ and $\vect k$ at the point $(0, 0, 5)$ on the axis, for $a = 0.5$ and $M = 1$?</summary>
-<p>$r = 5$. $f = \frac{2\cdot125}{625 + 0.25\cdot25} = \frac{250}{631.25} = 0.396$. $\vect k = (0, 0, 1)$, straight up.</p>
+<p><b>Answer:</b> $r = 5$, $f = 0.396$ and $\vect k = (0, 0, 1)$.</p>
+<p><b>The rules</b> (<a href="#4">sections 3 and 4</a>), with $M = 1$:</p>
+$$r^2 = \tfrac12\left(w + \sqrt{w^2 + 4a^2z^2}\right) \quad\text{with}\quad w = x^2 + y^2 + z^2 - a^2,$$
+$$f = \frac{2r^3}{r^4 + a^2z^2}, \qquad \vect k = \left(\frac{rx + ay}{r^2 + a^2},\ \frac{ry - ax}{r^2 + a^2},\ \frac zr\right).$$
+<p><b>Step 1. $r$, the quick way.</b> On the axis, $x$ and $y$ are zero. The equation of the flattened sphere becomes $\frac{z^2}{r^2} = 1$, so $r = 5$.</p>
+<p><b>Step 2. $r$, with the formula of the shader.</b> $w = 25 - 0.25 = 24.75$ and $4a^2z^2 = 4\cdot0.25\cdot25 = 25$. The root is $\sqrt{612.56 + 25} = 25.25$. So $r^2 = \frac12(24.75 + 25.25) = 25$. The same.</p>
+<p><b>Step 3. $f$:</b></p>
+$$f = \frac{2\cdot125}{625 + 0.25\cdot25} = \frac{250}{631.25} = 0.396.$$
+<p><b>Step 4. $\vect k$.</b> With $x = y = 0$, the first two components are zero. The third one is $\frac55 = 1$. So $\vect k = (0, 0, 1)$, straight up, away from the hole.</p>
+<p><b>Compare it with a hole without spin.</b> There $f = \frac2r = 0.4$. So on the axis, the spin makes gravity a little weaker at this place, by 1%. And $\vect k$ does not lean to any side, because on the axis there is no side to lean to.</p>
 </details>
+
 <details class="worked"><summary>Without spin, how fast does outward light move at $r = 3$ in these coordinates?</summary>
-<p>$f = \frac23$, so $v = \frac{1 - 2/3}{1 + 2/3} = \frac15$.</p>
+<p><b>Answer:</b> with $\frac15$, so at 20% of the speed 1.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>). Light that goes straight outward has the speed</p>
+$$v = \frac{1 - f}{1 + f}, \qquad f = \frac2r \quad\text{without spin}.$$
+<p><b>Step 1. $f$ at this place:</b> $f = \frac23$.</p>
+<p><b>Step 2. The top:</b> $1 - \frac23 = \frac13$.</p>
+<p><b>Step 3. The bottom:</b> $1 + \frac23 = \frac53$.</p>
+<p><b>Step 4. Divide:</b> $\frac13 : \frac53 = \frac13\cdot\frac35 = \frac15$.</p>
+<p><b>Check that it is really light.</b> $\dd s^2$ must be zero. In one unit of time, the light moves by 0.2 along $\vect k$:</p>
+$$-1 + 0.2^2 + \tfrac23\cdot(1 + 0.2)^2 = -1 + 0.04 + 0.96 = 0.$$
+<p>It fits.</p>
+<p><b>And light that goes inward</b> at the same place? It has the speed 1. So in these coordinates, inward and outward light are very different. This is the picture of the river: space flows inward, and the outward light has to swim against it.</p>
 </details>
+
 <details class="worked"><summary>And at $r = 1$, inside the horizon?</summary>
-<p>$f = 2$, so $v = \frac{1 - 2}{1 + 2} = -\frac13$. "Outward" light moves inward. The coordinates still work there, and they tell the truth.</p>
+<p><b>Answer:</b> with $-\frac13$. The "outward" light moves inward.</p>
+<p><b>The rule</b> is the same: $v = \frac{1 - f}{1 + f}$ with $f = \frac2r$.</p>
+<p><b>Step 1. $f$ at $r = 1$:</b> $f = \frac21 = 2$.</p>
+<p><b>Step 2. Put it in:</b></p>
+$$v = \frac{1 - 2}{1 + 2} = \frac{-1}{3} = -\frac13.$$
+<p><b>Step 3. What does the minus mean?</b> $v$ is the change of $r$ per time. A negative $v$ means that $r$ gets smaller. So this light was sent outward, and it still moves toward the center.</p>
+<p><b>Compare three places:</b></p>
+<div class="tablewrap"><table>
+<tr><th>$r$</th><th>3, outside</th><th>2, the horizon</th><th>1, inside</th></tr>
+<tr><td>$f$</td><td>$\frac23$</td><td class="num">1</td><td class="num">2</td></tr>
+<tr><td>speed of outward light</td><td>$+\frac15$</td><td class="num">0</td><td>$-\frac13$</td></tr>
+</table></div>
+<p>Outside it gets away slowly. At the horizon it stands still. Inside it is carried inward.</p>
+<p><b>Why is this remarkable?</b> With the old coordinates of Schwarzschild, we could not even ask this question. They break at the horizon. The new ones work on both sides, and nothing in the calculation is infinite.</p>
 </details>
+
 <details class="worked"><summary>Check the rule for the inverse with $f = 1$, in the two coordinates $t$ and $x$ with $k_\mu = (1, 1)$.</summary>
-<p>$g = \begin{pmatrix} 0 & 1 \\ 1 & 2 \end{pmatrix}$ and $g^{-1} = \begin{pmatrix} -2 & 1 \\ 1 & 0 \end{pmatrix}$. The product: $0\cdot(-2) + 1\cdot1 = 1$, $0\cdot1 + 1\cdot0 = 0$, $1\cdot(-2) + 2\cdot1 = 0$, $1\cdot1 + 2\cdot0 = 1$. It is the identity.</p>
+<p><b>Answer:</b> the rule holds. The product of the two matrices is the identity.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>):</p>
+$$g_{\mu\nu} = \eta_{\mu\nu} + f\,k_\mu k_\nu, \qquad g^{\mu\nu} = \eta^{\mu\nu} - f\,k^\mu k^\nu.$$
+<p>In the inverse, $k$ has the opposite sign in its time part: $k^\mu = (-1, 1)$.</p>
+<p><b>Step 1. The metric,</b> with $f = 1$ and $k_\mu = (1, 1)$:</p>
+$$g = \begin{pmatrix} -1 & 0 \\ 0 & 1 \end{pmatrix} + 1\cdot\begin{pmatrix} 1 & 1 \\ 1 & 1 \end{pmatrix} = \begin{pmatrix} 0 & 1 \\ 1 & 2 \end{pmatrix}.$$
+<p><b>Step 2. The inverse, from the rule.</b> The products of $k^\mu = (-1, 1)$ with itself are $(-1)(-1) = 1$, $(-1)\cdot1 = -1$ and $1\cdot1 = 1$:</p>
+$$g^{-1} = \begin{pmatrix} -1 & 0 \\ 0 & 1 \end{pmatrix} - 1\cdot\begin{pmatrix} 1 & -1 \\ -1 & 1 \end{pmatrix} = \begin{pmatrix} -2 & 1 \\ 1 & 0 \end{pmatrix}.$$
+<p><b>Step 3. Multiply them,</b> row times column (lesson <a href="A_20_matrices.html">A20</a>):</p>
+<ul>
+<li>first row, first column: $0\cdot(-2) + 1\cdot1 = 1$</li>
+<li>first row, second column: $0\cdot1 + 1\cdot0 = 0$</li>
+<li>second row, first column: $1\cdot(-2) + 2\cdot1 = 0$</li>
+<li>second row, second column: $1\cdot1 + 2\cdot0 = 1$</li>
+</ul>
+<p>This is the identity matrix. So the rule gives the true inverse.</p>
+<p><b>Look at the place.</b> $f = 1$ is the horizon of a hole without spin. Here the old metric had a division by zero. The new one has only the numbers 0, 1 and 2, and so has its inverse.</p>
 </details>
 
 <h2 id="9">9. Takeaways</h2>

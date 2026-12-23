@@ -307,15 +307,43 @@ float3 GridSky(float3 dir)
 
 <h2 id="8">8. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>How many thread groups does a picture of 1000 × 563 pixels need?</summary>
-<p>$1000/8 = 125$ and $563/8 = 70.4$, rounded up to 71. So $125\cdot71 = 8875$ groups.</p>
+<p><b>Answer:</b> 8875 groups.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>). One group is a tile of $8\times8$ pixels. Divide the width and the height by 8, and round each of them <i>up</i>. Then multiply.</p>
+<p><b>Step 1. The width:</b> $\frac{1000}{8} = 125$. This is a whole number, so there is nothing to round.</p>
+<p><b>Step 2. The height:</b> $\frac{563}{8} = 70.375$. With 70 rows of groups, only $70\cdot8 = 560$ rows of pixels would be drawn. The last 3 rows would be missing. So we need 71.</p>
+<p><b>Step 3. Multiply:</b> $125\cdot71 = 8875$.</p>
+<p><b>What do the threads in the last row of groups do?</b> 71 groups cover $71\cdot8 = 568$ rows of pixels, but the picture has only 563. So 5 of the 8 rows in the last groups lie outside. Their threads must stop at once. The first <code>if</code> in the shader does this.</p>
+<p><b>The same in integers,</b> as in the script: <code>(1000 + 7) / 8 = 125</code> and <code>(563 + 7) / 8 = 71</code>. The division of integers cuts off everything after the point. By adding 7 first, you get the number that is rounded up.</p>
 </details>
+
 <details class="worked"><summary>The field of view is 90° and the picture is square. What is the direction of the pixel in the middle of the right edge, before the rotation?</summary>
-<p>$x = 1$, $y = 0$ and $\tan45° = 1$, so the point is $(1, 0, 1)$. Normalized it is $(0.707, 0, 0.707)$, which is 45° to the right.</p>
+<p><b>Answer:</b> $(0.707,\ 0,\ 0.707)$. It points 45° to the right.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). First turn the pixel into numbers from $-1$ to $1$. Then go to a point on the window, which stands at the distance 1:</p>
+$$\left(x\,a\tan\tfrac{\text{fov}}2,\ \ y\tan\tfrac{\text{fov}}2,\ \ 1\right).$$
+<p>Then normalize.</p>
+<p><b>Step 1. The numbers $x$ and $y$.</b> At the right edge $x = 1$. In the middle of the height $y = 0$.</p>
+<p><b>Step 2. How large is the window?</b> Half of 90° is 45°, and $\tan45° = 1$. So the window reaches 1 up and 1 down. The picture is square, so $a = 1$, and it reaches 1 to the right and 1 to the left.</p>
+<p><b>Step 3. The point on the window:</b> $(1\cdot1\cdot1,\ 0\cdot1,\ 1) = (1, 0, 1)$. In words: one to the right, nothing up, one forward.</p>
+<p><b>Step 4. Normalize it.</b> Its length is $\sqrt{1^2 + 0^2 + 1^2} = \sqrt2 = 1.414$. Divide each number by it:</p>
+$$\left(\frac{1}{1.414},\ 0,\ \frac{1}{1.414}\right) = (0.707,\ 0,\ 0.707).$$
+<p><b>Check it.</b> "Right" and "forward" are equal, so the direction is exactly in the middle between them, at 45°. That is half of the field of view of 90°. It must be so for a pixel at the edge.</p>
+<p>(To be exact, the center of the last pixel is half a pixel inside the edge, so its $x$ is a tiny bit smaller than 1.)</p>
 </details>
+
 <details class="worked"><summary>Why do we add 0.5 to the pixel numbers?</summary>
-<p>Because the ray should go through the center of the pixel and not through its corner. Without it, the picture would be shifted by half a pixel.</p>
+<p><b>Answer:</b> because the ray should go through the center of the pixel. The pixel number alone gives its corner.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). A pixel is not a point. It is a small square. Pixel number 0 goes from 0 to 1, pixel number 1 goes from 1 to 2, and so on. The center is 0.5 after the start.</p>
+<p><b>Step 1. Look at a tiny picture</b> with only 4 pixels in a row. Their centers are at 0.5, 1.5, 2.5 and 3.5. Turn them into numbers from $-1$ to $1$ with $2\cdot\frac{\dots}{4} - 1$:</p>
+<div class="tablewrap"><table>
+<tr><th>pixel</th><th>0</th><th>1</th><th>2</th><th>3</th></tr>
+<tr><td>with $+0.5$</td><td>$-0.75$</td><td>$-0.25$</td><td>$0.25$</td><td>$0.75$</td></tr>
+<tr><td>without</td><td>$-1$</td><td>$-0.5$</td><td>$0$</td><td>$0.5$</td></tr>
+</table></div>
+<p><b>Step 2. Compare the two rows.</b> The upper one is symmetric: for every pixel on the left there is one on the right, with the opposite sign. The lower one is not. It goes from $-1$ to $0.5$, so everything is shifted to the left.</p>
+<p><b>Step 3. How large is the mistake?</b> Half a pixel, to the left and also down. You will hardly see it in a single picture. But the picture is no longer symmetric, and this hurts if you compare it with an exact result or put a second image on top of it.</p>
 </details>
 
 <h2 id="9">9. Takeaways</h2>

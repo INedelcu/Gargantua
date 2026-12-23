@@ -173,18 +173,55 @@ float3 emission = ramp.rgb * DiskBrightness(r) * kDiskEmission * luminance * lum
 
 <h2 id="8">8. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>You move the camera from the side slowly up to the top, over the axis. What happens to the left and the right side?</summary>
-<p>The difference gets smaller and smaller. At the top, the whole ring has the same brightness.</p>
+<p><b>Answer:</b> the difference between them gets smaller and smaller. Exactly above the hole, both sides are equally bright.</p>
+<p><b>The rule</b> (<a href="#4">sections 3 and 4</a>). The Doppler effect depends on $\Omega\lambda$, and $\lambda = -\alpha\sin i$. Here $i$ is the angle between your view and the axis.</p>
+<p><b>Step 1. From the side</b> $i = 90°$ and $\sin i = 1$. The effect is as large as it can be.</p>
+<p><b>Step 2. On the way up</b> $i$ gets smaller, and so does $\sin i$. So $\lambda$ becomes smaller, although the gas is at the same place on the screen. The numbers for the innermost stable orbit without spin are:</p>
+<div class="tablewrap"><table>
+<tr><th>angle $i$</th><th>90°</th><th>60°</th><th>30°</th><th>17°</th><th>0°</th></tr>
+<tr><td>$\sin i$</td><td class="num">1</td><td class="num">0.87</td><td class="num">0.5</td><td class="num">0.29</td><td class="num">0</td></tr>
+<tr><td>left : right</td><td class="num">81</td><td class="num">41</td><td class="num">8</td><td class="num">3.2</td><td class="num">1</td></tr>
+</table></div>
+<p><b>Step 3. At the top</b> $\sin 0° = 0$, so $\lambda = 0$ for every pixel. Then $g = \frac{1}{u^t}$, and this is the same all around the ring.</p>
+<p><b>In words:</b> from above, all gas moves sideways for you. No gas comes toward you, and no gas goes away.</p>
+<p><b>Look at the speed of the change.</b> From 90° to 60° the ratio already falls to one half. And at 17° it is still 3.2. So even a small tilt is enough to see which side is the bright one.</p>
 </details>
+
 <details class="worked"><summary>You go on, down on the other side, until you see the disk from its other edge. Which side is bright now?</summary>
-<p>Still the side where the gas comes toward you. But you are on the opposite side of the hole now. In this view, too, the gas comes toward you on your left, because you have moved half around the hole. (Only a camera that is upside down sees it on the right.)</p>
+<p><b>Answer:</b> again the side where the gas comes toward you, and in your new view this is again the left one.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): the bright side is the one where the gas comes toward the camera.</p>
+<p><b>Step 1. Make a sketch from above.</b> The gas turns counterclockwise. You stand below the drawing, at the bottom edge of the paper, and look up at the hole. The gas on the left side of the ring moves down, so toward you. The left side is bright.</p>
+<p><b>Step 2. Go to the other side.</b> Now you stand at the top edge of the paper and look down at the hole. The gas on the right side of the <i>paper</i> moves up, so toward you.</p>
+<p><b>Step 3. Where is this for you?</b> You have turned around by half a circle. What is right on the paper is left for you. So it is on your left again.</p>
+<p><b>Step 4. So the bright side has moved to the other gas,</b> but on your screen it is still on the left. This is true for every camera that has the north pole of the hole at its top.</p>
+<p><b>The exception.</b> Suppose that you fly over the pole without turning the camera around its line of sight. Then you arrive on the other side upside down. Everything is turned by half a circle on your screen, and the bright side is on the right.</p>
 </details>
+
 <details class="worked"><summary>A pixel in the exact middle of the screen shows gas with $u^t = 1.41$. What is $g$, and is the gas blue or red in the map?</summary>
-<p>$\lambda = 0$, so $g = \frac{1}{1.41} = 0.71$. Red.</p>
+<p><b>Answer:</b> $g = 0.71$. The gas is red in the map.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>):</p>
+$$g = \frac{1}{u^t\,(1 - \Omega\lambda)}, \qquad \lambda = -\alpha\sin i.$$
+<p><b>Step 1. $\lambda$ in the middle.</b> The horizontal position is $\alpha = 0$. So $\lambda = 0$, from every angle.</p>
+<p><b>Step 2. The bracket:</b> $1 - \Omega\cdot0 = 1$. The speed of the gas does not matter for this pixel.</p>
+<p><b>Step 3. What is left:</b> $g = \frac{1}{u^t} = \frac{1}{1.41} = 0.71$.</p>
+<p><b>Step 4. The color.</b> 0.71 is less than 1, so the light has lost energy. In the map this is red.</p>
+<p><b>Which gas is it?</b> 1.41 is $\sqrt2$. This is the slow clock at $r = 6M$ without spin (lesson <a href="E_04_disk_motion.html#3">E4</a>). So the pixel shows the innermost stable orbit.</p>
+<p><b>How bright is it?</b> $0.71^4 = 0.25$. In the middle of the picture, the edge of the disk has only a quarter of the brightness that it has from close by. This is the entry "front, back" of the table in section 1.</p>
 </details>
+
 <details class="worked"><summary>You set <code>kBeamingPower</code> to 2. What is the ratio between left and right for a spin of 0.6, seen from the side?</summary>
-<p>$\sqrt{489} = 22$. Much easier to show on a monitor.</p>
+<p><b>Answer:</b> 22.</p>
+<p><b>The rule</b> (<a href="#6">section 6</a>). The brightness is multiplied by $g$ to the power kBeamingPower. So the ratio of the two sides is</p>
+$$\left(\frac{g_\text{left}}{g_\text{right}}\right)^{\text{power}}.$$
+<p><b>Step 1. The two values of $g$.</b> For a spin of 0.6 at the inner edge they are 1.50 and 0.319 (from the box in section 5).</p>
+<p><b>Step 2. Divide them:</b> $\frac{1.50}{0.319} = 4.70$.</p>
+<p><b>Step 3. The power 2:</b> $4.70\cdot4.70 = 22.1$.</p>
+<p><b>Check it with the table.</b> With the power 4 the ratio is 489. The power 2 is the square root of it, because the square of a square is the fourth power. And $\sqrt{489} = 22.1$. The same.</p>
+<p><b>What do you win?</b> A monitor shows a range of about 1000. With 489 : 1, only a little of this range is left for everything else in the picture. With 22 : 1 you see both sides well, and still know at once which side comes toward you.</p>
+<p><b>Is it still correct?</b> No. It is a choice for the look. But it is an honest one: the bright side is at the right place, and only the strength is smaller.</p>
 </details>
 
 <h2 id="9">9. Takeaways</h2>

@@ -189,15 +189,40 @@ bool IsCaptured(float3 pos, float3 vel, float h2)
 
 <h2 id="5">5. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>The camera is at $r = 4$. A ray has the length 1, moves inward, and has $h = 2.5$. Does it fall in?</summary>
-<p>$h^2 = 6.25$ and $r^3 = 64$. Left: $4\cdot6.25\cdot64 = 1600$. Right: $27\cdot(64 - 6.25) = 1559$. The left side is larger, so it escapes. (Here $b = 2.63$. With $h$ instead of $b$ you would have guessed wrong.)</p>
+<p><b>Answer:</b> no. It just escapes.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). A ray from outside the photon sphere falls in if it moves inward and</p>
+$$4\,h^2\,r^3 \lt 27\,\left(|\vect v|^2\,r^3 - h^2\right) \qquad (r_s = 1).$$
+<p><b>Step 1. The direction.</b> It moves inward, so the first condition is met. Now the second one decides.</p>
+<p><b>Step 2. The two numbers that we need:</b> $h^2 = 2.5\cdot2.5 = 6.25$ and $r^3 = 4\cdot4\cdot4 = 64$.</p>
+<p><b>Step 3. The left side:</b> $4\cdot6.25\cdot64 = 25\cdot64 = 1600$.</p>
+<p><b>Step 4. The right side.</b> The velocity has the length 1, so $|\vect v|^2 = 1$:</p>
+$$27\cdot(64 - 6.25) = 27\cdot57.75 = 1559.$$
+<p><b>Step 5. Compare.</b> 1600 is <i>not</i> smaller than 1559. So the condition is not met, and the ray escapes.</p>
+<p><b>Check it with the impact parameter:</b></p>
+$$b^2 = \frac{h^2\,r^3}{r^3 - h^2} = \frac{6.25\cdot64}{57.75} = 6.93, \qquad b = 2.63.$$
+<p>This is above $b_c = 2.598$. So the ray escapes.</p>
+<p><b>The trap.</b> Somebody might compare $h = 2.5$ directly with 2.598 and say "it is smaller, so it falls in". This would be wrong. $h$ and $b$ are almost the same far away, but at $r = 4$ they already differ by 5%.</p>
 </details>
+
 <details class="worked"><summary>You add a small moon that orbits at $r = 5$, outside of the inner edge of the disk. Do you have to change <code>kExitRadius</code>?</summary>
-<p>No. The rays are followed down to 2 anyway, so they still hit the moon.</p>
+<p><b>Answer:</b> no. It stays at 2.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). A ray that falls in is followed until it is inside of <i>everything</i> that it could still hit. So <code>kExitRadius</code> must be the smallest radius at which there is anything visible.</p>
+<p><b>Step 1. List what is visible:</b> the disk goes from $r = 2$ to $r = 10$, and the moon is at $r = 5$.</p>
+<p><b>Step 2. Which one reaches farthest in?</b> The disk, with $r = 2$. The moon is outside of this.</p>
+<p><b>Step 3. Follow a ray that falls in.</b> It comes from outside and passes $r = 5$ on its way. There, the loop is still running, because it stops only at 2. So the ray is tested against the moon in every step, and it can hit it. Nothing is missing.</p>
+<p><b>When would you have to change it?</b> If the moon orbited at $r = 1.8$, for example. Then the rays would stop at 2 and never see the part of the moon in front of the shadow. You would have to use the innermost point of the moon, so 1.8 minus its radius.</p>
 </details>
+
 <details class="worked"><summary>Why does the test not make the loop slower?</summary>
-<p>It runs once per pixel, before the loop. Inside the loop there is still one comparison, only with another number.</p>
+<p><b>Answer:</b> because it runs only once per pixel, before the loop. Inside the loop, nothing new is added.</p>
+<p><b>The rule</b> for the cost of a shader: what is inside the loop is paid once per step. What is outside is paid once per pixel.</p>
+<p><b>Step 1. The cost of the test.</b> <code>IsCaptured</code> has two dot products, a root and a few multiplications. That is less work than a single RK4 step, which computes four accelerations. And there are about 86 steps in a ray.</p>
+<p><b>Step 2. What changes in the loop?</b> Before, there was the comparison <code>r2 &lt; kRs * kRs</code>. Now it is <code>r2 &lt; stopRadius2</code>. It is still one comparison per step, only with another number. The number is computed before the loop.</p>
+<p><b>Step 3. What do we save?</b> Every captured ray stops at $r = 2$ and not at $r = 1$. The steps in between are the smallest of all. In the table of <a href="#3">section 3</a>, a camera at $r = 4$ needs 62 steps per pixel and not 91.</p>
+<p><b>So the balance is:</b> a tiny cost for every pixel, and a large saving for the black ones. Even if no pixel is black, you lose almost nothing.</p>
 </details>
 
 <h2 id="6">6. Takeaways</h2>

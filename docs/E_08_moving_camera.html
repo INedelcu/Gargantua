@@ -393,18 +393,70 @@ bool CameraRay(uint2 pixel, float3 q, float a, out float3 p, out float cameraEne
 <p>The last line matters only for Ben and Carla inside the ergosphere. There are directions in which a photon would have a negative energy far away. No light from the outside comes from there, so these pixels stay black.</p>
 
 <h2 id="9">9. Check yourself</h2>
-<p>Answer first, then open.</p>
+
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>In the example of section 2, a pixel looks straight outward. What is $\vect p$ for the tracer?</summary>
-<p>$\vect p = \vect e_0 + \vect e_\text{out} = (2.121, 0.707, 0, 0)$. Lower the index: $p_t = -0.5\cdot2.121 + 0.5\cdot0.707 = -0.707$ and $p_x = 0.5\cdot2.121 + 1.5\cdot0.707 = 2.121$. Divide by 0.707: $(3, 0, 0)$. The same as in lesson D10.</p>
+<p><b>Answer:</b> $\vect p = (3, 0, 0)$, as in lesson D10.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). First add the clock and the direction of the pixel. Then lower the index with the metric. Then divide by $-p_t$, so that the energy far away is 1.</p>
+<p><b>Step 1. Add the arrows.</b> The pixel looks along $\vect e_\text{out}$:</p>
+$$\vect e_0 + \vect e_\text{out} = (1.414, 0, 0, 0) + (0.707, 0.707, 0, 0) = (2.121,\ 0.707,\ 0,\ 0).$$
+<p><b>Step 2. Lower the index.</b> The entries of the metric are $g_{tt} = -0.5$, $g_{tx} = 0.5$ and $g_{xx} = 1.5$:</p>
+$$\begin{aligned}
+p_t &= g_{tt}\cdot2.121 + g_{tx}\cdot0.707 = -1.061 + 0.354 = -0.707,\\
+p_x &= g_{tx}\cdot2.121 + g_{xx}\cdot0.707 = 1.061 + 1.061 = 2.121.
+\end{aligned}$$
+<p><b>Step 3. Divide by 0.707:</b> $\frac{2.121}{0.707} = 3$. The $y$ and $z$ parts are zero. So $\vect p = (3, 0, 0)$.</p>
+<p><b>Compare it with lesson <a href="D_10_hamiltonian_tracer.html#3">D10</a>.</b> There, a formula with $c$ and $s$ gave the same $(3, 0, 0)$ for the camera at $(4, 0, 0)$ that looks outward. Now we have found it with a clock and a rod. That is a good test for both ways.</p>
+<p><b>The energy factor</b> is $\frac{1}{0.707} = 1.414$, the same as for the pixel that looks to the side. For a camera that hovers without spin, it is the same for all pixels.</p>
 </details>
+
 <details class="worked"><summary>On a plane with $g_{xx} = 1$, $g_{xy} = 0.5$ and $g_{yy} = 2$, make a rod of length 1 that is at right angles to $\vect e_1 = (1, 0)$. Start with $\vect v = (0, 1)$.</summary>
-<p>$\vect v\cdot\vect e_1 = 0.5$, so $\vect w = (0, 1) - 0.5\cdot(1, 0) = (-0.5, 1)$. Its length squared is $0.25 + 2\cdot0.5\cdot(-0.5) + 2 = 1.75$. So $\vect e_2 = \frac{(-0.5,\ 1)}{1.323} = (-0.378, 0.756)$. Check: $\vect e_1\cdot\vect e_2 = -0.378 + 0.5\cdot0.756 = 0$.</p>
+<p><b>Answer:</b> $\vect e_2 = (-0.378,\ 0.756)$.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). Remove from $\vect v$ the part along the finished arrow. Then divide by the length:</p>
+$$\vect w = \vect v - \frac{\vect v\cdot\vect e_1}{\vect e_1\cdot\vect e_1}\,\vect e_1, \qquad \vect e_2 = \frac{\vect w}{\sqrt{\vect w\cdot\vect w}}.$$
+<p>All products must be made with the metric. For two arrows $\vect a$ and $\vect b$ it is</p>
+$$\vect a\cdot\vect b = g_{xx}\,a^xb^x + g_{xy}\,(a^xb^y + a^yb^x) + g_{yy}\,a^yb^y.$$
+<p><b>Step 1. Is $\vect v$ at a right angle to $\vect e_1$?</b> With $\vect v = (0, 1)$ and $\vect e_1 = (1, 0)$:</p>
+$$\vect v\cdot\vect e_1 = 1\cdot0 + 0.5\cdot(0\cdot0 + 1\cdot1) + 2\cdot0 = 0.5.$$
+<p>It is not zero. So we have to repair it.</p>
+<p><b>Step 2. The length of $\vect e_1$:</b> $\vect e_1\cdot\vect e_1 = g_{xx} = 1$. Good.</p>
+<p><b>Step 3. Remove the part:</b> $\vect w = (0, 1) - 0.5\cdot(1, 0) = (-0.5,\ 1)$.</p>
+<p><b>Step 4. The length of $\vect w$:</b></p>
+$$\vect w\cdot\vect w = 1\cdot0.25 + 0.5\cdot(-0.5 - 0.5) + 2\cdot1 = 0.25 - 0.5 + 2 = 1.75.$$
+<p>The root is 1.323.</p>
+<p><b>Step 5. Divide:</b> $\vect e_2 = \left(\frac{-0.5}{1.323},\ \frac{1}{1.323}\right) = (-0.378,\ 0.756)$.</p>
+<p><b>Check the angle:</b> $\vect e_1\cdot\vect e_2 = 1\cdot(-0.378) + 0.5\cdot0.756 + 0 = -0.378 + 0.378 = 0$.</p>
+<p><b>A common mistake</b> is to use the simple product, without $g_{xy}$. Then $(0, 1)$ already looks as if it were at a right angle to $(1, 0)$. On this skewed grid it is not.</p>
 </details>
+
 <details class="worked"><summary>Why can Ben hold a camera inside the ergosphere, and Anna cannot?</summary>
-<p>Inside the ergosphere space turns faster than light can run against it. Anna would have to be faster than light to hover. Ben does not fight. He goes along.</p>
+<p><b>Answer:</b> because Anna would have to be faster than light to stay at one place there. Ben simply lets space carry him.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>). A camera is possible only if its holder is slower than light, as measured by Ben.</p>
+<p><b>Step 1. Anna.</b> The box in section 4 has her speed relative to Ben, on the equator and with $M = 1$:</p>
+$$v = -\frac{2a}{r\sqrt\Delta}, \qquad \Delta = r^2 - 2r + a^2.$$
+<p><b>Step 2. Put in some places,</b> for a spin of 0.9:</p>
+<div class="tablewrap"><table>
+<tr><th>$r$</th><th>2.5</th><th>2, the edge of the ergosphere</th><th>1.8, inside</th></tr>
+<tr><td>$\Delta$</td><td class="num">2.06</td><td class="num">0.81</td><td class="num">0.45</td></tr>
+<tr><td>$v$</td><td>$-0.50$</td><td>$-1$</td><td>$-1.49$</td></tr>
+</table></div>
+<p>At the edge she needs the speed of light. Inside, she needs even more. This is not possible, with any rocket.</p>
+<p><b>Step 3. Ben.</b> He does not try to stay at one place. He goes around with $\omega$, exactly as fast as space itself. So he does not move relative to space. His speed is 0, at every $r$ outside the horizon.</p>
+<p><b>A picture for it.</b> A river flows faster and faster toward a waterfall. Anna wants to stay next to a tree on the bank, so she must swim against the water. At some place the water is faster than she can swim. Ben lies on an air mattress. For him, the speed of the water does not matter.</p>
+<p><b>What does the code do?</b> For Anna, the number under the root becomes negative inside the ergosphere. <code>CameraFrame</code> notices it and returns false.</p>
 </details>
+
 <details class="worked"><summary>You fly toward the black hole with 0.8 of the speed of light. Does the shadow look larger or smaller than for a person who hovers at the same place?</summary>
-<p>Smaller. Its area shrinks to about $\frac{1 - 0.8}{1 + 0.8} = \frac19$. (Of course it grows again as you get closer.)</p>
+<p><b>Answer:</b> smaller. Its area is only about $\frac19$.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). For a camera that flies forward with the speed $\beta$, everything moves to the front. The area of something in front shrinks to about $\frac{1 - \beta}{1 + \beta}$.</p>
+<p><b>Step 1. Put in $\beta = 0.8$:</b> $\frac{1 - 0.8}{1 + 0.8} = \frac{0.2}{1.8} = \frac19$.</p>
+<p><b>Step 2. The width.</b> If the area is $\frac19$, then the width and the height are $\frac13$ each.</p>
+<p><b>Step 3. Check it with one star.</b> Take a star at the edge of the shadow, 10° from the front. $\cos10° = 0.9848$. The formula gives</p>
+$$\cos\theta' = \frac{0.9848 + 0.8}{1 + 0.8\cdot0.9848} = \frac{1.7848}{1.7878} = 0.9983.$$
+<p>This is an angle of 3.3°. And $\frac{10}{3.3}$ is about 3. It fits.</p>
+<p><b>Why does this feel wrong?</b> We think: "I fly toward it, so it must get larger." This is also true, but it is another effect. The shadow gets larger because you come <i>closer</i>, and this takes time. The effect here is there at once, at the same place, only because you move.</p>
+<p><b>Where do we know this from?</b> Run through the rain. The drops come from the front, although they fall from above. In the same way, light from the sides comes more from the front. So the whole sky is pressed together there, and the shadow with it.</p>
 </details>
 
 <h2 id="10">10. Takeaways</h2>

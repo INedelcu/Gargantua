@@ -604,18 +604,63 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 </ul>
 
 <h2 id="10">10. Check yourself</h2>
-<p>Answer first, then open.</p>
+
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>You turn the spin slider in the inspector. Which of the two tables must be made again?</summary>
-<p>Only the table of temperatures, because the inner edge and the orbits change. The color of a certain temperature is always the same.</p>
+<p><b>Answer:</b> only the table for the temperature. The table of the colors stays.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). Calculate something again only if one of the numbers in it has changed.</p>
+<p><b>Step 1. The table for the temperature.</b> It holds the light of each ring, from the inner edge to the outer edge. What goes into it?</p>
+<ul>
+<li>The inner edge. It is at $6M$ without spin, and at $2.32M$ for a spin of 0.9. So it changes.</li>
+<li>The orbits: $\Omega$, $E$ and $L$. All three formulas contain the spin.</li>
+</ul>
+<p>So this table must be made again.</p>
+<p><b>Step 2. The table of the colors.</b> It answers the question "which color has glowing gas with 5000 K?" Planck's formula and the weights of the eye go into it. There is no black hole in them. So it never changes.</p>
+<p><b>Step 3. What else depends on the spin?</b> The numbers <code>g_IscoRadius</code>, <code>g_IscoEnergy</code> and <code>g_IscoAngularMomentum</code>. C# sends them again as well.</p>
+<p><b>How does the code do it?</b> <code>BakeTables</code> remembers the spin of the last table in <code>bakedSpin</code>. It compares, and calculates only if the spin is different. So a frame without a change costs nothing.</p>
+<p><b>And if you turn the slider for the temperature?</b> Then no table must be made again. The table holds only the part of the highest temperature. Only one number changes, <code>g_BlackbodyNorm</code>, the exposure.</p>
 </details>
+
 <details class="worked"><summary>Why is $\lambda$ calculated once per pixel, and $g$ for each piece of gas?</summary>
-<p>$\lambda$ belongs to the photon and stays the same along the whole ray. $g$ also depends on how the gas moves, and this is different at each radius.</p>
+<p><b>Answer:</b> because $\lambda$ belongs to the photon and never changes along the ray. $g$ also depends on the gas, and there the ray meets many different pieces.</p>
+<p><b>The rule</b> (<a href="E_02_redshift_factor.html#5">lesson E2</a>):</p>
+$$g = \frac{1}{u^t\,(1 - \Omega\lambda)}.$$
+<p><b>Step 1. $\lambda$.</b> It is the angular momentum of the photon, divided by its energy. Both are conserved. So one calculation at the camera is enough for the whole ray.</p>
+<p><b>Step 2. $u^t$ and $\Omega$.</b> They belong to the gas and depend on its radius. A ray that runs through the disk meets gas at $5M$, at $5.1M$, at $5.2M$ and so on. Each piece has its own values.</p>
+<p><b>Step 3. So $g$ is different, too.</b> It must be calculated for each piece.</p>
+<p><b>Step 4. How much does this save?</b> Take a picture with 2 million pixels, and 100 pieces of gas for each ray. $\lambda$ is calculated 2 million times, and $g$ up to 200 million times. This is why the function for $g$ must be short, and why everything that can be moved out of it should be moved out.</p>
+<p><b>The same idea</b> is behind the whole table in section 1. Ask for each number: "On what does it depend?" Then calculate it as rarely as possible.</p>
 </details>
+
 <details class="worked"><summary>The left side has $g = 1.44$ and the right side $g = 0.64$. You set the shift amount to 0.5. What is the ratio of the total brightness now, and what was it before?</summary>
-<p>Now $g$ is replaced by 1.2 and 0.8, and $(1.2/0.8)^4 = 1.5^4 = 5.1$. Before it was $(1.44/0.64)^4 = 2.25^4 = 25.6$. The new number is the square root of the old one.</p>
+<p><b>Answer:</b> now it is 5.1 : 1. Before it was 25.6 : 1.</p>
+<p><b>The rules</b> (<a href="#6">section 6</a>). The knob $s$ replaces $g$ by $g^s$. And the total brightness goes with the fourth power.</p>
+<p><b>Step 1. The knob.</b> $s = 0.5$ is the square root:</p>
+<ul>
+<li>left: $\sqrt{1.44} = 1.2$</li>
+<li>right: $\sqrt{0.64} = 0.8$</li>
+</ul>
+<p><b>Step 2. The new ratio:</b> $\frac{1.2}{0.8} = 1.5$, and</p>
+$$1.5^4 = 2.25\cdot2.25 = 5.1.$$
+<p><b>Step 3. The old ratio:</b> $\frac{1.44}{0.64} = 2.25$, and</p>
+$$2.25^4 = 5.0625\cdot5.0625 = 25.6.$$
+<p><b>Step 4. Compare.</b> $\sqrt{25.6} = 5.1$. So the new ratio is the square root of the old one. This is always so for $s = 0.5$: if every $g$ becomes its root, then the ratio does, too.</p>
+<p><b>What do you see in the picture?</b> The left side is still clearly brighter. But the right side has about a fifth of its brightness, and no longer only a twenty-fifth. You can still see the gas there.</p>
 </details>
+
 <details class="worked"><summary>In the inspector, <code>colorMix</code> is 0 and <code>shiftAmount</code> is 1, but you see no bright side. Why?</summary>
-<p>For painted colors, the brightness changes with $g^n$, and $n$ is the beaming power. It is 0. Set it to 4.</p>
+<p><b>Answer:</b> because the beaming power is 0. For painted colors, this is the knob that makes one side bright. Set it to 4.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). In <code>GasEmission</code> there are two kinds of light, and <code>colorMix</code> chooses between them:</p>
+<ul>
+<li>*0, painted colors:* the brightness is multiplied by $g^n$, where $n$ is the beaming power.</li>
+<li>*1, glowing gas:* the shader looks up the color and the brightness for the temperature $gT$.</li>
+</ul>
+<p><b>Step 1. Which one do you have?</b> <code>colorMix</code> is 0. So you see only the painted colors.</p>
+<p><b>Step 2. What does the shift do there?</b> <code>shiftAmount</code> is 1, so $g$ is calculated correctly. Say it is 1.5 on the left and 0.32 on the right.</p>
+<p><b>Step 3. What happens with it?</b> It is used in $g^n$, and $n$ is 0. Any number to the power 0 is 1: $1.5^0 = 1$ and $0.32^0 = 1$. So both sides are multiplied by 1. The shift is calculated, and then it has no effect.</p>
+<p><b>Step 4. With $n = 4$</b> you get $1.5^4 = 5.1$ on the left and $0.32^4 = 0.01$ on the right. Now the bright side is there.</p>
+<p><b>Why is $n$ not simply 4 all the time?</b> Because the painted disk is not physics in any case. In a scene you may want 1 or 2, so that the dark side stays visible. For glowing gas there is no such choice. There the brightness follows from the temperature.</p>
 </details>
 
 <h2 id="11">11. Where to go from here</h2>

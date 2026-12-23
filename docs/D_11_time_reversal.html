@@ -129,18 +129,54 @@ float a = -clamp(g_KerrSpin, -kMaxSpin, kMaxSpin) * kMass;</code></pre>
 
 <h2 id="6">6. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>Why did we not need a minus sign anywhere in chapter C?</summary>
-<p>The metric without spin contains only $\dd t^2$. It is the same forward and backward.</p>
+<p><b>Answer:</b> because a black hole without spin looks the same in a film that is played backward.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). To play a film backward means to replace every $\dd t$ by $-\dd t$. If the metric does not change, the same rules hold forward and backward.</p>
+<p><b>Step 1. Look at the metric of chapter B:</b></p>
+$$\dd s^2 = -\left(1 - \frac{r_s}{r}\right)\dd t^2 + \frac{\dd r^2}{1 - r_s/r} + r^2\,(\dd\theta^2 + \sin^2\theta\,\dd\phi^2).$$
+<p><b>Step 2. Where is $\dd t$?</b> Only in the first term, and there it is squared.</p>
+<p><b>Step 3. Change its sign:</b> $(-\dd t)^2 = \dd t^2$. The first term stays the same, and the others do not contain $\dd t$ at all. So nothing changes.</p>
+<p><b>Step 4. What follows?</b> If light can go from the disk to the camera on some path, then light can also go from the camera to the disk on the same path. So we may follow the rays backward, without changing anything.</p>
+<p><b>And with spin?</b> There the metric has a term with $\dd t\,\dd\phi$. It contains $\dd t$ only once, so its sign changes. This is where the minus sign comes from.</p>
 </details>
+
 <details class="worked"><summary>On the walkway (1 m/s to the right) you walk to the left with 3 m/s. How fast do you pass the windows? What does the backward film show?</summary>
-<p>You pass with $3 - 1 = 2$ to the left. The backward film shows you moving to the right with 2, on a walkway that moves to the left with 1.</p>
+<p><b>Answer:</b> you pass the windows with 2 m/s to the left. The backward film shows you moving to the right with 2 m/s, on a walkway that moves to the left with 1 m/s.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). Your speed relative to the windows is your speed on the walkway plus the speed of the walkway. We count "to the right" as plus and "to the left" as minus.</p>
+<p><b>Step 1. The real motion.</b> The walkway has $+1$, and you walk with $-3$. Together:</p>
+$$1 + (-3) = -2.$$
+<p>So 2 m/s to the left.</p>
+<p><b>Step 2. The backward film.</b> Every motion turns around. So every number changes its sign:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>real</th><th>backward film</th></tr>
+<tr><td>the walkway</td><td>$+1$</td><td>$-1$</td></tr>
+<tr><td>you, on the walkway</td><td>$-3$</td><td>$+3$</td></tr>
+<tr><td>you, past the windows</td><td>$-2$</td><td>$+2$</td></tr>
+</table></div>
+<p><b>Step 3. Check the last column:</b> $-1 + 3 = +2$. It fits.</p>
+<p><b>The point of the example.</b> Suppose that you forget to turn the walkway around. Then you would calculate $+1 + 3 = +4$. This is not what the film shows. The film is correct only if the walkway runs the other way, too. In the same way, our backward ray is correct only if the hole spins the other way.</p>
 </details>
+
 <details class="worked"><summary>Your render shows the flat side of the shadow on the right. The gas of the disk comes toward you on the left, and disk and hole should turn together. What is wrong?</summary>
-<p>The sign of the spin. The rays were traced with $+a$.</p>
+<p><b>Answer:</b> the sign of the spin is wrong. The rays were traced with $+a$ and not with $-a$.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). The flat side of the shadow is on the side that comes toward the camera.</p>
+<p><b>Step 1. Where should the flat side be?</b> The gas comes toward you on the left. Disk and hole shall turn together, so the left side of the hole comes toward you, too. The flat side should be on the <i>left</i>.</p>
+<p><b>Step 2. Where is it?</b> On the right. So the hole in your picture turns the other way.</p>
+<p><b>Step 3. What can cause this?</b> The rays run backward in time, and in this film the hole turns the other way. The shader must therefore use $-a$. If the minus is missing, you get the picture of a hole with the opposite spin.</p>
+<p><b>Step 4. The cure:</b> put the minus in front of the spin, as in the listing of section 5. Then render again and look for the flat side.</p>
+<p><b>Could the disk be wrong instead?</b> That is possible, too. If the disk turns the wrong way, the two do not fit together either. So check first in which direction your disk turns in the picture. Decide what is right, and change only the other one. If you change both signs, they are still opposite to each other.</p>
 </details>
+
 <details class="worked"><summary>Would tracing light forward, from the disk to the camera, avoid the problem?</summary>
-<p>Yes. Then you would use the real spin. But almost all of this light would miss the camera, so nobody does it.</p>
+<p><b>Answer:</b> yes. But then you would trace an enormous number of rays that nobody ever sees.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). The minus sign is needed because we follow the light against its real direction. If we follow it in its real direction, the hole has its real spin.</p>
+<p><b>Step 1. How would it work?</b> Each piece of the disk sends out light in all directions. You trace all these rays with $+a$. If one of them hits the camera, you add its light to the pixel.</p>
+<p><b>Step 2. How many hit the camera?</b> Say the camera is 11 away, and its opening is 0.001 wide. The light spreads over a sphere with the area $4\pi\cdot11^2 = 1521$. The opening has an area of about $0.001^2 = 0.000001$. So about one ray in 1.5 billion arrives.</p>
+<p><b>Step 3. And we need one for each pixel.</b> For 2 million pixels, this would be more than $10^{15}$ rays. The backward way needs 2 million.</p>
+<p><b>So the minus sign is a very good bargain.</b> It costs nothing, and it saves a factor of a billion. You only have to know that it is needed.</p>
+<p><b>When is the forward way useful?</b> For a test. Figure 1 does exactly this: it sends one ray forward with $a$ and back with $-a$, and looks if it comes home.</p>
 </details>
 
 <h2 id="7">7. Takeaways</h2>

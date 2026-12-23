@@ -287,18 +287,70 @@ float Norm2(float4 pUp, float4 pDown)
 
 <h2 id="9">9. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>In polar coordinates at $r = 10$, a point has the upper velocity components $(v^r, v^\phi) = (0, 0.5)$. What are the lower components, and how fast is it moving?</summary>
-<p>The metric is $\operatorname{diag}(1, 100)$, so $(v_r, v_\phi) = (0, 50)$. The squared speed is $0\cdot0 + 0.5\cdot50 = 25$, so the speed is 5. Another way to see it: half a radian per second on a circle of radius 10 is 5 units per second.</p>
+<p><b>Answer:</b> the lower components are $(v_r, v_\phi) = (0, 50)$, and the point moves at the speed 5.</p>
+<p><b>The rules:</b></p>
+<ul>
+<li><b>From upper to lower</b> (<a href="#2">section 2</a>): multiply by the metric, $v_i = g_{ij}\,v^j$. In polar coordinates the metric is $\operatorname{diag}(1, r^2)$ (<a href="#5">section 5</a>).</li>
+<li><b>The squared length</b> (<a href="#1">section 1</a>): multiply the upper list by the lower list, pair by pair, and add: $|\vect v|^2 = v^r v_r + v^\phi v_\phi$.</li>
+</ul>
+<p><b>Step 1. The metric at this place.</b> $r^2 = 10^2 = 100$, so $g = \operatorname{diag}(1, 100)$.</p>
+<p><b>Step 2. The lower components.</b> Take one dot product per row of the matrix:</p>
+$$\begin{pmatrix}v_r\\ v_\phi\end{pmatrix} = \begin{pmatrix}1 & 0\\ 0 & 100\end{pmatrix}\begin{pmatrix}0\\ 0.5\end{pmatrix} = \begin{pmatrix}1\cdot0 + 0\cdot0.5\\ 0\cdot0 + 100\cdot0.5\end{pmatrix} = \begin{pmatrix}0\\ 50\end{pmatrix}.$$
+<p><b>Step 3. The squared speed.</b> Upper times lower:</p>
+$$|\vect v|^2 = 0\cdot0 + 0.5\cdot50 = 25.$$
+<p><b>Step 4. The speed:</b> $|\vect v| = \sqrt{25} = 5$.</p>
+<p><b>Check it without the metric.</b> $v^r = 0$, so the point does not move outward. $v^\phi = 0.5$ means half a radian per unit of time. On a circle with the radius 10 this is a speed of $10\cdot0.5 = 5$. The same.</p>
 </details>
+
 <details class="worked"><summary>In spacetime, how many equations is $p_\mu = g_{\mu\nu}\,p^\nu$, and how many terms does each one have?</summary>
-<p>$\mu$ is free, so there are 4 equations. $\nu$ is summed, so each has 4 terms. If the metric is diagonal, only one term survives in each: $p_0 = g_{00}\,p^0$, $p_1 = g_{11}\,p^1$, and so on.</p>
+<p><b>Answer:</b> 4 equations, and each has 4 terms on the right side.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). Look at each index and ask how often it appears in one term:</p>
+<ul>
+<li>An index that appears <b>once</b> is free. There is one equation for each of its values. In code it is the outer loop.</li>
+<li>An index that appears <b>twice</b>, once up and once down, is summed. There is one term for each of its values. In code it is the inner loop.</li>
+</ul>
+<p>Greek indices run over the four coordinates of spacetime: 0, 1, 2 and 3.</p>
+<p><b>Step 1. The index $\mu$.</b> On the right side it appears once, in $g_{\mu\nu}$. On the left side it appears once, too, in $p_\mu$. So it is free. It has 4 values, and that makes <b>4 equations</b>.</p>
+<p><b>Step 2. The index $\nu$.</b> On the right side it appears twice: down in $g_{\mu\nu}$ and up in $p^\nu$. So it is summed. It has 4 values, and that makes <b>4 terms</b> in each equation.</p>
+<p><b>Step 3. Write it out.</b> The first equation, for $\mu = 0$, is</p>
+$$p_0 = g_{00}\,p^0 + g_{01}\,p^1 + g_{02}\,p^2 + g_{03}\,p^3.$$
+<p>For the other three equations, replace the first index of every $g$ and the index on the left by 1, 2 and 3.</p>
+<p><b>When the metric is diagonal,</b> $g_{01}$, $g_{02}$ and $g_{03}$ are zero, and so are all the others off the diagonal. Then only one term is left in each equation: $p_0 = g_{00}\,p^0$, $p_1 = g_{11}\,p^1$, $p_2 = g_{22}\,p^2$ and $p_3 = g_{33}\,p^3$.</p>
 </details>
+
 <details class="worked"><summary>Which of these cannot be right? (a) $A_i = B_{ij}C^jD^j$ &nbsp; (b) $A^i = B^{ij}C_j$ &nbsp; (c) $s = A^iB_i\,C^jD_j$ &nbsp; (d) $T_{ij} = A_iB^j$</summary>
-<p>(a) is wrong: $j$ appears three times. (b) is fine. (c) is fine: two separate sums, multiplied. (d) is wrong: $j$ is down on the left and up on the right.</p>
+<p><b>Answer:</b> (a) and (d) are wrong. (b) and (c) are fine.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). Make two checks:</p>
+<ul>
+<li><b>Repeated indices:</b> in one term, an index may appear once, or exactly twice with one up and one down. Nothing else is allowed.</li>
+<li><b>Free indices:</b> the ones that appear once must be the same on both sides, and in the same position (up or down).</li>
+</ul>
+<p><b>(a) $A_i = B_{ij}C^jD^j$ is wrong.</b> Count $j$ on the right side: down in $B_{ij}$, up in $C^j$, up in $D^j$. That is three times. Nobody can tell which two belong together.</p>
+<p><b>(b) $A^i = B^{ij}C_j$ is fine.</b> $j$ appears twice, up in $B^{ij}$ and down in $C_j$, so it is summed. $i$ appears once on each side, and both times it is up.</p>
+<p><b>(c) $s = A^iB_i\,C^jD_j$ is fine.</b> $i$ appears twice, up and down, so $A^iB_i$ is one number. $j$ also appears twice, up and down, so $C^jD_j$ is another number. The two numbers are multiplied. No index is left over, and the left side has none either. In code these are two separate loops: <code>dot(A, B) * dot(C, D)</code>.</p>
+<p><b>(d) $T_{ij} = A_iB^j$ is wrong.</b> Nothing is summed here, so both indices are free, and we compare their positions. $i$ is down on both sides, which is fine. But $j$ is down on the left and up on the right. One side is a dot product with a basis vector, and the other side is a number of steps. They cannot be equal on every grid.</p>
+<p><b>How to repair the wrong ones:</b> (d) becomes right with $T_{ij} = A_iB_j$. For (a), decide what is meant. For example, $A_i = B_{ijk}\,C^jD^k$ has two separate sums.</p>
 </details>
+
 <details class="worked"><summary>You change the coordinate $x^1$ from meters to kilometers, so $\vect e_1$ becomes 1000 times longer. What happens to $V^1$, $V_1$ and $g_{11}$?</summary>
-<p>$V^1$ is divided by 1000 (fewer steps), $V_1$ is multiplied by 1000, and $g_{11}$, with two lower indices, is multiplied by 1000 twice: a million. The length of the arrow does not change.</p>
+<p><b>Answer:</b> $V^1$ is divided by 1000, $V_1$ is multiplied by 1000, and $g_{11}$ is multiplied by 1&nbsp;000&nbsp;000. The arrow itself does not change.</p>
+<p><b>The rule</b> (<a href="#7">section 7</a>). When a basis vector gets longer by some factor, every index that belongs to it adds one factor: <b>divide for an index up, multiply for an index down.</b></p>
+<p>You do not have to remember this. It follows from what the three numbers mean:</p>
+<p><b>Step 1. $V^1$ counts steps</b> (<a href="#1">section 1</a>). It says how many steps of $\vect e_1$ you need. If one step is 1000 times longer, you need 1000 times fewer steps. So $V^1$ is divided by 1000.</p>
+<p><b>Step 2. $V_1$ is a dot product with the basis vector,</b> $V_1 = \vect V\cdot\vect e_1$. The arrow $\vect V$ stays the same, and $\vect e_1$ is 1000 times longer. So the dot product is 1000 times larger.</p>
+<p><b>Step 3. $g_{11}$ is the dot product of the basis vector with itself,</b> $g_{11} = \vect e_1\cdot\vect e_1$. Now both factors are 1000 times longer. So the result is $1000\cdot1000 = 1\,000\,000$ times larger.</p>
+<p><b>Check it with an arrow.</b> Take an arrow that is 5000 m long and points along $\vect e_1$:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>$\vect e_1$ is 1 m long</th><th>$\vect e_1$ is 1 km = 1000 m long</th></tr>
+<tr><td>$V^1$</td><td>$5000$ steps</td><td>$5$ steps</td></tr>
+<tr><td>$V_1 = \vect V\cdot\vect e_1$</td><td>$5000\cdot1 = 5000$</td><td>$5000\cdot1000 = 5\,000\,000$</td></tr>
+<tr><td>$g_{11} = \vect e_1\cdot\vect e_1$</td><td>$1\cdot1 = 1$</td><td>$1000\cdot1000 = 1\,000\,000$</td></tr>
+<tr><td>squared length $V^1V_1$, in m²</td><td>$5000\cdot5000 = 25\,000\,000$</td><td>$5\cdot5\,000\,000 = 25\,000\,000$</td></tr>
+</table></div>
+<p>The last row is the same in both columns: the factor 1000 divides in one list and multiplies in the other, so it cancels.</p>
 </details>
 
 <h2 id="10">10. Takeaways</h2>

@@ -264,15 +264,40 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 
 <h2 id="7">7. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>In the example of section 1, what changes if you choose $\vect v = (0, 0, -1)$?</summary>
-<p>$\vect r\times\vect v = 0$, so $h = 0$ and the acceleration is always zero. The ray flies straight into the black hole. The pixel in the exact center is always black.</p>
+<p><b>Answer:</b> everything becomes simple. $h = 0$, the acceleration is zero, and the ray flies straight into the black hole. The pixel is black.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). First compute $h^2 = |\vect r\times\vect v|^2$, once. Then the acceleration is $\vect a = -\frac32\,h^2\,\frac{\vect r}{r^5}$.</p>
+<p><b>Step 1. The cross product.</b> The camera is at $\vect r = (0, 0, 4)$ and now $\vect v = (0, 0, -1)$:</p>
+$$\vect r\times\vect v = (0\cdot(-1) - 4\cdot0,\ \ 4\cdot0 - 0\cdot(-1),\ \ 0\cdot0 - 0\cdot0) = (0, 0, 0).$$
+<p>So $h = 0$ and $h^2 = 0$. The reason: the ray points exactly toward the center. It does not move sideways at all.</p>
+<p><b>Step 2. The acceleration</b> is something times $h^2$, so it is zero. And $h^2$ stays the same for the whole ray. So the acceleration is zero in every step.</p>
+<p><b>Step 3. The steps.</b> The velocity never changes. Each step moves the point by 0.1 toward the center: from $z = 4$ to 3.9, to 3.8 and so on. After about 30 steps it is at $z = 1$, the horizon. The next step takes it inside, the loop stops, and the pixel is black.</p>
+<p><b>What does it mean for the picture?</b> The pixel that looks exactly at the center of the black hole is always black, whatever the step size is. If it is not black in your picture, the directions of the rays are wrong.</p>
 </details>
+
 <details class="worked"><summary>You halve the step to 0.05 and keep the limit of 1000 steps. What happens?</summary>
-<p>A normal ray now needs about $61/0.05 = 1220$ steps. That is above the limit, so nearly the whole picture turns magenta. The limit has to be twice as large, too.</p>
+<p><b>Answer:</b> nearly the whole picture turns magenta. Only the shadow stays black.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). The number of steps is the length of the way, divided by the step.</p>
+<p><b>Step 1. How long is the way?</b> A normal ray goes from the camera at 11, past the black hole, out to the radius 50. That is about $11 + 50 = 61$.</p>
+<p><b>Step 2. How many steps are that?</b></p>
+<ul>
+<li>before: $\frac{61}{0.1} = 610$ steps</li>
+<li>now: $\frac{61}{0.05} = 1220$ steps</li>
+</ul>
+<p><b>Step 3. Compare with the limit.</b> 1220 is more than 1000. So the loop ends before the ray has reached the radius 50. The color is still the start value, magenta.</p>
+<p><b>Step 4. And the shadow?</b> A ray that falls in goes only from 11 to 1. That is about $\frac{10}{0.05} = 200$ steps. It arrives in time, and its pixel is black as before.</p>
+<p><b>The cure:</b> with half the step, allow twice as many steps, so 2000. Or read the sky along the current direction when the limit is reached. After 1000 steps the ray is already far outside, so this would be almost right.</p>
 </details>
+
 <details class="worked"><summary>Why do we read the sky along <code>vel</code> and not along <code>pos</code>?</summary>
-<p>The sky is infinitely far away. What counts is the direction in which the ray flies, not the place where we stopped. At $r = 50$, <code>pos</code> can point several degrees away from <code>vel</code>.</p>
+<p><b>Answer:</b> because the sky is infinitely far away. Then only the direction of flight counts, not the place where we stopped.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). Outside of $r = 50$ the ray is practically straight. It flies on in the direction of vel, forever.</p>
+<p><b>Step 1. Where will the ray end up?</b> After a long way $s$ it is at $\vect r + s\,\vect v$. Take $\vect r = (50, 5, 0)$ and $\vect v = (1, 0, 0)$. After $s = 1\,000\,000$ it is at $(1\,000\,050,\ 5,\ 0)$. Seen from the origin, this is the direction $(1, 0.000005, 0)$. So practically $(1, 0, 0)$, the direction of vel. The start $\vect r$ does not matter any more.</p>
+<p><b>Step 2. How wrong would pos be?</b> Its direction is $(50, 5, 0)$. The angle to vel is $\arctan\frac{5}{50} = 5.7°$. A pixel is only 0.056° wide. So the picture would be wrong by 100 pixels.</p>
+<p><b>Step 3. When would the two agree?</b> Only if the ray flew exactly away from the center. In general, a ray passes the center at some distance $b$. At the radius 50, the angle between the two directions is about $\frac{b}{50}$ radians.</p>
+<p><b>Compare it with a train.</b> You look out of the window at the moon. It does not matter at which station you are. It matters only in which direction you look.</p>
 </details>
 
 <h2 id="8">8. Takeaways</h2>

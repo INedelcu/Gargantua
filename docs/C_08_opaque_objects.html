@@ -209,15 +209,56 @@ if (transmittance &lt; kTransmittanceCutoff)
 
 <h2 id="6">6. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>A step goes from $(0, 0)$ to $(2, 0)$. The sphere has its center at $(3, 0.6)$ and the radius 1. Is it a hit?</summary>
-<p>The line enters the sphere at $t = 2.2$, as before. But the step is only 2 long. No hit in this step. The next step will find it.</p>
+<p><b>Answer:</b> not in this step. The next step will find it.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). First find where the line enters the sphere:</p>
+$$\beta = \vect o\cdot\uvec d, \qquad \gamma = |\vect o|^2 - R^2, \qquad t = -\beta - \sqrt{\beta^2 - \gamma}.$$
+<p>Then check if this place lies on the step: $t$ must be between 0 and the length of the step.</p>
+<p><b>Step 1. The arrows.</b> The way from the center to the start is $\vect o = (0, 0) - (3, 0.6) = (-3, -0.6)$. The step goes to the right, so $\uvec d = (1, 0)$. Its length is 2.</p>
+<p><b>Step 2. The two helper numbers:</b></p>
+<ul>
+<li>$\beta = -3\cdot1 + (-0.6)\cdot0 = -3$</li>
+<li>$\gamma = 9 + 0.36 - 1 = 8.36$</li>
+</ul>
+<p><b>Step 3. Where does the line enter?</b> $\beta^2 - \gamma = 9 - 8.36 = 0.64$, and the root is 0.8. So $t = 3 - 0.8 = 2.2$.</p>
+<p><b>Step 4. Is it on the step?</b> The step is 2 long, and $2.2$ is more than 2. So the line hits the sphere, but only after the end of this step. The function returns $-1$, no hit.</p>
+<p><b>Step 5. The next step</b> starts at $(2, 0)$. From there, the sphere is only 0.2 away: $\vect o = (-1, -0.6)$, $\beta = -1$, $\gamma = 1 + 0.36 - 1 = 0.36$, and $t = 1 - \sqrt{1 - 0.36} = 1 - 0.8 = 0.2$. If this step is at least 0.2 long, it is a hit, at the same place $(2.2, 0)$.</p>
+<p><b>Why is this test so important?</b> Our ray is bent. After this step, it may go in a slightly different direction. If we accepted hits beyond the end of the step, we would draw the planet at places that the ray never reaches.</p>
 </details>
+
 <details class="worked"><summary>A step goes from $(0, 0)$ to $(5, 0)$, and the center is at $(3, 1.2)$ with the radius 1. Is it a hit?</summary>
-<p>The closest distance is 1.2, more than the radius. $\beta^2 - \gamma = 9 - (9 + 1.44 - 1) = -0.44$, negative. No hit.</p>
+<p><b>Answer:</b> no. The line passes the sphere at a distance of 1.2, and the radius is only 1.</p>
+<p><b>The rule</b> is the same as before. If the number under the root, $\beta^2 - \gamma$, is negative, the line misses the sphere.</p>
+<p><b>Step 1. The simple way.</b> The step goes along the $x$ axis. The center is at the height 1.2. So the closest point of the line is $(3, 0)$, and it is 1.2 away from the center. That is more than the radius 1. No hit.</p>
+<p><b>Step 2. The formula.</b> $\vect o = (0, 0) - (3, 1.2) = (-3, -1.2)$ and $\uvec d = (1, 0)$:</p>
+<ul>
+<li>$\beta = -3\cdot1 + (-1.2)\cdot0 = -3$, so $\beta^2 = 9$</li>
+<li>$\gamma = 9 + 1.44 - 1 = 9.44$</li>
+</ul>
+<p><b>Step 3. Under the root:</b> $9 - 9.44 = -0.44$. This is negative. There is no such root, and so there is no point where the line enters.</p>
+<p><b>Why does the formula know this?</b> Look at what $\beta^2 - \gamma$ really is:</p>
+$$\beta^2 - \gamma = \beta^2 - |\vect o|^2 + R^2 = R^2 - \left(|\vect o|^2 - \beta^2\right).$$
+<p>By Pythagoras, $|\vect o|^2 - \beta^2$ is the squared closest distance. Here it is $10.44 - 9 = 1.44 = 1.2^2$. So the number under the root is "radius squared minus closest distance squared", $1 - 1.44 = -0.44$. It is negative exactly when the line passes outside.</p>
 </details>
+
 <details class="worked"><summary>What do you see if you march the gas over the whole step, and not only up to the planet?</summary>
-<p>The gas behind the planet is mixed in front of it. The planet looks as if it glowed through fog, and it seems to be farther back than it is.</p>
+<p><b>Answer:</b> the gas behind the planet is drawn in front of it. The planet looks as if it were deeper in the fog than it is.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). We go from front to back. What comes first must be added first, and it takes away light from everything behind it. So the gas must be marched only up to the planet.</p>
+<p><b>Step 1. The right way, with numbers.</b> On one step, there is gas in front of the planet with the transmittance 0.9. The gas behind the planet has 0.5. The planet has the brightness 1. Right is:</p>
+<ul>
+<li>the gas in front adds a little, and $T$ becomes 0.9</li>
+<li>the planet adds $1\cdot0.9 = 0.9$, and $T$ becomes 0</li>
+</ul>
+<p>The gas behind it is never touched.</p>
+<p><b>Step 2. The wrong way.</b> March over the whole step first:</p>
+<ul>
+<li>both pieces of gas are added, and $T$ becomes $0.9\cdot0.5 = 0.45$</li>
+<li>the planet adds only $1\cdot0.45 = 0.45$</li>
+</ul>
+<p><b>Step 3. What do you see?</b> The planet is only half as bright as it should be. And the glow of the gas behind it lies over it, although this gas cannot be seen from the front. It looks like a planet in the fog, and it seems to be farther away.</p>
+<p><b>How large is the mistake?</b> It depends on where the step ends behind the planet. This changes from pixel to pixel, so you may also see stripes on the planet.</p>
 </details>
 
 <h2 id="7">7. Takeaways</h2>

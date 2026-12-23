@@ -242,18 +242,88 @@ float2x2 TransformMetric(float2x2 K, float2x2 g)
 
 <h2 id="8">8. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>At $(x, y) = (0, 2)$, what is the Jacobian to polar coordinates? What do its four numbers say?</summary>
-<p>With $r = 2$: $J = \begin{pmatrix}0 & 1\\ -0.5 & 0\end{pmatrix}$. Straight above the origin, moving along $x$ does not change the distance (0) but turns you clockwise, by half a radian per meter (−0.5). Moving along $y$ takes you straight out (1) and does not turn you (0).</p>
+<p><b>Answer:</b> $J = \begin{pmatrix}0 & 1\\ -0.5 & 0\end{pmatrix}$.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). The Jacobian is the table of exchange rates: how much each new coordinate changes per step of each old one. The first row belongs to $r$, the second to $\phi$. The first column is a step in $x$, the second a step in $y$:</p>
+$$J = \begin{pmatrix}\partial r/\partial x & \partial r/\partial y\\ \partial\phi/\partial x & \partial\phi/\partial y\end{pmatrix} = \begin{pmatrix}x/r & y/r\\ -y/r^2 & x/r^2\end{pmatrix}.$$
+<p><b>Step 1. The distance.</b> $r = \sqrt{0^2 + 2^2} = 2$, so $r^2 = 4$.</p>
+<p><b>Step 2. Put in $x = 0$ and $y = 2$,</b> one entry at a time:</p>
+<ul>
+<li>$\frac xr = \frac02 = 0$</li>
+<li>$\frac yr = \frac22 = 1$</li>
+<li>$-\frac{y}{r^2} = -\frac24 = -0.5$</li>
+<li>$\frac{x}{r^2} = \frac04 = 0$</li>
+</ul>
+<p><b>Step 3. What do the four numbers say?</b> The point is straight above the origin.</p>
+<div class="tablewrap"><table>
+<tr><th>entry</th><th>value</th><th>meaning</th></tr>
+<tr><td>$\partial r/\partial x$</td><td>$0$</td><td>A small step to the right goes sideways. It does not change the distance.</td></tr>
+<tr><td>$\partial\phi/\partial x$</td><td>$-0.5$</td><td>But it turns you, by half a radian per meter. The minus sign means clockwise.</td></tr>
+<tr><td>$\partial r/\partial y$</td><td>$1$</td><td>A step up goes straight away from the origin. All of it counts as distance.</td></tr>
+<tr><td>$\partial\phi/\partial y$</td><td>$0$</td><td>It does not turn you.</td></tr>
+</table></div>
+<p><b>Check the $-0.5$ with a small step.</b> Go from $(0, 2)$ to $(0.1, 2)$. A walk of 0.1 along a circle of radius 2 is an angle of $\frac{0.1}{2} = 0.05$ radians. Per meter this is $\frac{0.05}{0.1} = 0.5$. And to the right of "straight up" is clockwise, so it is negative.</p>
 </details>
+
 <details class="worked"><summary>At the same point, a velocity is $(v^x, v^y) = (4, 0)$. Find its upper and lower polar components and check the speed.</summary>
-<p>Upper: $J(4, 0) = (0, -2)$. The basis vectors, the columns of $K$, are $\vect e_r = (0, 1)$ and $\vect e_\phi = (-2, 0)$, so the lower components are $(0, -8)$. Upper times lower: $(-2)\cdot(-8) = 16 = 4^2$.</p>
+<p><b>Answer:</b> the upper components are $(v^r, v^\phi) = (0, -2)$. The lower ones are $(v_r, v_\phi) = (0, -8)$. The speed is 4, as it should be.</p>
+<p><b>The rules</b> (<a href="#3">section 3</a>):</p>
+<ul>
+<li><b>Upper components</b> are multiplied by the Jacobian $J$.</li>
+<li><b>Lower components</b> are the dot products with the basis vectors. Those are the columns of the inverse matrix $K$.</li>
+<li><b>Upper times lower,</b> added up, gives the squared length. It does not depend on the coordinates.</li>
+</ul>
+<p><b>Step 1. The upper components.</b> Take $J$ from the first question, and one dot product per row:</p>
+$$\begin{pmatrix}v^r\\ v^\phi\end{pmatrix} = \begin{pmatrix}0 & 1\\ -0.5 & 0\end{pmatrix}\begin{pmatrix}4\\ 0\end{pmatrix} = \begin{pmatrix}0\cdot4 + 1\cdot0\\ -0.5\cdot4 + 0\cdot0\end{pmatrix} = \begin{pmatrix}0\\ -2\end{pmatrix}.$$
+<p>So the point does not move outward, and it turns clockwise at 2 radians per unit of time.</p>
+<p><b>Step 2. The basis vectors.</b> $K = \begin{pmatrix}x/r & -y\\ y/r & x\end{pmatrix} = \begin{pmatrix}0 & -2\\ 1 & 0\end{pmatrix}$. Its columns are $\vect e_r = (0, 1)$ and $\vect e_\phi = (-2, 0)$.</p>
+<p><b>Step 3. The lower components.</b> Take the dot product of the velocity $(4, 0)$ with each of them:</p>
+<ul>
+<li>$v_r = 4\cdot0 + 0\cdot1 = 0$</li>
+<li>$v_\phi = 4\cdot(-2) + 0\cdot0 = -8$</li>
+</ul>
+<p><b>Step 4. The speed.</b> Upper times lower:</p>
+$$v^rv_r + v^\phi v_\phi = 0\cdot0 + (-2)\cdot(-8) = 16, \qquad\text{so the speed is}\quad \sqrt{16} = 4.$$
+<p>In $x$ and $y$ the velocity is $(4, 0)$, and its length is 4. The same.</p>
+<p><b>One more check, with the metric.</b> It must turn the upper number into the lower one: $r^2v^\phi = 4\cdot(-2) = -8$. This is $v_\phi$.</p>
 </details>
+
 <details class="worked"><summary>A colleague lights a sphere scaled to $(1, 1, 1)$, then to $(3, 3, 3)$, using $M$ for the normals. Both look right. Why? When will it break?</summary>
-<p>For the same scale $s$ on every axis, $M$ multiplies the normal by $s$ and the inverse transpose divides it by $s$. The direction is the same and normalizing removes the length. It breaks with a different scale on each axis, such as $(3, 1, 1)$, or with a shear.</p>
+<p><b>Answer:</b> with the same scale on every axis, only the length of the normal is wrong, and <code>normalize</code> repairs it. It breaks as soon as the scales are different, for example $(3, 1, 1)$.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). Points and tangents are multiplied by $M$. Normals must be multiplied by the inverse transpose of $M$. For a diagonal matrix, this is one divided by each entry.</p>
+<p><b>Step 1. The same scale $s$ on every axis.</b> Then $M = \operatorname{diag}(s, s, s)$.</p>
+<ul>
+<li>The colleague computes $M\vect n = (s\,n_x,\ s\,n_y,\ s\,n_z) = s\,\vect n$.</li>
+<li>Correct is $\left(\frac{n_x}{s},\ \frac{n_y}{s},\ \frac{n_z}{s}\right) = \frac1s\,\vect n$.</li>
+</ul>
+<p>Both are the same arrow $\vect n$, only longer or shorter. After <code>normalize</code>, both have the length 1, so they are equal. This works for $(1, 1, 1)$ and for $(3, 3, 3)$.</p>
+<p><b>Step 2. Different scales.</b> Take the scale $(3, 1, 1)$ and the normal $\vect n = (1, 1, 0)$.</p>
+<ul>
+<li>The colleague computes $(3\cdot1,\ 1\cdot1,\ 0) = (3, 1, 0)$.</li>
+<li>Correct is $\left(\frac13,\ 1,\ 0\right)$. This has the same direction as $(1, 3, 0)$.</li>
+</ul>
+<p>The two arrows point in different directions, and <code>normalize</code> cannot repair a direction.</p>
+<p><b>Check which one is right.</b> The tangent $(-1, 1, 0)$ is perpendicular to $\vect n$ before the scaling. It is moved like the points: $M(-1, 1, 0) = (-3, 1, 0)$. The normal must be perpendicular to it:</p>
+<ul>
+<li>$(-3)\cdot3 + 1\cdot1 = -8$, not zero: wrong.</li>
+<li>$(-3)\cdot\frac13 + 1\cdot1 = 0$: right.</li>
+</ul>
+<p><b>It also breaks with a shear,</b> a matrix that pushes the object sideways, because this also changes the axes by different amounts.</p>
 </details>
+
 <details class="worked"><summary>In some coordinates, the difference of two tensors $A_{ij} - B_{ij}$ is zero at a point. Can it be nonzero there in other coordinates?</summary>
-<p>No. The difference of two tensors of the same kind is a tensor: both get the same factors. Zero stays zero.</p>
+<p><b>Answer:</b> no. If it is zero in one kind of coordinates, it is zero in all of them.</p>
+<p><b>The rule</b> (<a href="#4">sections 4 and 5</a>). A tensor changes by one factor per index, and nothing is ever added. So a tensor that is zero stays zero.</p>
+<p><b>Step 1. Give the difference a name:</b> $D_{ij} = A_{ij} - B_{ij}$.</p>
+<p><b>Step 2. Is $D$ a tensor?</b> $A$ and $B$ both have two lower indices, so both are multiplied by the same two factors:</p>
+$$A'_{ij} = \pd{x^k}{x'^i}\,\pd{x^l}{x'^j}\,A_{kl}, \qquad B'_{ij} = \pd{x^k}{x'^i}\,\pd{x^l}{x'^j}\,B_{kl}.$$
+<p>Subtract the second from the first. The factors are the same, so they can be taken out of the bracket:</p>
+$$D'_{ij} = A'_{ij} - B'_{ij} = \pd{x^k}{x'^i}\,\pd{x^l}{x'^j}\,\left(A_{kl} - B_{kl}\right) = \pd{x^k}{x'^i}\,\pd{x^l}{x'^j}\,D_{kl}.$$
+<p>This is the tensor rule. So $D$ is a tensor.</p>
+<p><b>Step 3. Put in zero.</b> At our point, $D_{kl} = 0$ for all $k$ and $l$. Then every term of the sum is some factor times 0. So $D'_{ij} = 0$ as well.</p>
+<p><b>Why is this so useful?</b> $D = 0$ means $A = B$. So if two tensors are equal in one kind of coordinates, they are equal in all of them. A law of physics that is written as "this tensor equals that tensor" is then true for everybody.</p>
 </details>
 
 <h2 id="9">9. Takeaways</h2>

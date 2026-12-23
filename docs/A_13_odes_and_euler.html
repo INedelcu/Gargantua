@@ -180,18 +180,64 @@ void EulerStep(inout float3 pos, inout float3 vel, float h2, float rs, float ste
 
 <h2 id="7">7. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>Do two Euler steps of $\Delta t = 0.5$ for $\dot y = y$, starting at 1. The true value at $t = 1$ is 2.718. Too large or too small, and why?</summary>
-<p>1 → 1.5 → 2.25. Too small. The rate grows during each step, but Euler keeps using the one from the start.</p>
+<p><b>Answer:</b> Euler gives 2.25. This is too small, because the rate grows during each step and Euler does not notice.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). One Euler step takes the rate at the start and keeps it for the whole step:</p>
+$$y_{\text{new}} = y + \Delta t\cdot f(y), \qquad\text{here}\quad f(y) = y.$$
+<p><b>Step 1. The first step,</b> from $t = 0$ to $t = 0.5$. We start at $y = 1$, so the rate is 1:</p>
+$$y_{\text{new}} = 1 + 0.5\cdot1 = 1.5.$$
+<p><b>Step 2. The second step,</b> from $t = 0.5$ to $t = 1$. Now $y = 1.5$, so the rate is 1.5:</p>
+$$y_{\text{new}} = 1.5 + 0.5\cdot1.5 = 1.5 + 0.75 = 2.25.$$
+<p><b>Step 3. Compare with the true value.</b> 2.25 is less than 2.718. The error is $2.718 - 2.25 = 0.468$.</p>
+<p><b>Step 4. Why is it too small?</b> The rate is $y$ itself. In the first step $y$ grows from 1 toward 1.65, so the true rate grows from 1 to 1.65 as well. But Euler uses the rate 1 all the way. It uses a rate that is too small, so it grows too little. The same happens in the second step.</p>
+<p><b>Compare it with the coffee of <a href="#1">section 1</a>.</b> There the rate of cooling gets smaller during a step. So Euler used a rate that was too large, and the coffee became too cold.</p>
 </details>
+
 <details class="worked"><summary>Euler's method gives an error of 0.02 with 100 steps. About how many steps are needed for 0.001?</summary>
-<p>20 times less error with an order 1 method needs 20 times as many steps, 2000.</p>
+<p><b>Answer:</b> about 2000 steps.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>). Euler has order 1. That means that the total error is proportional to the step $\Delta t$. Half the step gives half the error, a tenth of the step gives a tenth of the error, and so on.</p>
+<p><b>Step 1. How much smaller must the error be?</b> $\frac{0.02}{0.001} = 20$. So it must be 20 times smaller.</p>
+<p><b>Step 2. How much smaller must the step be?</b> The error is proportional to the step. So the step must be 20 times smaller, too.</p>
+<p><b>Step 3. How many steps is that?</b> The whole time stays the same. If each step is 20 times shorter, we need 20 times as many:</p>
+$$100\cdot20 = 2000.$$
+<p><b>Why "about"?</b> "Proportional" is only exactly true for very small steps. In the coffee table of section 4, half the step gave the errors 0.0728 and 0.0352. The ratio is 2.07 and not exactly 2.</p>
+<p><b>With a better method</b> it is much cheaper. For order 4, we need $n^4 = 20$, and $2.115^4 = 20.0$. So about $100\cdot2.115 = 212$ steps are enough, if the method also starts with an error of 0.02 at 100 steps.</p>
 </details>
+
 <details class="worked"><summary>Is there a rule for which Euler's method makes no error at all?</summary>
-<p>Yes, whenever the rate does not change along the way, for example $\dot y = 3$. The missing term is $\tfrac12\Delta t^2\,\ddot y$, and $\ddot y$ and everything after it are zero.</p>
+<p><b>Answer:</b> yes. Euler makes no error if the rate does not change along the way, for example $\dot y = 3$.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>). Compare Euler's step with Taylor's formula:</p>
+$$y(t + \Delta t) = \underbrace{y + \Delta t\,\dot y}_{\text{Euler's step}} + \underbrace{\tfrac12\Delta t^2\,\ddot y + \dots}_{\text{what it misses}}$$
+<p>So Euler is exact when everything that it misses is zero.</p>
+<p><b>Step 1. Take $\dot y = 3$.</b> The rate is always 3. The second derivative $\ddot y$ says how fast the rate changes. It does not change, so $\ddot y = 0$. All further derivatives are zero, too.</p>
+<p><b>Step 2. What does Euler miss?</b> $\tfrac12\Delta t^2\cdot0 = 0$. Nothing.</p>
+<p><b>Check it with numbers.</b> Start at $y = 1$. The true solution is $y = 1 + 3t$, so at $t = 2$ it is $1 + 3\cdot2 = 7$. Euler with one large step of $\Delta t = 2$ gives $1 + 2\cdot3 = 7$. Euler with two steps of 1 gives $1 + 3 = 4$ and then $4 + 3 = 7$. Always exact, whatever the step.</p>
+<p><b>In words:</b> Euler pretends that the rate stays the same during a step. If this is true, it makes no mistake. For a light ray it means: far away from the black hole, where the ray is almost straight, Euler is almost exact.</p>
 </details>
+
 <details class="worked"><summary>In the shader above, someone swaps the last two lines: first the velocity, then the position. What changes?</summary>
-<p>The position now uses the new velocity. That is symplectic Euler (the version that updates the velocity first). It costs the same, and orbits stop spiraling outward. The order of two lines matters.</p>
+<p><b>Answer:</b> the position now uses the new velocity. This is symplectic Euler. It costs the same, and orbits no longer spiral outward.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). Plain Euler updates both numbers with old values. Symplectic Euler updates one of them first, and then uses the new value at once for the other one. That small change keeps the area of every patch of states.</p>
+<p><b>Step 1. Write down the swapped lines.</b></p>
+<pre class="language-hlsl"><code class="language-hlsl">vel += acc * stepSize;     // acc was computed at the old position
+pos += vel * stepSize;     // vel is already the new velocity</code></pre>
+<p>In the original order, the first line used the old <code>vel</code>. After the swap, <code>pos</code> uses the new one. (In section 5 it was the other way around: the position first, then the velocity with the new position. Both versions are symplectic.)</p>
+<p><b>Step 2. Try it on the spring.</b> $\dot x = v$ and $\dot v = -x$, start at $(1, 0)$, with $\Delta t = 0.5$. First the velocity, then the position with the new velocity:</p>
+<ul>
+<li>Step 1: $v = 0 - 0.5\cdot1 = -0.5$, then $x = 1 + 0.5\cdot(-0.5) = 0.75$.</li>
+<li>Step 2: $v = -0.5 - 0.5\cdot0.75 = -0.875$, then $x = 0.75 + 0.5\cdot(-0.875) = 0.3125$.</li>
+<li>Step 3: $v = -0.875 - 0.5\cdot0.3125 = -1.031$, then $x = 0.3125 + 0.5\cdot(-1.031) = -0.203$.</li>
+</ul>
+<p><b>Step 3. Compare $x^2 + v^2$,</b> which should stay at 1:</p>
+<div class="tablewrap"><table>
+<tr><th>step</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+<tr><td>plain Euler</td><td class="num">1</td><td class="num">1.25</td><td class="num">1.56</td><td class="num">1.95</td><td class="num">2.44</td><td class="num">3.05</td></tr>
+<tr><td>swapped lines</td><td class="num">1</td><td class="num">0.81</td><td class="num">0.86</td><td class="num">1.10</td><td class="num">1.31</td><td class="num">1.29</td></tr>
+</table></div>
+<p>Plain Euler grows in every step and never comes back. With the swapped lines the number goes down and up around 1, and it does so forever.</p>
+<p><b>So the order of two lines matters.</b> The compiler accepts both, and both look right.</p>
 </details>
 
 <h2 id="8">8. Takeaways</h2>

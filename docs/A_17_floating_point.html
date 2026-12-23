@@ -177,18 +177,63 @@ float LapseSquared(float r, float rs)
 
 <h2 id="5">5. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>On the three-digit computer, what is $0.4 + 0.4 + 0.4 + 100$, added from left to right? And $100 + 0.4 + 0.4 + 0.4$?</summary>
-<p>The first: 0.4, 0.8, 1.2, then 101.2, stored as 101. The second: 100 every time. Exact is 101.2. Adding the small numbers first is better.</p>
+<p><b>Answer:</b> the first order gives 101. The second gives 100. The exact sum is 101.2, so the first is better.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). This computer keeps only three digits, and it rounds after <i>every</i> operation, not only at the end.</p>
+<p><b>Step 1. Small numbers first,</b> $0.4 + 0.4 + 0.4 + 100$:</p>
+<ul>
+<li>$0.4 + 0.4 = 0.8$. One digit, so nothing is lost.</li>
+<li>$0.8 + 0.4 = 1.2$. Two digits, so nothing is lost.</li>
+<li>$1.2 + 100 = 101.2$. These are four digits. Rounded to three, it is 101.</li>
+</ul>
+<p><b>Step 2. The large number first,</b> $100 + 0.4 + 0.4 + 0.4$:</p>
+<ul>
+<li>$100 + 0.4 = 100.4$. These are four digits. Rounded to three, it is 100 again.</li>
+<li>$100 + 0.4$ gives 100 once more.</li>
+<li>And a third time: 100.</li>
+</ul>
+<p><b>Step 3. Compare with the exact sum,</b> $3\cdot0.4 + 100 = 101.2$. The first order is wrong by 0.2, and only because of the last rounding. The second is wrong by 1.2, because all three small numbers were lost.</p>
+<p><b>What do we learn?</b> Close to 100, the next number that this computer knows is 101. A single 0.4 is less than half of this gap, so it vanishes. But together the three small numbers are 1.2, and that is enough to get to the next one. So add small numbers first.</p>
 </details>
+
 <details class="worked"><summary>What is wrong with this loop? <code>for (float t = 0; t != 1.0; t += 0.1)</code></summary>
-<p>0.1 is not exactly a float. After ten steps <code>t</code> is 1.0000001, not 1, and the loop never ends. Use an integer to count and compute <code>t = i * 0.1</code>.</p>
+<p><b>Answer:</b> <code>t</code> never becomes exactly 1.0, so the loop never ends.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). A float stores a number with binary digits. Many simple decimal numbers do not fit. And every addition is rounded.</p>
+<p><b>Step 1. The step 0.1 is not exact.</b> In binary, 0.1 has endlessly many digits, like $\frac13$ in decimal. The nearest float is 0.100000001490…, a tiny bit too large.</p>
+<p><b>Step 2. The errors add up.</b> The loop adds this number ten times and rounds after each addition. After ten rounds <code>t</code> is 1.0000001.</p>
+<p><b>Step 3. The test fails.</b> <code>t != 1.0</code> asks: "is <code>t</code> different from 1?" The number 1.0000001 is different from 1. So the loop goes on with 1.1, 1.2 and so on. It has jumped over 1.0, and it will not stop.</p>
+<p><b>How to do it right.</b> Count with an integer, because small integers are exact. Compute <code>t</code> from it:</p>
+<pre class="language-hlsl"><code class="language-hlsl">for (int i = 0; i &lt; 10; i++)
+{
+    float t = i * 0.1;     // only one rounding, nothing adds up
+}</code></pre>
+<p><b>The general lesson:</b> never test floats for "equal" or "not equal" after a calculation. If you must use a float, write <code>t &lt; 0.95</code>. That works, even if <code>t</code> is a tiny bit off.</p>
 </details>
+
 <details class="worked"><summary>A game world uses meters, and the player is 1000 km from the origin. Why does everything shake?</summary>
-<p>At 1,000,000 the gap is 0.06, so positions jump in steps of 6 cm. The usual cure is to move the origin to the player.</p>
+<p><b>Answer:</b> the floats are too far apart there. Positions can only change in jumps of about 6 cm.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). The gap between two neighboring floats grows with the size of the number. It is always about a ten-millionth of the number itself.</p>
+<p><b>Step 1. How large is the number?</b> 1000 km are 1,000,000 m. So a coordinate of the player is about 1,000,000.</p>
+<p><b>Step 2. How large is the gap there?</b> The table in section 2 says 0.06. In meters, that is 6 cm. You can also compute it. $1{,}000{,}000$ lies between $2^{19} = 524\,288$ and $2^{20} = 1\,048\,576$. A float has 23 digits after the point, so the gap is</p>
+$$\frac{2^{19}}{2^{23}} = \frac{1}{2^4} = \frac{1}{16} = 0.0625.$$
+<p><b>Step 3. What do you see?</b> The player walks smoothly. But each position is rounded to the next multiple of 6 cm. So everything stands still for a moment and then jumps. Every corner of every object is rounded in its own way, so the shapes shake, too.</p>
+<p><b>The cure.</b> Keep the numbers small where it matters. Move the world, so that the player is always near the origin. Close to 1 the gap is only 0.0000001 m. This is called a floating origin.</p>
 </details>
+
 <details class="worked"><summary>For large $x$, $\sqrt{x + 1} - \sqrt x$ loses its digits. How can you rewrite it?</summary>
-<p>Multiply and divide by the sum of the two roots: $\frac{1}{\sqrt{x + 1} + \sqrt x}$. There is no subtraction any more. For $x = 10^6$ in floats, the first form gives 0.000488 and the second 0.000500, which is right.</p>
+<p><b>Answer:</b> write $\frac{1}{\sqrt{x + 1} + \sqrt x}$.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). If you subtract two numbers that are almost equal, the leading digits cancel, and what is left is mostly rounding error. So rewrite the formula until this subtraction is gone.</p>
+<p><b>Step 1. Why is the first form bad?</b> For $x = 1\,000\,000$, the two roots are 1000.0005 and 1000. They have the first seven digits in common, and that is all a float has. The small difference is in the digits that a float cannot store.</p>
+<p><b>Step 2. Multiply and divide by the sum of the two roots.</b> That is a multiplication by 1, so the value does not change:</p>
+$$\sqrt{x + 1} - \sqrt x = \frac{\left(\sqrt{x + 1} - \sqrt x\right)\left(\sqrt{x + 1} + \sqrt x\right)}{\sqrt{x + 1} + \sqrt x}.$$
+<p><b>Step 3. Multiply out the top.</b> The school rule is $(a - b)(a + b) = a^2 - b^2$. Here $a = \sqrt{x + 1}$ and $b = \sqrt x$. The square of a root is the number under the root:</p>
+$$\left(\sqrt{x + 1}\right)^2 - \left(\sqrt x\right)^2 = (x + 1) - x = 1.$$
+<p><b>Step 4. The result:</b></p>
+$$\sqrt{x + 1} - \sqrt x = \frac{1}{\sqrt{x + 1} + \sqrt x}.$$
+<p>Now there is a plus between the two roots. Nothing cancels any more.</p>
+<p><b>Check it with floats at $x = 10^6$.</b> Near 1000, the gap between two floats is 0.000061. So $\sqrt{x + 1}$ is stored as 1000.000488, and the first form gives 0.000488. The second form gives $\frac{1}{1000.0005 + 1000} = 0.000500$. That is right, and the first form is wrong by 2%.</p>
 </details>
 
 <h2 id="6">6. Takeaways</h2>

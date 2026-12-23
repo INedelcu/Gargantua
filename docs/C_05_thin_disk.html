@@ -259,15 +259,40 @@ void SampleThinDisk(float3 a, float3 b, inout float3 color, inout float transmit
 
 <h2 id="7">7. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>A step goes from $(1, 0.1, 0)$ to $(1.2, -0.1, 0)$. Does it hit the disk?</summary>
-<p>It crosses the plane halfway, at $(1.1, 0, 0)$, so at $r = 1.1$. That is inside the hole of the disk. No hit.</p>
+<p><b>Answer:</b> no. It crosses the plane of the disk, but inside the hole in the middle.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). If the heights $a_y$ and $b_y$ have different signs, the step crosses the plane $y = 0$. It does so after the fraction $t = \frac{a_y}{a_y - b_y}$ of the way. Then look if the distance from the center is between 2 and 10.</p>
+<p><b>Step 1. Does it cross the plane?</b> The heights are $0.1$ and $-0.1$. One is above and one is below. Yes.</p>
+<p><b>Step 2. Where on the step?</b></p>
+$$t = \frac{0.1}{0.1 - (-0.1)} = \frac{0.1}{0.2} = 0.5.$$
+<p>Exactly in the middle.</p>
+<p><b>Step 3. The point:</b> $\vect p = \vect a + 0.5\,(\vect b - \vect a)$. For $x$ this is $1 + 0.5\cdot(1.2 - 1) = 1.1$. For $y$ it is $0.1 + 0.5\cdot(-0.2) = 0$, as it must be. And $z = 0$. So $\vect p = (1.1, 0, 0)$.</p>
+<p><b>Step 4. The distance:</b> $r = \sqrt{1.1^2 + 0^2} = 1.1$.</p>
+<p><b>Step 5. Is there gas?</b> The disk goes from 2 to 10. 1.1 is less than 2. So there is no gas, and the function returns without any color.</p>
+<p><b>The ray is now very close to the horizon</b> at $r = 1$. It will probably fall in, and then its pixel stays black.</p>
 </details>
+
 <details class="worked"><summary>The gas glows with 10 and has the opacity 0.5. Before it, $T$ was 0.2. How much light is added, and what is $T$ now?</summary>
-<p>$10\cdot0.5\cdot0.2 = 1$, and $T = 0.2\cdot0.5 = 0.1$.</p>
+<p><b>Answer:</b> the light 1 is added, and $T$ is now 0.1.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>). The order of the two lines matters:</p>
+$$\text{color} \mathrel{+}= \text{glow}\cdot\alpha\cdot T, \qquad\text{then}\qquad T \mathrel{*}= 1 - \alpha.$$
+<p>$\alpha$ is the opacity of the gas, and $T$ says how much light gets through everything in front of it.</p>
+<p><b>Step 1. How much does the gas send out toward us?</b> It glows with 10, but it is only half opaque. So it shows half of its glow: $10\cdot0.5 = 5$.</p>
+<p><b>Step 2. How much of this arrives?</b> Only 0.2 of it gets through the gas in front. So $5\cdot0.2 = 1$ is added to the color.</p>
+<p><b>Step 3. The new $T$.</b> The gas lets through $1 - 0.5 = 0.5$ of the light that comes from behind it. So for everything farther back, the part that gets through is</p>
+$$0.2\cdot0.5 = 0.1.$$
+<p><b>A common mistake</b> is to change $T$ first. Then you would add $10\cdot0.5\cdot0.1 = 0.5$, and all colors would be too dark. The gas must not block its own light in this formula. That is already in the opacity.</p>
 </details>
+
 <details class="worked"><summary>You look at the disk exactly from above. Do you still see the lower arch?</summary>
-<p>Almost not. The upper side of the disk is right in front of you. Rays that see the underside have to go around the black hole, close to the shadow. So it is only a thin ring there.</p>
+<p><b>Answer:</b> hardly. It is only a thin ring at the edge of the shadow.</p>
+<p><b>The rule</b> (<a href="#6">section 6</a>). The lower arch is the <i>underside</i> of the disk. Only rays that come up from below can see it.</p>
+<p><b>Step 1. What do most rays see from above?</b> They go down and hit the upper side of the disk at once. There is nothing special about them. The disk looks like a disk.</p>
+<p><b>Step 2. Which rays can see the underside?</b> They must first get to the other side of the plane without being stopped by the gas. So they go through the hole in the middle. Then they must be bent so strongly that they come up again and hit the disk from below.</p>
+<p><b>Step 3. How strongly is that?</b> They have to turn by more than a quarter turn. This happens only to rays with $b$ close to 2.6, next to the shadow. In lesson <a href="B_08_light_around_black_hole.html#5">B8</a> this was the second image, the lensing ring.</p>
+<p><b>So the arch does not disappear.</b> When you fly up, it becomes thinner and closes around the shadow as a ring. The upper arch does the opposite: it opens and becomes the back half of the disk. You can watch both in figure 2 if you fly up slowly.</p>
 </details>
 
 <h2 id="8">8. Takeaways</h2>

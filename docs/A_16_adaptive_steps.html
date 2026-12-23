@@ -171,18 +171,51 @@ float GetStepSize(float3 pos, float stepScale, float minStep, float maxStep,
 
 <h2 id="6">6. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>With $\Delta\lambda = 0.1\,r$, about how many steps does it take to get from $r = 10$ to $r = 1000$?</summary>
-<p>Each step multiplies $r$ by 1.1, and we need a factor of 100: $\ln100/\ln1.1 = 48$ steps.</p>
+<p><b>Answer:</b> about 48 steps.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). If the step is a fixed fraction of the distance, every step multiplies the distance by the same number.</p>
+<p><b>Step 1. What does one step do?</b> The new distance is $r + 0.1\,r = 1.1\,r$. So every step multiplies $r$ by 1.1.</p>
+<p><b>Step 2. Which factor do we need?</b> From 10 to 1000 it is $\frac{1000}{10} = 100$.</p>
+<p><b>Step 3. The question</b> is now: how many times $n$ do we have to multiply by 1.1 to get 100?</p>
+$$1.1^n = 100.$$
+<p><b>Step 4. Use the logarithm.</b> It turns a power into a product: $\ln(1.1^n) = n\cdot\ln1.1$ (lesson <a href="A_19_integrals_and_logarithm.html#6">A19</a> shows this rule). So take the logarithm of both sides, and then divide by $\ln1.1$:</p>
+$$n\cdot\ln1.1 = \ln100, \qquad\text{so}\qquad n = \frac{\ln100}{\ln1.1} = \frac{4.605}{0.0953} = 48.3.$$
+<p><b>Check it with small numbers.</b> $1.1^2 = 1.21$, $1.1^4 = 1.21^2 = 1.464$ and $1.1^8 = 1.464^2 = 2.14$. So 8 steps a bit more than double the distance. We need about 6.6 doublings for a factor of 100, because $2^{6.6} = 97$. That is a bit less than $6.6\cdot8 = 53$ steps. So 48 is reasonable.</p>
 </details>
+
 <details class="worked"><summary>One RK4 step gives 5.032. Two steps of half the size give 5.002. How large is the error of the second result, roughly?</summary>
-<p>The difference is 0.030, and $0.030/15 = 0.002$. So the true value is probably near 5.000.</p>
+<p><b>Answer:</b> about 0.002.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). Do the same step twice, once roughly and once carefully, and compare. RK4 has order 4, so half the step gives $2^4 = 16$ times less error.</p>
+<p><b>Step 1. Give the unknown error a name.</b> Let $E$ be the error of the careful result (two small steps). Then the rough result (one large step) has the error $16E$.</p>
+<p><b>Step 2. What is the difference of the two results?</b> We do not know the true value. But both results miss the same true value, one by $16E$ and the other by $E$. So the difference between them is</p>
+$$16E - E = 15E.$$
+<p><b>Step 3. We can measure this difference:</b> $5.032 - 5.002 = 0.030$.</p>
+<p><b>Step 4. Solve for $E$:</b></p>
+$$15E = 0.030, \qquad\text{so}\qquad E = \frac{0.030}{15} = 0.002.$$
+<p><b>Check it.</b> If the careful result 5.002 is 0.002 too large, the true value is 5.000. Then the rough result 5.032 is 0.032 too large, and this is $16\cdot0.002 = 0.032$. It fits.</p>
 </details>
+
 <details class="worked"><summary>The error estimate is 1000 times smaller than the tolerance. By which factor may the next step grow?</summary>
-<p>$0.9\cdot1000^{1/5} = 0.9\cdot3.98 = 3.6$. Not 1000: the error grows very fast with the step.</p>
+<p><b>Answer:</b> by the factor 3.6, and not by 1000.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). In a single step, the error of RK4 is proportional to $\Delta t^5$. So the step may only change by the <i>fifth root</i>, and there is a factor 0.9 for safety:</p>
+$$\Delta t_{\text{new}} = 0.9\;\Delta t\left(\frac{\text{tol}}{\text{err}}\right)^{1/5}.$$
+<p><b>Step 1. The bracket.</b> The estimated error is 1000 times smaller than the tolerance, so $\frac{\text{tol}}{\text{err}} = 1000$.</p>
+<p><b>Step 2. The fifth root of 1000.</b> We look for a number that gives 1000 when it is multiplied by itself five times. Try 4: $4\cdot4\cdot4\cdot4\cdot4 = 1024$. This is a bit too much, so the answer is a bit below 4. It is $1000^{1/5} = 3.98$.</p>
+<p><b>Step 3. The safety factor:</b> $0.9\cdot3.98 = 3.6$.</p>
+<p><b>Why not more?</b> Make the step 3.6 times longer. The error of one step then grows by $3.6^5 = 605$. So a small change of the step makes a very large change of the error. With a step 1000 times longer, the error would grow by $1000^5 = 10^{15}$.</p>
 </details>
+
 <details class="worked"><summary>In a group of 32 rays, 31 need 200 steps, and one needs 2000. What is the efficiency?</summary>
-<p>Useful: $31\cdot200 + 2000 = 8200$. Paid: $32\cdot2000 = 64{,}000$. That is 13%. A single difficult ray makes this group ten times as expensive.</p>
+<p><b>Answer:</b> about 13%.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>). A GPU runs the rays of a group together. All of them are busy or waiting until the last one is done. So the efficiency is the useful work divided by the work that is paid for.</p>
+<p><b>Step 1. The useful work.</b> Count the steps that the rays really need:</p>
+$$31\cdot200 + 1\cdot2000 = 6200 + 2000 = 8200.$$
+<p><b>Step 2. The paid work.</b> The slowest ray needs 2000 steps, so all 32 places in the group are taken for 2000 steps:</p>
+$$32\cdot2000 = 64\,000.$$
+<p><b>Step 3. The efficiency:</b> $\frac{8200}{64\,000} = 0.128$, so about 13%.</p>
+<p><b>What does the one slow ray cost?</b> Without it, all 32 rays would need 200 steps, and the group would be done after 200. With it, the group is done after 2000. So one difficult ray makes the group $\frac{2000}{200} = 10$ times as expensive.</p>
 </details>
 
 <h2 id="7">7. Takeaways</h2>

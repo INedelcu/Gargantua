@@ -181,15 +181,42 @@ light &rarr; bloom &rarr; exposure &rarr; tone curve &rarr; sRGB &rarr; screen
 
 <h2 id="7">7. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>What does the Reinhard curve make of the color (3, 1, 0)? Which color do you see?</summary>
-<p>$(3/4,\ 1/2,\ 0) = (0.75, 0.5, 0)$, a golden orange. If you cut at 1, you get $(1, 1, 0)$: yellow. So cutting has changed the color!</p>
+<p><b>Answer:</b> $(0.75,\ 0.5,\ 0)$. You see a golden orange.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). The Reinhard curve is $\frac{x}{1 + x}$. It is used on red, green and blue separately.</p>
+<p><b>Step 1. Red,</b> $x = 3$: $\frac{3}{1 + 3} = \frac34 = 0.75$.</p>
+<p><b>Step 2. Green,</b> $x = 1$: $\frac{1}{1 + 1} = \frac12 = 0.5$.</p>
+<p><b>Step 3. Blue,</b> $x = 0$: $\frac{0}{1 + 0} = 0$.</p>
+<p><b>Step 4. Which color is it?</b> There is more red than green, and no blue at all. Red and green in equal parts would be yellow. With more red it becomes orange.</p>
+<p><b>Compare it with a cut at 1.</b> Red 3 becomes 1, green 1 stays 1, blue stays 0. The result is $(1, 1, 0)$: pure yellow. In the light, red was three times as strong as green. After the cut they are equal, so the cut has changed the color. After the curve, red is still 1.5 times as strong. The curve makes the difference smaller, but it does not remove it.</p>
 </details>
+
 <details class="worked"><summary>Somebody applies the tone curve first and then bloom with the threshold 1. What happens?</summary>
-<p>Nothing glows. After the curve, no pixel is above 1.</p>
+<p><b>Answer:</b> nothing glows any more. The bloom finds no pixel to work with.</p>
+<p><b>The rule</b> (<a href="#5">sections 4 and 5</a>). The first step of bloom keeps only what is above the threshold. Here this is 1. And the tone curve never gives more than 1.</p>
+<p><b>Step 1. An example with the wrong order.</b> A very bright pixel has the light 10. The tone curve makes 1.0 of it.</p>
+<p><b>Step 2. Now the bloom subtracts the threshold:</b> $1.0 - 1 = 0$. Nothing is left. All other pixels were darker, so nothing is left there either.</p>
+<p><b>Step 3. Blur nothing and add it:</b> the picture does not change.</p>
+<p><b>The right order:</b> first bloom, with the light 10. There $10 - 1 = 9$ is left, is blurred, and is added to the neighbors. The curve comes last.</p>
+<p><b>Could you simply lower the threshold to 0.8?</b> Then something would glow. But the light 5 and the light 50 are now almost the same number, 0.97 and 1. So a very bright spot would glow no more than a fairly bright one. The information how bright it really was is gone.</p>
 </details>
+
 <details class="worked"><summary>You make the exposure one stop brighter. What happens to the color (4.8, 2.5, 1.1)?</summary>
-<p>It becomes $(9.6, 5, 2.2)$. Now red and green are both almost at the top of the curve, and blue comes closer. The gas looks whiter.</p>
+<p><b>Answer:</b> it becomes $(9.6,\ 5,\ 2.2)$. On the screen, the gas looks whiter.</p>
+<p><b>The rule.</b> One stop means twice as much light. All three channels are multiplied by 2, before the tone curve.</p>
+<p><b>Step 1. The light:</b> $4.8\cdot2 = 9.6$, $2.5\cdot2 = 5$, $1.1\cdot2 = 2.2$.</p>
+<p><b>Step 2. Through the filmic curve</b> of <a href="#3">section 3</a>:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>red</th><th>green</th><th>blue</th></tr>
+<tr><td>before: light</td><td class="num">4.8</td><td class="num">2.5</td><td class="num">1.1</td></tr>
+<tr><td>before: after the curve</td><td class="num">0.96</td><td class="num">0.78</td><td class="num">0.52</td></tr>
+<tr><td>now: light</td><td class="num">9.6</td><td class="num">5</td><td class="num">2.2</td></tr>
+<tr><td>now: after the curve</td><td class="num">1.00</td><td class="num">0.97</td><td class="num">0.74</td></tr>
+</table></div>
+<p><b>Step 3. Compare.</b> Red was already near the top and gains almost nothing. Green gains 0.19, and blue gains 0.22. So the three numbers come closer together. Equal numbers are white, so the color moves toward white.</p>
+<p><b>In the light itself, the color has not changed.</b> The red is still 4.4 times as strong as the blue. Only the way in which we show it has changed. The same happens in a photo: if you expose it too long, a yellow flame becomes white.</p>
 </details>
 
 <h2 id="8">8. Takeaways</h2>

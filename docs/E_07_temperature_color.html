@@ -491,18 +491,50 @@ float T = DiskTemperature(r);
 float3 emission = Blackbody(g * T).rgb * g_BlackbodyNorm * luminance * luminance * kDiskEmission;</code></pre>
 
 <h2 id="10">10. Check yourself</h2>
-<p>Answer first, then open.</p>
+
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>One ring sends out 81 times as much light per square meter as another ring. How much hotter is it?</summary>
-<p>$\sqrt[4]{81} = 3$ times.</p>
+<p><b>Answer:</b> it is 3 times as hot.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). The light that leaves one square meter grows with the fourth power of the temperature: $F = \sigma\,T^4$. So the temperature is the fourth root of the light.</p>
+<p><b>Step 1. What do we look for?</b> A number that gives 81, if you multiply it four times by itself.</p>
+<p><b>Step 2. Try 3:</b> $3\cdot3\cdot3\cdot3 = 9\cdot9 = 81$. It fits.</p>
+<p><b>Step 3. The answer.</b> The temperature is 3 times as high. For example, 6000 K and 2000 K.</p>
+<p><b>A trick.</b> The fourth root is the square root of the square root: $\sqrt{81} = 9$, and $\sqrt9 = 3$. The shader in section 9 calculates it in the same way, with <code>sqrt(sqrt(...))</code>.</p>
+<p><b>What does it mean?</b> A large difference in the light is only a small difference in the temperature. This is why the outer disk is so much darker than the inner disk, but not so much cooler.</p>
 </details>
+
 <details class="worked"><summary>Why is the disk not hottest at its inner edge, although the most energy is there?</summary>
-<p>At the edge there is no friction. The gas inside falls freely, and nobody rubs against it.</p>
+<p><b>Answer:</b> because at the edge there is no friction. Without friction there is no heat.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). The gas gets hot because neighboring rings rub against each other.</p>
+<p><b>Step 1. A ring in the middle of the disk.</b> Its inner neighbor is faster, and its outer neighbor is slower. It rubs on both sides, and this makes heat.</p>
+<p><b>Step 2. The ring at the edge.</b> Inside of it there is no other ring. The gas there falls freely into the hole. It does not press against anything. So nobody is there to rub against.</p>
+<p><b>Step 3. The formula shows the same.</b> The factor for the friction is $1 - \sqrt{\frac{r_\text{in}}{r}}$. At the edge $r = r_\text{in}$, so it is $1 - \sqrt1 = 0$. No light, and so no temperature.</p>
+<p><b>Step 4. Why is the hottest ring only a little farther out?</b> Two things work against each other. Farther out, the friction gets stronger. But the factor $\frac{1}{r^3}$ gets weaker quickly. The best place is in between. Without spin the edge is at $6M$ and the hottest ring at $9.55M$. With a spin of 0.9 it is $2.32M$ and $3.44M$.</p>
+<p><b>So "the most energy is there" is not the whole story.</b> The energy at the edge is large, but the gas does not turn it into heat there. It takes it along into the hole.</p>
 </details>
+
 <details class="worked"><summary>Two holes shine at the same part of their limit. One has 16 times the mass of the other. Which disk is hotter, and by how much?</summary>
-<p>The one around the smaller hole. The larger one has 16 times the light on $16^2 = 256$ times the area, so 16 times less per square meter. The temperature is $\sqrt[4]{16} = 2$ times lower.</p>
+<p><b>Answer:</b> the disk around the lighter hole is hotter, by a factor of 2.</p>
+<p><b>The rules</b> (<a href="#4">sections 2 and 4</a>). At the same part of the limit, a hole with $n$ times the mass sends out $n$ times the light. And the temperature is the fourth root of the light per square meter.</p>
+<p><b>Step 1. The light.</b> The heavier hole has 16 times the mass, so its disk sends out 16 times the light.</p>
+<p><b>Step 2. The area.</b> All lengths grow with the mass. The disk is 16 times as wide and 16 times as long. So it has $16\cdot16 = 256$ times the area.</p>
+<p><b>Step 3. The light per square meter:</b> $\frac{16}{256} = \frac{1}{16}$. Each square meter of the heavier disk sends out 16 times less.</p>
+<p><b>Step 4. The temperature.</b> The fourth root of $\frac{1}{16}$ is $\frac12$, because $\frac12\cdot\frac12\cdot\frac12\cdot\frac12 = \frac{1}{16}$. So the heavier disk has half the temperature.</p>
+<p><b>Check it with the table in section 4.</b> Between 100 million and 1 billion suns, the mass grows by 10. By the same steps, the light per square meter is 10 times less, and the temperature is multiplied by $\sqrt[4]{0.1} = 0.56$. In the table, $\frac{40000}{70000} = 0.57$. It fits.</p>
+<p><b>A short way to remember it:</b> the mass goes with the first power, and the area with the second. One power is left in the bottom. So the temperature falls with the fourth root of the mass.</p>
 </details>
+
 <details class="worked"><summary>Gas has 4000 K, and $g = 1.25$. Which temperature do you look up in the color table? By which number do you divide?</summary>
-<p>$1.25\cdot4000 = 5000$ K. You divide by the brightness of the <i>hottest</i> gas of the disk, not of this gas. Otherwise all gas would look equally bright.</p>
+<p><b>Answer:</b> you look up 5000 K. And you divide by the brightness of the <i>hottest</i> gas of the disk, not of this gas.</p>
+<p><b>The rules</b> (<a href="#7">sections 6 and 7</a>). Shifted gas looks like gas with the temperature $gT$. And one single number, the exposure, belongs to the whole picture:</p>
+$$\text{color} = \frac{\text{RGB}(g\,T)}{Y(T_\text{hottest})}\cdot\text{emission}\cdot\ell^2.$$
+<p><b>Step 1. The temperature for the table:</b> $1.25\cdot4000 = 5000$ K.</p>
+<p><b>Step 2. The number below the line.</b> Say the hottest gas of the disk has 5000 K. Then you divide by $Y(5000\text{ K})$.</p>
+<p><b>Step 3. What comes out?</b> The gas looks exactly as bright as the hottest gas would look without any shift: the brightness is 1.</p>
+<p><b>Step 4. And if the same gas did not move?</b> Then $g = 1$, and you look up 4000 K. Its visible brightness is only 0.28 of the one at 5000 K. So it is clearly darker. The motion has made it more than three times as bright.</p>
+<p><b>What goes wrong if you divide by the brightness of this gas itself?</b> Then every piece of gas gets the brightness 1. The hot ring, the cool outer disk, the side that comes and the side that goes would all be equally bright. Only the colors would be different.</p>
+<p><b>Think of a camera.</b> You choose one exposure for the photo. You do not choose a new one for each pixel.</p>
 </details>
 
 <h2 id="11">11. Takeaways</h2>

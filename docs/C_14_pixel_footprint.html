@@ -322,17 +322,58 @@ float SkyLevel(float3 ex, float3 dir, float u, float w, float du, float dw,
 <p>Some values for our camera, as the area of sky per area of the pixel: 1.7 at $\alpha = 25°$, 11 at 20°, 40 at 17°, 191 at 14.5°, and 4700 at 13.7°, right next to the shadow. There, one pixel sees a piece of sky as large as 4700 pixels without the black hole. (The sky texture needs mip maps for this too.)</p>
 
 <h2 id="11">11. Check yourself</h2>
+
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>A pixel covers 6 texels in one direction and 1.5 in the other. Which mip level do you get from the longest side? And how wide is each read if we spread them along the patch?</summary>
-<p>$\log_2 6 = 2.58$. With the spread, each read has the width $\max(1.5,\ 3) = 3$ texels, so level $\log_2 3 = 1.58$. Two such reads next to each other cover the 6 texels.</p>
+<p><b>Answer:</b> the longest side gives the level 2.58. With the spread, each read is 3 texels wide, which is the level 1.58.</p>
+<p><b>The rule</b> (<a href="#7">sections 2 and 7</a>). A texel of the mip level "level" covers $2^\text{level}$ texels of the full texture. So for a width of $n$ texels we need $\text{level} = \log_2 n$. This is the question "2 to the power of what is $n$?".</p>
+<p><b>Step 1. The longest side</b> is 6. We know $2^2 = 4$ and $2^3 = 8$. So the level is between 2 and 3. A calculator says $\log_2 6 = 2.58$.</p>
+<p><b>Step 2. What is wrong with it?</b> At this level, the read is about 6 texels wide in <i>both</i> directions. In the short direction, only 1.5 would be right. So we lose sharpness.</p>
+<p><b>Step 3. The spread reads.</b> There are two reads next to each other along the long side. So each one has to cover only half of it: $\frac62 = 3$ texels. It must also not be narrower than the short side, which is 1.5. The larger one counts:</p>
+$$\max(1.5,\ 3) = 3.$$
+<p><b>Step 4. The level:</b> $\log_2 3 = 1.58$. Exactly one level finer than before, because we need half the width.</p>
+<p><b>Step 5. Check that they cover the patch.</b> Two reads of 3 texels, side by side, are 6 texels long. And across, they are 3 wide and not 6.</p>
+<p><b>What do we gain?</b> The picture is twice as sharp in the short direction, and it still does not flicker.</p>
 </details>
+
 <details class="worked"><summary>At which radius does gravity neither pull two neighbors on the sheet together nor push them apart?</summary>
-<p>Where the bracket is zero: $3u - 1 = 0$, so $u = \frac13$ and $r = 3\,r_s$. There, for a moment, $\delta u$ changes at a constant rate.</p>
+<p><b>Answer:</b> at $r = 3\,r_s$.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). The difference between two neighbors on the same sheet obeys</p>
+$$\delta u'' = (3u - 1)\,\delta u \qquad (r_s = 1).$$
+<p>The sign of the bracket decides what happens.</p>
+<p><b>Step 1. "Neither pulled nor pushed"</b> means that $\delta u'' = 0$, although there is a difference $\delta u$. So the bracket must be zero.</p>
+<p><b>Step 2. Solve it:</b> $3u - 1 = 0$, so $3u = 1$, and $u = \frac13$.</p>
+<p><b>Step 3. The distance:</b> $r = \frac1u = 3$. That is three Schwarzschild radii.</p>
+<p><b>Step 4. Try a place on each side:</b></p>
+<ul>
+<li>At $r = 10$: $u = 0.1$, and the bracket is $0.3 - 1 = -0.7$. It is negative. A positive difference gets a negative push, so it is pulled back.</li>
+<li>At $r = 2$: $u = 0.5$, and the bracket is $1.5 - 1 = +0.5$. It is positive. The difference is pushed to grow even more.</li>
+</ul>
+<p><b>What happens exactly at $r = 3$?</b> $\delta u'$ does not change there for a moment. So $\delta u$ changes at a constant rate. The ray flies on, of course, and a moment later the bracket is no longer zero.</p>
+<p><b>Do not mix this up with the photon sphere.</b> At $r = 1.5$ the ray itself can go in a circle. There the bracket is 1, and neighbors are driven apart strongly.</p>
 </details>
+
 <details class="worked"><summary>A ray circles the photon sphere one and a half times before it escapes. By about how much are neighboring rays driven apart, compared to a ray that does not circle?</summary>
-<p>One and a half turns are $\phi = 3\pi$. The factor is $e^{3\pi} = 23.1^3 \approx 12400$. A pixel there sees everything at once, and no mip level can save it. This is why the shader limits the long side to 128 texels.</p>
+<p><b>Answer:</b> by a factor of about 12,000.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). On the photon sphere the bracket is 1, so $\delta u'' = \delta u$. The function that is its own second derivative is $e^\phi$. So while the ray turns by the angle $\phi$, the difference to its neighbor grows by the factor $e^\phi$.</p>
+<p><b>Step 1. The angle in radians.</b> One turn is $2\pi$. One and a half turns are $1.5\cdot2\pi = 3\pi = 9.42$.</p>
+<p><b>Step 2. The factor:</b> $e^{3\pi} = e^{9.42} = 12\,400$.</p>
+<p><b>Step 3. Check it with half turns.</b> Half a turn is $\pi$, and its factor is $e^\pi = 23.1$. One and a half turns are three half turns. Each of them multiplies the difference by 23.1:</p>
+$$23.1\cdot23.1\cdot23.1 = 12\,300.$$
+<p>The same, except for the rounding of 23.1.</p>
+<p><b>What does it mean for a pixel?</b> A pixel is an angle of only 0.00107. Multiply it by 12,400 and you get about 13 radians. That is more than two full turns. So the rays from the left and the right side of this one pixel leave in completely different directions. The pixel sees the whole surroundings at once.</p>
+<p><b>That is why the shader has a limit.</b> No mip level can show anything useful there. So the long side is cut at 128 texels, and the result is some average of the streaks.</p>
 </details>
+
 <details class="worked"><summary>Why does the sideways size not need a differential equation?</summary>
-<p>Because of the symmetry. Everything looks the same after a turn around the line from the camera to the hole. So the neighbor is our own path, only turned. For a rotating black hole (chapter D) this is no longer true, and one needs equations for both directions.</p>
+<p><b>Answer:</b> because we already know the path of this neighbor. It is our own path, turned a little.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>). Around a black hole that does not rotate, everything looks the same if you turn it around the line from the camera to the hole. So if a path is correct, the turned path is correct, too.</p>
+<p><b>Step 1. Which neighbor is this?</b> The one to the side. It leaves the camera with the same angle $\alpha$ to the hole. Only its sheet of paper has another tilt.</p>
+<p><b>Step 2. How do we get its path?</b> Take our sheet with the path on it, and turn it by the tiny angle $\chi$ around the line. Nothing has to be computed step by step.</p>
+<p><b>Step 3. How far apart are the two?</b> A point that is $r\sin\phi$ away from the line moves by $\chi\,r\sin\phi$, like a point on a wheel. We know $r$ and $\phi$ at every step anyway.</p>
+<p><b>Step 4. And the neighbor on the same sheet?</b> It starts with a different angle $\alpha$, so it comes closer to the hole or passes farther away. Its path has another shape. No turn brings our path onto it. That is why we need an equation for this one.</p>
+<p><b>When does the trick fail?</b> For a rotating black hole. It has an axis, and the line from the camera to the hole is in general not this axis. If you turn the picture around the line, the axis turns, too, and you have another black hole. So there, one needs an equation for both neighbors.</p>
 </details>
 
 <h2 id="12">12. Takeaways</h2>

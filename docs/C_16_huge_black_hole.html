@@ -351,20 +351,65 @@ bool HitNearPlanet(float3 dir, out float3 normal)
 <p>If you fly a spaceship at 1 km per second, it moves 17 m in one frame. Added to a float position with a gap of 262 km, the result is: nothing. The ship stands still. So the flight must be added up in double precision too. Only the small world around the camera (the ship, its cockpit, a planet) consists of normal Unity objects, with the camera at the origin. This trick is called a <b>floating origin</b>, and every space game needs it, with or without a black hole.</p>
 
 <h2 id="9">9. Check yourself</h2>
+
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>Your scene has $r_s = 1$ and the extinction of the gas is 100. You want $r_s = 1000$ with the same picture. What is the new extinction?</summary>
-<p>0.1. The extinction says how much light is lost per length. The way through the gas is 1000 times longer, so each unit of length must take 1000 times less.</p>
+<p><b>Answer:</b> 0.1.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). All lengths are multiplied by the same factor $k$. The extinction says how much light is lost <i>per length</i>. So it must be divided by $k$.</p>
+<p><b>Step 1. The factor.</b> $r_s$ goes from 1 to 1000. So $k = 1000$.</p>
+<p><b>Step 2. The new extinction:</b> $\frac{100}{1000} = 0.1$.</p>
+<p><b>Step 3. Check it with one step through the gas.</b> The light that gets through is $e^{-\kappa\rho\Delta s}$ (lesson <a href="C_06_volumetric_disk.html#2">C6</a>). Take the density $\rho = 1$ and an old step of $\Delta s = 0.01$:</p>
+<ul>
+<li>old: $100\cdot1\cdot0.01 = 1$, so $e^{-1} = 37\%$ gets through</li>
+<li>new: the step is 1000 times longer, so $\Delta s = 10$, and $0.1\cdot1\cdot10 = 1$, so again $37\%$</li>
+</ul>
+<p><b>What if you forget it?</b> With 100 and the step 10, the exponent would be 1000. The gas would be completely black for everything behind it, and the thin outer part of the disk would look like a solid plate.</p>
 </details>
+
 <details class="worked"><summary>Your disk has the inner edge at 2 $r_s$ and turns there once in 10 seconds. How heavy must the hole be, so that this is real time?</summary>
-<p>One round takes 24,760 seconds for 100 million Suns, and time grows with the mass. So $10^8\cdot\frac{10}{24{,}760} \approx 40{,}000$ Suns. Its radius is 120,000 km, twice the radius of Saturn.</p>
+<p><b>Answer:</b> about 40,000 Suns.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). If every length is $k$ times larger, everything takes $k$ times longer. And the radius of a black hole is proportional to its mass. So the time for one round is proportional to the mass.</p>
+<p><b>Step 1. A round that we know.</b> Around Gargantua, with $10^8$ Suns, one round at $r = 2\,r_s$ takes 24,760 seconds. This is 6.9 hours.</p>
+<p><b>Step 2. How much shorter shall it be?</b> 10 seconds are $\frac{10}{24\,760} = 0.000404$ of this time.</p>
+<p><b>Step 3. So the mass must be smaller by the same factor:</b></p>
+$$10^8\cdot0.000404 = 40\,400 \approx 40\,000\ \text{Suns}.$$
+<p><b>Step 4. How large is this hole?</b> Each solar mass gives 2.95 km: $40\,400\cdot2.95 = 119\,000$ km. That is about twice the radius of Saturn.</p>
+<p><b>What does it mean?</b> The same pictures can show two different things. With a hole of 40,000 Suns, your film runs in real time. With Gargantua, it is a time lapse, about 2500 times too fast. Nobody can see the difference in the picture.</p>
 </details>
+
 <details class="worked"><summary>In which unit is the gap at the planet smallest: meters, kilometers or $r_s$?</summary>
-<p>It is about the same in all three. In meters it is 262 km, in $r_s$ it is 282 km. It changes a little, by a factor of 2 at most, because the gap jumps at powers of two. But 7 digits stay 7 digits.</p>
+<p><b>Answer:</b> it is nearly the same in all three, about 260 to 280 km.</p>
+<p><b>The rule</b> (<a href="#6">section 6</a>). A float has about 7 digits, whatever the unit is. More exactly: between two powers of two there are always $2^{23}$ steps. So the gap is the power of two just below the number, divided by $2^{23}$.</p>
+<p><b>Step 1. In meters.</b> The planet is at $2.6\times10^{12}$. The power of two just below is $2^{41} = 2.2\times10^{12}$. The gap is $2^{41 - 23} = 2^{18} = 262\,144$ m, so 262 km.</p>
+<p><b>Step 2. In kilometers.</b> The number is $2.6\times10^9$, and the power of two just below is $2^{31} = 2.1\times10^9$. The gap is $2^{31 - 23} = 2^8 = 256$ km.</p>
+<p><b>Step 3. In $r_s$.</b> The number is 8.9, and the power of two just below is $2^3 = 8$. The gap is $2^{3 - 23} = 2^{-20} = 0.00000095$. One $r_s$ is 295.3 million km. So this is $0.00000095\cdot295\,300\,000 = 282$ km.</p>
+<p><b>Why are they not exactly equal?</b> Because the powers of two fall on different places. The gap can differ by a factor of 2 at most.</p>
+<p><b>What do we learn?</b> Changing the unit only moves the decimal point. It does not add a single digit. If you need more, you must use double, or subtract the camera first.</p>
 </details>
+
 <details class="worked"><summary>The camera is at $r = 2$, very close to Gargantua. How far may a spaceship be away from you, so that you can draw it with straight rays?</summary>
-<p>$L = \frac{4\cdot2^2}{3}\cdot0.00053 = 0.0028\,r_s$, about 840,000 km. The box is 30 times smaller than at $r = 10.98$, but still larger than the orbit of the Moon.</p>
+<p><b>Answer:</b> about 840,000 km.</p>
+<p><b>The rule</b> (<a href="#7">section 7</a>). Light starts sideways and is moved to the side by gravity. The error is half a pixel, 0.00053 radians, at the distance</p>
+$$L = \frac{4\,r^2}{3}\cdot0.00053 \qquad (r_s = 1).$$
+<p><b>Step 1. Put in $r = 2$:</b></p>
+$$L = \frac{4\cdot4}{3}\cdot0.00053 = 5.33\cdot0.00053 = 0.00283.$$
+<p><b>Step 2. Turn it into kilometers.</b> The unit is $r_s$, and for Gargantua this is 295.3 million km:</p>
+$$0.00283\cdot295\,300\,000 = 836\,000\ \text{km}.$$
+<p><b>Step 3. Compare it with the usual camera</b> at $r = 10.98$. There, $L$ was 0.086. The rule contains $r^2$, so $L$ shrinks by $\left(\frac{10.98}{2}\right)^2 = 5.49^2 = 30$. And $\frac{0.086}{30} = 0.0029$. This fits.</p>
+<p><b>Is this enough?</b> The Moon is 384,000 km from the Earth. So even here, deep down near the hole, you can draw a spaceship that is twice as far away as the Moon with straight rays. For a small black hole it would be different. With one solar mass, 0.00283 $r_s$ is only 8 m.</p>
 </details>
+
 <details class="worked"><summary>A colleague fixes the overflow with <code>min(r5, 3e38)</code>. Is that a cure?</summary>
-<p>No. Then there is no infinity any more, but $r^5$ is still wrong, only in another way. The light bends too much far out. A clamp hides an overflow. Ratios avoid it.</p>
+<p><b>Answer:</b> no. The crash is gone, but the light now bends far too much.</p>
+<p><b>The rule</b> (<a href="#5">sections 4 and 5</a>). An overflow means that a number is too large to be stored. A clamp puts another number in its place, but not the right one.</p>
+<p><b>Step 1. What is right?</b> At $r = 10^8$, $r^5 = 10^{40}$.</p>
+<p><b>Step 2. What does the clamp give?</b> $3\times10^{38}$. This is too small by the factor</p>
+$$\frac{10^{40}}{3\times10^{38}} = \frac{100}{3} = 33.$$
+<p><b>Step 3. What does this do?</b> $r^5$ stands under the fraction line in $\vect a = -\frac32\,r_s\,h^2\,\frac{\vect r}{r^5}$. If it is 33 times too small, the acceleration is 33 times too <i>large</i>.</p>
+<p><b>Step 4. It gets worse farther out.</b> At $r = 10^9$, the right number is $10^{45}$, and the clamp still gives $3\times10^{38}$. The acceleration is now more than 3 million times too large. The rays are thrown around, exactly where they should be almost straight.</p>
+<p><b>Before, there was no bending at all. Now there is much too much.</b> Both pictures are wrong.</p>
+<p><b>The real cure</b> is to let the large number never appear. Use $r_s = 1$, or write the formula with ratios such as $\frac{r_s}{r}$ and $\frac{h^2}{r^2}$. A clamp hides an overflow. Ratios avoid it.</p>
 </details>
 
 <h2 id="10">10. Takeaways</h2>

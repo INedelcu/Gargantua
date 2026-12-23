@@ -181,15 +181,36 @@ time with everything &minus; time without the part = the most you can win
 
 <h2 id="7">7. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>A picture takes 5 ms. Without the shadows it takes 4.8 ms. A colleague has an idea to make the shadows twice as fast. How much does it save?</summary>
-<p>The shadows cost 0.2 ms, so it saves 0.1 ms, or 2%. You can tell your colleague before the work begins.</p>
+<p><b>Answer:</b> 0.1 ms, or 2% of the time.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>):</p>
+$$\text{time with everything} - \text{time without the part} = \text{the most you can win}.$$
+<p><b>Step 1. What do the shadows cost?</b> $5 - 4.8 = 0.2$ ms.</p>
+<p><b>Step 2. Twice as fast</b> means that they need half of this time: 0.1 ms.</p>
+<p><b>Step 3. What is saved?</b> The other half, $0.2 - 0.1 = 0.1$ ms. The picture now takes 4.9 ms.</p>
+<p><b>Step 4. In percent:</b> $\frac{0.1}{5} = 0.02$, so 2%.</p>
+<p><b>What can you tell your colleague?</b> Even if the shadows cost nothing at all, the picture would still take 4.8 ms. So no idea for the shadows can win more than 4%. It is better to look for another part first. And you know this before anybody has written a line of code.</p>
 </details>
+
 <details class="worked"><summary>You remove the planet, and the picture becomes slower. How is this possible?</summary>
-<p>The planet stops the rays that hit it. Without it, they fly on. If the planet fills a large part of the picture, this can cost more than the test for the planet.</p>
+<p><b>Answer:</b> the planet stopped rays. Without it, these rays fly on, and this costs more than the test for the planet.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). The trick is valid only if everything else does the same work as before.</p>
+<p><b>Step 1. What does the planet cost?</b> One test per step, for all rays near it. That is a few multiplications.</p>
+<p><b>Step 2. What does the planet save?</b> A ray that hits it ends there. All further steps, the gas and the sky are not needed.</p>
+<p><b>Step 3. Now remove it.</b> The cheap test is gone. But the rays that ended at the planet now go on: through the gas, around the black hole and out to the sky. If a ray had ended after 20 steps and now needs 80, it does four times the work.</p>
+<p><b>Step 4. Which one wins?</b> If the planet is small in the picture, only a few rays are longer, and you see a small gain. If the planet fills a large part of the picture, the longer rays win, and the picture becomes slower.</p>
+<p><b>How do you find out?</b> Count the steps per pixel, with and without the planet. If the number has grown, the difference of the times says nothing about the cost of the test.</p>
 </details>
+
 <details class="worked"><summary>Your shader calculates $x\cdot x\cdot x$ very often. Should you store the results in a texture?</summary>
-<p>No. Two multiplications are far faster than a read from a texture.</p>
+<p><b>Answer:</b> no. Calculating it is much faster than reading it.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>). A table pays off only if one read replaces a lot of calculation.</p>
+<p><b>Step 1. What does the calculation cost?</b> $x\cdot x\cdot x$ is two multiplications: first $x\cdot x$, then the result times $x$. A GPU does them in a few clock cycles.</p>
+<p><b>Step 2. What does the read cost?</b> The shader asks for the value, and it takes hundreds of clock cycles until it arrives. The GPU can do something else in the meantime, but if every pixel reads something in every step, there is a queue.</p>
+<p><b>Step 3. Compare with something we measured.</b> In section 2, even the color table was slower than calculating the colors, and that was three exponential functions. Two multiplications are far less than this.</p>
+<p><b>There is one more disadvantage.</b> A table stores only some values and mixes the ones in between. So the result would also be a little wrong. You would pay more and get less.</p>
 </details>
 
 <h2 id="8">8. Takeaways</h2>

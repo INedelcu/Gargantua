@@ -207,17 +207,64 @@ float3 SampleSkyFiltered(uint2 id)
 <p>There is also a way without the second pass. Lesson <a href="C_14_pixel_footprint.html#10">C14</a> follows a neighbor of each ray with two more numbers, and gets the mip level of the sky and of the disk from them.</p>
 
 <h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>A lamp gives you a flux of 9 at a distance of 1 m. What are the flux and the radiance at 3 m?</summary>
-<p>The flux is $\frac{9}{3^2} = 1$. The radiance is the same as before. The lamp looks nine times smaller in area, but each point of it looks just as bright.</p>
+<p><b>Answer:</b> at 3 m, the flux is 1. The radiance is the same as at 1 m.</p>
+<p><b>The rules</b> (<a href="#2">section 2</a>):</p>
+<ul>
+<li><b>Flux</b> is all the light of the lamp that enters your eye. It gets smaller with the distance squared.</li>
+<li><b>Radiance</b> is the flux divided by the solid angle, so the light per direction. It does not change with the distance.</li>
+</ul>
+<p><b>Step 1. The flux.</b> 3 m is 3 times as far as 1 m. So the flux is $3^2 = 9$ times smaller:</p>
+$$F = \frac{9}{3^2} = \frac99 = 1.$$
+<p><b>Step 2. The solid angle.</b> It is the area divided by the distance squared. So it is 9 times smaller, too. Call it $\Omega$ at 1 m. At 3 m it is $\frac\Omega9$.</p>
+<p><b>Step 3. The radiance</b> is flux divided by solid angle:</p>
+$$\text{at 1 m:}\quad \frac9\Omega, \qquad\qquad \text{at 3 m:}\quad \frac{1}{\Omega/9} = \frac9\Omega.$$
+<p>They are equal. The 9 cancels.</p>
+<p><b>What do you see?</b> The lamp covers a 9 times smaller area of your view, but each point of it looks just as bright as before. In a picture, it covers 9 times fewer pixels, and these pixels have the same color.</p>
 </details>
+
 <details class="worked"><summary>A star is at $\beta = \frac83$, in units of the Einstein angle. Where are its images, and how much light does each of them bring?</summary>
-<p>$\sqrt{\frac{64}{9} + 4} = \sqrt{\frac{100}{9}} = \frac{10}{3}$. So $\theta = \frac12\left(\frac83 + \frac{10}{3}\right) = 3$ and $\theta = \frac12\left(\frac83 - \frac{10}{3}\right) = -\frac13$. The first has $\frac{1}{1 - 1/81} = \frac{81}{80} = 1.0125$ and the second $\frac{1}{80} = 0.0125$ times the light of the star. In total 1.025, almost no change.</p>
+<p><b>Answer:</b> the images are at $\theta = 3$ and $\theta = -\frac13$. The first one brings 1.0125 times the light of the star, and the second one 0.0125 times.</p>
+<p><b>The rules</b> (<a href="#5">sections 4 and 5</a>):</p>
+$$\theta = \frac{\beta \pm \sqrt{\beta^2 + 4}}{2}, \qquad \mu = \frac{1}{1 - 1/\theta^4}.$$
+<p><b>Step 1. The root.</b> $\beta^2 = \frac83\cdot\frac83 = \frac{64}{9}$, and $4 = \frac{36}{9}$. So</p>
+$$\sqrt{\frac{64}{9} + \frac{36}{9}} = \sqrt{\frac{100}{9}} = \frac{10}{3}.$$
+<p><b>Step 2. The two images:</b></p>
+<ul>
+<li>with the plus: $\theta = \frac12\left(\frac83 + \frac{10}{3}\right) = \frac12\cdot\frac{18}{3} = 3$</li>
+<li>with the minus: $\theta = \frac12\left(\frac83 - \frac{10}{3}\right) = \frac12\cdot\left(-\frac23\right) = -\frac13$</li>
+</ul>
+<p><b>Step 3. Check them.</b> Each must fulfill $\beta = \theta - \frac1\theta$. For the first: $3 - \frac13 = \frac83$. For the second: $-\frac13 + 3 = \frac83$. Both are right.</p>
+<p><b>Step 4. The light of the first image.</b> $\theta^4 = 3^4 = 81$, so</p>
+$$\mu = \frac{1}{1 - \frac{1}{81}} = \frac{1}{\frac{80}{81}} = \frac{81}{80} = 1.0125.$$
+<p><b>Step 5. The light of the second image.</b> $\theta^4 = \frac{1}{81}$, so $\frac{1}{\theta^4} = 81$:</p>
+$$\mu = \frac{1}{1 - 81} = -\frac{1}{80} = -0.0125.$$
+<p>The minus sign says that this image is mirrored. For the light, only the size counts: 0.0125.</p>
+<p><b>Step 6. Together:</b> $1.0125 + 0.0125 = 1.025$. The star is 2.5% brighter than without the hole. That is hard to notice. A star must be closer to the line, at about $\beta = 1$ or less, to become clearly brighter.</p>
 </details>
+
 <details class="worked"><summary>The whole sky glows evenly, like fog. Now a black hole is put in front of it. What do you see (with a camera that hovers)?</summary>
-<p>An even glow with a black disk in it, the shadow. No ring, no arcs, nothing brighter or darker. Every ray that does not fall in ends at the same fog, and bending does not change the radiance. Lensing is visible only because the sky has a pattern.</p>
+<p><b>Answer:</b> an even glow with a black disk in it. There is no ring, no arc, and nothing is brighter or darker.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). Bending does not change the radiance. The color of a pixel is the color of the place where its ray ends.</p>
+<p><b>Step 1. Follow the rays that fall in.</b> No light comes from there. These pixels are black. Together they are the shadow.</p>
+<p><b>Step 2. Follow all other rays.</b> Each of them is bent, some a little and some very much. But at the end, each one reaches the sky. The sky is the same fog everywhere. So it does not matter in which direction the ray leaves. It always brings the same radiance.</p>
+<p><b>Step 3. So all pixels outside the shadow have the same color.</b> Even at the Einstein ring, where the sky is magnified very much. A large piece of fog looks the same as a small piece of fog.</p>
+<p><b>The trap:</b> "the hole magnifies the sky there, so it must be brighter". The magnification makes things <i>larger</i>, not brighter per pixel. You see it only if there is something whose size you can recognize, such as a star or a cloud.</p>
+<p><b>That is why the sky needs a pattern.</b> Without stars or a grid, you would see only the shadow and no lensing at all. (The camera must hover. If it moves fast, the Doppler shift makes the fog brighter in front of it.)</p>
 </details>
+
 <details class="worked"><summary>In figure 3, the light of the images is 19 times the light of the ball if it is exactly behind the hole. Why not infinitely much?</summary>
-<p>Only the center of the ball is exactly behind the hole. Its other points are up to 1.5° away. The image is a ring, and it has a finite width. A smaller ball would be magnified more.</p>
+<p><b>Answer:</b> because the ball is not a point. Only its center is exactly behind the hole.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). The formula gives infinity only for $\beta = 0$. For every other point of the ball, $\beta$ is larger than 0, and its light is magnified by a finite amount.</p>
+<p><b>Step 1. How far are the other points from the line?</b> The ball has a radius of 1.5°. So $\beta$ goes from 0° in the center to 1.5° at the edge.</p>
+<p><b>Step 2. How wide is the image?</b> The image is a ring at the Einstein angle, which is 16.2° here. Close to this ring, $\theta = 1$ in units of the Einstein angle, and the slope of $\beta = \theta - \frac1\theta$ is $1 + \frac{1}{\theta^2} = 2$. So a step of 1.5° in $\beta$ is only a step of 0.75° in $\theta$. The ring reaches 0.75° to the inside and 0.75° to the outside. It is 1.5° wide.</p>
+<p><b>Step 3. The area of the ring</b> is about its length times its width: $2\pi\cdot16.2\cdot1.5 = 152.7$ square degrees.</p>
+<p><b>Step 4. The area of the ball</b> without the hole is $\pi\cdot1.5^2 = 7.07$ square degrees.</p>
+<p><b>Step 5. Divide:</b> $\frac{152.7}{7.07} = 21.6$. The figure measures 19. The size is right. It is not exactly the same, because we used the simple formula for the bending, and at $30\,r_s$ it is only an approximation.</p>
+<p><b>And a smaller ball?</b> Make its radius ten times smaller. Then the ring is ten times thinner, but the area of the ball is 100 times smaller. So the magnification becomes ten times larger. For a point it would grow without limit. But real stars are not points.</p>
 </details>
 
 <h2 id="8">8. Takeaways</h2>

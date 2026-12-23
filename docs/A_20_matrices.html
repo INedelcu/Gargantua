@@ -218,20 +218,105 @@ float3x3 Inverse3(float3x3 m)
 <p>If you know that a matrix is a rotation, do not use any of this. Use the transpose. It is faster, and it cannot divide by zero.</p>
 
 <h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>Compute $AB$ and $BA$ for $A = \begin{pmatrix}1 & 1\\ 0 & 1\end{pmatrix}$ and $B = \begin{pmatrix}1 & 0\\ 1 & 1\end{pmatrix}$.</summary>
-<p>$AB = \begin{pmatrix}1 + 1 & 0 + 1\\ 0 + 1 & 0 + 1\end{pmatrix} = \begin{pmatrix}2 & 1\\ 1 & 1\end{pmatrix}$ and $BA = \begin{pmatrix}1 + 0 & 1 + 0\\ 1 + 0 & 1 + 1\end{pmatrix} = \begin{pmatrix}1 & 1\\ 1 & 2\end{pmatrix}$. They are different.</p>
+<p><b>Answer:</b> $AB = \begin{pmatrix}2 & 1\\ 1 & 1\end{pmatrix}$ and $BA = \begin{pmatrix}1 & 1\\ 1 & 2\end{pmatrix}$. They are different.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). The entry in row $i$ and column $j$ of a product is row $i$ of the <i>left</i> matrix, dot column $j$ of the <i>right</i> matrix.</p>
+<p><b>Step 1. Write down the rows and columns.</b></p>
+<div class="tablewrap"><table>
+<tr><th></th><th>rows</th><th>columns (from top to bottom)</th></tr>
+<tr><td>$A$</td><td>$(1, 1)$ and $(0, 1)$</td><td>$(1, 0)$ and $(1, 1)$</td></tr>
+<tr><td>$B$</td><td>$(1, 0)$ and $(1, 1)$</td><td>$(1, 1)$ and $(0, 1)$</td></tr>
+</table></div>
+<p><b>Step 2. $AB$: rows of $A$, columns of $B$.</b> There are four dot products:</p>
+<ul>
+<li>row 1, column 1: $(1, 1)\cdot(1, 1) = 1\cdot1 + 1\cdot1 = 2$</li>
+<li>row 1, column 2: $(1, 1)\cdot(0, 1) = 1\cdot0 + 1\cdot1 = 1$</li>
+<li>row 2, column 1: $(0, 1)\cdot(1, 1) = 0\cdot1 + 1\cdot1 = 1$</li>
+<li>row 2, column 2: $(0, 1)\cdot(0, 1) = 0\cdot0 + 1\cdot1 = 1$</li>
+</ul>
+<p><b>Step 3. $BA$: rows of $B$, columns of $A$:</b></p>
+<ul>
+<li>row 1, column 1: $(1, 0)\cdot(1, 0) = 1\cdot1 + 0\cdot0 = 1$</li>
+<li>row 1, column 2: $(1, 0)\cdot(1, 1) = 1\cdot1 + 0\cdot1 = 1$</li>
+<li>row 2, column 1: $(1, 1)\cdot(1, 0) = 1\cdot1 + 1\cdot0 = 1$</li>
+<li>row 2, column 2: $(1, 1)\cdot(1, 1) = 1\cdot1 + 1\cdot1 = 2$</li>
+</ul>
+<p><b>Step 4. Compare.</b> $AB$ has the 2 at the top left, and $BA$ has it at the bottom right. So the order matters.</p>
+<p><b>Check it with a vector.</b> Take $\vect v = (1, 0)$. $AB$ means "first $B$, then $A$": $B$ sends $(1, 0)$ to $(1, 1)$, and $A$ sends this to $(1 + 1,\ 0 + 1) = (2, 1)$. This is the first column of $AB$, as it must be.</p>
 </details>
+
 <details class="worked"><summary>What is the inverse of $\begin{pmatrix}3 & 1\\ 5 & 2\end{pmatrix}$? Check your answer.</summary>
-<p>The determinant is $3\cdot2 - 1\cdot5 = 1$. Swap and change signs: $\begin{pmatrix}2 & -1\\ -5 & 3\end{pmatrix}$. Check the first row times the columns of the original: $2\cdot3 - 1\cdot5 = 1$ and $2\cdot1 - 1\cdot2 = 0$. The second row: $-15 + 15 = 0$ and $-5 + 6 = 1$.</p>
+<p><b>Answer:</b> $\begin{pmatrix}2 & -1\\ -5 & 3\end{pmatrix}$.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). For a 2×2 matrix: swap the two numbers on the diagonal, change the sign of the other two, and divide everything by the determinant $ad - bc$.</p>
+$$\begin{pmatrix}a & b\\ c & d\end{pmatrix}^{-1} = \frac{1}{ad - bc}\begin{pmatrix}d & -b\\ -c & a\end{pmatrix}.$$
+<p><b>Step 1. Name the entries:</b> $a = 3$, $b = 1$, $c = 5$, $d = 2$.</p>
+<p><b>Step 2. The determinant:</b> $ad - bc = 3\cdot2 - 1\cdot5 = 6 - 5 = 1$. It is not zero, so there is an inverse.</p>
+<p><b>Step 3. Swap the diagonal and change the other two signs:</b></p>
+$$\begin{pmatrix}2 & -1\\ -5 & 3\end{pmatrix}.$$
+<p><b>Step 4. Divide by the determinant.</b> It is 1, so nothing changes. This is the inverse.</p>
+<p><b>Step 5. Check it.</b> The inverse times the original must be the identity. Take the rows of the inverse and the columns of the original, $(3, 5)$ and $(1, 2)$:</p>
+<ul>
+<li>row 1, column 1: $2\cdot3 + (-1)\cdot5 = 6 - 5 = 1$</li>
+<li>row 1, column 2: $2\cdot1 + (-1)\cdot2 = 2 - 2 = 0$</li>
+<li>row 2, column 1: $(-5)\cdot3 + 3\cdot5 = -15 + 15 = 0$</li>
+<li>row 2, column 2: $(-5)\cdot1 + 3\cdot2 = -5 + 6 = 1$</li>
+</ul>
+<p>There is 1 on the diagonal and 0 elsewhere. That is the identity, so the inverse is right.</p>
 </details>
+
 <details class="worked"><summary>Is $\begin{pmatrix}0.6 & -0.8\\ 0.8 & 0.6\end{pmatrix}$ a rotation? By which angle, and what is its inverse?</summary>
-<p>The first column has the squared length $0.36 + 0.64 = 1$, and so does the second. Their dot product is $0.6\cdot(-0.8) + 0.8\cdot0.6 = 0$. The determinant is $0.36 + 0.64 = 1$. So yes. $\cos\alpha = 0.6$ and $\sin\alpha = 0.8$ is an angle of 53.1°. The inverse is the transpose, $\begin{pmatrix}0.6 & 0.8\\ -0.8 & 0.6\end{pmatrix}$.</p>
+<p><b>Answer:</b> yes. It turns by 53.1° to the left. Its inverse is the transpose, $\begin{pmatrix}0.6 & 0.8\\ -0.8 & 0.6\end{pmatrix}$.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). A matrix is a rotation if its columns are perpendicular arrows of length 1 and its determinant is $+1$. A rotation by the angle $\alpha$ is $\begin{pmatrix}\cos\alpha & -\sin\alpha\\ \sin\alpha & \cos\alpha\end{pmatrix}$.</p>
+<p><b>Step 1. The lengths of the columns.</b> They are $(0.6, 0.8)$ and $(-0.8, 0.6)$:</p>
+<ul>
+<li>$0.6^2 + 0.8^2 = 0.36 + 0.64 = 1$</li>
+<li>$(-0.8)^2 + 0.6^2 = 0.64 + 0.36 = 1$</li>
+</ul>
+<p>Both squared lengths are 1, so both lengths are 1.</p>
+<p><b>Step 2. Are the columns perpendicular?</b> Their dot product must be zero:</p>
+$$0.6\cdot(-0.8) + 0.8\cdot0.6 = -0.48 + 0.48 = 0.$$
+<p><b>Step 3. Is it a turn and not a mirror?</b> The determinant decides:</p>
+$$ad - bc = 0.6\cdot0.6 - (-0.8)\cdot0.8 = 0.36 + 0.64 = 1.$$
+<p>It is $+1$, so it is a rotation. A mirror would give $-1$.</p>
+<p><b>Step 4. The angle.</b> Compare the matrix with the formula: $\cos\alpha = 0.6$ and $\sin\alpha = 0.8$. The angle with these two values is 53.1°. It is the direction of the point $(0.6, 0.8)$, seen from the origin. You know it from lesson <a href="A_02_coordinates_and_bases.html#1">A2</a>: it is the direction of $(3, 4)$.</p>
+<p><b>Step 5. The inverse.</b> For a rotation, it is the transpose. Swap rows and columns: the first column $(0.6, 0.8)$ becomes the first row, and the second column $(-0.8, 0.6)$ becomes the second row.</p>
 </details>
+
 <details class="worked"><summary>An object is first scaled with $S$, then turned with $R$, then turned with the camera's matrix $C$. Which product is that, and what undoes it?</summary>
-<p>The first step stands on the right: $C\,R\,S$. To undo it, start with the last step: $S^{-1}R^{-1}C^{-1} = S^{-1}R^{\mathsf T}C^{\mathsf T}$. Only the scaling needs a real inverse.</p>
+<p><b>Answer:</b> the product is $C\,R\,S$. To undo it, use $S^{-1}\,R^{\mathsf T}\,C^{\mathsf T}$.</p>
+<p><b>The rules:</b></p>
+<ul>
+<li><b>The order</b> (<a href="#1">section 1</a>): the matrix that acts first stands on the right, next to the vector.</li>
+<li><b>The way back</b> (<a href="#shoes">section 3</a>): undo the last step first, like shoes and socks.</li>
+<li><b>Rotations</b> (<a href="#orthogonal">section 5</a>): the inverse of a rotation is its transpose.</li>
+</ul>
+<p><b>Step 1. Build the product from right to left.</b> Start with the vector $\vect v$. First scale it: $S\vect v$. Then turn it: $R\,(S\vect v)$. Then turn it with the camera's matrix: $C\,(R\,(S\vect v))$. So the product is $C\,R\,S$.</p>
+<p><b>Step 2. Undo it.</b> The last step was $C$, so it must be undone first. The first thing that acts stands on the right:</p>
+$$(C\,R\,S)^{-1} = S^{-1}\,R^{-1}\,C^{-1}.$$
+<p><b>Step 3. Check that everything cancels.</b> Multiply the two, and start in the middle:</p>
+$$S^{-1}R^{-1}\underbrace{C^{-1}\,C}_{I}\,R\,S = S^{-1}\underbrace{R^{-1}R}_{I}\,S = S^{-1}S = I.$$
+<p>If you had kept the old order, $C^{-1}R^{-1}S^{-1}\,C\,R\,S$, no matrix would stand next to its own inverse, and nothing would cancel.</p>
+<p><b>Step 4. Use that $R$ and $C$ are rotations.</b> Then $R^{-1} = R^{\mathsf T}$ and $C^{-1} = C^{\mathsf T}$:</p>
+$$S^{-1}\,R^{\mathsf T}\,C^{\mathsf T}.$$
+<p>Only the scaling needs a real inverse. That one is easy, too: for $S = \operatorname{diag}(2, 1, 1)$ it is $\operatorname{diag}\left(\frac12, 1, 1\right)$.</p>
 </details>
+
 <details class="worked"><summary>What is wrong with undoing a camera matrix by its transpose if the camera's object is scaled by 2 in the scene?</summary>
-<p>Then the columns have the length 2, not 1, and $C^{\mathsf T}C = 4\,I$ instead of $I$. The transpose gives a vector that is 4 times too long. Only its length is wrong, not its direction, so with a <code>normalize</code> it still works. With a different scale on each axis the direction is wrong too.</p>
+<p><b>Answer:</b> the transpose is then no longer the inverse. It gives a vector that is 4 times too long. The direction is still right.</p>
+<p><b>The rule</b> (<a href="#orthogonal">section 5</a>). The transpose undoes a matrix only if its columns are perpendicular <i>and</i> have the length 1. Every entry of $C^{\mathsf T}C$ is a column of $C$, dot a column of $C$.</p>
+<p><b>Step 1. The columns of the scaled matrix.</b> They are the camera's arrows, right, up and forward, each multiplied by 2. So each column is 2 long. They are still perpendicular.</p>
+<p><b>Step 2. Compute $C^{\mathsf T}C$.</b></p>
+<ul>
+<li>On the diagonal, a column meets itself. This gives its squared length, $2^2 = 4$.</li>
+<li>Off the diagonal, two different columns meet. They are perpendicular, so this gives 0.</li>
+</ul>
+$$C^{\mathsf T}C = \begin{pmatrix}4 & 0 & 0\\ 0 & 4 & 0\\ 0 & 0 & 4\end{pmatrix} = 4\,I.$$
+<p><b>Step 3. What does it do to a vector?</b> Going there and back should give $\vect v$. But it gives $4\,\vect v$. One factor of 2 comes from the way there, and the transpose adds another one instead of removing the first.</p>
+<p><b>Step 4. Is this a problem?</b> $4\,\vect v$ points in the same direction as $\vect v$. So if you <code>normalize</code> the result, it is right.</p>
+<p><b>With a different scale on each axis</b> it is worse. For $(2, 1, 1)$, the diagonal is $(4, 1, 1)$. The first component becomes 4 times too large, and the others stay as they are. So the direction is wrong as well, and <code>normalize</code> does not help. Then you need the real inverse.</p>
 </details>
 
 <h2 id="9">9. Takeaways</h2>

@@ -276,17 +276,60 @@ int NextFrameIndex(Camera cam)
 <p>And the streaks on the disk? They flicker for another reason, and there is a much cheaper remedy than more rays. That is lesson <a href="C_14_pixel_footprint.html">C14</a>. An average over frames also removes the grain of the ray march, if the noise changes in every frame. See lesson <a href="C_15_blue_noise.html#7">C15</a>.</p>
 
 <h2 id="7">7. Check yourself</h2>
+
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>A line of 0.2 pixels and the brightness 30 crosses a pixel. What is the correct value? What can one ray give? And 3 × 3 rays, if the line is exactly vertical?</summary>
-<p>Correct: $0.2\cdot30 = 6$. One ray gives 0 or 30. The 3 × 3 rays stand in three columns, at $\frac16$, $\frac12$ and $\frac56$. A vertical line of the width 0.2 hits one whole column or none, because the columns are 0.333 apart. So the result is $\frac39\cdot30 = 10$ or 0.</p>
+<p><b>Answer:</b> the correct value is 6. One ray gives 0 or 30. With $3\times3$ rays you get 0 or 10.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). The correct value of a pixel is the average of the light over its area. Several rays estimate it: add up their light and divide by their number.</p>
+<p><b>Step 1. The correct value.</b> The line covers 0.2 of the pixel with the light 30. The other 0.8 are dark:</p>
+$$0.2\cdot30 + 0.8\cdot0 = 6.$$
+<p><b>Step 2. One ray.</b> It goes through the middle of the pixel. If the line is there, the pixel gets 30. If not, it gets 0. The correct 6 is never possible.</p>
+<p><b>Step 3. Where are the nine rays?</b> They stand in three columns, in the middle of each third: at $\frac16$, $\frac12$ and $\frac56$. The columns are $\frac13 = 0.333$ apart.</p>
+<p><b>Step 4. How many can the line hit?</b> It is vertical and only 0.2 wide. This is less than 0.333. So it can never touch two columns at once. It hits one column with all its 3 rays, or none.</p>
+<p><b>Step 5. The two possible results:</b> $\frac{3\cdot30}{9} = 10$ or 0.</p>
+<p><b>Is this better?</b> The error is now 4 or 6. Before it was 24 or 6. So yes. And if you move the line slowly, it hits a column for $\frac{0.2}{0.333} = 0.6$ of all positions. The average is $0.6\cdot10 = 6$, the correct value.</p>
+<p><b>What would help more here?</b> A pattern in which all nine rays have a different place from left to right. Then the line would hit about two of nine rays, wherever it is.</p>
 </details>
+
 <details class="worked"><summary>The average of 9 frames is 4. The tenth ray brings 14. What is the new average?</summary>
-<p>$4 + \frac{14 - 4}{10} = 5$. Check: $\frac{9\cdot4 + 14}{10} = \frac{50}{10} = 5$.</p>
+<p><b>Answer:</b> 5.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). After $n$ rays the average is $A_n$. A new ray with the light $L$ moves it by a small part of the difference:</p>
+$$A_{n+1} = A_n + \frac{L - A_n}{n + 1}.$$
+<p><b>Step 1. Put in the numbers.</b> $n = 9$, $A_9 = 4$ and $L = 14$:</p>
+$$A_{10} = 4 + \frac{14 - 4}{10} = 4 + \frac{10}{10} = 5.$$
+<p><b>Step 2. Check it the long way.</b> Nine frames with the average 4 have the sum $9\cdot4 = 36$. With the new ray it is $36 + 14 = 50$. Divided by 10 frames: $\frac{50}{10} = 5$.</p>
+<p><b>Why do we use the first way?</b> The shader stores only one color per pixel, the average so far. It does not remember the single rays, and it does not need to. It also never has to store the sum, which would grow without end.</p>
+<p><b>A common mistake</b> is $\frac{4 + 14}{2} = 9$. This would give the new ray as much weight as all nine old ones together.</p>
 </details>
+
 <details class="worked"><summary>Why do we choose the pixels by $b$, and not by looking for large differences between neighbors?</summary>
-<p>Looking at neighbors also works, and it finds other edges too, such as the edge of the planet. But it needs a finished picture first, so a second pass. And it can miss the thinnest lines: if no ray has hit the line in a whole region, all neighbors are dark, and nothing looks suspicious. $b$ tells us where the ring must be, without a single step.</p>
+<p><b>Answer:</b> because $b$ tells us where the ring must be, before any ray is traced. A search among the neighbors can only find what some ray has already hit.</p>
+<p><b>The rule</b> (<a href="#band">section 3</a>). All the thin images lie between $b = 2.598$ and $b = 2.65$. And $b$ follows from the camera and the direction of the pixel, without a single step.</p>
+<p><b>Step 1. How would the other way work?</b> Render the whole picture with one ray per pixel. Then go over it a second time. Where a pixel is very different from its neighbors, send more rays.</p>
+<p><b>Step 2. What is good about it?</b> It also finds other edges, such as the edge of the planet. $b$ knows nothing about the planet.</p>
+<p><b>Step 3. What is bad about it?</b></p>
+<ul>
+<li>It needs a finished picture first. So there are two passes, one after the other.</li>
+<li>It can miss the thinnest lines. The third image of the disk is only 0.15 pixels wide at the top. So of 100 pixels along it, only about 15 are hit by their single ray. In between there are places where several neighbors in a row are all dark. Nothing looks suspicious there, and no more rays are sent. The ring keeps its gaps.</li>
+</ul>
+<p><b>Step 4. So for this ring $b$ is better.</b> It treats every pixel of the ring in the same way, hit or not. For other edges, the comparison of neighbors is a good tool. You can use both.</p>
 </details>
+
 <details class="worked"><summary>Does the ring disappear if you render at twice the resolution?</summary>
-<p>No, it gets better. The third image is then 0.3 pixels wide at the top instead of 0.15, so more pixels hit it. It is the same number of rays as 2 × 2 per pixel, and the same improvement. In the picture of twice the size, the next image (0.02 pixels) still has the same problem.</p>
+<p><b>Answer:</b> no. It becomes better, but the problem stays.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). What matters is how wide an image is, <i>measured in pixels</i>. If it is thinner than one pixel, one ray per pixel sometimes misses it.</p>
+<p><b>Step 1. What happens to the pixels?</b> With twice the resolution, each pixel is half as wide and half as high. So everything in the picture is twice as many pixels wide.</p>
+<p><b>Step 2. The images of the disk,</b> at the top of the shadow:</p>
+<div class="tablewrap"><table>
+<tr><th>image</th><th>width before</th><th>width now</th></tr>
+<tr><td>second</td><td class="num">3.5</td><td class="num">7</td></tr>
+<tr><td>third</td><td class="num">0.15</td><td class="num">0.3</td></tr>
+<tr><td>fourth</td><td class="num">0.01</td><td class="num">0.02</td></tr>
+</table></div>
+<p><b>Step 3. Read the last column.</b> The third image is still thinner than a pixel. Now 30 of 100 pixels hit it, and before it was only 15. The line has fewer gaps, but it still has gaps.</p>
+<p><b>Step 4. What does it cost?</b> Four times as many pixels, so four times as many rays. This is the same as $2\times2$ rays per pixel in the old size, and it helps as much: in the table of section 2 the error falls from 70 to 47.</p>
+<p><b>Would four times the resolution be enough?</b> No. Each further image is about 23 times thinner than the one before. There is always a next one that is too thin. But these images are so thin that they carry almost no light, so at some point it does not matter any more.</p>
 </details>
 
 <h2 id="8">8. Takeaways</h2>

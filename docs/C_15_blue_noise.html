@@ -249,17 +249,55 @@ void SetNoise(ComputeShader shader, int kernel, int frameIndex)
 <p>For our disk in the usual view, the answer is clear. The march makes an error of 0.4, the streaks make 2.8, and the edges of the ring and the shadow are far above that. The blue noise has done its job. The next thing to repair is the footprint, and then the edges.</p>
 
 <h2 id="10">10. Check yourself</h2>
+
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>The layer of gas is 12 thick, and the step is 10. Which values can one ray measure, how often, and what is the average?</summary>
-<p>One look (10) or two looks (20). Two looks happen if the first one is within the first 2 units of the gas, so in 2 of 10 cases. The average is $0.8\cdot10 + 0.2\cdot20 = 12$.</p>
+<p><b>Answer:</b> 10 in 80% of the cases and 20 in 20% of the cases. The average is 12, which is right.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). The ray looks after every 10 units. Each look that finds gas counts as 10.</p>
+<p><b>Step 1. How many looks can find gas?</b> The layer is 12 thick. That is more than one step, so at least one look is always inside. And it is less than two steps, so there are never three. One look gives 10, and two looks give 20.</p>
+<p><b>Step 2. When are there two?</b> Say the first look inside is a distance $s$ behind the beginning of the gas. $s$ can be anything between 0 and 10. The next look is at $s + 10$. It is still inside if $s + 10 \lt 12$, so if $s \lt 2$.</p>
+<p><b>Step 3. How often is this?</b> 2 of 10 units, so 20%. In the other 80% there is only one look.</p>
+<p><b>Step 4. The average.</b> Multiply each value by how often it occurs, and add:</p>
+$$0.8\cdot10 + 0.2\cdot20 = 8 + 4 = 12.$$
+<p><b>What do we see again?</b> No single ray is right. It is wrong by $-2$ or by $+8$. But the average is exact. This is true for every thickness. That is why it helps to let neighbors begin at different places.</p>
 </details>
+
 <details class="worked"><summary>You make the noise texture larger, 1024 × 1024 instead of 128 × 128. Does the grain get finer?</summary>
-<p>No. The grain has the size of a pixel in both cases. A larger tile only repeats less often. In a small tile you may see the repetition if the pattern is very regular, but 128 pixels are enough here.</p>
+<p><b>Answer:</b> no. The grain has the size of one pixel in both cases.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). Each pixel of the picture reads one pixel of the noise texture. Neighbors in the picture get neighbors in the texture.</p>
+<p><b>Step 1. What does the size of the texture change?</b> Only after how many pixels it repeats. With 128, pixel 128 reads the same value as pixel 0. With 1024, this happens only at pixel 1024.</p>
+<p><b>Step 2. What does the size of the grain depend on?</b> On how quickly the noise changes from pixel to pixel. In blue noise, already the next pixel has a very different value. Finer than this is impossible, because there is nothing smaller than a pixel.</p>
+<p><b>Step 3. How strong is the grain?</b> That depends on the length of the steps (<a href="#5">section 5</a>). So for less grain you need shorter steps, or an average over frames.</p>
+<p><b>When is a larger texture useful?</b> When you can see that the pattern repeats. In a picture of 1920 pixels, a tile of 128 is repeated 15 times next to each other. With good blue noise, all places look alike, and you notice nothing.</p>
 </details>
+
 <details class="worked"><summary>A colleague saves the blue noise texture as a JPEG. What happens?</summary>
-<p>JPEG throws away fast waves first, because the eye hardly sees them. But blue noise consists of nothing else. What remains is noise with clumps.</p>
+<p><b>Answer:</b> the texture is ruined. What is left is noise with clumps, and you see spots on the disk.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). Blue noise consists of fast waves only, which change from pixel to pixel. There are no slow waves in it, and this is the whole point.</p>
+<p><b>Step 1. What does JPEG do?</b> It makes files small by leaving out what the eye hardly sees. These are the fast waves with small differences. The slow waves are kept.</p>
+<p><b>Step 2. What does this do to blue noise?</b> The fast waves are all that it has. JPEG weakens them and rounds them, in blocks of $8\times8$ pixels. In a photo you would not notice it. Here almost everything is damaged.</p>
+<p><b>Step 3. What happens on the disk?</b> Neighbors no longer have very different values. Some groups start early together, and others start late together. All pixels of a group make the same mistake. These are the clumps of white noise, or even the blocks of the JPEG.</p>
+<p><b>The general rule:</b> a noise texture is a table of numbers and not a picture. Save it in a format that keeps every number, such as PNG. And in Unity, switch off compression, mip maps and sRGB, for the same reason.</p>
 </details>
+
 <details class="worked"><summary>Why does the error with one frame not change when we go from no noise to blue noise, although the picture looks much better?</summary>
-<p>The number measures each pixel alone, and each pixel is wrong by the same amount as before. Only the arrangement of the errors has changed. A single number cannot describe a picture. So also measure after mixing the neighbors.</p>
+<p><b>Answer:</b> because this error looks at each pixel alone. And a single pixel is as wrong as before.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). Noise does not make a pixel more correct. It only takes care that neighbors make <i>different</i> mistakes.</p>
+<p><b>Step 1. A small example.</b> The correct value is 23, and a ray can measure 20 or 30. Take ten pixels next to each other:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>the ten pixels</th><th>errors</th></tr>
+<tr><td>no noise</td><td>20, 20, 20, 20, 20, 20, 20, 30, 30, 30</td><td>seven times $-3$, three times $+7$</td></tr>
+<tr><td>blue noise</td><td>20, 20, 30, 20, 20, 30, 20, 20, 30, 20</td><td>seven times $-3$, three times $+7$</td></tr>
+</table></div>
+<p><b>Step 2. The typical error of one pixel</b> uses only the right column. It is the same in both rows. So the number is the same: 4.6.</p>
+<p><b>Step 3. What does the eye see?</b> In the first row, a dark band and next to it a bright band. In the second row, an even gray with fine grain. The eye mixes neighbors.</p>
+<p><b>Step 4. Measure what the eye does.</b> Take the average of three neighbors first, and then compare with 23:</p>
+<ul>
+<li>no noise, the first three: $\frac{20 + 20 + 20}{3} = 20$, wrong by $-3$. The last three: 30, wrong by $+7$. Nothing is better.</li>
+<li>blue noise, the first three: $\frac{20 + 20 + 30}{3} = 23.3$, almost right. The same for all other groups of three.</li>
+</ul>
+<p><b>So use two numbers:</b> the error of single pixels, and the error after mixing the neighbors. The first one tells how strong the grain is, and the second one tells if there are bands.</p>
 </details>
 
 <h2 id="11">11. Takeaways</h2>

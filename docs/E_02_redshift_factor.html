@@ -220,18 +220,61 @@ float g = cameraEnergy * RedshiftFactor(r, DiskSpin(), lambda);</code></pre>
 
 <h2 id="11">11. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>Without spin, gas at $r = 10M$ has the speed 0.354. It comes straight toward you. What is $g$?</summary>
-<p>$g_\text{motion} = \frac{\sqrt{1 - 0.125}}{1 - 0.354} = \frac{0.935}{0.646} = 1.447$ and $g_\text{gravity} = 0.894$. Together $1.29$.</p>
+<p><b>Answer:</b> $g = 1.29$.</p>
+<p><b>The rules</b> (<a href="#4">sections 2 to 4</a>), with $M = 1$:</p>
+$$g = g_\text{motion}\cdot g_\text{gravity}, \qquad g_\text{motion} = \frac{\sqrt{1 - v^2}}{1 - v\cos\theta}, \qquad g_\text{gravity} = \sqrt{1 - \frac2r}.$$
+<p><b>Step 1. The angle.</b> The gas comes straight toward you, so $\theta = 0$ and $\cos\theta = 1$.</p>
+<p><b>Step 2. The top of the motion part.</b> $v^2 = 0.354^2 = 0.125$, and $\sqrt{1 - 0.125} = \sqrt{0.875} = 0.935$.</p>
+<p><b>Step 3. The bottom:</b> $1 - 0.354 = 0.646$.</p>
+<p><b>Step 4. The motion part:</b> $\frac{0.935}{0.646} = 1.447$. The light gains 45%.</p>
+<p><b>Step 5. The gravity part:</b> $\sqrt{1 - \frac{2}{10}} = \sqrt{0.8} = 0.894$. The light loses 11%.</p>
+<p><b>Step 6. Multiply:</b> $1.447\cdot0.894 = 1.29$.</p>
+<p><b>What does it mean?</b> The motion wins. The light arrives with 29% more energy than the gas has sent. A yellow photon with 580 nm arrives with $\frac{580}{1.29} = 450$ nm. That is blue.</p>
 </details>
+
 <details class="worked"><summary>And with the shortcut? ($\Omega = 0.0316$, $u^t = 1.195$, $\lambda = 11.18$)</summary>
-<p>$\Omega\lambda = 0.354$, so $g = \frac{1}{1.195\cdot0.646} = 1.29$. The same.</p>
+<p><b>Answer:</b> the same, $g = 1.29$.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>):</p>
+$$g = \frac{1}{u^t\,(1 - \Omega\lambda)}.$$
+<p>$u^t$ says how slow the clock of the gas is, $\Omega$ how fast the gas goes around, and $\lambda$ is the number that the photon carries with it.</p>
+<p><b>Step 1. The product:</b> $\Omega\lambda = 0.0316\cdot11.18 = 0.353$. With more digits it is 0.354.</p>
+<p><b>Step 2. The bracket:</b> $1 - 0.354 = 0.646$.</p>
+<p><b>Step 3. Multiply by $u^t$:</b> $1.195\cdot0.646 = 0.772$.</p>
+<p><b>Step 4. One over it:</b> $\frac{1}{0.772} = 1.295$. This is the same as before, up to the rounding.</p>
+<p><b>Do you recognize the numbers?</b> $\Omega\lambda$ is 0.354, and this is exactly the speed of the gas in the first question. So the bracket $1 - \Omega\lambda$ is the same as $1 - v$. The slow clock $u^t$ contains the rest, the two roots.</p>
+<p><b>Where do the three given numbers come from?</b></p>
+<ul>
+<li>$\Omega = \frac{1}{10^{3/2}} = \frac{1}{31.62} = 0.0316$</li>
+<li>$u^t = \frac{1}{\sqrt{1 - 3/10}} = \frac{1}{0.8367} = 1.195$</li>
+<li>$\lambda = \frac{10}{\sqrt{1 - 2/10}} = \frac{10}{0.8944} = 11.18$</li>
+</ul>
+<p><b>Why is the second way better for a shader?</b> It needs no angle at the gas. $\lambda$ is known already at the camera.</p>
 </details>
+
 <details class="worked"><summary>Two pixels lie in the same column of the screen, in a view from the side. One shows the front of the disk, the other one the lensed image of the back. The gas is at the same radius. Are the values of $g$ different?</summary>
-<p>No. The same column means the same $\lambda$, and the same radius means the same $\Omega$ and $u^t$.</p>
+<p><b>Answer:</b> no, they are equal.</p>
+<p><b>The rule</b> is $g = \frac{1}{u^t(1 - \Omega\lambda)}$ again. We look at each of the three numbers.</p>
+<p><b>Step 1. $u^t$ and $\Omega$</b> belong to the gas. They depend only on the radius. Both pieces of gas are at the same radius. So these two numbers are equal.</p>
+<p><b>Step 2. $\lambda$</b> belongs to the photon. From the side, it is $\lambda = -\alpha$, where $\alpha$ is the horizontal position on the screen (<a href="#5">section 5</a>). Both pixels are in the same column. So $\lambda$ is equal, too.</p>
+<p><b>Step 3. So $g$ is equal.</b> Three equal numbers give the same result.</p>
+<p><b>Why is this surprising?</b> The first ray came directly from the front of the disk. The second one came from the back, over the top of the hole, and was bent strongly. One would expect that such different paths give different shifts. But $\lambda$ stays constant along the whole path. It does not matter how the light went.</p>
+<p><b>Is the camera part of it?</b> It gives one more factor, but it is the same for all pixels. So nothing changes in the comparison.</p>
 </details>
+
 <details class="worked"><summary>Is it possible that gas comes toward you and still looks redder?</summary>
-<p>Yes. If it comes toward you only a little, gravity and the slow clock win.</p>
+<p><b>Answer:</b> yes. If it comes toward you only at a slant, gravity and the slow clock win.</p>
+<p><b>The rule</b> (<a href="#4">sections 3 and 4</a>). Three things work together: the direction, the slow clock of moving gas, and gravity. Only the first one can make the light bluer. The other two always make it redder.</p>
+<p><b>Step 1. An example.</b> Take gas at $r = 6M$ with the speed 0.5, as in section 4. It comes toward you at an angle of 80°. That is almost sideways, but a little toward you.</p>
+<p><b>Step 2. The motion part.</b> $\cos80° = 0.174$, so</p>
+$$g_\text{motion} = \frac{0.866}{1 - 0.5\cdot0.174} = \frac{0.866}{0.913} = 0.949.$$
+<p>It is already less than 1, although the gas comes toward you. The slow clock costs more than the direction gives.</p>
+<p><b>Step 3. The gravity part:</b> 0.816.</p>
+<p><b>Step 4. Multiply:</b> $0.949\cdot0.816 = 0.774$. This is a clear redshift.</p>
+<p><b>When does it change?</b> We need $g = 1$. For this gas we have $g = \frac{0.707}{1 - 0.5\cos\theta}$. So $1 - 0.5\cos\theta$ must be 0.707, and $\cos\theta = 0.586$. This is 54°. Only gas that comes toward you at less than 54° looks bluer.</p>
+<p><b>You can see this in pictures.</b> The border between blue and red is not in the middle of the disk. It is a bit on the side that comes toward you.</p>
 </details>
 
 <h2 id="12">12. Takeaways</h2>

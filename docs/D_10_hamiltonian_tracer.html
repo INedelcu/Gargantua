@@ -335,21 +335,64 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 
 <h2 id="9">9. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>Without spin, a camera at $(4, 0, 0)$ looks straight outward, $\vect n = (1, 0, 0)$. What is $\vect p$?</summary>
-<p>$\vect k\cdot\vect n = 1$, so $c = \frac{1}{\sqrt{1 - 0}} = 1$. $s = \frac{1 + 1}{0.5} = 4$. $\vect p = (1, 0, 0) + 0.5\cdot4\cdot(1, 0, 0) = (3, 0, 0)$.</p>
+<p><b>Answer:</b> $\vect p = (3, 0, 0)$.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>):</p>
+$$c = \frac{1}{\sqrt{1 - f\left(1 - (\vect k\cdot\vect n)^2\right)}}, \qquad s = \frac{1 + c\,\vect k\cdot\vect n}{1 - f}, \qquad \vect p = c\,\vect n + f s\,\vect k.$$
+<p><b>Step 1. What do we know at $(4, 0, 0)$?</b> Without spin $f = \frac24 = 0.5$, and $\vect k$ points straight outward: $\vect k = (1, 0, 0)$.</p>
+<p><b>Step 2. The dot product.</b> The camera looks along $\vect n = (1, 0, 0)$. So $\vect k\cdot\vect n = 1$.</p>
+<p><b>Step 3. $c$.</b> The bracket is $1 - 1^2 = 0$. So $c = \frac{1}{\sqrt{1 - 0}} = 1$.</p>
+<p><b>Step 4. $s$:</b> $\frac{1 + 1\cdot1}{1 - 0.5} = \frac{2}{0.5} = 4$.</p>
+<p><b>Step 5. The momentum:</b></p>
+$$\vect p = 1\cdot(1, 0, 0) + 0.5\cdot4\cdot(1, 0, 0) = (1, 0, 0) + (2, 0, 0) = (3, 0, 0).$$
+<p><b>Check the direction of the ray.</b> The velocity is $\vect p - fs\,\vect k = (3, 0, 0) - (2, 0, 0) = (1, 0, 0)$. This is the direction $\vect n$, as we wanted.</p>
+<p><b>Why is the momentum so large?</b> Space flows inward here. To move outward with the speed 1 in the parameter, the photon must "swim" outward three times as hard.</p>
 </details>
+
 <details class="worked"><summary>Check that this is light.</summary>
-<p>$s = 1 + 3 = 4$, as it should be. $H = \frac12(9 - 1 - 0.5\cdot16) = 0$. Correct.</p>
+<p><b>Answer:</b> it is light, because $H = 0$.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>):</p>
+$$H = \tfrac12\left(|\vect p|^2 - 1 - f\,s^2\right), \qquad s = 1 + \vect k\cdot\vect p.$$
+<p>For light, $H$ must be zero.</p>
+<p><b>Step 1. $s$ from the momentum.</b> $\vect k\cdot\vect p = 1\cdot3 = 3$, so $s = 1 + 3 = 4$. This is the same $s$ as in the first question. Good. It is already the first test, because there we calculated it in another way.</p>
+<p><b>Step 2. The squared momentum:</b> $|\vect p|^2 = 3^2 = 9$.</p>
+<p><b>Step 3. The last term:</b> $f\,s^2 = 0.5\cdot16 = 8$.</p>
+<p><b>Step 4. Put it together:</b></p>
+$$H = \tfrac12\,(9 - 1 - 8) = 0.$$
+<p><b>What if it were not zero?</b> Then it would not be a photon. For $\vect p = (2, 0, 0)$, for example, $s = 3$ and $H = \frac12(4 - 1 - 4.5) = -0.75$. A negative $H$ belongs to something with mass. That is why the shader must calculate the start momentum with the formulas, and not simply take the direction of the pixel.</p>
 </details>
+
 <details class="worked"><summary>And if it looks straight inward?</summary>
-<p>$\vect k\cdot\vect n = -1$, $c = 1$ and $s = 0$. So $\vect p = \vect n = (-1, 0, 0)$. Infalling light feels nothing (lesson D9), so its momentum is the same as its velocity.</p>
+<p><b>Answer:</b> $\vect p = (-1, 0, 0)$, the same as the direction $\vect n$.</p>
+<p><b>The rule</b> is the same as in the first question. Only $\vect n = (-1, 0, 0)$ is new.</p>
+<p><b>Step 1. The dot product:</b> $\vect k\cdot\vect n = 1\cdot(-1) = -1$.</p>
+<p><b>Step 2. $c$.</b> The square of $-1$ is 1, so the bracket is again $1 - 1 = 0$, and $c = 1$.</p>
+<p><b>Step 3. $s$:</b> $\frac{1 + 1\cdot(-1)}{1 - 0.5} = \frac{0}{0.5} = 0$.</p>
+<p><b>Step 4. The momentum:</b> $\vect p = 1\cdot(-1, 0, 0) + 0.5\cdot0\cdot(1, 0, 0) = (-1, 0, 0)$.</p>
+<p><b>Step 5. Check that it is light:</b> $s = 1 + \vect k\cdot\vect p = 1 - 1 = 0$, and $H = \frac12(1 - 1 - 0) = 0$.</p>
+<p><b>What is special about it?</b> $s = 0$ stays zero along the whole way. Both rules of motion in <a href="#2">section 2</a> contain $s$ in every term with $f$. So all of these terms are zero: the velocity is $\vect p$, and the force is zero. Infalling light does not notice gravity in these coordinates. They were made for it (lesson <a href="D_09_kerr_schild.html#2">D9</a>).</p>
 </details>
+
 <details class="worked"><summary>What does the shader do far away from the hole, where $f$ is almost zero?</summary>
-<p>The velocity is $\vect p$, and the force is zero. The ray is a straight line.</p>
+<p><b>Answer:</b> it moves the ray along a straight line.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>):</p>
+$$\frac{\dd\vect q}{\dd\lambda} = \vect p - f s\,\vect k, \qquad \frac{\dd\vect p}{\dd\lambda} = \tfrac12s^2\,\nabla f + f s\,\nabla(\vect k\cdot\vect p).$$
+<p><b>Step 1. The first rule.</b> If $f$ is zero, the second term is gone. The velocity is $\vect p$.</p>
+<p><b>Step 2. The second rule.</b> The last term contains $f$, so it is gone, too. The other one contains the slope of $f$. Without spin $f = \frac2r$, and its slope is $-\frac{2}{r^2}$. Far away this is even smaller than $f$ itself. At $r = 100$, $f$ is 0.02, and the slope is only 0.0002.</p>
+<p><b>Step 3. So the force is zero,</b> and the momentum does not change. Then the velocity does not change either. A point with a constant velocity moves on a straight line.</p>
+<p><b>What does this mean for the shader?</b> Far away it calculates a lot, and almost nothing happens. That is why the steps may be large there. And that is why we stop at the escape radius: from there on, the direction of the ray hardly changes, and the direction is all that we need for the sky.</p>
 </details>
+
 <details class="worked"><summary>Somebody writes <code>KerrToWorld(p)</code> instead of <code>KerrToWorld(dq)</code> when sampling the sky. Would you see it?</summary>
-<p>Hardly. At the escape radius $f$ is small, so momentum and velocity are nearly the same. The stars would be shifted a little. But it is wrong, and such mistakes are hard to find.</p>
+<p><b>Answer:</b> hardly. The stars would be shifted by a few pixels, and nobody knows where they should be.</p>
+<p><b>The rule</b> (<a href="#2">sections 1 and 2</a>). The sky must be read in the direction in which the ray <i>moves</i>. This is the velocity <code>dq</code>. The momentum is different from it by the piece $f s\,\vect k$.</p>
+<p><b>Step 1. How large is this piece?</b> At the escape radius $f$ is small. For $r = 50\,r_s$ it is $\frac{1}{50} = 0.02$. A ray that flies outward has $\vect k\cdot\vect p$ of about 1, so $s$ is about 2. The piece is about $0.02\cdot2 = 0.04$ long.</p>
+<p><b>Step 2. In which direction does it point?</b> Along $\vect k$, so straight outward. The ray also flies almost straight outward. If you add a small arrow in the same direction, the arrow becomes longer, but it does not turn.</p>
+<p><b>Step 3. How much does it turn?</b> Only by the part that is across the ray. A ray that passed the hole at the distance 5 makes an angle of about $\frac{5}{50} = 0.1$ radians with the outward direction. So the turn is about $0.04\cdot0.1 = 0.004$ radians, or 0.23°. That is 4 pixels.</p>
+<p><b>Step 4. Would you see it?</b> Not in a single picture. The stars are somewhere, and 4 pixels do not look wrong.</p>
+<p><b>How do you find such mistakes?</b> Not with your eyes, but with a test. For example, render the same view with spin 0 and compare it with the renderer of chapter C, pixel by pixel. Lesson <a href="D_13_validation.html">D13</a> does this. There, 4 pixels are a large error.</p>
 </details>
 
 <h2 id="10">10. Takeaways</h2>

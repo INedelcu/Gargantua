@@ -190,18 +190,49 @@ $$L = x\,p_y - y\,p_x, \qquad p_\theta = \frac{\cos\theta}{\sin\theta}\,(x\,p_x 
 
 <h2 id="7">7. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>Your tracer passes the test with spin 0 perfectly. Is it right?</summary>
-<p>Not proven. All terms with $a$ are zero in this test. A mistake in one of them would not be noticed.</p>
+<p><b>Answer:</b> that is not proven. This test does not check a single term that contains the spin.</p>
+<p><b>The rule</b> (<a href="#2">sections 1 and 2</a>). A test can only find mistakes in what it uses.</p>
+<p><b>Step 1. What does the test use?</b> It sets $a = 0$ and compares with the renderer of chapter C.</p>
+<p><b>Step 2. What happens to the terms with $a$?</b> They are multiplied by zero. For example, the first component of the arrow $\vect k$ is</p>
+$$k_x = \frac{rx + ay}{r^2 + a^2}.$$
+<p>Suppose that you typed $rx - ay$ by mistake. With $a = 0$, both give $\frac{rx}{r^2}$. The picture is perfect, and the mistake is still there.</p>
+<p><b>Step 3. What does the test prove, then?</b> That everything without $a$ is right: the step, the loop, the camera, the disk and the sky. This is a large part of the code.</p>
+<p><b>Step 4. What do you still need?</b> A test with spin. The edges of the shadow at $a = 0.9$ would find the wrong sign in $k_x$. And if you halve the steps, $H$ would show it as well.</p>
+<p><b>So do the easy test first.</b> If it fails, you know that the mistake is not in the spin. If it passes, go on to the next one.</p>
 </details>
+
 <details class="worked"><summary>You halve the steps, and the error of $H$ is 0.000 31 before and 0.000 30 after. What do you do?</summary>
-<p>Look for a mistake in a formula. Smaller steps do not help, so the steps are not the problem.</p>
+<p><b>Answer:</b> you look for a mistake in a formula. Smaller steps will not help.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). For a correct RK4, half the step makes the error 16 times smaller.</p>
+<p><b>Step 1. What should you see?</b> Before: 0.00031. With half the steps it should be about</p>
+$$\frac{0.00031}{16} = 0.00002.$$
+<p><b>Step 2. What do you see?</b> 0.00030. The factor is $\frac{0.00031}{0.00030} = 1.03$. The error has practically not changed.</p>
+<p><b>Step 3. What does this tell you?</b> The error does not come from the steps. The shader follows some rule very exactly, but it is the wrong rule. $H$ is not constant along the path of this wrong rule. So it changes by the same amount, however small the steps are.</p>
+<p><b>Step 4. Where do you look?</b> In the slopes of $H$: $\nabla f$, or the slope of $\vect k\cdot\vect p$. A good way is to compare each slope with a simple difference: calculate $f$ at two places that are 0.001 apart, subtract, and divide by 0.001. The formula must give the same number.</p>
+<p><b>Could it be the rounding?</b> Not here. Rounding errors of 32-bit numbers are about 0.0000001 per step. An error of 0.0003 is far too large for this.</p>
 </details>
+
 <details class="worked"><summary>A ray has $R(r) &gt; 0$ from the camera down to the horizon. But its pixel is not black. Is this a mistake?</summary>
-<p>Look at the start first. If the ray starts outward, it never comes to the hole. The sky is correct then.</p>
+<p><b>Answer:</b> maybe not. First look in which direction the ray starts.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>). A ray falls in if two things are true: it starts <i>inward</i>, and $R$ has no zero on its way down to the horizon.</p>
+<p><b>Step 1. What does $R \gt  0$ say?</b> The ray never turns around between the camera and the horizon. So it keeps its direction. That is all.</p>
+<p><b>Step 2. If it starts inward,</b> it keeps moving inward and falls in. The pixel must be black.</p>
+<p><b>Step 3. If it starts outward,</b> it keeps moving outward. It flies away from the hole into the sky. The pixel shows a star or the disk, and this is correct.</p>
+<p><b>Step 4. When does this happen?</b> When the camera looks away from the hole, or to the side and a little outward. In a normal picture with the hole in the middle, there are few such pixels. In a picture in the other direction, all of them are like this.</p>
+<p><b>If the ray starts inward and the pixel is still not black,</b> then something is wrong. But look at the disk, too. A ray can pass through glowing gas in front of the hole. Then its pixel is bright, although the ray falls in. So for this test, switch the disk off, or use the debug view "in or out".</p>
 </details>
+
 <details class="worked"><summary>Why do the few wrong pixels in section 4 not disappear with smaller steps?</summary>
-<p>They are so close to the edge that the rounding of 32-bit numbers decides. Smaller steps mean more steps, and even more rounding.</p>
+<p><b>Answer:</b> because the steps are not the reason. These rays are so close to the edge that the rounding of the numbers decides.</p>
+<p><b>The rule</b> (<a href="#5">sections 4 and 5</a>). There are two kinds of errors. The error of the steps becomes smaller with smaller steps. The rounding error does not.</p>
+<p><b>Step 1. How close are these pixels?</b> Within $\frac{1}{50}$ of a pixel. At the edge of the shadow, a tiny change of the direction decides between "falls in" and "escapes".</p>
+<p><b>Step 2. What happens to a tiny error on such a ray?</b> The ray goes around the hole near the photon orbit. In each half turn, every error is multiplied by about 23. After two half turns this is $23\cdot23 = 529$, and after three it is about 12,000. So even the last digit of a 32-bit number matters.</p>
+<p><b>Step 3. What do smaller steps change?</b> The error of each step becomes smaller. But there are more steps, and each one is rounded. So the rounding errors even grow a little.</p>
+<p><b>Step 4. What would help?</b> Numbers with more digits. With 64-bit numbers, the band of uncertain pixels would be about 500 million times thinner. But it would never disappear completely.</p>
+<p><b>Is it worth it?</b> No. A few pixels of two million, directly on the edge, are either black or not. Nobody can see which one is right. It is enough to know why they are there.</p>
 </details>
 
 <h2 id="8">8. Takeaways</h2>

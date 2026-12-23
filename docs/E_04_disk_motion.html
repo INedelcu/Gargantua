@@ -202,18 +202,64 @@ float3 PlungeVelocity(float r, float a, float iscoE, float iscoL)
 
 <h2 id="9">9. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>Without spin, how fast is the gas at $r = 11M$? How slow is its clock?</summary>
-<p>$v = \frac{1}{\sqrt9} = 0.33$ and $u^t = \frac{1}{\sqrt{1 - 3/11}} = 1.17$.</p>
+<p><b>Answer:</b> it has $\frac13$ of the speed of light. While it ages one second, 1.17 seconds pass far away.</p>
+<p><b>The rules</b> (<a href="#3">sections 2 and 3</a>), without spin and with $M = 1$:</p>
+$$v = \frac{1}{\sqrt{r - 2}}, \qquad u^t = \frac{1}{\sqrt{1 - \frac3r}}.$$
+<p><b>Step 1. The speed.</b> $r - 2 = 11 - 2 = 9$, and $\sqrt9 = 3$. So $v = \frac13 = 0.33$.</p>
+<p><b>Step 2. The clock.</b> $\frac{3}{11} = 0.2727$ and $1 - 0.2727 = 0.7273$. The root is 0.8528. So $u^t = \frac{1}{0.8528} = 1.17$.</p>
+<p><b>Check it with the two reasons.</b> A clock is slow in the well, and a moving clock is slow, too. We calculate both and multiply:</p>
+<ul>
+<li>the well: $\frac{1}{\sqrt{1 - 2/11}} = \frac{1}{\sqrt{0.8182}} = 1.106$</li>
+<li>the motion: $\frac{1}{\sqrt{1 - 1/9}} = \frac{1}{\sqrt{0.8889}} = 1.061$</li>
+<li>together: $1.106\cdot1.061 = 1.17$</li>
+</ul>
+<p>It is the same number. At this distance the well costs a bit more than the motion.</p>
 </details>
+
 <details class="worked"><summary>What does the formula for the speed give at $r = 3M$?</summary>
-<p>$v = \frac{1}{\sqrt1} = 1$. The speed of light. Only light can go in a circle there.</p>
+<p><b>Answer:</b> $v = 1$, the speed of light.</p>
+<p><b>The rule</b> is $v = \frac{1}{\sqrt{r - 2}}$ again (<a href="#2">section 2</a>).</p>
+<p><b>Step 1. Put in $r = 3$:</b> $3 - 2 = 1$, $\sqrt1 = 1$, and $v = \frac11 = 1$.</p>
+<p><b>Step 2. What does it mean?</b> On this circle, gas would have to move as fast as light. No gas can do this. Only light can go around in a circle here. So $3M$ is the photon sphere of lesson <a href="B_08_light_around_black_hole.html">B8</a>.</p>
+<p><b>Step 3. Look at the clock, too.</b> $u^t = \frac{1}{\sqrt{1 - 3/3}} = \frac10$. A division by zero. The formula tells us in its own way that there is no such gas.</p>
+<p><b>And closer in?</b> At $r = 2.5$ the formula gives $\frac{1}{\sqrt{0.5}} = 1.41$. This is faster than light, so it is impossible. Inside of $3M$ there are no circles at all, not even for light.</p>
+<p><b>A warning for the shader.</b> The formula for $u^t$ has a root of a negative number there. The result would be "not a number", and the pixel would be black. This is why the function in section 7 looks at the sign before it takes the root.</p>
 </details>
+
 <details class="worked"><summary>Falling gas passes $r = 2.4M$, without spin. What is $\dd r/\dd\tau$?</summary>
-<p>$\frac{6}{2.4} - 1 = 1.5$, and $-\frac13\cdot1.5^{3/2} = -\frac13\cdot1.837 = -0.61$.</p>
+<p><b>Answer:</b> $-0.61$. In its own time, the gas falls inward with 0.61 per unit.</p>
+<p><b>The rule</b> (<a href="#6">section 6</a>):</p>
+$$\frac{\dd r}{\dd\tau} = -\frac13\left(\frac6r - 1\right)^{3/2}.$$
+<p><b>Step 1. The bracket:</b> $\frac{6}{2.4} - 1 = 2.5 - 1 = 1.5$.</p>
+<p><b>Step 2. The power $\frac32$</b> means: the number times its own root. $1.5\cdot\sqrt{1.5} = 1.5\cdot1.2247 = 1.837$.</p>
+<p><b>Step 3. The factor in front:</b> $-\frac13\cdot1.837 = -0.61$.</p>
+<p><b>Why the minus?</b> $r$ gets smaller. The gas moves toward the hole.</p>
+<p><b>Check it with the energy.</b> The box in section 6 has $\left(\frac{\dd r}{\dd\tau}\right)^2 = \frac89 - \left(1 - \frac2r\right)\left(1 + \frac{12}{r^2}\right)$. At $r = 2.4$:</p>
+<ul>
+<li>$1 - \frac{2}{2.4} = 0.1667$</li>
+<li>$1 + \frac{12}{5.76} = 3.0833$</li>
+<li>$0.8889 - 0.1667\cdot3.0833 = 0.8889 - 0.5140 = 0.375$</li>
+</ul>
+<p>The root of 0.375 is 0.61. It fits.</p>
+<p><b>Compare it with the table.</b> At $3M$ it was 0.33, and at the horizon it is 0.94. Our 0.61 is in between.</p>
 </details>
+
 <details class="worked"><summary>Why does falling gas never stop halfway, on some circle farther in?</summary>
-<p>For this it would have to lose energy or angular momentum in just the right way. And the circles inside are unstable. The smallest push would make it fall again.</p>
+<p><b>Answer:</b> because for a circle farther in, it would need <i>more</i> angular momentum and more energy than it has. And even if it got them, the circle would not be stable.</p>
+<p><b>The rule</b> (<a href="#6">section 6</a>). During the fall the gas keeps the values that it had at the edge: $E = 0.943$ and $L = 3.46$.</p>
+<p><b>Step 1. What does a circle need?</b> Lesson <a href="B_07_orbits_of_matter.html#3">B7</a> has the formulas for it. In our units, without spin, they are $L^2 = \frac{r^2}{r - 3}$ and $E = \frac{1 - 2/r}{\sqrt{1 - 3/r}}$.</p>
+<div class="tablewrap"><table>
+<tr><th>circle at</th><th>$L$ that it needs</th><th>$E$ that it needs</th></tr>
+<tr><td>$6M$</td><td>$\sqrt{12} = 3.46$</td><td class="num">0.943</td></tr>
+<tr><td>$5M$</td><td>$\sqrt{12.5} = 3.54$</td><td class="num">0.949</td></tr>
+<tr><td>$4M$</td><td>$\sqrt{16} = 4$</td><td class="num">1</td></tr>
+</table></div>
+<p><b>Step 2. Compare.</b> The gas has 3.46 and 0.943. At $5M$ it would need more of both. But nobody pushes it from behind. If it rubs against other gas, it even loses some. So it has too little to stay on this circle, and it goes on falling.</p>
+<p><b>Step 3. And if somebody did push it?</b> Then it could go around at $5M$ for a while. But all circles inside $6M$ are like a ball on top of a hill. The smallest push inward, and it falls again.</p>
+<p><b>That is why $6M$ is special.</b> It is the circle that needs the smallest $L$ of all. Outside of it, gas that loses a little angular momentum simply sinks to the next circle. Inside, there is no next circle that it could use.</p>
 </details>
 
 <h2 id="10">10. Takeaways</h2>
