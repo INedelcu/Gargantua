@@ -543,24 +543,143 @@ $$\frac{f(x + \Delta) - f(x - \Delta)}{2\Delta}.$$
 
 <h2 id="8">8. Check yourself</h2>
 
-<p>Answer first, then open.</p>
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
 <details class="worked"><summary>$M = \begin{pmatrix}1 & 2\\ 3 & 4\end{pmatrix}$ and $\vect v = (1, 10)$. What do <code>mul(M, v)</code> and <code>mul(v, M)</code> give?</summary>
-<p><code>mul(M, v)</code> takes one dot product per row: $1\cdot1 + 2\cdot10 = 21$ and $3\cdot1 + 4\cdot10 = 43$, so $(21, 43)$. <code>mul(v, M)</code> takes one per column: $1\cdot1 + 10\cdot3 = 31$ and $1\cdot2 + 10\cdot4 = 42$, so $(31, 42)$.</p>
+<p><b>Answer:</b> <code>mul(M, v)</code> gives $(21, 43)$ and <code>mul(v, M)</code> gives $(31, 42)$.</p>
+<p><b>The rule</b> (<a href="#rowvector">section 2</a>). Each number of the result is a row of the left thing, dot a column of the right thing. So first look at which side the vector is on:</p>
+<ul>
+<li><code>mul(M, v)</code>: the matrix is on the left, so we use its <b>rows</b>. They are $(1, 2)$ and $(3, 4)$.</li>
+<li><code>mul(v, M)</code>: the matrix is on the right, so we use its <b>columns</b>. They are $(1, 3)$ and $(2, 4)$. Read them from top to bottom.</li>
+</ul>
+<p><b>Step 1. <code>mul(M, v)</code>: each row, dot the vector.</b></p>
+<div class="tablewrap"><table>
+<tr><th></th><th>dot product</th><th>multiply the pairs</th><th>add</th></tr>
+<tr><td>first number</td><td>first row: $(1, 2)\cdot(1, 10)$</td><td>$1\cdot1 + 2\cdot10$</td><td>$1 + 20 = 21$</td></tr>
+<tr><td>second number</td><td>second row: $(3, 4)\cdot(1, 10)$</td><td>$3\cdot1 + 4\cdot10$</td><td>$3 + 40 = 43$</td></tr>
+</table></div>
+<p><b>Step 2. <code>mul(v, M)</code>: the vector, dot each column.</b></p>
+<div class="tablewrap"><table>
+<tr><th></th><th>dot product</th><th>multiply the pairs</th><th>add</th></tr>
+<tr><td>first number</td><td>first column: $(1, 10)\cdot(1, 3)$</td><td>$1\cdot1 + 10\cdot3$</td><td>$1 + 30 = 31$</td></tr>
+<tr><td>second number</td><td>second column: $(1, 10)\cdot(2, 4)$</td><td>$1\cdot2 + 10\cdot4$</td><td>$2 + 40 = 42$</td></tr>
+</table></div>
+<p><b>Check it another way.</b> The vector is $(1, 10)$, so <code>mul(M, v)</code> must also be 1 of the first column and 10 of the second: $1\,(1, 3) + 10\,(2, 4) = (1, 3) + (20, 40) = (21, 43)$. And <code>mul(v, M)</code> must be 1 of the first row and 10 of the second: $1\,(1, 2) + 10\,(3, 4) = (1, 2) + (30, 40) = (31, 42)$. Both agree.</p>
 </details>
+
 <details class="worked"><summary>A ray is at $(6, 8)$ and moves with the velocity $(1, -1)$. Is it coming closer to $O$? How fast does its distance change?</summary>
-<p>$\vect r\cdot\vect v = 6\cdot1 + 8\cdot(-1) = -2$. It is negative, so the ray is coming closer. The distance is $r = \sqrt{36 + 64} = 10$, so $\dot r = \frac{\vect r\cdot\vect v}{r} = -0.2$ per unit of time.</p>
+<p><b>Answer:</b> yes, it is coming closer. At this moment its distance shrinks by 0.2 per unit of time: $\dot r = -0.2$.</p>
+
+<p><b>First question: is it coming closer?</b></p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). Look at the sign of the dot product $\vect r\cdot\vect v$. The arrow $\vect r$ points from $O$ to the ray, so it points <i>away</i> from $O$. If the dot product is positive, $\vect v$ goes roughly the same way as $\vect r$, and the ray moves away. If it is negative, $\vect v$ goes roughly the opposite way, and the ray comes closer.</p>
+<p>Here $\vect r = (6, 8)$ and $\vect v = (1, -1)$. Multiply the pairs and add:</p>
+$$\vect r\cdot\vect v = 6\cdot1 + 8\cdot(-1) = 6 - 8 = -2.$$
+<p>This is negative, so the ray is coming closer.</p>
+
+<p><b>Second question: how fast does the distance change?</b></p>
+<p><b>The rule</b> (<a href="#chain1">section 4</a>). If a number $a$ changes at the rate $\dot a$, then its square $a^2$ changes at the rate $2a\,\dot a$. This is the chain rule for a square. We use it three times: for $x$, for $y$ and for $r$.</p>
+<p><b>Step 1. The distance now.</b> By Pythagoras, $r^2 = x^2 + y^2 = 6^2 + 8^2 = 36 + 64 = 100$, so $r = \sqrt{100} = 10$.</p>
+<p><b>Step 2. How fast does $x^2 + y^2$ change?</b> The velocity gives the two rates: $\dot x = 1$ and $\dot y = -1$.</p>
+<ul>
+<li>$x^2$ changes at the rate $2x\,\dot x = 2\cdot6\cdot1 = 12$.</li>
+<li>$y^2$ changes at the rate $2y\,\dot y = 2\cdot8\cdot(-1) = -16$.</li>
+<li>Together, $x^2 + y^2$ changes at the rate $12 - 16 = -4$.</li>
+</ul>
+<p><b>Step 3. How fast does $r^2$ change?</b> The same rule gives $2r\,\dot r = 2\cdot10\cdot\dot r = 20\,\dot r$. We do not know $\dot r$ yet. It is what we are looking for.</p>
+<p><b>Step 4. Put the two together.</b> $r^2$ and $x^2 + y^2$ are the same number at every moment, so they must change at the same rate:</p>
+$$20\,\dot r = -4, \qquad\text{so}\qquad \dot r = \frac{-4}{20} = -0.2.$$
+<p><b>Step 5. The same with letters.</b> Write steps 2 to 4 again without the numbers:</p>
+$$2r\,\dot r = 2x\,\dot x + 2y\,\dot y.$$
+<p>Divide both sides by 2:</p>
+$$r\,\dot r = x\,\dot x + y\,\dot y.$$
+<p>The right side multiplies the pairs of $\vect r = (x, y)$ and $\vect v = (\dot x, \dot y)$ and adds them. That is the dot product $\vect r\cdot\vect v$. Now divide both sides by $r$:</p>
+<div class="eqbox">
+$$\dot r = \frac{\vect r\cdot\vect v}{r}, \qquad\text{here}\quad \frac{-2}{10} = -0.2.$$
+</div>
+<p>From now on you can use this formula directly. It also shows why the sign test of the first question works: $r$ is a positive number, so $\dot r$ always has the same sign as $\vect r\cdot\vect v$.</p>
+<p><b>Check it with a tiny step.</b> After a time of 0.01 the ray is at $(6 + 0.01,\ 8 - 0.01) = (6.01, 7.99)$. Its distance is $\sqrt{6.01^2 + 7.99^2} = 9.9980$. It shrank by 0.0020 in a time of 0.01, and $0.0020 / 0.01 = 0.2$. (The step must be tiny, because the rate $-0.2$ is only true at this moment. It changes as the ray moves on.)</p>
 </details>
+
 <details class="worked"><summary>What is $h$ for this ray? If nothing pulls on it, what is $h$ two units of time later?</summary>
-<p>$6\cdot(-1) - 8\cdot1 = -14$, so $h = 14$. It stays 14. Check: two units of time later the ray is at $(8, 6)$, and $8\cdot(-1) - 6\cdot1 = -14$ again.</p>
+<p><b>Answer:</b> $h = 14$ now, and it is still 14 two units of time later.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). $h$ is the length of the cross product $\vect r\times\vect v$. When both arrows lie in the $xy$ plane, only one component of the cross product is left, $x\,v_y - y\,v_x$. A length is never negative, so $h$ is this number without its sign:</p>
+$$h = |\vect r\times\vect v| = |x\,v_y - y\,v_x|.$$
+<p><b>Step 1. $h$ now.</b> The ray is at $(x, y) = (6, 8)$ with the velocity $(v_x, v_y) = (1, -1)$:</p>
+$$x\,v_y - y\,v_x = 6\cdot(-1) - 8\cdot1 = -6 - 8 = -14, \qquad\text{so}\quad h = 14.$$
+<p>The minus sign only says which way around $O$ the ray goes (here clockwise). The size, 14, is the area of the parallelogram that $\vect r$ and $\vect v$ span.</p>
+<p><b>Step 2. Where is the ray two units of time later?</b> Nothing pulls on it, so its velocity stays $(1, -1)$. In each unit of time it moves by $(1, -1)$, so in two units it moves by $(2, -2)$:</p>
+$$(6, 8) + 2\cdot(1, -1) = (6 + 2,\ 8 - 2) = (8, 6).$$
+<p><b>Step 3. $h$ at the new place.</b> The position is now $(8, 6)$, and the velocity is the same as before:</p>
+$$x\,v_y - y\,v_x = 8\cdot(-1) - 6\cdot1 = -8 - 6 = -14, \qquad\text{so}\quad h = 14\ \text{again}.$$
+<p><b>Is this only luck with these two places?</b> No. Take any time $t$. The ray is then at $(6 + t,\ 8 - t)$, and</p>
+$$\begin{aligned}
+x\,v_y - y\,v_x &= (6 + t)\cdot(-1) - (8 - t)\cdot1\\
+&= -6 - t - 8 + t\\
+&= -14.
+\end{aligned}$$
+<p>The first product gives $-6 - t$. The second gives $8 - t$, and the minus in front of it turns this into $-8 + t$. So there is one $-t$ and one $+t$, and they cancel. The time drops out, and $h$ is 14 at every moment.</p>
+<p><b>Why do they cancel for every ray?</b> Do the same with letters. The ray starts at $(x, y)$. In the time $t$ it moves by $t\,v_x$ to the right and by $t\,v_y$ up, so it is then at $(x + t\,v_x,\ y + t\,v_y)$. The velocity is still $(v_x, v_y)$. Put the new position into the rule and multiply out the brackets:</p>
+$$\begin{aligned}
+(x + t\,v_x)\,v_y - (y + t\,v_y)\,v_x &= x\,v_y + t\,v_x v_y - y\,v_x - t\,v_y v_x\\
+&= x\,v_y - y\,v_x.
+\end{aligned}$$
+<p>The two parts with $t$ are the same number, $t$ times $v_x$ times $v_y$, once with a plus and once with a minus. They cancel, and what is left is the number we started with. So $h$ never changes when nothing pulls on the ray.</p>
+<p><b>The same in a picture.</b> The ray only moves along its own velocity $\vect v$. This movement is parallel to $\vect v$, and parallel arrows span no area. So it adds nothing to the area of the parallelogram.</p>
 </details>
+
 <details class="worked"><summary>The distance is $r = 5$ and changes at the rate $\dot r = -0.8$. How fast does $r^2$ change?</summary>
-<p>By the chain rule, at the rate $2r\,\dot r = 2\cdot5\cdot(-0.8) = -8$. If you answered 10, you forgot the second link of the chain, $\dot r$.</p>
+<p><b>Answer:</b> $r^2$ changes at the rate $-8$: it shrinks by 8 per unit of time.</p>
+<p><b>The rule</b> (<a href="#chain1">section 4</a>). This is the chain rule. The time changes $r$, and $r$ changes $r^2$. That is a chain with two links, and you multiply the links:</p>
+$$\underbrace{\tder{(r^2)}{t}}_{\text{what we want}} = \underbrace{\tder{(r^2)}{r}}_{\text{first link}}\cdot\underbrace{\tder{r}{t}}_{\text{second link}}.$$
+<p><b>Step 1. The first link: how much does $r^2$ change per step in $r$?</b> The power rule says that $r^n$ has the derivative $n\,r^{n-1}$. Here $n = 2$, so the derivative of $r^2$ is $2\,r^{1} = 2r$. At $r = 5$ this is $2\cdot5 = 10$.</p>
+<p><b>Step 2. The second link: how fast does $r$ change with time?</b> The question gives it: $\dot r = \tder{r}{t} = -0.8$.</p>
+<p><b>Step 3. Multiply the links:</b></p>
+$$\tder{(r^2)}{t} = 2r\cdot\dot r = 10\cdot(-0.8) = -8.$$
+<p><b>Did you answer 10?</b> Then you stopped after the first link. The 10 says how much $r^2$ changes per step in <i>$r$</i>. The question asks how much it changes per unit of <i>time</i>, so you must still multiply by $\dot r$.</p>
+<p><b>The same result from the product rule.</b> The product rule is $(f\,g)' = f'g + f\,g'$. Write $r^2$ as $r\cdot r$, so both $f$ and $g$ are $r$:</p>
+$$\tder{(r\cdot r)}{t} = \dot r\,r + r\,\dot r = 2r\,\dot r.$$
+<p>This shows where the 2 and the $\dot r$ come from: each of the two factors changes, and each one changes at the rate $\dot r$.</p>
+<p><b>Check it with a tiny step.</b> In a time of 0.01 the distance changes by $-0.8\cdot0.01 = -0.008$, from 5 to 4.992. So $r^2$ goes from 25 to $4.992^2 = 24.9201$. It shrank by 0.0799 in a time of 0.01, and $0.0799 / 0.01 = 7.99$, so about 8.</p>
 </details>
+
 <details class="worked"><summary>$f(x, y) = x^2y$. What are its two partial derivatives at $(3, 2)$? A point passes there with the velocity $(1, 2)$. How fast does $f$ change?</summary>
-<p>$\pd{f}{x} = 2xy = 12$ ($y$ is treated as a number) and $\pd{f}{y} = x^2 = 9$. Multiply along each route and add: $12\cdot1 + 9\cdot2 = 30$.</p>
+<p><b>Answer:</b> $\pd{f}{x} = 12$ and $\pd{f}{y} = 9$. For the moving point, $f$ grows by 30 per unit of time.</p>
+
+<p><b>First question: the two partial derivatives</b></p>
+<p><b>The rule</b> (<a href="#partial">section 5</a>). A partial derivative says how fast $f$ changes if you change only one variable. So treat the other variable as if it were a plain number. A plain number that multiplies is a constant factor, and a constant factor is kept.</p>
+<p><b>Step 1. $\pd{f}{x}$: only $x$ changes, and $y$ is a plain number.</b> Then $x^2y$ is "the fixed number $y$, times $x^2$". The power rule turns $x^2$ into $2x$, and the factor $y$ stays:</p>
+$$\pd{f}{x} = 2x\cdot y, \qquad\text{at } (3, 2):\quad 2\cdot3\cdot2 = 12.$$
+<p><b>Step 2. $\pd{f}{y}$: only $y$ changes, and $x$ is a plain number.</b> Then $x^2y$ is "the fixed number $x^2$, times $y$". The derivative of $y$ with respect to $y$ is 1, and the factor $x^2$ stays:</p>
+$$\pd{f}{y} = x^2\cdot1 = x^2, \qquad\text{at } (3, 2):\quad 3^2 = 9.$$
+
+<p><b>Second question: how fast does $f$ change for the moving point?</b></p>
+<p><b>The rule</b> (<a href="#chain2">section 5</a>). This is the chain rule with several variables. The time reaches $f$ on two routes, one through $x$ and one through $y$. Multiply along each route, then add the routes:</p>
+$$\tder{f}{t} = \pd{f}{x}\,\tder{x}{t} + \pd{f}{y}\,\tder{y}{t}.$$
+<p><b>Step 3. The four numbers.</b> We have the partial derivatives from steps 1 and 2. The velocity $(1, 2)$ gives the other two: its first component is $\tder{x}{t} = 1$ and its second is $\tder{y}{t} = 2$.</p>
+<div class="tablewrap"><table>
+<tr><th>route</th><th>how much $f$ changes per step</th><th>how fast the point moves</th><th>product</th></tr>
+<tr><td>through $x$</td><td>$\pd{f}{x} = 12$</td><td>$\tder{x}{t} = 1$</td><td>$12\cdot1 = 12$</td></tr>
+<tr><td>through $y$</td><td>$\pd{f}{y} = 9$</td><td>$\tder{y}{t} = 2$</td><td>$9\cdot2 = 18$</td></tr>
+</table></div>
+<p><b>Step 4. Add the routes:</b> $\tder{f}{t} = 12 + 18 = 30$.</p>
+<p><b>Check it with a tiny step.</b> Now $f = 3^2\cdot2 = 18$. After a time of 0.001 the point is at $(3 + 1\cdot0.001,\ 2 + 2\cdot0.001) = (3.001, 2.002)$, and $f = 3.001^2\cdot2.002 = 18.0300$. It grew by 0.0300 in a time of 0.001, and $0.0300 / 0.001 = 30$.</p>
 </details>
+
 <details class="worked"><summary>The error of a method in one step is $O(\Delta^3)$. You make the step half as long. What happens to the error of one step?</summary>
-<p>It becomes about $2^3 = 8$ times smaller.</p>
+<p><b>Answer:</b> it becomes about 8 times smaller.</p>
+<p><b>The rule</b> (<a href="#7">section 7</a>). $O(\Delta^3)$ is short for "when $\Delta$ is small, the error is proportional to $\Delta^3$". Proportional means: some fixed number $C$, times $\Delta^3$. The number $C$ does not change when we change the step.</p>
+<p><b>Step 1. The error with the old step $\Delta$:</b></p>
+$$\text{old error} \approx C\cdot\Delta^3 = C\cdot\Delta\cdot\Delta\cdot\Delta.$$
+<p><b>Step 2. The error with the new step.</b> The new step is $\frac{\Delta}{2}$. Put it in the place of every $\Delta$:</p>
+$$\text{new error} \approx C\cdot\frac{\Delta}{2}\cdot\frac{\Delta}{2}\cdot\frac{\Delta}{2} = \frac{C\cdot\Delta\cdot\Delta\cdot\Delta}{2\cdot2\cdot2} = \frac{C\,\Delta^3}{8}.$$
+<p><b>Step 3. Compare.</b> The top, $C\,\Delta^3$, is the old error. So the new error is the old error divided by 8. We never needed to know $C$. The 8 is $2^3$: each of the three factors $\Delta$ became 2 times smaller.</p>
+<p><b>Check it with numbers.</b> Suppose the error is exactly $4\Delta^3 + \Delta^4$. It is $O(\Delta^3)$, because for a small step the part with $\Delta^4$ is much smaller than the part with $\Delta^3$:</p>
+<div class="tablewrap"><table>
+<tr><th>step $\Delta$</th><th>$4\Delta^3$</th><th>$\Delta^4$</th><th>error</th></tr>
+<tr><td class="num">0.1</td><td class="num">0.004</td><td class="num">0.0001</td><td class="num">0.0041</td></tr>
+<tr><td class="num">0.05</td><td class="num">0.0005</td><td class="num">0.00000625</td><td class="num">0.00050625</td></tr>
+</table></div>
+<p>The $4\Delta^3$ part became exactly 8 times smaller. The whole error became $0.0041 / 0.00050625 = 8.1$ times smaller. That is why the answer says <i>about</i> 8: the small extra part shrinks a little faster. The smaller the step, the closer the ratio comes to 8.</p>
 </details>
 
 <h2 id="9">9. Takeaways</h2>
