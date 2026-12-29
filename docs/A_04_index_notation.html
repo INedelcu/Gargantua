@@ -182,6 +182,12 @@ $$\vect e_r = \frac{1}{r}\,(x,\, y), \qquad \vect e_\phi = (-y,\, x).$$
 <tr><td>$v_r$</td><td>$\vect v\cdot\vect e_r = 3$</td><td>the same as $v^r$, because $\vect e_r$ is 1 long</td></tr>
 <tr><td>$v_\phi$</td><td>$\vect v\cdot\vect e_\phi = 4\cdot2 = 8$</td><td>$r^2\dot\phi = 4\cdot2 = 8$, the <b>angular momentum</b></td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="exBox"><svg id="exFig" role="img" aria-label="The point (2, 0) with velocity (3, 4), drawn twice. Left: the velocity is 3 steps of e r and 2 steps of e phi. Right: the lower components as rectangles of 3 and 8 squares."></svg></div>
+<figcaption>Figure 3. The example, drawn to scale. One square is 1 m, and the arrow $\vect v$ shows how far the point would go in one second. Left: the upper components count steps, 3 steps of $\vect e_r$ (1 m each) and 2 steps of $\vect e_\phi$ (2 m each). One step of $\vect e_\phi$ is as long as the arc of one radian, so 2 steps per second are 2 radians per second. Right: a lower component is the shadow of $\vect v$ on a basis vector times the length of that basis vector. That is the area of a rectangle, so you can count its squares: 3 for $v_r$ and 8 for $v_\phi$. The 2 radians per second hold only at this moment: as the point moves outward, $\vect e_\phi$ gets longer and the turning slows down.</figcaption>
+</figure>
+
 <p>Check the speed: upper times lower gives $3\cdot3 + 2\cdot8 = 25$, and $3^2 + 4^2 = 25$. Upper times upper would give 13.</p>
 <p>The last line of the table is true everywhere, not only on the $x$ axis. Write the velocity as $\vect v = (v^x, v^y)$ and take its dot product with $\vect e_\phi = (-y, x)$:</p>
 $$v_\phi = \vect v\cdot\vect e_\phi = v^x\cdot(-y) + v^y\cdot x = x\,v^y - y\,v^x.$$
@@ -201,7 +207,7 @@ $$v_\phi = \vect v\cdot\vect e_\phi = v^x\cdot(-y) + v^y\cdot x = x\,v^y - y\,v^
   <span><i class="swatch" style="border-color:var(--orange)"></i> $\vect e_\phi$, one radian of turning (thick: the part covered in one second)</span>
   <span><i class="swatch" style="border-color:var(--blue)"></i> outward part $v^r\vect e_r$</span>
 </div>
-<figcaption>Figure 3. A particle moving at 1 m/s along a straight line. Left: $\vect e_\phi$ shrinks and grows with the distance. Right: the upper component $v^\phi = \dot\phi$ (green) spikes at the closest point, the lower one $v_\phi = r^2\dot\phi$ (purple) is flat.</figcaption>
+<figcaption>Figure 4. A particle moving at 1 m/s along a straight line. Left: $\vect e_\phi$ shrinks and grows with the distance. Right: the upper component $v^\phi = \dot\phi$ (green) spikes at the closest point, the lower one $v_\phi = r^2\dot\phi$ (purple) is flat.</figcaption>
 </figure>
 
 <p>Lesson A11 shows that this is a rule: when the metric does not depend on a coordinate, the lower component of the velocity along that coordinate is conserved. That is why the Kerr tracer of chapter D stores a position with its index up, $x^\mu$, and a momentum with its index down, $p_\mu$.</p>
@@ -241,7 +247,7 @@ $$V^i\,\partial_i T = 3\cdot1 + 3\cdot1 = 6\ \text{°C}.$$
   <span><i class="swatch" style="border-color:var(--teal)"></i> contour lines of $T$, 1 °C apart</span>
   <span><i class="swatch" style="border-color:var(--faint)"></i> grid</span>
 </div>
-<figcaption>Figure 4. Drag the tip of the arrow, and count the dots. Then stretch the grid: the step counts go down, the degrees per step go up, and the number of lines crossed stays the same. Drag the arrow along a contour line and the sum is zero.</figcaption>
+<figcaption>Figure 5. Drag the tip of the arrow, and count the dots. Then stretch the grid: the step counts go down, the degrees per step go up, and the number of lines crossed stays the same. Drag the arrow along a contour line and the sum is zero.</figcaption>
 </figure>
 
 <p>Something that is naturally "per step", like a gradient, is called a <b>covector</b>. You have met another one in every shader: a surface normal. Lesson A18 starts from there.</p>
@@ -600,7 +606,145 @@ function covSetShow(k) {
   covDraw();
 }
 
-// ---------------------------------------------------------------- Figure 3: a coasting particle, v^phi and v_phi
+// ---------------------------------------------------------------- Figure 3: the point (2, 0) with velocity (3, 4)
+
+var EX_R = 2;      // distance of the point from the origin, also the length of e_phi
+var EX_OUT = 3;    // outward speed
+var EX_SIDE = 4;   // sideways speed
+var EX_LEFT = -0.6;
+var EX_RIGHT = 5.8;
+var EX_BOTTOM = -1.4;
+var EX_TOP = 4.6;
+
+function exX(view, x) {
+  return view.ox + x * view.unit;
+}
+
+function exY(view, y) {
+  return view.oy - y * view.unit;
+}
+
+function exLine(svg, view, x1, y1, x2, y2, color, width, attrs) {
+  fgLine(svg, exX(view, x1), exY(view, y1), exX(view, x2), exY(view, y2), color, width, attrs);
+}
+
+function exArrow(svg, view, x1, y1, x2, y2, color, width, head) {
+  fgArrow(svg, exX(view, x1), exY(view, y1), exX(view, x2), exY(view, y2), color, width, head);
+}
+
+// A rectangle cut into squares of 1 m.
+function exSquares(svg, view, x0, y0, x1, y1) {
+  var corners = [
+    [exX(view, x0), exY(view, y0)], [exX(view, x1), exY(view, y0)],
+    [exX(view, x1), exY(view, y1)], [exX(view, x0), exY(view, y1)]
+  ];
+  fgPath(svg, corners, { close: true, fill: 'var(--purple)', fillOpacity: 0.16, stroke: 'var(--purple)', width: 1.6 });
+  var i;
+  for (i = x0 + 1; i < x1; i++) {
+    exLine(svg, view, i, y0, i, y1, 'var(--purple)', 1, { opacity: 0.45 });
+  }
+  for (i = y0 + 1; i < y1; i++) {
+    exLine(svg, view, x0, i, x1, i, 'var(--purple)', 1, { opacity: 0.45 });
+  }
+}
+
+// A label on top of the squares. Its outline has the color of the rectangle, so the lines stop around it.
+function exSquaresLabel(svg, view, x, y, str) {
+  var t = fgText(svg, exX(view, x), exY(view, y) + 5, str, { fill: 'var(--purple)', size: 14.5, weight: 700, anchor: 'middle', halo: true });
+  t.setAttribute('stroke', 'color-mix(in srgb, var(--purple) 16%, var(--card))');
+}
+
+// The parts both panels share: title, squared paper, the x axis and the origin.
+function exPaper(svg, view, title, color) {
+  var i;
+  for (i = 0; i <= 5; i++) {
+    exLine(svg, view, i, EX_BOTTOM, i, EX_TOP, 'var(--faint)', 1, { opacity: 0.55 });
+  }
+  for (i = -1; i <= 4; i++) {
+    exLine(svg, view, EX_LEFT, i, EX_RIGHT, i, 'var(--faint)', 1, { opacity: 0.55 });
+  }
+  exLine(svg, view, EX_LEFT, 0, EX_RIGHT, 0, 'var(--muted)', 1.3, { opacity: 0.8 });
+  fgText(svg, exX(view, EX_RIGHT) - 4, exY(view, 0) - 7, '*x*', { fill: 'var(--muted)', size: 13, anchor: 'end', halo: true });
+  fgText(svg, exX(view, EX_LEFT), 17, title, { fill: color, size: 14.5, weight: 700 });
+}
+
+// The point, the origin and the velocity go on top of everything else.
+function exPoint(svg, view) {
+  exArrow(svg, view, EX_R, 0, EX_R + EX_OUT, EX_SIDE, 'var(--ink)', 2.8);
+  fgCircle(svg, exX(view, EX_R), exY(view, 0), 5.5, { fill: 'var(--ink)' });
+  fgCircle(svg, exX(view, 0), exY(view, 0), 3.5, { fill: 'var(--muted)' });
+  fgText(svg, exX(view, 0) - 7, exY(view, 0) + 17, 'O', { fill: 'var(--muted)', size: 13, anchor: 'end', halo: true });
+  fgText(svg, exX(view, 1), exY(view, 0) + 20, '*r* = 2 m', { fill: 'var(--muted)', size: 13, anchor: 'middle', halo: true });
+  fgText(svg, exX(view, EX_R + EX_OUT), exY(view, EX_SIDE) - 11, '*v* = (3, 4)', { fill: 'var(--ink)', size: 14.5, weight: 700, anchor: 'middle', halo: true });
+}
+
+function exDrawUpper(svg, view) {
+  var i;
+  exPaper(svg, view, 'Upper: count the steps', 'var(--green)');
+  // the circle through the point, with the arc of one radian
+  var circle = [];
+  var arc = [];
+  for (i = 0; i <= 60; i++) {
+    var a = 1.8 * i / 60;
+    circle.push([exX(view, EX_R * Math.cos(a)), exY(view, EX_R * Math.sin(a))]);
+    arc.push([exX(view, EX_R * Math.cos(i / 60)), exY(view, EX_R * Math.sin(i / 60))]);
+  }
+  fgPath(svg, circle, { stroke: 'var(--muted)', width: 1.2, dash: '3 4' });
+  fgPath(svg, arc, { stroke: 'var(--orange)', width: 5, opacity: 0.4 });
+  exLine(svg, view, 0, 0, EX_R * Math.cos(1), EX_R * Math.sin(1), 'var(--muted)', 1.2, { dash: '3 4' });
+  fgText(svg, exX(view, 0.42), exY(view, 0.22), '1 radian', { fill: 'var(--orange)', size: 13, halo: true });
+  // the steps laid end to end, and the box they make with the velocity
+  exLine(svg, view, EX_R + EX_OUT, 0, EX_R + EX_OUT, EX_SIDE, 'var(--green)', 1.8, { dash: '5 4' });
+  exLine(svg, view, EX_R, EX_SIDE, EX_R + EX_OUT, EX_SIDE, 'var(--green)', 1.8, { dash: '5 4' });
+  for (i = 0; i < EX_OUT; i++) {
+    exArrow(svg, view, EX_R + i, 0, EX_R + i + 1, 0, 'var(--blue)', 3.4, 12);
+  }
+  for (i = 0; i < EX_SIDE / EX_R; i++) {
+    exArrow(svg, view, EX_R, i * EX_R, EX_R, (i + 1) * EX_R, 'var(--orange)', 3.4, 12);
+  }
+  exPoint(svg, view);
+  fgText(svg, exX(view, EX_R), exY(view, 0) + 20, '(2, 0)', { fill: 'var(--ink)', size: 13, anchor: 'middle', halo: true });
+  fgText(svg, exX(view, 2.68), exY(view, 0) + 20, '*e*_{*r*}', { fill: 'var(--blue)', size: 16, weight: 700, anchor: 'middle', halo: true });
+  fgText(svg, exX(view, EX_R) + 8, exY(view, 1.4), '*e*_{*φ*}', { fill: 'var(--orange)', size: 16, weight: 700, halo: true });
+  fgText(svg, exX(view, 3.5), exY(view, -0.86), '*v*^{*r*} = 3 steps', { fill: 'var(--green)', size: 14.5, anchor: 'middle', halo: true });
+  fgText(svg, exX(view, EX_R) - 10, exY(view, 2.92), '*v*^{*φ*} = 2 steps', { fill: 'var(--green)', size: 14.5, anchor: 'end', halo: true });
+}
+
+function exDrawLower(svg, view) {
+  exPaper(svg, view, 'Lower: shadow times length', 'var(--purple)');
+  exSquares(svg, view, 0, 0, EX_R, EX_SIDE);
+  exSquares(svg, view, EX_R, -1, EX_R + EX_OUT, 0);
+  // the shadows of the velocity on the two directions
+  exLine(svg, view, EX_R + EX_OUT, EX_SIDE, EX_R + EX_OUT, 0, 'var(--purple)', 1.8, { dash: '2 4' });
+  exLine(svg, view, EX_R + EX_OUT, EX_SIDE, EX_R, EX_SIDE, 'var(--purple)', 1.8, { dash: '2 4' });
+  exArrow(svg, view, EX_R, 0, EX_R + 1, 0, 'var(--blue)', 3.4, 12);
+  exArrow(svg, view, EX_R, 0, EX_R, EX_R, 'var(--orange)', 3.4, 12);
+  fgCircle(svg, exX(view, EX_R + EX_OUT), exY(view, 0), 5, { fill: 'var(--purple)' });
+  fgCircle(svg, exX(view, EX_R), exY(view, EX_SIDE), 5, { fill: 'var(--purple)' });
+  exPoint(svg, view);
+  fgText(svg, exX(view, 2.75), exY(view, 0) - 9, '*e*_{*r*}', { fill: 'var(--blue)', size: 16, weight: 700, anchor: 'middle', halo: true });
+  fgText(svg, exX(view, EX_R) + 8, exY(view, 1.4), '*e*_{*φ*}', { fill: 'var(--orange)', size: 16, weight: 700, halo: true });
+  fgText(svg, exX(view, 4.1), exY(view, 0) - 9, 'shadow 3', { fill: 'var(--purple)', size: 13, anchor: 'middle', halo: true });
+  fgText(svg, exX(view, EX_R) + 9, exY(view, 3.4), 'shadow 4', { fill: 'var(--purple)', size: 13, halo: true });
+  fgText(svg, exX(view, EX_R + EX_OUT) + 7, exY(view, -0.5) + 4, '1 m', { fill: 'var(--muted)', size: 13, halo: true });
+  exSquaresLabel(svg, view, 3.5, -0.5, '*v*_{*r*} = 3 · 1 = 3');
+  exSquaresLabel(svg, view, 1, 2.5, '*v*_{*φ*} = 4 · 2 = 8');
+}
+
+function exDraw() {
+  var svg = document.getElementById('exFig');
+  var titleH = 26;
+  var sz = fgSetup(svg, 1.95, { minH: 260 });
+  var gap = 24;
+  var panelW = (sz.W - gap) / 2;
+  var unit = Math.min(panelW / (EX_RIGHT - EX_LEFT), (sz.H - titleH) / (EX_TOP - EX_BOTTOM));
+  var pad = (panelW - unit * (EX_RIGHT - EX_LEFT)) / 2;
+  var oy = titleH + EX_TOP * unit;
+  exDrawUpper(svg, { unit: unit, ox: pad - EX_LEFT * unit, oy: oy });
+  exDrawLower(svg, { unit: unit, ox: panelW + gap + pad - EX_LEFT * unit, oy: oy });
+}
+
+// ---------------------------------------------------------------- Figure 4: a coasting particle, v^phi and v_phi
 
 var polPlaying = false;
 var polLast = 0;
@@ -698,7 +842,7 @@ function polFmtT(v) {
   return fgFmt(v, 2);
 }
 
-// ---------------------------------------------------------------- Figure 4: an arrow crossing contour lines
+// ---------------------------------------------------------------- Figure 5: an arrow crossing contour lines
 
 var gr = { V: [6, 3], view: null };
 var GR_SX = 0.5;   // degrees per meter to the right
@@ -796,6 +940,7 @@ function a4Init() {
   fgOnResize(document.getElementById('covBox'), covDraw);
   fgDrag(document.getElementById('covFig'), covOnDrag);
   fgButtons(['covShowUp', 'covShowDown', 'covShowBoth'], covSetShow, 0);
+  fgOnResize(document.getElementById('exBox'), exDraw);
   fgOnResize(document.getElementById('polBox'), polDraw);
   fgRange('polT', polFmtT, polDraw);
   fgRange('polB', a4Fmt2, polDraw);
