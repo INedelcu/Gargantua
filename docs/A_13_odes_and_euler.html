@@ -55,6 +55,12 @@ $$\dot y = -y, \qquad y(0) = 1.$$
 <tr><td class="num">1.5</td><td class="num">0.125</td><td class="num">−0.125</td><td class="num">−0.0625</td><td class="num">0.0625</td><td class="num">0.135</td></tr>
 </table></div>
 <p>This is <b>Euler's method</b> (Leonhard Euler, 1768). It has the right shape but it cools too fast. The reason is the word "pretend". During the step the coffee cools, so the rate should get smaller. We used the rate from the start of the step all the way.</p>
+
+<figure>
+<div class="svgfig" id="cofBox"><svg id="cofFig" role="img" aria-label="The coffee against time: the true curve and the four straight steps of the table, with the values 0.5, 0.25, 0.125 and 0.0625."></svg></div>
+<figcaption>Figure 1. The table as a drawing. The curve is the true cooling, the dots are the values after each step. Each step is a straight line that starts with the right slope and keeps it for the whole step. The first one has the slope −1, so in 0.5 units of time it loses 0.5. The vertical gaps are the errors.</figcaption>
+</figure>
+
 <p>The true values come from the exact solution $y = e^{-t}$. The number $e \approx 2.718$ is chosen so that the slope of $e^t$ is again $e^t$ (lesson <a href="A_19_integrals_and_logarithm.html#erules">A19</a> shows where it comes from). Then the slope of $e^{-t}$ is $-e^{-t}$, which is our rule. For this rule there is a formula. For a light ray around a rotating black hole there is no simple one, and steps are all we have.</p>
 
 <h2 id="2">2. The general problem</h2>
@@ -78,7 +84,7 @@ $$y_{\text{new}} = y + \Delta t\; f(t, y).$$
   <span><i class="swatch" style="border-color:var(--blue)"></i> accurate solution</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> Euler's method</span>
 </div>
-<figcaption>Figure 1. The gray lines show the slope that the rule $\dot y = t - y^2$ prescribes at each point. Drag the starting point up and down the left edge. Make the step smaller and compare the error at the end: each time the step is halved, the error is roughly halved too.</figcaption>
+<figcaption>Figure 2. The gray lines show the slope that the rule $\dot y = t - y^2$ prescribes at each point. Drag the starting point up and down the left edge. Make the step smaller and compare the error at the end: each time the step is halved, the error is roughly halved too.</figcaption>
 </figure>
 
 <h2 id="3">3. When there is more than one number</h2>
@@ -86,6 +92,12 @@ $$y_{\text{new}} = y + \Delta t\; f(t, y).$$
 <p>A thrown ball does not fit this form yet. Gravity does not give its velocity, only its acceleration, so there are two derivatives. The trick is to treat the velocity as a second unknown:</p>
 $$\dot x = v, \qquad \dot v = -10.$$
 <p>Now there are two rules of the simple kind. The pair $(x, v)$ is called the <b>state</b>. One Euler step updates both. For a ball at $x = 0$ with $v = 10$ and $\Delta t = 0.1$: $x$ becomes $0 + 0.1\cdot10 = 1$, and $v$ becomes $10 - 0.1\cdot10 = 9$.</p>
+
+<figure>
+<div class="svgfig" id="balBox"><svg id="balFig" role="img" aria-label="Left: the ball at height 0 with velocity 10 and, after one step, at height 1 with velocity 9. Right: the same step in the plane of position and velocity, from (0, 10) to (1, 9)."></svg></div>
+<figcaption>Figure 3. The step of the ball in two ways. Left: what you see. The ball is 1 higher, and its velocity (arrow) is a bit shorter. Right: what the computer sees. The state is one point, $(x, v)$. The step moves it from $(0, 10)$ to $(1, 9)$, and both changes happen at once.</figcaption>
+</figure>
+
 <p>A light ray around a black hole works the same way. Its state has six numbers, three for the position $\vect r$ and three for the velocity $\vect v$ (lesson B9 derives the acceleration):</p>
 $$\dot{\vect r} = \vect v, \qquad \dot{\vect v} = -\tfrac32 r_s h^2\,\frac{\vect r}{r^5}.$$
 <p>Whatever the problem, we write the state as one list $\vect y$ and the rule as $\dot{\vect y} = \vect f(\vect y)$. Hamilton's equations are already in this form. From now on, an <b>integrator</b> is a function that takes a state and a step size and returns the next state.</p>
@@ -98,8 +110,14 @@ $$\dot{\vect r} = \vect v, \qquad \dot{\vect v} = -\tfrac32 r_s h^2\,\frac{\vect
 <tr><td class="num">0.5</td><td class="num">4</td><td class="num">0.0625</td><td class="num">0.0728</td></tr>
 <tr><td class="num">0.25</td><td class="num">8</td><td class="num">0.1001</td><td class="num">0.0352</td></tr>
 <tr><td class="num">0.125</td><td class="num">16</td><td class="num">0.1181</td><td class="num">0.0173</td></tr>
-<tr><td class="num">0.0625</td><td class="num">32</td><td class="num">0.1268</td><td class="num">0.0086</td></tr>
+<tr><td class="num">0.0625</td><td class="num">32</td><td class="num">0.1268</td><td class="num">0.0085</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="hlvBox"><svg id="hlvFig" role="img" aria-label="Left: the coffee computed with 4, 8 and 16 steps, closer and closer to the true curve. Right: the error at t = 2 against the step size, almost on a straight line through zero."></svg></div>
+<figcaption>Figure 4. The table as a drawing. Left: with smaller steps, Euler's line comes closer to the true curve. Right: the error at $t = 2$ against the step size, in the same colors. The dots lie almost on a straight line through zero. That is what "half the step, half the error" looks like.</figcaption>
+</figure>
+
 <p>Twice the work, half the error. Taylor's formula (lesson A1) explains it:</p>
 $$y(t + \Delta t) = \underbrace{y(t) + \Delta t\,\dot y(t)}_{\text{Euler's step}} + \underbrace{\tfrac12\Delta t^2\,\ddot y(t)}_{\text{what it misses}} + \dots$$
 <ul>
@@ -120,6 +138,12 @@ $$y(t + \Delta t) = \underbrace{y(t) + \Delta t\,\dot y(t)}_{\text{Euler's step}
 </table></div>
 <p>The last column should stay at 1. Instead it is multiplied by 1.25 every time. The picture makes it clear: on a circle, the motion is at a right angle to the radius. Euler walks along that tangent, and a tangent always leaves the circle on the outside. Pythagoras gives the new radius. One side is the old radius $R$, the other is the step, $\Delta t\cdot R$:</p>
 $$R_{\text{new}}^2 = R^2 + (\Delta t\,R)^2 = (1 + \Delta t^2)\,R^2.$$
+
+<figure>
+<div class="svgfig" id="sprBox"><svg id="sprFig" role="img" aria-label="Left: the first three Euler steps of the spring leave the circle and move farther out. Right: one step is the short side of a right triangle with the old radius 1 and the step 0.5, so the new radius is 1.118."></svg></div>
+<figcaption>Figure 5. Left: the three steps of the table (orange) next to the true motion (blue). Every step goes farther out. Right: the first step alone. The old radius is 1, the step is 0.5 long and at a right angle to it. So the new radius squared is $1 + 0.25 = 1.25$.</figcaption>
+</figure>
+
 <p>So the energy grows by the factor $1 + \Delta t^2$ in <b>every step, however small</b>. With $\Delta t = 0.1$ it is only 1% per step. But one round takes 63 steps, and after it the energy is $1.01^{63} \approx 1.87$ times as large.</p>
 
 <h3>Two small changes</h3>
@@ -129,6 +153,12 @@ $$x_{\text{new}} = x + \Delta t\,v - \Delta t^2\,x_{\text{new}}, \qquad\text{so}
 <p><b>Use the new position at once.</b> Update $x$ with the old velocity, as before. Then update $v$ with the <b>new</b> $x$:</p>
 $$x_{\text{new}} = x + \Delta t\,v, \qquad v_{\text{new}} = v - \Delta t\,x_{\text{new}}.$$
 <p>This is <b>symplectic Euler</b>. In code, you just swap two lines or remove a temporary variable. It costs nothing. From $(1, 0)$ it gives $(1, -0.5)$, $(0.75, -0.875)$, $(0.313, -1.031)$, $(-0.203, -0.930)$, and $x^2 + v^2$ goes 1, 1.25, 1.33, 1.16, 0.91. It goes up, and it comes down again. It does this forever. The orbit is a slightly squashed circle, but it is closed.</p>
+
+<figure>
+<div class="svgfig" id="thrBox"><svg id="thrFig" role="img" aria-label="Left: two steps of implicit Euler, moving inward. Right: four steps of symplectic Euler, which cross the circle outward and inward again and stay on a tilted ellipse."></svg></div>
+<figcaption>Figure 6. The two variants with the numbers of the text, both started at $(1, 0)$. Left: implicit Euler steps inside the circle, and farther inside with every step. Right: symplectic Euler goes outside first and comes back in. All its points lie on one closed curve (dashed), a slightly squashed circle.</figcaption>
+</figure>
+
 
 <figure>
 <div class="svgfig" id="oscBox"><svg id="oscFig" role="img" aria-label="Phase plane of the harmonic oscillator with explicit Euler spiralling out, implicit Euler spiralling in, and symplectic Euler staying on a closed curve; energy over time on a log scale."></svg></div>
@@ -143,7 +173,7 @@ $$x_{\text{new}} = x + \Delta t\,v, \qquad v_{\text{new}} = v - \Delta t\,x_{\te
   <span><i class="swatch" style="border-color:var(--green)"></i> symplectic Euler</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> exact orbit</span>
 </div>
-<figcaption>Figure 2. Left: the plane of $x$ and $v$, all three methods started at $(1, 0)$. Right: the energy compared to the start. The vertical axis is logarithmic, which means that equal distances are equal <i>factors</i>. A quantity that is multiplied by the same factor in every step is a straight line there. Explicit Euler (the plain one) climbs, implicit Euler falls, and symplectic Euler stays in a band around 1.</figcaption>
+<figcaption>Figure 7. Left: the plane of $x$ and $v$, all three methods started at $(1, 0)$. Right: the energy compared to the start. The vertical axis is logarithmic, which means that equal distances are equal <i>factors</i>. A quantity that is multiplied by the same factor in every step is a straight line there. Explicit Euler (the plain one) climbs, implicit Euler falls, and symplectic Euler stays in a band around 1.</figcaption>
 </figure>
 
 <details class="worked"><summary>Why the third one works: areas</summary>
@@ -172,10 +202,16 @@ void EulerStep(inout float3 pos, inout float3 vel, float h2, float rs, float ste
     vel += acc * stepSize;     // uses the acceleration at the start of the step
 }</code></pre>
 
-<p>Far from the black hole the image looks fine. Near the photon sphere, where rays go around several times, they drift outward as in figure 2. Some rays escape that should have been captured, and the edge of the shadow moves when you change the step size. That is a good test for any renderer: <b>halve the step size and see if the image changes.</b></p>
+<p>Far from the black hole the image looks fine. Near the photon sphere, where rays go around several times, they drift outward as in figure 7. Some rays escape that should have been captured, and the edge of the shadow moves when you change the step size. That is a good test for any renderer: <b>halve the step size and see if the image changes.</b></p>
 
 <div class="callout warn">
 <b>Steps that are too large.</b> Try the coffee with $\Delta t = 3$: from 1 to $1 - 3 = -2$, then to $-2 + 6 = 4$, then to $-8$. The coffee explodes. For $\dot y = -y$ this happens for every step above 2. Some problems contain a part that dies out very quickly, and then the steps have to be tiny only to keep that part from exploding. Such problems are called <b>stiff</b>, and they are the reason why implicit methods exist. Light rays are not stiff, so this series does not need them.
+
+<figure>
+<div class="svgfig" id="stfBox"><svg id="stfFig" role="img" aria-label="The coffee with the step 3: the values jump from 1 to -2, to 4 and to -8, while the true curve goes quietly to zero."></svg></div>
+<figcaption>Figure 8. The coffee with $\Delta t = 3$. The rate at the start is −1. Followed for 3 units of time it leads to −2, far below zero. There the rate points up, again for much too long. Every step overshoots by more than the one before.</figcaption>
+</figure>
+
 </div>
 
 <h2 id="7">7. Check yourself</h2>
@@ -261,6 +297,7 @@ pos += vel * stepSize;     // vel is already the new velocity</code></pre>
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
@@ -268,7 +305,7 @@ pos += vel * stepSize;     // vel is already the new velocity</code></pre>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
 <script>
-// ---------------------------------------------------------------- Figure 1: slope field and Euler's polygon
+// ---------------------------------------------------------------- Figure 2: slope field and Euler's polygon
 
 var sf = { y0: 1.6, sx: null, sy: null };
 var SF_T = 4;
@@ -397,7 +434,7 @@ function sfFmt(v) {
   return String(SF_STEPS[Math.round(v)]);
 }
 
-// ---------------------------------------------------------------- Figure 2: three Euler variants on the oscillator
+// ---------------------------------------------------------------- Figure 7: three Euler variants on the oscillator
 
 function oscRun(kind, dt, T) {
   var x = 1;
@@ -524,7 +561,253 @@ function oscFmtT(v) {
   return String(Math.round(v));
 }
 
+// ---------------------------------------------------------------- Figure 1: four Euler steps of the coffee
+
+// Euler for dy/dt = -y from y = 1: the points (t, y), drawn with the two scales.
+function cofSteps(dt, n, sx, sy) {
+  var pts = [[sx(0), sy(1)]];
+  var y = 1;
+  var i;
+  for (i = 1; i <= n; i++) {
+    y -= dt * y;
+    pts.push([sx(i * dt), sy(y)]);
+  }
+  return pts;
+}
+
+function cofTrue(t1, sx, sy) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 80; i++) {
+    pts.push([sx(t1 * i / 80), sy(Math.exp(-t1 * i / 80))]);
+  }
+  return pts;
+}
+
+function cofFmt(v) {
+  return v.toFixed(2);
+}
+
+function cofFmt1(v) {
+  return v.toFixed(1);
+}
+
+function cofDraw() {
+  var svg = document.getElementById('cofFig');
+  var box = pnBoxes(svg, [1], 270, 0)[0];
+  var sx = fgScale(0, 2.2, box.x, box.x + box.w);
+  var sy = fgScale(0, 1.08, box.y + box.h, box.y);
+  var names = ['1', '0.5', '0.25', '0.125', '0.0625'];
+  var i;
+  pnTitle(svg, box, 'The temperature difference *y* against time', 'var(--ink)');
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 0.5, 1, 1.5, 2], yTicks: [0, 0.25, 0.5, 0.75, 1], xFmt: cofFmt1, yFmt: cofFmt, xLabel: 'time *t*' });
+  // the first step: 0.5 to the right, 0.5 down
+  fgLine(svg, sx(0), sy(0.5), sx(0.5), sy(0.5), 'var(--ink)', 1.5, { dash: '4 4' });
+  fgText(svg, sx(0.25), sy(0.5) + 18, 'Δ*t* = 0.5', { fill: 'var(--ink)', size: 13.5, anchor: 'middle', halo: true });
+  fgText(svg, sx(0) + 9, sy(0.68), 'loses 0.5', { fill: 'var(--ink)', size: 13.5, halo: true });
+  var pts = cofSteps(0.5, 4, sx, sy);
+  for (i = 1; i <= 4; i++) {
+    fgLine(svg, pts[i][0], pts[i][1], pts[i][0], sy(Math.exp(-0.5 * i)), 'var(--red)', 2.4);
+  }
+  fgPath(svg, cofTrue(2.2, sx, sy), { stroke: 'var(--blue)', width: 2.6 });
+  fgPath(svg, pts, { stroke: 'var(--orange)', width: 2.6 });
+  for (i = 0; i <= 4; i++) {
+    fgCircle(svg, pts[i][0], pts[i][1], 5, { fill: 'var(--orange)' });
+    if (i > 0) {
+      fgCircle(svg, pts[i][0], sy(Math.exp(-0.5 * i)), 4, { fill: 'var(--blue)' });
+      fgText(svg, pts[i][0] + 8, sy(Math.exp(-0.5 * i)) - 8, fgFmt(Math.exp(-0.5 * i), 3), { fill: 'var(--blue)', size: 13.5, weight: 700, halo: true });
+      fgText(svg, pts[i][0] + (i === 4 ? 10 : -8), pts[i][1] + (i === 4 ? 6 : 17), names[i], { fill: 'var(--orange)', size: 13.5, weight: 700, anchor: i === 4 ? 'start' : 'end', halo: true });
+    }
+  }
+  fgText(svg, sx(0.22), sy(0.93), 'slope −1', { fill: 'var(--orange)', size: 13.5, weight: 700, halo: true });
+}
+
+// ---------------------------------------------------------------- Figure 3: one Euler step of a thrown ball
+
+function balDraw() {
+  var svg = document.getElementById('balFig');
+  var boxes = pnBoxes(svg, [1, 1.2], 210, 20);
+  var box = boxes[0];
+  var sy = fgScale(-0.15, 3.6, box.y + box.h, box.y);
+  var x0 = box.x + box.w * 0.25;
+  var x1 = box.x + box.w * 0.68;
+  pnTitle(svg, box, 'The ball', 'var(--ink)');
+  fgAxes(svg, box, fgScale(0, 1, box.x, box.x + box.w), sy, { yTicks: [0, 1, 2, 3], yFmt: String });
+  // 5 m/s are drawn as long as 1 m
+  fgArrow(svg, x0, sy(0), x0, sy(2), 'var(--orange)', 3, 12);
+  fgArrow(svg, x1, sy(1), x1, sy(2.8), 'var(--orange)', 3, 12);
+  fgCircle(svg, x0, sy(0), 7, { fill: 'var(--blue)' });
+  fgCircle(svg, x1, sy(1), 7, { fill: 'var(--blue)' });
+  fgText(svg, x0 + 9, sy(1.5), '*v* = 10', { fill: 'var(--orange)', size: 14, weight: 700, halo: true });
+  fgText(svg, x1 + 9, sy(2.3), '*v* = 9', { fill: 'var(--orange)', size: 14, weight: 700, halo: true });
+  fgText(svg, x0, box.y + box.h + 18, 'start, *x* = 0', { fill: 'var(--ink)', size: 13.5, anchor: 'middle' });
+  fgText(svg, x1, box.y + box.h + 18, 'after 0.1, *x* = 1', { fill: 'var(--ink)', size: 13.5, anchor: 'middle' });
+  // right: the state
+  box = boxes[1];
+  var sx = fgScale(-0.3, 1.9, box.x, box.x + box.w);
+  sy = fgScale(8.4, 10.6, box.y + box.h, box.y);
+  pnTitle(svg, box, 'The state', 'var(--ink)');
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 0.5, 1, 1.5], yTicks: [8.5, 9, 9.5, 10, 10.5], xFmt: cofFmt1, yFmt: cofFmt1, xLabel: 'position *x*' });
+  fgLine(svg, sx(0), sy(10), sx(1), sy(10), 'var(--blue)', 2, { dash: '5 4' });
+  fgLine(svg, sx(1), sy(10), sx(1), sy(9), 'var(--red)', 2, { dash: '5 4' });
+  fgArrow(svg, sx(0), sy(10), sx(1), sy(9), 'var(--ink)', 3, 12);
+  fgCircle(svg, sx(0), sy(10), 5.5, { fill: 'var(--ink)' });
+  fgCircle(svg, sx(1), sy(9), 5.5, { fill: 'var(--ink)' });
+  fgText(svg, sx(0.5), sy(10) - 9, '0.1 · 10 = 1', { fill: 'var(--blue)', size: 13.5, weight: 700, anchor: 'middle', halo: true });
+  fgText(svg, sx(1) + 9, sy(9.5) + 5, '0.1 · (−10) = −1', { fill: 'var(--red)', size: 13.5, weight: 700, halo: true });
+  fgText(svg, sx(0) - 6, sy(10) + 20, '(0, 10)', { fill: 'var(--ink)', size: 13.5, anchor: 'middle', halo: true });
+  fgText(svg, sx(1), sy(9) + 20, '(1, 9)', { fill: 'var(--ink)', size: 13.5, anchor: 'middle', halo: true });
+}
+
+// ---------------------------------------------------------------- Figure 4: half the step, half the error
+
+function hlvDraw() {
+  var svg = document.getElementById('hlvFig');
+  var boxes = pnBoxes(svg, [1.15, 1], 230, 18);
+  var box = boxes[0];
+  var sx = fgScale(0, 2.25, box.x, box.x + box.w);
+  var sy = fgScale(0, 1.05, box.y + box.h, box.y);
+  var colors = ['var(--orange)', 'var(--gold)', 'var(--green)', 'var(--purple)'];
+  var steps = [0.5, 0.25, 0.125, 0.0625];
+  var i;
+  pnTitle(svg, box, 'The coffee with 4, 8 and 16 steps', 'var(--ink)');
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 0.5, 1, 1.5, 2], yTicks: [0, 0.5, 1], xFmt: cofFmt1, yFmt: cofFmt1, xLabel: 'time *t*' });
+  fgPath(svg, cofTrue(2, sx, sy), { stroke: 'var(--blue)', width: 2.8 });
+  for (i = 0; i < 3; i++) {
+    var pts = cofSteps(steps[i], 2 / steps[i], sx, sy);
+    fgPath(svg, pts, { stroke: colors[i], width: 1.8 });
+    var k;
+    for (k = 0; k < pts.length; k++) {
+      fgCircle(svg, pts[k][0], pts[k][1], i === 2 ? 2.4 : 3.2, { fill: colors[i] });
+    }
+  }
+  fgText(svg, sx(0.62), sy(0.64), 'true', { fill: 'var(--blue)', size: 13.5, weight: 700, halo: true });
+  for (i = 0; i < 3; i++) {
+    fgText(svg, sx(1.45), sy(0.95) + 20 * i, (2 / steps[i]) + ' steps', { fill: colors[i], size: 13.5, weight: 700, halo: true });
+  }
+  // right: the errors
+  box = boxes[1];
+  sx = fgScale(0, 0.56, box.x, box.x + box.w);
+  sy = fgScale(0, 0.085, box.y + box.h, box.y);
+  pnTitle(svg, box, 'The error at *t* = 2', 'var(--ink)');
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 0.125, 0.25, 0.5], yTicks: [0, 0.02, 0.04, 0.06, 0.08], xFmt: String, yFmt: cofFmt, xLabel: 'step Δ*t*' });
+  fgLine(svg, sx(0), sy(0), sx(0.56), sy(0.56 * 0.00855 / 0.0625), 'var(--muted)', 1.6, { dash: '5 4' });
+  for (i = 0; i < 4; i++) {
+    var err = Math.exp(-2) - Math.pow(1 - steps[i], 2 / steps[i]);
+    fgCircle(svg, sx(steps[i]), sy(err), 5, { fill: colors[i] });
+    fgText(svg, sx(steps[i]) + (i === 0 ? -9 : 9), sy(err) + (i === 0 ? 0 : 14), fgFmt(err, 4), { fill: colors[i], size: 13.5, weight: 700, anchor: i === 0 ? 'end' : 'start', halo: true });
+  }
+}
+
+// ---------------------------------------------------------------- Figure 5: Euler leaves the circle
+
+function sprDraw() {
+  var svg = document.getElementById('sprFig');
+  var vs = pnViews(svg, [[-0.45, 2.0], [-0.25, 2.0]], -1.55, 0.35, 24);
+  var pts = [[1, 0], [1, -0.5], [0.75, -1], [0.25, -1.375]];
+  var names = ['(1, 0)', '(1, −0.5)', '(0.75, −1)', '(0.25, −1.375)'];
+  var i;
+  var v = vs[0];
+  pnTitle(svg, v, 'Three steps', 'var(--ink)');
+  pnLine(svg, v, v.x0, 0, v.x1, 0, 'var(--muted)', 1.2);
+  pnLine(svg, v, 0, v.y0, 0, v.y1, 'var(--muted)', 1.2);
+  fgPath(svg, pnArc(v, 1, 0.3, -Math.PI / 2 - 0.42), { stroke: 'var(--blue)', width: 2.4 });
+  for (i = 0; i < 4; i++) {
+    if (i < 3) {
+      pnArrow(svg, v, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 'var(--orange)', 3, 11);
+    }
+    pnDot(svg, v, pts[i][0], pts[i][1], 4.5, 'var(--ink)');
+    pnLabel(svg, v, pts[i][0], pts[i][1], 11, i === 0 ? -8 : 8, names[i], 'var(--ink)', 13.5, 'start');
+  }
+  pnLabel(svg, v, 0.6, -0.72, -8, 0, 'true', 'var(--blue)', 13.5, 'end', 700);
+  pnLabel(svg, v, v.x1, 0, 0, 17, '*x*', 'var(--muted)', 13, 'end');
+  pnLabel(svg, v, 0, v.y1, 8, 10, '*v*', 'var(--muted)', 13, 'start');
+  // right: Pythagoras for the first step
+  v = vs[1];
+  pnTitle(svg, v, 'The first step', 'var(--ink)');
+  fgPath(svg, pnArc(v, 1, 0.3, -1.45), { stroke: 'var(--blue)', width: 2.4 });
+  fgPath(svg, pnArc(v, Math.sqrt(1.25), 0.3, -1.45), { stroke: 'var(--orange)', width: 1.6, dash: '5 4' });
+  pnPath(svg, v, [[0, 0], [1, 0], [1, -0.5]], { close: true, fill: 'var(--muted)', fillOpacity: 0.12, stroke: 'none', width: 0 });
+  pnLine(svg, v, 0, 0, 1, 0, 'var(--blue)', 3);
+  pnLine(svg, v, 0, 0, 1, -0.5, 'var(--ink)', 3);
+  pnArrow(svg, v, 1, 0, 1, -0.5, 'var(--orange)', 3, 11);
+  pnPath(svg, v, [[0.92, 0], [0.92, -0.08], [1, -0.08]], { stroke: 'var(--ink)', width: 1.3 });
+  pnDot(svg, v, 0, 0, 3.5, 'var(--muted)');
+  pnDot(svg, v, 1, 0, 4.5, 'var(--ink)');
+  pnDot(svg, v, 1, -0.5, 4.5, 'var(--ink)');
+  pnLabel(svg, v, 0.5, 0, 0, -9, 'old radius 1', 'var(--blue)', 14, 'middle', 700);
+  pnLabel(svg, v, 1, -0.25, 28, 5, 'step 0.5', 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, v, 0.42, -0.21, -22, 32, 'new radius 1.118', 'var(--ink)', 14, 'middle', 700);
+}
+
+// ---------------------------------------------------------------- Figure 6: implicit and symplectic Euler by hand
+
+function thrPanel(svg, v, title, pts, names, color, shift) {
+  var i;
+  pnTitle(svg, v, title, color);
+  pnLine(svg, v, v.x0, 0, v.x1, 0, 'var(--muted)', 1.2);
+  pnLine(svg, v, 0, v.y0, 0, v.y1, 'var(--muted)', 1.2);
+  fgPath(svg, pnArc(v, 1, 0.3, -Math.PI / 2 - 0.42), { stroke: 'var(--blue)', width: 2 });
+  for (i = 0; i < pts.length; i++) {
+    if (i < pts.length - 1) {
+      pnArrow(svg, v, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], color, 3, 11);
+    }
+    pnDot(svg, v, pts[i][0], pts[i][1], 4.5, 'var(--ink)');
+    pnLabel(svg, v, pts[i][0], pts[i][1], shift[i][0], shift[i][1], names[i], 'var(--ink)', 13.5, shift[i][2]);
+  }
+  pnLabel(svg, v, v.x1, 0, 0, 17, '*x*', 'var(--muted)', 13, 'end');
+  pnLabel(svg, v, 0, v.y1, 8, 10, '*v*', 'var(--muted)', 13, 'start');
+}
+
+function thrDraw() {
+  var svg = document.getElementById('thrFig');
+  var vs = pnViews(svg, [[-0.75, 1.7], [-0.75, 1.7]], -1.32, 0.35, 24);
+  thrPanel(svg, vs[0], 'Implicit Euler', [[1, 0], [0.8, -0.4], [0.48, -0.64]],
+    ['(1, 0)', '(0.8, −0.4)', '(0.48, −0.64)'], 'var(--purple)', [[10, -8, 'start'], [-10, 0, 'end'], [-10, 4, 'end']]);
+  // the curve that symplectic Euler stays on: x^2 + 0.5 x v + v^2 = 1
+  var v = vs[1];
+  var pts = [];
+  var i;
+  for (i = 0; i <= 90; i++) {
+    var a = 0.35 - (Math.PI / 2 + 0.95) * i / 90;
+    var r = 1 / Math.sqrt(1 + 0.5 * Math.cos(a) * Math.sin(a));
+    pts.push([r * Math.cos(a), r * Math.sin(a)]);
+  }
+  pnPath(svg, v, pts, { stroke: 'var(--green)', width: 1.6, dash: '5 4' });
+  thrPanel(svg, v, 'Symplectic Euler', [[1, 0], [1, -0.5], [0.75, -0.875], [0.3125, -1.03125], [-0.203125, -0.9296875]],
+    ['(1, 0)', '(1, −0.5)', '(0.75, −0.875)', '(0.313, −1.031)', '(−0.203, −0.930)'], 'var(--green)',
+    [[10, -8, 'start'], [12, 6, 'start'], [12, 10, 'start'], [6, 22, 'start'], [-6, 22, 'middle']]);
+}
+
+// ---------------------------------------------------------------- Figure 8: the coffee with steps of 3
+
+function stfDraw() {
+  var svg = document.getElementById('stfFig');
+  var box = pnBoxes(svg, [1], 230, 0)[0];
+  var sx = fgScale(0, 10, box.x, box.x + box.w);
+  var sy = fgScale(-9, 5.5, box.y + box.h, box.y);
+  var names = ['1', '−2', '4', '−8'];
+  var pts = cofSteps(3, 3, sx, sy);
+  var i;
+  pnTitle(svg, box, 'The coffee with steps of 3', 'var(--ink)');
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 3, 6, 9], yTicks: [-8, -4, 0, 4], xFmt: String, yFmt: fgFmt0, xLabel: 'time *t*' });
+  fgLine(svg, sx(0), sy(0), sx(10), sy(0), 'var(--axis)', 1.2);
+  fgPath(svg, cofTrue(10, sx, sy), { stroke: 'var(--blue)', width: 2.6 });
+  fgPath(svg, pts, { stroke: 'var(--orange)', width: 2.6 });
+  for (i = 0; i < 4; i++) {
+    fgCircle(svg, pts[i][0], pts[i][1], 5, { fill: 'var(--orange)' });
+    fgText(svg, pts[i][0] + 11, pts[i][1] + (i === 0 ? -4 : 6), names[i], { fill: 'var(--orange)', size: 14, weight: 700, halo: true });
+  }
+  fgText(svg, sx(7.6), sy(0) - 8, 'true', { fill: 'var(--blue)', size: 13.5, weight: 700, halo: true });
+}
+
 function a13Init() {
+  fgOnResize(document.getElementById('cofBox'), cofDraw);
+  fgOnResize(document.getElementById('balBox'), balDraw);
+  fgOnResize(document.getElementById('hlvBox'), hlvDraw);
+  fgOnResize(document.getElementById('sprBox'), sprDraw);
+  fgOnResize(document.getElementById('thrBox'), thrDraw);
+  fgOnResize(document.getElementById('stfBox'), stfDraw);
   fgOnResize(document.getElementById('sfBox'), sfDraw);
   fgRange('sfDt', sfFmt, sfDraw);
   fgDrag(document.getElementById('sfFig'), sfOnDrag, sfHit);

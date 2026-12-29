@@ -51,6 +51,12 @@
 <li><b>The normal</b>, treated the same way, becomes $M(1, 1) = (2, 1)$. Its dot product with the tangent is $-2\cdot2 + 1\cdot1 = -3$. It is no longer perpendicular to the surface, so the lighting would be wrong.</li>
 <li><b>The normal, with the inverse matrix,</b> becomes $(\tfrac12, 1)$. The dot product is $-2\cdot\tfrac12 + 1\cdot1 = 0$. Correct.</li>
 </ul>
+
+<figure>
+<div class="svgfig" id="tnnBox"><svg id="tnnFig" role="img" aria-label="Three drawings: the circle with the tangent (-1, 1) and the normal (1, 1); the ellipse with the wrong normal (2, 1), which is not perpendicular; the ellipse with the right normal (0.5, 1)."></svg></div>
+<figcaption>Figure 1. The numbers of this example, to scale. The tangent (blue) becomes $(-2, 1)$ on the ellipse in both cases. Middle: the normal times $M$ is $(2, 1)$, and it leans over. Right: the normal times the inverse is $(\tfrac12, 1)$, and the right angle is back.</figcaption>
+</figure>
+
 <p>The stretch of 2 divides in one and multiplies in the other, so it cancels in the dot product. This is the upper and lower rule of lesson A4. The tangent is a step: an upper index. The normal is the gradient of a function whose contour line is the surface, "change per step": a lower index.</p>
 
 <figure>
@@ -66,7 +72,7 @@
   <span><i class="swatch" style="border-color:var(--blue)"></i> tangent: always multiplied by $M$</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> normal</span>
 </div>
-<figcaption>Figure 1. Left: the unit circle. Right: the same circle scaled along $x$. With the first button the normals lean over; with the second they stay perpendicular to the surface. At a scale of 1 the two rules agree. (The figure starts from arrows of length 1, so at 45° its wrong dot product is −1.5, half of the −3 above.)</figcaption>
+<figcaption>Figure 2. Left: the unit circle. Right: the same circle scaled along $x$. With the first button the normals lean over; with the second they stay perpendicular to the surface. At a scale of 1 the two rules agree. (The figure starts from arrows of length 1, so at 45° its wrong dot product is −1.5, half of the −3 above.)</figcaption>
 </figure>
 
 <p>For a matrix that is not diagonal, the correct one for normals is the <b>inverse transpose</b>, $(M^{-1})^{\mathsf T}$. (Lesson <a href="A_20_matrices.html#3">A20</a> explains the inverse and the transpose with numbers.) Unity has both rules in <code>UnityCG.cginc</code>. In short form:</p>
@@ -84,6 +90,12 @@ float3 worldNormal = normalize(mul(normal, (float3x3)unity_WorldToObject));</cod
 
 <p>Start in one dimension, with a change of unit from meters ($x$) to centimeters ($x' = 100\,x$; the prime means "in the new coordinates", not a derivative). A car at 2 m/s moves at 200 cm/s: its velocity is multiplied by 100. A temperature gradient of 5 °C per meter is 0.05 °C per centimeter: it is divided by 100. The temperature seen from the car changes by $2\cdot5 = 200\cdot0.05 = 10$ °C per second in both. The 100 is an exchange rate, $\dd x'/\dd x$: new units per old unit.</p>
 
+<figure>
+<div class="svgfig" id="cmtBox"><svg id="cmtFig" role="img" aria-label="A ruler of 2 meters with a second scale of 200 centimeters. The temperature rises by 5 degrees per meter, so by 10 degrees along the ruler."></svg></div>
+<figcaption>Figure 3. One second of the drive, with both units on the same road. The car covers 2 m, which is 200 cm: a larger number. The temperature rises by 5 °C on each meter, which is 0.05 °C on each centimeter: a smaller number. The rise itself, 10 °C, is the same.</figcaption>
+</figure>
+
+
 <p>Now go from $(x, y)$ to polar coordinates, $r = \sqrt{x^2 + y^2}$ and $\phi = \operatorname{atan2}(y, x)$. There are two new coordinates and each depends on two old ones, so there are four exchange rates. The chain rule with several variables (lesson A1) says how they combine for a small step:</p>
 $$\dd r = \pd{r}{x}\,\dd x + \pd{r}{y}\,\dd y, \qquad \dd\phi = \pd{\phi}{x}\,\dd x + \pd{\phi}{y}\,\dd y.$$
 <p>That is a matrix times a vector. The matrix is the <b>Jacobian</b> of the coordinate change:</p>
@@ -100,6 +112,12 @@ $$J = \begin{pmatrix}0.6 & 0.8\\ -0.16 & 0.12\end{pmatrix}.$$
 <tr><td>change of $r$</td><td class="num">0.6 · 0.1 = 0.0600</td><td class="num">0.0606</td></tr>
 <tr><td>change of $\phi$</td><td class="num">−0.16 · 0.1 = −0.0160</td><td class="num">−0.0158</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="stjBox"><svg id="stjFig" role="img" aria-label="The point (3, 4) at the distance 5, and next to it the step of 0.1 along x, enlarged. It is split into 0.06 along the radius and 0.08 around the origin."></svg></div>
+<figcaption>Figure 4. The step of 0.1 along $x$. Left: where it happens. Right: the step enlarged 25 times, split into a part along the radius (blue) and a part around the origin (orange). The first one is the change of $r$, 0.06. The second one is 0.08 long. At the distance 5 that is an angle of $0.08/5 = 0.016$, and it goes clockwise, so it counts as −0.016.</figcaption>
+</figure>
+
 <p>Close, not equal: the exchange rates themselves change along the way. The smaller the step, the better the match. That is the idea of the Jacobian: <b>up close, every smooth change of coordinates looks like a matrix</b>, with a different matrix at each point.</p>
 
 <figure>
@@ -114,7 +132,7 @@ $$J = \begin{pmatrix}0.6 & 0.8\\ -0.16 & 0.12\end{pmatrix}.$$
   <span><i class="swatch" style="border-color:var(--green)"></i> the square, exact</span>
   <span><i class="swatch dash" style="border-color:var(--purple)"></i> the square, predicted by $J$</span>
 </div>
-<figcaption>Figure 2. Drag the corner of the square in the left panel. Right: the same square drawn with $r$ and $\phi$ as axes. The true image is curved, the Jacobian's prediction is a parallelogram. Shrink the square and they merge. Drag it toward the origin, where $J$ changes quickly, and they come apart. It opens at $(3, 4)$, the point used in the text.</figcaption>
+<figcaption>Figure 5. Drag the corner of the square in the left panel. Right: the same square drawn with $r$ and $\phi$ as axes. The true image is curved, the Jacobian's prediction is a parallelogram. Shrink the square and they merge. Drag it toward the origin, where $J$ changes quickly, and they come apart. It opens at $(3, 4)$, the point used in the text.</figcaption>
 </figure>
 
 <h2 id="3">3. Upper indices use the Jacobian, lower ones its inverse</h2>
@@ -135,6 +153,12 @@ $$W'_i = \pd{x^j}{x'^i}\,W_j.$$
 $$K = \begin{pmatrix}\partial x/\partial r & \partial x/\partial\phi\\ \partial y/\partial r & \partial y/\partial\phi\end{pmatrix} = \begin{pmatrix}x/r & -y\\ y/r & x\end{pmatrix} = \begin{pmatrix}0.6 & -4\\ 0.8 & 3\end{pmatrix}.$$
 <p>Look at its columns: $(0.6, 0.8)$ is $\vect e_r$ and $(-4, 3)$ is $\vect e_\phi$. They are the coordinate basis vectors of lesson A2, $\vect e_i = \partial\vect r/\partial x'^i$. So "lower indices use the inverse Jacobian" and "lower components are dot products with the basis vectors" are the same statement:</p>
 $$v_r = 0.6\cdot1 + 0.8\cdot2 = 2.2, \qquad v_\phi = -4\cdot1 + 3\cdot2 = 2.$$
+
+<figure>
+<div class="svgfig" id="vluBox"><svg id="vluFig" role="img" aria-label="The velocity (1, 2) at the point (3, 4). Left: it is 2.2 steps of e_r plus 0.08 steps of e_phi, which is 5 long. Right: its shadow on the direction of e_phi is 0.4 long, and times the length 5 this is 2."></svg></div>
+<figcaption>Figure 6. The velocity $(1, 2)$ at the point $(3, 4)$, drawn from one point. Left, the upper components: how many steps of each basis vector. $\vect e_\phi$ is 5 long, so 0.08 steps of it are only 0.4 long. Right, the lower components: the shadow of $\vect v$ on each basis vector, times the length of that vector. For $\vect e_r$ this is $2.2\cdot1$, for $\vect e_\phi$ it is $0.4\cdot5 = 2$.</figcaption>
+</figure>
+
 <p>Two checks. The metric should turn the upper list into the lower one: $r^2v^\phi = 25\cdot0.08 = 2$. And upper times lower should not depend on the coordinates: $2.2\cdot2.2 + 0.08\cdot2 = 5$, against $1^2 + 2^2 = 5$ in Cartesian ones.</p>
 
 <div class="callout">
@@ -159,6 +183,12 @@ $$g'_{ij} = \pd{x^k}{x'^i}\,\pd{x^l}{x'^j}\,g_{kl}.$$
 </div>
 <p>There are two sums, over $k$ and $l$. In matrix form it is $g' = K^{\mathsf T}\,g\,K$. When the old metric is the Cartesian identity, that is the table of dot products of $K$'s columns. At $(3, 4)$:</p>
 $$g'_{rr} = 0.6^2 + 0.8^2 = 1, \qquad g'_{\phi\phi} = (-4)^2 + 3^2 = 25, \qquad g'_{r\phi} = 0.6\cdot(-4) + 0.8\cdot3 = 0.$$
+
+<figure>
+<div class="svgfig" id="mtrBox"><svg id="mtrFig" role="img" aria-label="The two columns of K as arrows from the point (3, 4): e_r = (0.6, 0.8) with a square of area 1 on it, and e_phi = (-4, 3) with a square of area 25. They are perpendicular."></svg></div>
+<figcaption>Figure 7. The two columns of $K$ as arrows at the point $(3, 4)$. The squares on them have the areas 1 and 25. These are $g_{rr}$ and $g_{\phi\phi}$. The arrows are at a right angle, and that is the zero in $g_{r\phi}$.</figcaption>
+</figure>
+
 <p>That is $\operatorname{diag}(1, r^2)$ with $r = 5$: the polar metric of lesson A3, this time from the rule instead of a drawing. The general definition follows the same pattern:</p>
 <div class="callout math">
 <b>Tensor.</b> An object whose components change between coordinate systems by one factor per index, and nothing else: $\partial x'^i/\partial x^j$ for each upper index, $\partial x^j/\partial x'^i$ for each lower one.
@@ -179,6 +209,12 @@ $$g'_{rr} = 0.6^2 + 0.8^2 = 1, \qquad g'_{\phi\phi} = (-4)^2 + 3^2 = 25, \qquad 
 <p>Multiplying zeros by matrices and adding them up gives zeros. So a tensor that is zero in one coordinate system is zero in all of them, and two tensors that are equal in one are equal in all. A law of physics written as "this tensor equals that tensor" is then true for everybody, whatever labels they put on spacetime.</p>
 <p>An ordinary second derivative does not have this property. Let the point at $(3, 4)$ move in a straight line at constant velocity $(1, 2)$. In Cartesian coordinates its second derivatives are zero: $\ddot x = \ddot y = 0$. If they were the components of a tensor, $\ddot r$ would have to be zero too. But lesson A2 found $\ddot r = r\dot\phi^2$ for a straight line, and here that is</p>
 $$\ddot r = 5\cdot0.08^2 = 0.032.$$
+
+<figure>
+<div class="svgfig" id="rddBox"><svg id="rddFig" role="img" aria-label="Left: the straight line through (3, 4) with equal steps of (1, 2). Right: the distance from the origin against time. The curve bends upward, although the motion is straight and even."></svg></div>
+<figcaption>Figure 8. The motion of this example. Left: a straight line with equal steps, nothing accelerates. Right: its distance from the origin against time. At $t = 0$ it grows by 2.2 per second (dashed line), but the curve is not straight. It bends upward, most of all near the closest point to the origin. At $t = 0$ only a small bend is left, $\ddot r = 0.032$. It comes from the coordinate $r$ alone.</figcaption>
+</figure>
+
 <p>The reason is that $J$ is not the same everywhere. The new velocity is $J$ times the old one, $\dot x'^i = \pd{x'^i}{x^j}\,\dot x^j$. So it can change for two reasons: the old velocity changes, or $J$ does. $J$ changes because the point moves, by $\dot x^k$ per unit of time in each direction $k$ (the chain rule once more). The product rule gives one term for each reason:</p>
 $$\ddot x'^i = \underbrace{\pd{x'^i}{x^j}\,\ddot x^j}_{\text{one factor per index}} + \underbrace{\frac{\partial^2x'^i}{\partial x^j\,\partial x^k}\,\dot x^j\dot x^k}_{\text{something added}}.$$
 <p>The first term is the tensor rule. The second one is added on top, and it is not zero even when $\ddot x^j$ is. In general relativity a derivative that carries such a leftover describes the coordinates as much as the motion. The Christoffel symbols of lesson A5 are the correction: they are not tensors either, and their own leftover cancels this one, so $\ddot x^i + \Gamma^i{}_{jk}\dot x^j\dot x^k$ <i>is</i> a proper vector.</p>
@@ -202,6 +238,12 @@ g'_{tt} &= -1.25^2 + 0.75^2 = -1,\\
 g'_{xx} &= -0.75^2 + 1.25^2 = 1,\\
 g'_{tx} &= -1.25\cdot0.75 + 0.75\cdot1.25 = 0.
 \end{aligned}$$
+
+<figure>
+<div class="svgfig" id="lorBox"><svg id="lorFig" role="img" aria-label="A spacetime diagram with x to the right and t up. The columns of K are the arrows (t = 1.25, x = 0.75) and (t = 0.75, x = 1.25). They lean toward the line of light from both sides."></svg></div>
+<figcaption>Figure 9. The columns of $K$ as arrows in spacetime, with $x$ to the right and $t$ up. The blue arrow is one tick of the moving clock: $t = 1.25$ and $x = 0.75$. The orange one is one unit of length of the moving observer: $x = 1.25$ and $t = 0.75$. On paper they look longer than 1, but with the minus sign for time their squares are $-1.25^2 + 0.75^2 = -1$ and $-0.75^2 + 1.25^2 = 1$. The dashed line is light. It lies in the middle between them, as for an observer at rest.</figcaption>
+</figure>
+
 <p>The metric comes out unchanged. Both observers use the same formula for the interval, and light has $\dd s^2 = 0$ for both of them. Later, lesson D9 uses a change of coordinates to remove the place where the usual description of a spinning black hole breaks down.</p>
 
 <h2 id="7">7. In code</h2>
@@ -348,6 +390,7 @@ $$D'_{ij} = A'_{ij} - B'_{ij} = \pd{x^k}{x'^i}\,\pd{x^l}{x'^j}\,\left(A_{kl} - B
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
@@ -363,7 +406,7 @@ function a18Pair(a, b, digits) {
   return '(' + fgFmt(a, digits) + ', ' + fgFmt(b, digits) + ')';
 }
 
-// ---------------------------------------------------------------- Figure 1: tangents and normals under a scale
+// ---------------------------------------------------------------- Figure 2: tangents and normals under a scale
 
 var nr = { right: false };
 
@@ -453,7 +496,7 @@ function nrFmtDeg(v) {
   return Math.round(v) + '°';
 }
 
-// ---------------------------------------------------------------- Figure 2: a small square through the coordinate change
+// ---------------------------------------------------------------- Figure 5: a small square through the coordinate change
 
 var jc = { P: [3, 4], view: null };
 var JC_RMAX = 9;
@@ -572,7 +615,253 @@ function jcOnDrag(x, y, phase) {
 
 // ---------------------------------------------------------------- start
 
+// ---------------------------------------------------------------- Figure 1: the tangent and two normals
+
+function tnnShape(svg, v, a, title, color) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 80; i++) {
+    var t = 2 * Math.PI * i / 80;
+    pts.push([a * Math.cos(t), Math.sin(t)]);
+  }
+  pnTitle(svg, v, title, color);
+  pnPath(svg, v, pts, { close: true, fill: 'var(--muted)', fillOpacity: 0.12, stroke: 'var(--muted)', width: 1.8 });
+}
+
+function tnnArrows(svg, v, at, t, n, tName, nName, color) {
+  pnArrow(svg, v, at[0], at[1], at[0] + t[0], at[1] + t[1], 'var(--blue)', 3, 11);
+  pnArrow(svg, v, at[0], at[1], at[0] + n[0], at[1] + n[1], color, 3, 11);
+  pnDot(svg, v, at[0], at[1], 4.5, 'var(--ink)');
+  pnLabel(svg, v, at[0] + t[0], at[1] + t[1], 0, -9, tName, 'var(--blue)', 13.5, 'middle', 700);
+  pnLabel(svg, v, at[0] + n[0], at[1] + n[1], 0, -9, nName, color, 13.5, 'middle', 700);
+}
+
+function tnnDraw() {
+  var svg = document.getElementById('tnnFig');
+  var vs = pnViews(svg, [[-1.1, 2.1], [-2.1, 3.75], [-2.1, 2.45]], -1.08, 2.05, 18);
+  var s = Math.SQRT1_2;
+  var v = vs[0];
+  tnnShape(svg, v, 1, 'The circle', 'var(--ink)');
+  pnPath(svg, v, [[s - 0.13, s + 0.13], [s, s + 0.26], [s + 0.13, s + 0.13]], { stroke: 'var(--ink)', width: 1.3 });
+  tnnArrows(svg, v, [s, s], [-1, 1], [1, 1], '(−1, 1)', '(1, 1)', 'var(--green)');
+  v = vs[1];
+  tnnShape(svg, v, 2, 'Normal times *M*: wrong', 'var(--red)');
+  tnnArrows(svg, v, [2 * s, s], [-2, 1], [2, 1], '(−2, 1)', '(2, 1)', 'var(--red)');
+  v = vs[2];
+  tnnShape(svg, v, 2, 'Normal times the inverse', 'var(--green)');
+  var u = 0.18 / Math.sqrt(5);
+  pnPath(svg, v, [[2 * s - 2 * u, s + u], [2 * s - u, s + 3 * u], [2 * s + u, s + 2 * u]], { stroke: 'var(--ink)', width: 1.3 });
+  tnnArrows(svg, v, [2 * s, s], [-2, 1], [0.5, 1], '(−2, 1)', '(½, 1)', 'var(--green)');
+}
+
+// ---------------------------------------------------------------- Figure 3: meters and centimeters
+
+function cmtDraw() {
+  var svg = document.getElementById('cmtFig');
+  var W = Math.max(200, svg.parentNode.clientWidth || 600);
+  var sx = fgScale(0, 2, 60, W - 170);
+  var i;
+  var j;
+  fgSetup(svg, W / 226);
+  // the temperature above the road
+  fgPath(svg, [[sx(0), 112], [sx(2), 112], [sx(2), 24]], { close: true, fill: 'var(--red)', fillOpacity: 0.12, stroke: 'none', width: 0 });
+  fgLine(svg, sx(0), 112, sx(2), 24, 'var(--red)', 2.6);
+  fgLine(svg, sx(1), 68, sx(1), 112, 'var(--red)', 1.4, { dash: '4 4' });
+  fgLine(svg, sx(2), 24, sx(2), 112, 'var(--red)', 1.8);
+  fgText(svg, sx(1) + 7, 98, '+5 °C', { fill: 'var(--red)', size: 13.5, weight: 700, halo: true });
+  fgText(svg, sx(2) + 9, 72, '+10 °C', { fill: 'var(--red)', size: 14, weight: 700 });
+  fgText(svg, sx(0.5), 58, 'temperature', { fill: 'var(--red)', size: 13.5, anchor: 'end', halo: true });
+  // the road with both rulers
+  fgLine(svg, sx(0), 112, sx(2), 112, 'var(--ink)', 1.6);
+  for (i = 0; i <= 2; i++) {
+    fgLine(svg, sx(i), 112, sx(i), 126, 'var(--blue)', 2);
+    fgText(svg, sx(i), 142, String(i), { fill: 'var(--blue)', size: 13.5, weight: 700, anchor: 'middle' });
+  }
+  fgText(svg, sx(2) + 24, 142, 'm', { fill: 'var(--blue)', size: 13.5, weight: 700 });
+  fgLine(svg, sx(0), 166, sx(2), 166, 'var(--ink)', 1.6);
+  for (j = 0; j <= 200; j += 2) {
+    var len = j % 50 === 0 ? 14 : (j % 10 === 0 ? 9 : 5);
+    fgLine(svg, sx(j / 100), 166, sx(j / 100), 166 + len, 'var(--orange)', j % 10 === 0 ? 1.6 : 1);
+    if (j % 50 === 0) {
+      fgText(svg, sx(j / 100), 196, String(j), { fill: 'var(--orange)', size: 13.5, weight: 700, anchor: 'middle' });
+    }
+  }
+  fgText(svg, sx(2) + 24, 196, 'cm', { fill: 'var(--orange)', size: 13.5, weight: 700 });
+  fgText(svg, sx(1), 219, 'one second of the drive', { fill: 'var(--muted)', size: 13, anchor: 'middle' });
+}
+
+// ---------------------------------------------------------------- Figure 4: a step of 0.1 along x at (3, 4)
+
+function stjDraw() {
+  var svg = document.getElementById('stjFig');
+  var vs = pnViews(svg, [[-0.7, 4.6], [-1.3, 4.0]], -0.5, 4.75, 26);
+  var v = vs[0];
+  pnTitle(svg, v, 'The step', 'var(--ink)');
+  pnPaper(svg, v);
+  pnLine(svg, v, 0, 0, 3, 4, 'var(--blue)', 2);
+  fgPath(svg, pnArc(v, 5, 0.42, 1.15), { stroke: 'var(--muted)', width: 1.3, dash: '4 4' });
+  pnLine(svg, v, 3, 4, 3.1, 4, 'var(--ink)', 4);
+  pnDot(svg, v, 0, 0, 3.5, 'var(--muted)');
+  pnDot(svg, v, 3, 4, 4.5, 'var(--ink)');
+  fgCircle(svg, pnX(v, 3.05), pnY(v, 4), 17, { fill: 'none', stroke: 'var(--ink)' });
+  pnLabel(svg, v, 1.5, 2, -10, -6, '*r* = 5', 'var(--blue)', 14, 'end', 700);
+  pnLabel(svg, v, 3, 4, -22, 4, '(3, 4)', 'var(--ink)', 14, 'end');
+  pnLabel(svg, v, 0, 0, -6, 17, 'O', 'var(--muted)', 13, 'end');
+  // right: enlarged, 0.1 is drawn 2.5 long
+  v = vs[1];
+  pnTitle(svg, v, 'Enlarged', 'var(--ink)');
+  var k = 25;
+  var o = [0.35, 1.9];
+  var er = [0.6, 0.8];
+  var ep = [-0.8, 0.6];
+  var p = [o[0] + k * 0.06 * er[0], o[1] + k * 0.06 * er[1]];
+  pnLine(svg, v, o[0] - 1.1 * er[0], o[1] - 1.1 * er[1], o[0] + 2.9 * er[0], o[1] + 2.9 * er[1], 'var(--faint)', 1.4, { dash: '4 4' });
+  pnArrow(svg, v, o[0], o[1], o[0] + k * 0.1, o[1], 'var(--ink)', 3.2, 12);
+  pnArrow(svg, v, o[0], o[1], p[0], p[1], 'var(--blue)', 3.2, 12);
+  pnArrow(svg, v, p[0], p[1], p[0] - k * 0.08 * ep[0], p[1] - k * 0.08 * ep[1], 'var(--orange)', 3.2, 12);
+  pnPath(svg, v, [[p[0] - 0.16 * er[0], p[1] - 0.16 * er[1]], [p[0] - 0.16 * er[0] - 0.16 * ep[0], p[1] - 0.16 * er[1] - 0.16 * ep[1]], [p[0] - 0.16 * ep[0], p[1] - 0.16 * ep[1]]], { stroke: 'var(--ink)', width: 1.3 });
+  pnDot(svg, v, o[0], o[1], 5, 'var(--ink)');
+  pnLabel(svg, v, o[0] + 1.25, o[1], 0, 21, 'step 0.1', 'var(--ink)', 14, 'middle', 700);
+  pnLabel(svg, v, (o[0] + p[0]) / 2, (o[1] + p[1]) / 2, -10, -4, 'outward 0.06', 'var(--blue)', 14, 'end', 700);
+  pnLabel(svg, v, p[0] + 0.8, p[1] - 0.6, 10, -6, 'around 0.08', 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, v, o[0] + 2.6 * er[0], o[1] + 2.6 * er[1], 10, 2, 'away from O', 'var(--muted)', 13, 'start');
+}
+
+// ---------------------------------------------------------------- Figure 6: upper and lower components of (1, 2)
+
+function vluDraw() {
+  var svg = document.getElementById('vluFig');
+  var vs = pnViews(svg, [[-2.0, 2.1], [-2.0, 2.1]], -0.75, 2.35, 26);
+  var er = [0.6, 0.8];
+  var ep = [-0.8, 0.6];
+  var k;
+  for (k = 0; k < 2; k++) {
+    var v = vs[k];
+    pnTitle(svg, v, k === 0 ? 'Upper: steps' : 'Lower: shadows', 'var(--ink)');
+    pnLine(svg, v, -0.55 * er[0], -0.55 * er[1], 2.7 * er[0], 2.7 * er[1], 'var(--faint)', 1.4, { dash: '4 4' });
+    pnLine(svg, v, 0.7, -0.525, -2.0, 1.5, 'var(--faint)', 1.4, { dash: '4 4' });
+    pnLabel(svg, v, -1.72, 1.29, 6, -12, '← *e*_{φ}, 5 long', 'var(--orange)', 13, 'start');
+    var a = [2.2 * er[0], 2.2 * er[1]];
+    var b = [0.4 * ep[0], 0.4 * ep[1]];
+    if (k === 0) {
+      pnArrow(svg, v, 0, 0, a[0], a[1], 'var(--blue)', 3.2, 12);
+      pnArrow(svg, v, a[0], a[1], 1, 2, 'var(--orange)', 3.2, 9);
+      pnLabel(svg, v, a[0] / 2, a[1] / 2, 12, 12, '2.2 steps of *e*_{r}', 'var(--blue)', 14, 'start', 700);
+      pnLabel(svg, v, 1.16, 1.88, 12, -6, '0.08 steps of *e*_{φ}', 'var(--orange)', 14, 'start', 700);
+    } else {
+      pnLine(svg, v, 1, 2, a[0], a[1], 'var(--muted)', 1.4, { dash: '3 4' });
+      pnLine(svg, v, 1, 2, b[0], b[1], 'var(--muted)', 1.4, { dash: '3 4' });
+      pnLine(svg, v, 0, 0, a[0], a[1], 'var(--blue)', 5);
+      pnLine(svg, v, 0, 0, b[0], b[1], 'var(--orange)', 5);
+      pnLabel(svg, v, a[0] / 2, a[1] / 2, 12, 12, 'shadow 2.2', 'var(--blue)', 14, 'start', 700);
+      pnLabel(svg, v, b[0], b[1], -10, 16, 'shadow 0.4', 'var(--orange)', 14, 'end', 700);
+    }
+    pnArrow(svg, v, 0, 0, 1, 2, 'var(--ink)', 3, 12);
+    pnDot(svg, v, 0, 0, 5, 'var(--ink)');
+    pnLabel(svg, v, 1, 2, -10, -4, '*v* = (1, 2)', 'var(--ink)', 14, 'end', 700);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 7: the metric from the columns of K
+
+function mtrDraw() {
+  var svg = document.getElementById('mtrFig');
+  var v = pnViews(svg, [[-7.5, 7.6]], -4.4, 3.9, 0)[0];
+  var o = [1.5, 0];
+  pnTitle(svg, v, 'The basis vectors at (3, 4)', 'var(--ink)');
+  // e_phi = (-4, 3) with its square below, e_r = (0.6, 0.8) with its square on the right
+  pnPath(svg, v, [o, [o[0] - 4, o[1] + 3], [o[0] - 7, o[1] - 1], [o[0] - 3, o[1] - 4]], { close: true, fill: 'var(--orange)', fillOpacity: 0.14, stroke: 'var(--orange)', width: 1.4 });
+  pnPath(svg, v, [o, [o[0] + 0.6, o[1] + 0.8], [o[0] + 1.4, o[1] + 0.2], [o[0] + 0.8, o[1] - 0.6]], { close: true, fill: 'var(--blue)', fillOpacity: 0.2, stroke: 'var(--blue)', width: 1.4 });
+  pnArrow(svg, v, o[0], o[1], o[0] - 4, o[1] + 3, 'var(--orange)', 3.4, 13);
+  pnArrow(svg, v, o[0], o[1], o[0] + 0.6, o[1] + 0.8, 'var(--blue)', 3.4, 12);
+  pnDot(svg, v, o[0], o[1], 5, 'var(--ink)');
+  pnLabel(svg, v, o[0] - 3.5, o[1] - 0.5, 0, 0, '4^{2} + 3^{2} = 25', 'var(--orange)', 15, 'middle', 700);
+  pnLabel(svg, v, o[0] - 2, o[1] + 1.5, 10, -10, '*e*_{φ} = (−4, 3)', 'var(--orange)', 14.5, 'start', 700);
+  pnLabel(svg, v, o[0] + 0.6, o[1] + 0.8, 10, -4, '*e*_{r} = (0.6, 0.8)', 'var(--blue)', 14.5, 'start', 700);
+  pnLabel(svg, v, o[0] + 1.4, o[1] - 0.1, 10, 8, '0.6^{2} + 0.8^{2} = 1', 'var(--blue)', 15, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 8: the distance along a straight line
+
+function rddR(t) {
+  return Math.sqrt((3 + t) * (3 + t) + (4 + 2 * t) * (4 + 2 * t));
+}
+
+function rddDraw() {
+  var svg = document.getElementById('rddFig');
+  var W = Math.max(200, svg.parentNode.clientWidth || 600);
+  var h = 290;
+  var i;
+  fgSetup(svg, W / (PN_TITLE_H + h + 40));
+  var unit = h / 11;
+  var v = { unit: unit, ox: 3.2 * unit, oy: PN_TITLE_H + 8.8 * unit, x0: -3, x1: 6.6, y0: -2.2, y1: 8.8 };
+  pnTitle(svg, v, 'The motion', 'var(--ink)');
+  pnPaper(svg, v);
+  pnLine(svg, v, -0.1, -2.2, 5.4, 8.8, 'var(--muted)', 1.6);
+  for (i = -3; i <= 2; i++) {
+    pnDot(svg, v, 3 + i, 4 + 2 * i, i === 0 ? 5.5 : 4, 'var(--ink)');
+  }
+  pnLine(svg, v, 0, 0, 3, 4, 'var(--blue)', 2);
+  pnDot(svg, v, 0, 0, 3.5, 'var(--muted)');
+  pnLabel(svg, v, 0, 0, -7, 5, 'O', 'var(--muted)', 13, 'end');
+  pnLabel(svg, v, 3, 4, 11, 6, '*t* = 0', 'var(--ink)', 14, 'start', 700);
+  pnLabel(svg, v, 4, 6, 11, 6, '*t* = 1', 'var(--ink)', 13.5, 'start');
+  pnLabel(svg, v, 1.5, 2, -8, -6, '*r* = 5', 'var(--blue)', 14, 'end', 700);
+  var left = 9.8 * unit + 18;
+  var box = { x: left + 40, y: PN_TITLE_H + 4, w: W - left - 56, h: h - 4, left: left };
+  var sx = fgScale(-5.5, 3, box.x, box.x + box.w);
+  var sy = fgScale(0, 11.5, box.y + box.h, box.y);
+  var pts = [];
+  pnTitle(svg, box, 'The distance *r* against time', 'var(--ink)');
+  fgAxes(svg, box, sx, sy, { xTicks: [-5, -4, -3, -2, -1, 0, 1, 2, 3], yTicks: [0, 2, 4, 6, 8, 10], xFmt: rddFmt, yFmt: String, xLabel: 'time *t*' });
+  for (i = 0; i <= 120; i++) {
+    var t = -5.5 + 8.5 * i / 120;
+    pts.push([sx(t), sy(rddR(t))]);
+  }
+  fgLine(svg, sx(-2.2), sy(5 - 2.2 * 2.2), sx(2.7), sy(5 + 2.2 * 2.7), 'var(--orange)', 1.8, { dash: '5 4' });
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2.8 });
+  fgCircle(svg, sx(0), sy(5), 5.5, { fill: 'var(--ink)' });
+  fgText(svg, sx(0) + 12, sy(5) + 12, 'slope 2.2', { fill: 'var(--orange)', size: 14, weight: 700, halo: true });
+}
+
+function rddFmt(v) {
+  return String(v).replace('-', '−');
+}
+
+// ---------------------------------------------------------------- Figure 9: the columns of K in spacetime
+
+function lorDraw() {
+  var svg = document.getElementById('lorFig');
+  var v = pnViews(svg, [[-1.6, 3.6]], -0.3, 2.35, 0)[0];
+  var i;
+  pnTitle(svg, v, 'The moving observer in the coordinates of the one at rest', 'var(--ink)');
+  pnPaper(svg, v);
+  pnArrow(svg, v, 0, 0, 1, 0, 'var(--muted)', 2.4, 10);
+  pnArrow(svg, v, 0, 0, 0, 1, 'var(--muted)', 2.4, 10);
+  pnLine(svg, v, 0, 0, 2.3, 2.3, 'var(--gold)', 2, { dash: '6 4' });
+  // the grid of the moving observer
+  for (i = 0; i <= 1; i++) {
+    pnLine(svg, v, 1.25 * i, 0.75 * i, 1.25 * i + 0.75, 0.75 * i + 1.25, 'var(--blue)', 1.2, { opacity: 0.7 });
+    pnLine(svg, v, 0.75 * i, 1.25 * i, 0.75 * i + 1.25, 1.25 * i + 0.75, 'var(--orange)', 1.2, { opacity: 0.7 });
+  }
+  pnArrow(svg, v, 0, 0, 0.75, 1.25, 'var(--blue)', 3.4, 13);
+  pnArrow(svg, v, 0, 0, 1.25, 0.75, 'var(--orange)', 3.4, 13);
+  pnDot(svg, v, 0, 0, 5, 'var(--ink)');
+  pnLabel(svg, v, 1, 0, 6, 18, '*x*', 'var(--muted)', 14, 'middle', 700);
+  pnLabel(svg, v, 0, 1, -10, 4, '*t*', 'var(--muted)', 14, 'end', 700);
+  pnLabel(svg, v, 0.75, 1.25, -12, -4, '*t* = 1.25, *x* = 0.75', 'var(--blue)', 14, 'end', 700);
+  pnLabel(svg, v, 1.25, 0.75, 13, 12, '*t* = 0.75, *x* = 1.25', 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, v, 2.25, 2.25, 10, 8, 'light', 'var(--gold)', 14, 'start', 700);
+}
+
 function a18Init() {
+  fgOnResize(document.getElementById('tnnBox'), tnnDraw);
+  fgOnResize(document.getElementById('cmtBox'), cmtDraw);
+  fgOnResize(document.getElementById('stjBox'), stjDraw);
+  fgOnResize(document.getElementById('vluBox'), vluDraw);
+  fgOnResize(document.getElementById('mtrBox'), mtrDraw);
+  fgOnResize(document.getElementById('rddBox'), rddDraw);
+  fgOnResize(document.getElementById('lorBox'), lorDraw);
   fgOnResize(document.getElementById('nrBox'), nrDraw);
   fgButtons(['nrWrong', 'nrRight'], nrSetRule, 0);
   fgRange('nrS', nrFmtScale, nrDraw);

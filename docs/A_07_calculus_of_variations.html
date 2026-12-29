@@ -52,6 +52,12 @@
 <tr><td class="num">0.4</td><td class="num">2.154</td><td class="num">0.154</td></tr>
 </table></div>
 <p>A small detour costs almost nothing: twice the detour costs four times as much, so the cost goes like $\varepsilon^2$. Compare that with a path that is not the best. Start with the corner at height 1, where the length is 2.828, and raise it by 0.1. The length becomes 2.973, which is 0.145 more. That is a cost proportional to the change, not to its square. And if raising the corner makes things worse, lowering it makes them better.</p>
+
+<figure>
+<div class="svgfig" id="detBox"><svg id="detFig" role="img" aria-label="Left: the direct way from (0, 0) to (2, 0) and detours with their corner at the heights 0.1, 0.2, 0.4, 1 and 1.1. Right: the length of the way against the height of the corner, flat at the bottom and steep at the height 1."></svg></div>
+<figcaption>Figure 1. The detours to scale, and their lengths. Blue: the three detours of the table. Orange: the corner at height 1 and at 1.1. Right: every detour is a point on one curve. At the best path (height 0) the curve is flat, so a small move costs almost nothing. At height 1 it has a slope, so a small move up costs something, and the same move down saves about as much.</figcaption>
+</figure>
+
 <p>This is the same test you know from ordinary functions. At the bottom of a valley the slope is zero. <b>At the best path, moving any point a little changes the total only by a much smaller amount.</b> Such a path is called <b>stationary</b>.</p>
 
 <h2 id="2">2. Improve one point at a time</h2>
@@ -70,7 +76,7 @@
   <button id="rxReset" type="button">start over</button>
 </div>
 <div class="panel" id="rxRead"></div>
-<figcaption>Figure 1. Each point only looks at its two neighbors and moves up or down to its best place. On even ground the path becomes straight, without anyone telling it to. When the ground below is slow (the colored part, up to twice as slow), the fastest path makes a detour over the fast ground above.</figcaption>
+<figcaption>Figure 2. Each point only looks at its two neighbors and moves up or down to its best place. On even ground the path becomes straight, without anyone telling it to. When the ground below is slow (the colored part, up to twice as slow), the fastest path makes a detour over the fast ground above.</figcaption>
 </figure>
 
 <p>Now do in formulas what the figure does with numbers. We need a name for the cost. Let $L$ be the <b>cost per unit of time</b> (or per unit of whatever parameter runs along the path). It depends on two things: where you are, $y$, and how fast you go, $v = \dot y$. For the total, add up the small pieces: each piece of duration $\Delta$ costs $L(y, v)\,\Delta$. When the pieces become very small, the sum is written with the sign for a sum of small pieces, the integral:</p>
@@ -94,7 +100,7 @@ $$\frac{\left(\pd{L}{v}\right)_{\text{after}} - \left(\pd{L}{v}\right)_{\text{be
 $$\frac{\dd}{\dd\lambda}\left(\pd{L}{\dot x^k}\right) = \pd{L}{x^k}.$$
 </div>
 <p>This is the <b>Euler–Lagrange equation</b>. It says "no point of the path wants to move". It turned a question about all possible paths into an equation that can be followed step by step, which is what a computer needs.</p>
-<p><b>Try it on the even ground of figure 1.</b> There we may use $L = \tfrac12v^2$ (section 3 explains why). It has no $y$, so the right side is zero. The left side is the change of $\pd{L}{v} = v$. So the velocity after a point is the same as before it: the path has no corner. It is a straight line.</p>
+<p><b>Try it on the even ground of figure 2.</b> There we may use $L = \tfrac12v^2$ (section 3 explains why). It has no $y$, so the right side is zero. The left side is the change of $\pd{L}{v} = v$. So the velocity after a point is the same as before it: the path has no corner. It is a straight line.</p>
 
 <details class="worked"><summary>How books derive it: integration by parts</summary>
 <p>(Lesson <a href="A_19_integrals_and_logarithm.html#parts">A19</a> explains this rule with numbers.)</p>
@@ -112,6 +118,12 @@ $$\delta S = \varepsilon\int\left(\pd{L}{y} - \frac{\dd}{\dd\lambda}\pd{L}{\dot 
 $$L = \tfrac12\,g_{ij}\,\dot x^i\dot x^j.$$
 </div>
 <p>Why is that allowed? Suppose you have 2 seconds to go 4 meters. At a steady speed of 2, the squares add up to $2^2 + 2^2 = 8$. At speed 1 and then 3, they add up to $1 + 9 = 10$. Squares punish uneven driving. Now take a longer way, 5 meters in the same 2 seconds. At a steady speed of 2.5 the squares add up to $2.5^2 + 2.5^2 = 12.5$, more than 8. Squares punish long ways, too. So the path with the smallest sum of squares is the shortest one <i>and</i> is driven at constant speed, which is what the geodesic equation wants (lesson A6). The factor ½ changes nothing about which path is best. It is there to cancel the 2 that comes from differentiating a square.</p>
+
+<figure>
+<div class="svgfig" id="sqrBox"><svg id="sqrFig" role="img" aria-label="Three trips of two seconds. Each second is a square whose side is the distance covered in it. The areas add up to 8, 10 and 12.5."></svg></div>
+<figcaption>Figure 3. The three trips. Each second is drawn as a square standing on the road. Its side is the distance covered in that second, so its area is the square of the speed. Left: the direct way at a steady speed. Middle: the same way, driven unevenly. Right: a longer way at a steady speed. The total area is smallest on the left.</figcaption>
+</figure>
+
 
 <p>Try it in polar coordinates.</p>
 <p><b>Step 1: write $L$.</b> The metric is $\operatorname{diag}(1, r^2)$, so $L = \tfrac12\left(\dot r^2 + r^2\dot\phi^2\right)$.</p>
@@ -157,13 +169,19 @@ $$n_1\sin\alpha_1 = n_2\sin\alpha_2.$$
 <p>This is <b>Snell's law</b>. With numbers: light hits glass at 45°, so $\sin\alpha_1 = 0.707$. Then $\sin\alpha_2 = 0.707/1.5 = 0.471$, and $\alpha_2 = 28°$. The light bends toward the perpendicular, so that less of the way is in the slow glass.</p>
 
 <figure>
+<div class="svgfig" id="snlBox"><svg id="snlFig" role="img" aria-label="A ray enters glass at 45 degrees and continues at 28 degrees. With arrows of length 1 the parts along the boundary are 0.707 and 0.471. With arrows of length n both parts are 0.707."></svg></div>
+<figcaption>Figure 4. Snell's law with these numbers, to scale. Left: both arrows are 1 long. Their parts along the boundary are the two sines, 0.707 and 0.471. Right: the same directions, but each arrow is as long as the index $n$ of its medium, 1 in air and 1.5 in glass. Now the parts along the boundary are equal: $1\cdot0.707 = 1.5\cdot0.471$. That is what the law says.</figcaption>
+</figure>
+
+
+<figure>
 <div class="svgfig dragfig" id="snBox"><svg id="snFig" role="img" aria-label="Light from A in air to B in glass through a draggable crossing point, with the travel time as a function of the crossing point."></svg></div>
 <div class="ctl">
   <label>index of the lower medium $n_2$ <input id="snN" type="range" min="1" max="2.4" step="0.01" value="1.5"> <b id="snNOut"></b></label>
   <button id="snBest" type="button">jump to the fastest path</button>
 </div>
 <div class="panel" id="snRead"></div>
-<figcaption>Figure 2. Light goes from A (upper medium, $n_1 = 1$) to B (lower medium). Drag the crossing point. The curve below is the travel time for every crossing point. At its lowest point, Snell's law holds exactly.</figcaption>
+<figcaption>Figure 5. Light goes from A (upper medium, $n_1 = 1$) to B (lower medium). Drag the crossing point. The curve below is the travel time for every crossing point. At its lowest point, Snell's law holds exactly.</figcaption>
 </figure>
 
 <h2 id="5">5. When the index changes smoothly</h2>
@@ -215,7 +233,7 @@ $$n(\rho) = \frac{\left(1 + \frac{r_s}{4\rho}\right)^3}{1 - \frac{r_s}{4\rho}}.$
   <button id="lensGlass" type="button">glass ball, $n = 1.5$</button>
 </div>
 <div class="panel" id="lensRead"></div>
-<figcaption>Figure 3. Rays enter from the left at different heights $b$ (gray) and one highlighted ray (orange). The shading shows the refractive index. The dashed circle is the photon sphere, $r = 1.5\,r_s$ (where light can orbit), and the black disk is the horizon. For comparison, a glass ball with a sharp surface bends rays only where they cross it.</figcaption>
+<figcaption>Figure 6. Rays enter from the left at different heights $b$ (gray) and one highlighted ray (orange). The shading shows the refractive index. The dashed circle is the photon sphere, $r = 1.5\,r_s$ (where light can orbit), and the black disk is the horizon. For comparison, a glass ball with a sharp surface bends rays only where they cross it.</figcaption>
 </figure>
 
 <div class="callout">
@@ -296,6 +314,7 @@ $$\sin\alpha_2 = \frac{n_1\sin\alpha_1}{n_2} = \frac{1.33\cdot0.866}{1} = 1.15.$
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
@@ -303,7 +322,7 @@ $$\sin\alpha_2 = \frac{n_1\sin\alpha_1}{n_2} = \frac{1.33\cdot0.866}{1} = 1.15.$
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
 <script>
-// ---------------------------------------------------------------- Figure 1: Snell's law from the travel time
+// ---------------------------------------------------------------- Figure 5: Snell's law from the travel time
 
 var sn = { x: 0.2, view: null };
 var SN_A = [-2.2, 1.6];
@@ -406,7 +425,7 @@ function snFmt(v) {
   return v.toFixed(2);
 }
 
-// ---------------------------------------------------------------- Figure 2: rays through the black hole index (units of r_s)
+// ---------------------------------------------------------------- Figure 6: rays through the black hole index (units of r_s)
 
 var lens = { mode: 0 };
 var LENS_GLASS_R = 2.2;
@@ -598,7 +617,129 @@ function lensFmt(v) {
   return v.toFixed(3);
 }
 
+// ---------------------------------------------------------------- Figure 1: the cost of a detour
+
+function detLength(e) {
+  return 2 * Math.sqrt(1 + e * e);
+}
+
+function detDraw() {
+  var svg = document.getElementById('detFig');
+  var vs = pnViews(svg, [[-0.15, 2.3], [0, 2.45]], -0.2, 1.3, 24);
+  var small = [0.1, 0.2, 0.4];
+  var large = [1, 1.1];
+  var i;
+  var v = vs[0];
+  pnTitle(svg, v, 'The ways', 'var(--ink)');
+  pnPaper(svg, v);
+  pnLine(svg, v, 0, 0, 2, 0, 'var(--ink)', 2.8);
+  for (i = 0; i < small.length; i++) {
+    pnPath(svg, v, [[0, 0], [1, small[i]], [2, 0]], { stroke: 'var(--blue)', width: 2 });
+    pnDot(svg, v, 1, small[i], 4, 'var(--blue)');
+  }
+  for (i = 0; i < large.length; i++) {
+    pnPath(svg, v, [[0, 0], [1, large[i]], [2, 0]], { stroke: 'var(--orange)', width: 2 });
+    pnDot(svg, v, 1, large[i], 4, 'var(--orange)');
+  }
+  pnDot(svg, v, 0, 0, 5, 'var(--ink)');
+  pnDot(svg, v, 2, 0, 5, 'var(--ink)');
+  pnLabel(svg, v, 1, 0, 0, 20, '2 long', 'var(--ink)', 13.5, 'middle');
+  pnLabel(svg, v, 1, 0.4, 0, -9, '2.154 long', 'var(--blue)', 13.5, 'middle', 700);
+  pnLabel(svg, v, 1.42, 0.7, 10, 0, '2.828 and 2.973 long', 'var(--orange)', 13.5, 'start', 700);
+  // right: the length against the height of the corner
+  v = vs[1];
+  pnTitle(svg, v, 'Their lengths', 'var(--ink)');
+  var box = { x: pnX(v, 0) + 34, y: 38, w: 2.45 * v.unit - 44, h: pnY(v, 0) - 40 };
+  var sx = fgScale(0, 1.25, box.x, box.x + box.w);
+  var sy = fgScale(1.9, 3.2, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2], yTicks: [2, 2.5, 3], xFmt: detFmt, yFmt: detFmt, xLabel: 'height of the corner' });
+  var curve = [];
+  for (i = 0; i <= 100; i++) {
+    curve.push([sx(1.25 * i / 100), sy(detLength(1.25 * i / 100))]);
+  }
+  fgPath(svg, curve, { stroke: 'var(--muted)', width: 2 });
+  fgLine(svg, sx(0), sy(2), sx(0.45), sy(2), 'var(--blue)', 1.6, { dash: '4 4' });
+  // slope at height 1: 2 / sqrt(2)
+  fgLine(svg, sx(0.72), sy(detLength(1) - 0.28 * Math.SQRT2), sx(1.23), sy(detLength(1) + 0.23 * Math.SQRT2), 'var(--orange)', 1.6, { dash: '4 4' });
+  fgCircle(svg, sx(0), sy(2), 5, { fill: 'var(--ink)' });
+  for (i = 0; i < small.length; i++) {
+    fgCircle(svg, sx(small[i]), sy(detLength(small[i])), 4.5, { fill: 'var(--blue)' });
+  }
+  for (i = 0; i < large.length; i++) {
+    fgCircle(svg, sx(large[i]), sy(detLength(large[i])), 4.5, { fill: 'var(--orange)' });
+  }
+  fgText(svg, sx(0.06), sy(2) - 26, 'flat here', { fill: 'var(--blue)', size: 13.5, weight: 700, halo: true });
+  fgText(svg, sx(0.9), sy(2.95), 'a slope here', { fill: 'var(--orange)', size: 13.5, weight: 700, anchor: 'end', halo: true });
+}
+
+function detFmt(v) {
+  return v.toFixed(1);
+}
+
+// ---------------------------------------------------------------- Figure 3: squares of the speed
+
+function sqrPanel(svg, v, title, speeds, color) {
+  pnTitle(svg, v, title, color);
+  var x = 0;
+  var i;
+  for (i = 0; i < speeds.length; i++) {
+    var a = speeds[i];
+    pnPath(svg, v, [[x, 0], [x + a, 0], [x + a, a], [x, a]], { close: true, fill: color, fillOpacity: 0.16, stroke: color, width: 1.8 });
+    pnLabel(svg, v, x + a / 2, a / 2, 0, 5, a === 1 ? '1' : a + '^{2} = ' + a * a, color, 14, 'middle', 700);
+    pnLabel(svg, v, x + a / 2, 0, 0, 19, a + ' m', 'var(--ink)', 13, 'middle');
+    pnLine(svg, v, x, -0.1, x, 0.1, 'var(--ink)', 2);
+    x += a;
+  }
+  pnLine(svg, v, 0, 0, x, 0, 'var(--ink)', 3);
+  pnLine(svg, v, x, -0.1, x, 0.1, 'var(--ink)', 2);
+}
+
+function sqrDraw() {
+  var svg = document.getElementById('sqrFig');
+  var vs = pnViews(svg, [[-0.1, 4.2], [-0.1, 4.2], [-0.1, 5.2]], -0.6, 3.2, 26);
+  sqrPanel(svg, vs[0], '4 m, steady: 4 + 4 = 8', [2, 2], 'var(--green)');
+  sqrPanel(svg, vs[1], '4 m, uneven: 1 + 9 = 10', [1, 3], 'var(--orange)');
+  sqrPanel(svg, vs[2], '5 m, steady: 6.25 + 6.25 = 12.5', [2.5, 2.5], 'var(--purple)');
+}
+
+// ---------------------------------------------------------------- Figure 4: Snell's law at 45 degrees
+
+function snlPanel(svg, v, title, n2, len2, text2) {
+  var s1 = Math.SQRT1_2;
+  var s2 = s1 / n2;
+  var c2 = Math.sqrt(1 - s2 * s2);
+  pnTitle(svg, v, title, 'var(--ink)');
+  pnPath(svg, v, [[v.x0, 0], [v.x1, 0], [v.x1, v.y0], [v.x0, v.y0]], { close: true, fill: 'var(--blue)', fillOpacity: 0.1, stroke: 'none', width: 0 });
+  pnLine(svg, v, v.x0, 0, v.x1, 0, 'var(--muted)', 1.8);
+  pnLine(svg, v, 0, v.y0, 0, v.y1, 'var(--muted)', 1.3, { dash: '4 4' });
+  // the parts along the boundary
+  pnLine(svg, v, -s1, s1, 0, s1, 'var(--green)', 4, { cap: 'butt' });
+  pnLine(svg, v, 0, -c2 * len2, s2 * len2, -c2 * len2, 'var(--green)', 4, { cap: 'butt' });
+  pnArrow(svg, v, -s1, s1, 0, 0, 'var(--ink)', 3, 12);
+  pnArrow(svg, v, 0, 0, s2 * len2, -c2 * len2, 'var(--ink)', 3, 12);
+  fgPath(svg, pnArc(v, 0.3, Math.PI / 2, 3 * Math.PI / 4), { stroke: 'var(--ink)', width: 1.4 });
+  fgPath(svg, pnArc(v, 0.42, -Math.PI / 2, -Math.PI / 2 + Math.asin(s2)), { stroke: 'var(--ink)', width: 1.4 });
+  pnLabel(svg, v, -0.14, 0.36, 0, 0, '45°', 'var(--ink)', 13, 'middle');
+  pnLabel(svg, v, 0.13, -0.42, 0, 15, '28°', 'var(--ink)', 13, 'middle');
+  pnLabel(svg, v, -s1 / 2, s1, 0, -8, '0.707', 'var(--green)', 14, 'middle', 700);
+  pnLabel(svg, v, s2 * len2 / 2, -c2 * len2, 0, 18, fgFmt(s2 * len2, 3), 'var(--green)', 14, 'middle', 700);
+  pnLabel(svg, v, -0.45, 0.35, -8, 8, '1 long', 'var(--ink)', 13.5, 'end');
+  pnLabel(svg, v, s2 * len2 * 0.62, -c2 * len2 * 0.62, 12, 4, text2, 'var(--ink)', 13.5, 'start');
+  pnLabel(svg, v, v.x1, 0, -8, -9, 'air, *n* = 1', 'var(--muted)', 13, 'end');
+  pnLabel(svg, v, v.x1, 0, -8, 19, 'glass, *n* = 1.5', 'var(--muted)', 13, 'end');
+}
+
+function snlDraw() {
+  var svg = document.getElementById('snlFig');
+  var vs = pnViews(svg, [[-1.45, 1.55], [-1.45, 1.55]], -1.55, 0.95, 24);
+  snlPanel(svg, vs[0], 'Directions, both 1 long', 1.5, 1, '1 long');
+  snlPanel(svg, vs[1], 'The same, as long as *n*', 1.5, 1.5, '1.5 long');
+}
+
 function a7Init() {
+  fgOnResize(document.getElementById('detBox'), detDraw);
+  fgOnResize(document.getElementById('sqrBox'), sqrDraw);
+  fgOnResize(document.getElementById('snlBox'), snlDraw);
   fgOnResize(document.getElementById('snBox'), snDraw);
   fgDrag(document.getElementById('snFig'), snOnDrag);
   fgRange('snN', snFmt, snDraw);
@@ -610,7 +751,7 @@ function a7Init() {
 
 learnWhenReady(a7Init);
 
-// ---------------------------------------------------------------- Figure 1: relaxing a path one point at a time
+// ---------------------------------------------------------------- Figure 2: relaxing a path one point at a time
 
 var RX_N = 12;
 var RX_START = [0, 1.1, -0.7, 1.3, -0.2, 0.9, -1.0, 0.5, 1.2, -0.6, 0.8, -0.9, 0];

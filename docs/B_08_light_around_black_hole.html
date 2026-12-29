@@ -58,6 +58,12 @@
 <p>From 8 to 3 not much happens. But between 2.7 and 2.6, a tiny change in $b$ changes everything.</p>
 
 <figure>
+<div class="svgfig" id="rayBox"><svg id="rayFig" role="img" aria-label="Left: the rays with b equal to 8, 5, 4 and 3 pass the black hole from left to right and bend by 18, 34, 49 and 99 degrees. Right: b equal to 2.68 turns back, 2.60 makes a full loop and leaves, and 2.59 falls in."></svg></div>
+<figcaption>Figure 1. The seven rays of the table, to scale. They come from the left, and $b$ is their height far away. The dashed circle has $r = 1.5$. Left: the four rays that only bend. Right, enlarged: the last three start almost at the same height, and their ends have nothing in common.</figcaption>
+</figure>
+
+
+<figure>
 <div class="svgfig" id="bmBox"><svg id="bmFig" role="img" aria-label="A parallel beam of light rays passing a black hole: rays close to the center fall in, rays farther out are bent, and one selected ray is highlighted."></svg></div>
 <div class="ctl">
   <label>impact parameter $b$ <input id="bmB" type="range" min="0" max="8" step="0.001" value="4"> <b id="bmBOut"></b></label>
@@ -76,7 +82,7 @@
   <span><i class="swatch" style="border-color:var(--orange)"></i> selected ray</span>
   <span><i class="swatch dash" style="border-color:var(--purple)"></i> photon sphere, $1.5\,r_s$</span>
 </div>
-<figcaption>Figure 1. A beam of parallel light rays comes from the left (units of $r_s$). Gray rays fall in, blue rays escape. Move the slider for the orange ray slowly from 4 down to 2.55, and see how it begins to wrap around the purple circle.</figcaption>
+<figcaption>Figure 2. A beam of parallel light rays comes from the left (units of $r_s$). Gray rays fall in, blue rays escape. Move the slider for the orange ray slowly from 4 down to 2.55, and see how it begins to wrap around the purple circle.</figcaption>
 </figure>
 
 <p>If you want to calculate such a path yourself, this is the equation. It is the orbit equation of lesson B7, with $u = 1/r$, and for light only one term remains on the right side:</p>
@@ -108,6 +114,12 @@ $$2\,\frac{\dd^2u}{\dd\phi^2} = -2u + 3r_su^2.$$
 </table></div>
 <p>After two turns, a millionth has become a third, and the ray leaves, outward or inward. So no light really stays on the photon sphere. But rays that come close to it stay for a while, and they make the beautiful thin rings around the shadow.</p>
 
+<figure>
+<div class="svgfig" id="errBox"><svg id="errFig" role="img" aria-label="Left: two rays that start a millionth outside and a millionth inside the perfect circle. For two turns both look like the circle, then one leaves and the other one falls in. Right: the distance from the circle grows from 0.000001 to 0.0005 to 0.29, a straight line on a scale with factors of 10."></svg></div>
+<figcaption>Figure 3. Left: two rays that start one millionth too far out (orange) and one millionth too far in (blue). For two turns, you cannot tell them from the perfect circle. Right: the three numbers of the table. Each line of the scale is 10 times the one below it, and every turn goes up by the factor 535.</figcaption>
+</figure>
+
+
 <details class="worked"><summary>Why the error grows like $e^\phi$</summary>
 <p>Start a little away from the circle: $u = u_0 + \delta$, with $u_0 = \frac{2}{3r_s}$ and a small $\delta$. Put this into the equation, as in lesson B7. On the right side, $u^2 = u_0^2 + 2u_0\delta$ plus a tiny $\delta^2$, which we drop. The parts without $\delta$ cancel. What is left is</p>
 $$\delta'' + \delta = 3r_su_0\,\delta = 2\,\delta, \qquad\text{so}\qquad \delta'' = \delta.$$
@@ -115,6 +127,12 @@ $$\delta'' + \delta = 3r_su_0\,\delta = 2\,\delta, \qquad\text{so}\qquad \delta'
 </details>
 <details class="worked"><summary>Worked example: how many turns can a GPU follow?</summary>
 <p>32-bit floats have a relative error of about $6\times10^{-8}$ (lesson A17). It grows to 1 after the angle $\ln\frac{1}{6\times10^{-8}} = 16.6$, which is 2.6 turns. So no shader with float32 can follow a ray around the photon sphere more than two or three times, no matter how small the steps are. Luckily, the images that such rays carry are far thinner than a pixel (section 5).</p>
+
+<figure>
+<div class="svgfig" id="gpuBox"><svg id="gpuFig" role="img" aria-label="The error of a 32-bit float along a ray on the photon sphere. It starts at 6 times 10 to the minus 8 and grows along a straight line on a scale with factors of 10. It reaches 1 after 2.6 turns."></svg></div>
+<figcaption>Figure 4. The error of the float on the photon sphere. Each line of the scale is 10 times the one below it. After 2.6 turns the error is as large as the number itself, and the ray can be anywhere.</figcaption>
+</figure>
+
 </details>
 
 <h2 id="3">3. The shadow</h2>
@@ -147,6 +165,12 @@ $$\sin\alpha = \frac{h/r}{E/\sqrt{1 - r_s/r}} = \frac br\sqrt{1 - \frac{r_s}{r}}
 <p>At $1.5\,r_s$, on the photon sphere, half of the sky is black. Even closer, the black part closes over your head, and the rest of the universe is a small bright circle above you.</p>
 
 <figure>
+<div class="svgfig" id="fshBox"><svg id="fshFig" role="img" aria-label="Six views of the half of the sky in front of the camera, for the distances 20, 10, 5, 3, 2 and 1.5. The black disk grows from 7.3 degrees to 90 degrees, where it fills the whole view. A dashed circle shows the smaller ball without bending."></svg></div>
+<figcaption>Figure 5. The six columns of the table. Each circle is the half of the sky in front of the camera, with the black hole in the middle. The edge of the circle is 90° away from the middle. The dashed circle is the black ball without bending.</figcaption>
+</figure>
+
+
+<figure>
 <div class="svgfig" id="shBox"><svg id="shFig" role="img" aria-label="Rays sent backward from a camera at a chosen distance from a black hole: those inside a cone around the direction of the black hole fall in, forming the shadow."></svg></div>
 <div class="ctl">
   <label>camera at $r$ <input id="shR" type="range" min="1.1" max="20" step="0.01" value="6"> <b id="shROut"></b></label>
@@ -157,13 +181,19 @@ $$\sin\alpha = \frac{h/r}{E/\sqrt{1 - r_s/r}} = \frac br\sqrt{1 - \frac{r_s}{r}}
   <span><i class="swatch" style="border-color:var(--muted)"></i> rays that end on the horizon</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> the edge of the shadow</span>
 </div>
-<figcaption>Figure 2. Rays that a camera (left) sends out backward, in all directions. The gray ones end at the horizon, so the camera sees black there. The orange rays mark the edge of the shadow. Bring the camera closer than $1.5\,r_s$, and the shadow fills more than half of the sky.</figcaption>
+<figcaption>Figure 6. Rays that a camera (left) sends out backward, in all directions. The gray ones end at the horizon, so the camera sees black there. The orange rays mark the edge of the shadow. Bring the camera closer than $1.5\,r_s$, and the shadow fills more than half of the sky.</figcaption>
 </figure>
 
 <details class="worked"><summary>Worked example: the first photo of a black hole</summary>
 <p>M87* has $r_s = 1.92\times10^{13}$ m and is $5.18\times10^{23}$ m away. The width of its shadow is</p>
 $$\frac{2\cdot2.598\cdot1.92\times10^{13}}{5.18\times10^{23}} = 1.92\times10^{-10}\ \text{rad} = 39.7\ \text{microarcseconds}.$$
 <p>That is as small as an orange on the Moon, seen from the Earth. In 2019, the Event Horizon Telescope published a picture of it, taken with radio telescopes all over the Earth. It shows a glowing ring with a width of $42 \pm 3$ microarcseconds around a dark center. For Sagittarius A* in the Milky Way, the same formula gives 53, and the picture of 2022 shows a ring of $51.8 \pm 2.3$. A black hole that rotates has nearly the same size (chapter D).</p>
+
+<figure>
+<div class="svgfig" id="m87Box"><svg id="m87Fig" role="img" aria-label="Two black disks with their measured rings, at the same scale. M87*: the formula gives 39.7 microarcseconds, the measured ring is 42 plus or minus 3 wide. Sagittarius A*: 53 and 51.8 plus or minus 2.3."></svg></div>
+<figcaption>Figure 7. The two photos in numbers, at one scale. Black: the shadow from the formula. Orange: the width of the ring in the picture. The thickness of the orange line shows how uncertain the measurement is.</figcaption>
+</figure>
+
 </details>
 
 <h2 id="4">4. How much light bends</h2>
@@ -174,6 +204,12 @@ $$\text{bending} \approx \frac{2r_s}{b} = \frac{4GM}{c^2b} \quad\text{(in radian
 </div>
 <p>Compare it with the table of section 1. For $b = 8$ it gives 14.3° instead of 17.8°, for $b = 3$ it gives 38° instead of 99°. So it is good only for large $b$. For starlight that just touches the edge of the Sun, $b$ is 236,000 $r_s$, and there it is practically exact: <b>1.75 arcseconds</b>.</p>
 <p>This number made Einstein famous. If you treat light like a very fast ball and use Newton's gravity, you get only half of it. In 1919, Arthur Eddington and Frank Dyson organized two expeditions to a solar eclipse, when stars near the Sun become visible. The stars had moved by the full amount.</p>
+
+<figure>
+<div class="svgfig" id="sunBox"><svg id="sunFig" role="img" aria-label="Left: light of a star that touches the edge of the Sun, bent by 0.87 arcseconds with Newton and by 1.75 with Einstein, drawn much too strongly. Right: during an eclipse the star appears farther away from the Sun than it is, by one of these two amounts."></svg></div>
+<figcaption>Figure 8. Left: the light of a star touches the edge of the Sun. It is bent here about 50,000 times too much, so that you can see it. Right: what you see from the Earth during an eclipse. The star appears moved away from the Sun, and here the shift is drawn 100 times too large. The Sun itself has a radius of about 960″.</figcaption>
+</figure>
+
 <p>Why twice as much? Lesson B3 has the reason. Newton knows only the part of gravity that comes from <i>time</i>, from the slow clocks. In general relativity, <i>space</i> is curved just as much. An apple does not notice it, but light moves through space as fast as through time, and it feels both.</p>
 
 <details class="worked"><summary>Worked example: deriving $2r_s/b$ from the equation</summary>
@@ -208,13 +244,20 @@ $$u_1'' + u_1 = \frac{r_s}{2b^2}\left(2\sin^2\phi - 2\cos^2\phi + 1 + \cos^2\phi
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> weak field, $2r_s/b$</span>
   <span><i class="swatch dash" style="border-color:var(--green)"></i> Newton, $r_s/b$</span>
 </div>
-<figcaption>Figure 3. Bending against the distance from the critical value. Each step on the horizontal axis is a factor of 10. On the right, far away, the exact curve follows $2r_s/b$, which is twice Newton's line. On the left it follows a straight line that rises by 180° for each factor of 23.</figcaption>
+<figcaption>Figure 9. Bending against the distance from the critical value. Each step on the horizontal axis is a factor of 10. On the right, far away, the exact curve follows $2r_s/b$, which is twice Newton's line. On the left it follows a straight line that rises by 180° for each factor of 23.</figcaption>
 </figure>
 
 <details class="worked"><summary>Better formulas for the bending</summary>
 <p>The far formula is the first term of a series, the one that lesson <a href="A_01_vectors_and_derivatives.html#6">A1</a> promised. More terms make it better:</p>
 $$2\frac{r_s}{b} + \frac{15\pi}{16}\left(\frac{r_s}{b}\right)^2 + \frac{16}{3}\left(\frac{r_s}{b}\right)^3 + \dots$$
-<p>For $b = 8$, the three terms are 14.3°, 2.6° and 0.6°, together 17.6°. The exact value is 17.8°. Near $b_c$ no number of terms helps, but there is a formula for that side, too (Charles Darwin 1959, a grandson of the famous one, and Valerio Bozza 2002):</p>
+<p>For $b = 8$, the three terms are 14.3°, 2.6° and 0.6°, together 17.6°. The exact value is 17.8°.</p>
+
+<figure>
+<div class="svgfig" id="serBox"><svg id="serFig" role="img" aria-label="Bars for the terms of the series. For b equal to 8, 14.3 plus 2.6 plus 0.6 almost reach the exact 17.8 degrees. For b equal to 3, 38.2 plus 18.7 plus 11.3 are only 68 of the exact 99 degrees."></svg></div>
+<figcaption>Figure 10. The three terms, one after the other, and below them the exact value. For $b = 8$ almost nothing is missing. For $b = 3$, close to the critical value, a third is still missing.</figcaption>
+</figure>
+
+<p>Near $b_c$ no number of terms helps, but there is a formula for that side, too (Charles Darwin 1959, a grandson of the famous one, and Valerio Bozza 2002):</p>
 $$-\ln\left(\frac{b}{b_c} - 1\right) - 0.400.$$
 </details>
 
@@ -232,7 +275,7 @@ $$-\ln\left(\frac{b}{b_c} - 1\right) - 0.400.$$
   <span><i class="swatch" style="border-color:var(--purple)"></i> photon sphere</span>
   <span><i class="swatch" style="border-color:var(--green)"></i> where the rays meet</span>
 </div>
-<figcaption>Figure 4. Sixteen rays from a far star, all with the same $b$ (drag to rotate). They meet behind the black hole, at the green point. Somebody there sees a ring. Move $b$ closer to the critical value: the rays meet earlier, and in the end they wrap around and meet a second time, in front of the black hole.</figcaption>
+<figcaption>Figure 11. Sixteen rays from a far star, all with the same $b$ (drag to rotate). They meet behind the black hole, at the green point. Somebody there sees a ring. Move $b$ closer to the critical value: the rays meet earlier, and in the end they wrap around and meet a second time, in front of the black hole.</figcaption>
 </figure>
 
 <h2 id="5">5. The rings around the shadow</h2>
@@ -248,6 +291,12 @@ $$-\ln\left(\frac{b}{b_c} - 1\right) - 0.400.$$
 <p>The second image is 0.34 wide, the third only 0.01. The next ones are thinner still, and all of them together end at 2.598.</p>
 
 <figure>
+<div class="svgfig" id="imgBox"><svg id="imgFig" role="img" aria-label="Left: the images seen from above, to scale: the direct image from 3.47 outward, the second image as a ring from 2.743 to 3.083, the third as a thin line at 2.61. Right: the same along a line, enlarged, with the size of a pixel of 0.01."></svg></div>
+<figcaption>Figure 12. The table, to scale. Left: what you see from above. The dark gaps between the images belong to rays that find no gas. Right: a piece of the line from the center outward, enlarged. The small squares are pixels with the size 0.01, as in the example at the end of this section.</figcaption>
+</figure>
+
+
+<figure>
 <div class="svgfig" id="pgBox"><svg id="pgFig" role="img" aria-label="Left: a face-on image of a thin glowing disk around a black hole, with a dark shadow and thin bright rings near its edge. Right: brightness against impact parameter, split into the direct image and the first two lensed images."></svg></div>
 <div class="ctl">
   <label>inner edge of the disk <input id="pgR" type="range" min="1" max="6" step="0.01" value="3"> <b id="pgROut"></b></label>
@@ -261,7 +310,7 @@ $$-\ln\left(\frac{b}{b_c} - 1\right) - 0.400.$$
   <span><i class="swatch" style="border-color:var(--purple)"></i> photon ring, $n = 2$</span>
   <span><i class="swatch dash" style="border-color:var(--red)"></i> critical curve $b = b_c$</span>
 </div>
-<figcaption>Figure 5. Left: a thin, transparent disk seen from above, without any color shift. Right: its brightness against $b$, one color for each image. Press "zoom on the rings" to magnify the edge of the shadow 60 times. Then move the inner edge of the disk to 1: the dark area becomes smaller than the shadow, because now there is gas in front of it.</figcaption>
+<figcaption>Figure 13. Left: a thin, transparent disk seen from above, without any color shift. Right: its brightness against $b$, one color for each image. Press "zoom on the rings" to magnify the edge of the shadow 60 times. Then move the inner edge of the disk to 1: the dark area becomes smaller than the shadow, because now there is gas in front of it.</figcaption>
 </figure>
 
 <p>For a renderer, two things follow from this:</p>
@@ -381,6 +430,7 @@ $$\frac{0.34}{23.1\cdot23.1} = \frac{0.34}{534} = 0.00064.$$
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/gpu3d.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
@@ -497,7 +547,7 @@ function lgImpactFor(defl) {
   return 0.5 * (lo + hi);
 }
 
-// ---------------------------------------------------------------- Figure 1: a parallel beam
+// ---------------------------------------------------------------- Figure 2: a parallel beam
 
 var BM_BEAM = [0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.75, 3.1, 3.6, 4.2, 4.9, 5.7];
 var bm = { b: 4, presets: null };
@@ -624,7 +674,7 @@ function bmPreset3() {
   bmSet(bmPresets()[3]);
 }
 
-// ---------------------------------------------------------------- Figure 2: the shadow from a camera
+// ---------------------------------------------------------------- Figure 6: the shadow from a camera
 
 function shHalfAngle(r) {
   var s = BC / r * Math.sqrt(1 - 1 / r);
@@ -728,7 +778,7 @@ function shFmt(v) {
   return v.toFixed(2) + ' rₛ';
 }
 
-// ---------------------------------------------------------------- Figure 3: deflection angle
+// ---------------------------------------------------------------- Figure 9: deflection angle
 
 var df = { table: null };
 
@@ -804,7 +854,7 @@ function dfFmt(v) {
   return fgSci(Math.pow(10, v), 1);
 }
 
-// ---------------------------------------------------------------- Figure 4: a ring of rays in 3D
+// ---------------------------------------------------------------- Figure 11: a ring of rays in 3D
 
 var RG_N = 16;
 var RG_X0 = 15;
@@ -906,7 +956,7 @@ function rgFmt(v) {
   return fgSci(Math.pow(10, v), 1);
 }
 
-// ---------------------------------------------------------------- Figure 5: the photon ring
+// ---------------------------------------------------------------- Figure 13: the photon ring
 
 var PG_FULL = { b0: 0, b1: 6.5, n: 1300 };
 var PG_ZOOM = { b0: 2.555, b1: 2.765, n: 4200 };
@@ -1117,7 +1167,369 @@ function pgSetView(k) {
   pgDraw();
 }
 
+// ---------------------------------------------------------------- Figure 1: the seven rays of the table
+
+// Points of a ray that comes from the left at the height b, and the angle by which it is bent. RK4 for u'' = 1.5 u^2 - u.
+function rayTrace(b) {
+  var u = 0;
+  var w = 1 / b;
+  var phi = 0;
+  var d = 0.005;
+  var pts = [];
+  while (phi < 12) {
+    var k1 = 1.5 * u * u - u;
+    var u2 = u + d / 2 * w;
+    var w2 = w + d / 2 * k1;
+    var k2 = 1.5 * u2 * u2 - u2;
+    var u3 = u + d / 2 * w2;
+    var w3 = w + d / 2 * k2;
+    var k3 = 1.5 * u3 * u3 - u3;
+    var u4 = u + d * w3;
+    var w4 = w + d * k3;
+    var k4 = 1.5 * u4 * u4 - u4;
+    u += d / 6 * (w + 2 * w2 + 2 * w3 + w4);
+    w += d / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
+    phi += d;
+    if (u <= 0.004) {
+      if (phi > 1) {
+        break;
+      }
+      continue;
+    }
+    pts.push([-Math.cos(phi) / u, Math.sin(phi) / u]);
+    if (u >= 1) {
+      break;
+    }
+  }
+  return pts;
+}
+
+// A panel of its own scale: x0 to x1 and y0 to y1 of the plane, fitted into the box.
+function rayView(b, x0, x1, y0, y1) {
+  var unit = Math.min((b.w + 40) / (x1 - x0), (b.h + 16) / (y1 - y0));
+  return { unit: unit, ox: b.left - x0 * unit, oy: b.y - 6 + y1 * unit, x0: x0, x1: x1, y0: y0, y1: y1 };
+}
+
+function rayHole(svg, v) {
+  fgCircle(svg, pnX(v, 0), pnY(v, 0), 1.5 * v.unit, { fill: 'none', stroke: 'var(--purple)', width: 1.4, dash: '5 4' });
+  fgCircle(svg, pnX(v, 0), pnY(v, 0), v.unit, { fill: '#000', stroke: 'var(--muted)', width: 1.4 });
+}
+
+// The part of the ray inside the panel, with an arrow at its end if it leaves.
+function rayPath(svg, v, pts, color, width) {
+  var inside = [];
+  var i;
+  for (i = 0; i < pts.length; i++) {
+    var p = pts[i];
+    if (p[0] >= v.x0 && p[0] <= v.x1 && p[1] >= v.y0 && p[1] <= v.y1) {
+      inside.push(p);
+    }
+  }
+  pnPath(svg, v, inside, { stroke: color, width: width });
+  var a = inside[inside.length - 8];
+  var b = inside[inside.length - 1];
+  if (Math.hypot(b[0], b[1]) > 1.1) {
+    var len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    var k = 4 / v.unit / len;
+    pnArrow(svg, v, b[0] - k * (b[0] - a[0]), b[1] - k * (b[1] - a[1]), b[0] + 2 * k * (b[0] - a[0]), b[1] + 2 * k * (b[1] - a[1]), color, width, 12);
+  }
+  return b;
+}
+
+function rayDraw() {
+  var svg = document.getElementById('rayFig');
+  var boxes = pnBoxes(svg, [1.2, 1], 250, 20);
+  var v = rayView(boxes[0], -10.5, 13.5, -7.2, 8.9);
+  var colors = ['var(--blue)', 'var(--green)', 'var(--orange)', 'var(--red)'];
+  var bs = [8, 5, 4, 3];
+  var i;
+  pnTitle(svg, boxes[0], '*b* = 8, 5, 4 and 3', 'var(--ink)');
+  rayHole(svg, v);
+  for (i = 0; i < 4; i++) {
+    rayPath(svg, v, rayTrace(bs[i]), colors[i], 2.4);
+  }
+  pnLabel(svg, v, 7.4, 6.3, 0, -8, '8: bent by 18°', colors[0], 13.5, 'start', 700);
+  pnLabel(svg, v, 7.6, 1.2, 0, -9, '5: 34°', colors[1], 13.5, 'start', 700);
+  pnLabel(svg, v, 9.1, -3.6, 9, -2, '4: 49°', colors[2], 13.5, 'start', 700);
+  pnLabel(svg, v, 1.9, -6, 12, 6, '3: 99°', colors[3], 13.5, 'start', 700);
+  v = rayView(boxes[1], -6, 4.6, -3.6, 3.55);
+  pnTitle(svg, boxes[1], '*b* = 2.68, 2.60 and 2.59', 'var(--ink)');
+  rayHole(svg, v);
+  rayPath(svg, v, rayTrace(2.68), 'var(--blue)', 2.2);
+  rayPath(svg, v, rayTrace(2.6), 'var(--orange)', 2.2);
+  var end = rayPath(svg, v, rayTrace(2.59), 'var(--red)', 2.2);
+  pnDot(svg, v, end[0], end[1], 5, 'var(--red)');
+  pnLabel(svg, v, -5.9, -2.6, 0, 20, '2.68: turns back, 179°', 'var(--blue)', 13.5, 'start', 700);
+  pnLabel(svg, v, 1.0, 2.75, 0, 0, '2.60: goes around', 'var(--orange)', 13.5, 'start', 700);
+  pnLabel(svg, v, 1.5, 2.75, 0, 17, '  once, 390°', 'var(--orange)', 13.5, 'start', 700);
+  pnLabel(svg, v, 1.6, -2.1, 0, 5, '2.59: falls in', 'var(--red)', 13.5, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 3: a millionth beside the photon sphere
+
+// The ray that starts at the distance d from the circle r = 1.5 and moves away from it.
+function errTrace(d, limit) {
+  var u = 2 / 3 - d / 2.25;
+  var w = -d / 2.25;
+  var phi = 0;
+  var s = 0.01;
+  var pts = [[1.5 + d, 0]];
+  while (u < 1 && u > 1 / limit) {
+    // one step of the midpoint rule
+    var um = u + s / 2 * w;
+    var wm = w + s / 2 * (1.5 * u * u - u);
+    u += s * wm;
+    w += s * (1.5 * um * um - um);
+    phi += s;
+    pts.push([Math.cos(phi) / u, Math.sin(phi) / u]);
+  }
+  return pts;
+}
+
+function errTick(e) {
+  var names = ['1', '0.1', '0.01', '0.001', '0.0001', '0.00001', '0.000001', '10^{−7}', '10^{−8}'];
+  return names[-e];
+}
+
+function errDraw() {
+  var svg = document.getElementById('errFig');
+  var boxes = pnBoxes(svg, [0.95, 1.05], 236, 24);
+  var v = rayView(boxes[0], -2.5, 3.7, -1.75, 2.85);
+  pnTitle(svg, boxes[0], 'Two rays', 'var(--ink)');
+  fgCircle(svg, pnX(v, 0), pnY(v, 0), v.unit, { fill: '#000', stroke: 'var(--muted)', width: 1.4 });
+  rayPath(svg, v, errTrace(1e-6, 40), 'var(--orange)', 2.6);
+  var end = rayPath(svg, v, errTrace(-1e-6, 40), 'var(--blue)', 2.6);
+  pnDot(svg, v, end[0], end[1], 5, 'var(--blue)');
+  pnDot(svg, v, 1.5, 0, 5.5, 'var(--ink)');
+  pnLabel(svg, v, 1.5, 0, 11, 5, 'start', 'var(--ink)', 13.5, 'start', 700);
+  pnLabel(svg, v, 2.1, 1.6, 0, 0, '0.000001', 'var(--orange)', 13.5, 'start', 700);
+  pnLabel(svg, v, 2.1, 1.6, 0, 17, 'too far out', 'var(--orange)', 13.5, 'start', 700);
+  pnLabel(svg, v, 0, 0, 0, 5, '0.000001', '#8ec1ff', 12.5, 'middle', 700).removeAttribute('stroke');
+  pnLabel(svg, v, 0, 0, 0, 20, 'too far in', '#8ec1ff', 12.5, 'middle', 700).removeAttribute('stroke');
+  // right: the table on a logarithmic scale
+  var b = boxes[1];
+  var box = { x: b.x + 26, y: b.y, w: b.w - 26, h: b.h };
+  var s = { x: fgScale(0, 2.35, box.x, box.x + box.w), y: fgScale(-6.4, 0.2, box.y + box.h, box.y) };
+  pnTitle(svg, b, 'Distance from the circle', 'var(--ink)');
+  fgAxes(svg, box, s.x, s.y, { xTicks: [0, 1, 2], yTicks: [0, -1, -2, -3, -4, -5, -6], xFmt: String, yFmt: errTick, xLabel: 'turns' });
+  var k = 2 * Math.PI * Math.LOG10E;
+  fgLine(svg, s.x(0), s.y(-6), s.x(2.1), s.y(-6 + 2.1 * k), 'var(--ink)', 2.4);
+  fgCircle(svg, s.x(0), s.y(-6), 6, { fill: 'var(--red)' });
+  fgCircle(svg, s.x(1), s.y(-6 + k), 6, { fill: 'var(--red)' });
+  fgCircle(svg, s.x(2), s.y(-6 + 2 * k), 6, { fill: 'var(--red)' });
+  pnNote(svg, s, 0, -6, 13, 4, '0.000001', 'var(--red)', 'start');
+  pnNote(svg, s, 1, -6 + k, 12, 14, '0.0005', 'var(--red)', 'start');
+  pnNote(svg, s, 2, -6 + 2 * k, -11, -3, '0.29', 'var(--red)', 'end');
+  pnNote(svg, s, 0.5, -6 + k / 2, -10, -8, '× 535', 'var(--ink)', 'end');
+  pnNote(svg, s, 1.5, -6 + 1.5 * k, -10, -8, '× 535', 'var(--ink)', 'end');
+}
+
+// ---------------------------------------------------------------- Figure 4: the error of a float
+
+function gpuDraw() {
+  var svg = document.getElementById('gpuFig');
+  var b = pnBoxes(svg, [1], 210, 0)[0];
+  var box = { x: b.x + 26, y: b.y, w: b.w - 26, h: b.h };
+  var s = { x: fgScale(0, 3.2, box.x, box.x + box.w), y: fgScale(-8, 0.8, box.y + box.h, box.y) };
+  pnTitle(svg, b, 'Error of a 32-bit float', 'var(--ink)');
+  fgAxes(svg, box, s.x, s.y, { xTicks: [0, 0.5, 1, 1.5, 2, 2.5, 3], yTicks: [0, -1, -2, -3, -4, -5, -6, -7, -8], xFmt: String, yFmt: errTick, xLabel: 'turns around the photon sphere' });
+  var y0 = Math.log10(6e-8);
+  var k = 2 * Math.PI * Math.LOG10E;
+  var end = -y0 / k;
+  fgPath(svg, [[s.x(end), box.y], [box.x + box.w, box.y], [box.x + box.w, box.y + box.h], [s.x(end), box.y + box.h]], { close: true, fill: 'var(--red)', fillOpacity: 0.1, stroke: 'none', width: 0 });
+  fgLine(svg, s.x(end), box.y, s.x(end), box.y + box.h, 'var(--red)', 2, { dash: '6 4' });
+  fgLine(svg, s.x(0), s.y(y0), s.x(end), s.y(0), 'var(--blue)', 2.8);
+  fgCircle(svg, s.x(0), s.y(y0), 6, { fill: 'var(--blue)' });
+  fgCircle(svg, s.x(end), s.y(0), 6, { fill: 'var(--red)' });
+  pnNote(svg, s, 0, y0, 14, 14, '6×10^{−8} at the start', 'var(--blue)', 'start');
+  pnNote(svg, s, end, 0, -14, -5, 'as large as the number itself', 'var(--red)', 'end');
+  pnNote(svg, s, end, -4, 8, 0, '2.6 turns', 'var(--red)', 'start');
+  pnNote(svg, s, end, -4, 8, 20, 'lost', 'var(--red)', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 5: the shadow from six distances
+
+function fshDraw() {
+  var svg = document.getElementById('fshFig');
+  var W = Math.max(200, svg.parentNode.clientWidth || 600);
+  var step = W / 6;
+  var R = step / 2 - 6;
+  fgSetup(svg, W / (2 * R + 74));
+  var radii = [20, 10, 5, 3, 2, 1.5];
+  var i;
+  for (i = 0; i < 6; i++) {
+    var r = radii[i];
+    var cx = step * (i + 0.5);
+    var cy = 24 + R;
+    var shadow = r === 1.5 ? 90 : Math.asin(1.5 * Math.sqrt(3) / r * Math.sqrt(1 - 1 / r)) * 180 / Math.PI;
+    var plain = Math.asin(1 / r) * 180 / Math.PI;
+    fgText(svg, cx, 14, '*r* = ' + r, { fill: 'var(--ink)', size: 14, weight: 700, anchor: 'middle' });
+    fgCircle(svg, cx, cy, R, { fill: 'var(--gold)', fillOpacity: 0.22, stroke: 'var(--muted)', width: 1.4 });
+    fgCircle(svg, cx, cy, R * shadow / 90, { fill: '#000', stroke: 'var(--muted)', width: 1 });
+    fgCircle(svg, cx, cy, R * plain / 90, { fill: 'none', stroke: '#ff9a52', width: 1.8, dash: '4 3' });
+    fgText(svg, cx, cy + R + 21, fgFmt(shadow, shadow === 90 || Math.abs(shadow - 45) < 0.01 ? 0 : 1) + '°', { fill: 'var(--ink)', size: 15, weight: 700, anchor: 'middle' });
+    fgText(svg, cx, cy + R + 41, fgFmt(plain, r === 2 ? 0 : 1) + '°', { fill: 'var(--orange)', size: 13.5, weight: 700, anchor: 'middle' });
+  }
+}
+
+// ---------------------------------------------------------------- Figure 7: two photos in numbers
+
+function m87Panel(svg, cx, cy, k, name, shadow, ring, error, str) {
+  fgCircle(svg, cx, cy, ring / 2 * k, { fill: 'none', stroke: 'var(--orange)', width: error * k, opacity: 0.65 });
+  fgCircle(svg, cx, cy, shadow / 2 * k, { fill: '#000', fillOpacity: 0.88, stroke: 'none', width: 0 });
+  fgCircle(svg, cx, cy, ring / 2 * k, { fill: 'none', stroke: 'var(--orange)', width: 2.4 });
+  fgText(svg, cx, 17, name, { fill: 'var(--ink)', size: 14.5, weight: 700, anchor: 'middle' });
+  fgArrow(svg, cx, cy, cx - shadow / 2 * k, cy, '#fff', 1.8, 9);
+  fgArrow(svg, cx, cy, cx + shadow / 2 * k, cy, '#fff', 1.8, 9);
+  fgText(svg, cx, cy - 10, String(shadow), { fill: '#fff', size: 15, weight: 700, anchor: 'middle' });
+  fgText(svg, cx, cy + 24, 'formula', { fill: '#fff', size: 13, anchor: 'middle' });
+  fgText(svg, cx, cy + 53 / 2 * k + 34, 'measured: ' + str, { fill: 'var(--orange)', size: 14.5, weight: 700, anchor: 'middle' });
+}
+
+function m87Draw() {
+  var svg = document.getElementById('m87Fig');
+  var W = Math.max(200, svg.parentNode.clientWidth || 600);
+  fgSetup(svg, W / 276);
+  var k = 3.7;
+  m87Panel(svg, W * 0.27, 134, k, 'M87∗', 39.7, 42, 3, '42 ± 3');
+  m87Panel(svg, W * 0.7, 134, k, 'Sagittarius A∗', 53, 51.8, 2.3, '51.8 ± 2.3');
+  fgText(svg, W - 4, 270, 'in microarcseconds', { fill: 'var(--muted)', size: 13, anchor: 'end' });
+}
+
+// ---------------------------------------------------------------- Figure 8: starlight at the edge of the Sun
+
+function sunDraw() {
+  var svg = document.getElementById('sunFig');
+  var boxes = pnBoxes(svg, [1.25, 0.75], 214, 24);
+  var b = boxes[0];
+  pnTitle(svg, b, 'The path of the light', 'var(--ink)');
+  var R = 34;
+  var cx = b.left + 128;
+  var y = b.y + 48;
+  var len = b.left + b.w + 26 - cx;
+  var full = 1.7480 * 50000 / 3600 * Math.PI / 180;
+  fgCircle(svg, cx, y + R, R, { fill: 'var(--gold)', fillOpacity: 0.85 });
+  fgText(svg, cx, y + 2 * R + 19, 'the Sun', { fill: 'var(--gold)', size: 13.5, weight: 700, anchor: 'middle' });
+  fgLine(svg, cx, y, cx + len, y, 'var(--muted)', 1.6, { dash: '5 4' });
+  fgLine(svg, b.left + 16, y, cx, y, 'var(--ink)', 2.6);
+  fgArrow(svg, cx, y, cx + len * Math.cos(full / 2), y + len * Math.sin(full / 2), 'var(--blue)', 2.6, 12);
+  fgArrow(svg, cx, y, cx + len * Math.cos(full), y + len * Math.sin(full), 'var(--orange)', 2.8, 12);
+  fgCircle(svg, b.left + 9, y, 5.5, { fill: 'var(--ink)' });
+  fgText(svg, b.left + 4, y - 13, 'star', { fill: 'var(--ink)', size: 13.5, weight: 700 });
+  fgText(svg, cx + len * 0.99, y - 8, 'without bending', { fill: 'var(--muted)', size: 13, anchor: 'end' });
+  fgText(svg, cx + len * 0.99, y + len * Math.sin(full / 2) + 20, 'Newton 0.87″', { fill: 'var(--blue)', size: 14, weight: 700, anchor: 'end', halo: true });
+  fgText(svg, cx + len * 0.78, y + len * Math.sin(full) + 2, 'Einstein 1.75″', { fill: 'var(--orange)', size: 14, weight: 700, anchor: 'end', halo: true });
+  // right: the sky during an eclipse
+  b = boxes[1];
+  pnTitle(svg, b, 'In the sky', 'var(--ink)');
+  var S = 168;
+  var k = S / 960;
+  var sx = b.left + 12;
+  var sy = b.y + b.h - 4;
+  var pts = [];
+  var i;
+  for (i = 0; i <= 40; i++) {
+    var a = Math.PI / 2 * i / 40;
+    pts.push([sx + S * Math.cos(a), sy - S * Math.sin(a)]);
+  }
+  var area = pts.slice();
+  area.push([sx, sy]);
+  fgPath(svg, area, { close: true, fill: '#000', fillOpacity: 0.85, stroke: 'none', width: 0 });
+  fgPath(svg, pts, { stroke: 'var(--gold)', width: 3 });
+  fgText(svg, sx + 18, sy - 56, 'the Sun, covered', { fill: '#fff', size: 13 });
+  fgText(svg, sx + 18, sy - 38, 'by the Moon', { fill: '#fff', size: 13 });
+  var c = Math.cos(1.02);
+  var d = Math.sin(1.02);
+  var shifts = [0, 87.4, 174.8];
+  var colors = ['var(--ink)', 'var(--blue)', 'var(--orange)'];
+  var names = ['the real place', '0.87″', '1.75″'];
+  for (i = 2; i >= 0; i--) {
+    var q = S + 4 + shifts[i] * k;
+    fgCircle(svg, sx + q * c, sy - q * d, 5.5, { fill: colors[i] });
+    fgText(svg, sx + q * c + 13, sy - q * d + 5 + (i === 0 ? 4 : (i === 1 ? 1 : -2)), names[i], { fill: colors[i], size: 13.5, weight: 700, halo: true });
+  }
+}
+
+// ---------------------------------------------------------------- Figure 10: the terms of the series
+
+function serPanel(svg, b, title, max, ticks, terms, exact, sum, strs) {
+  var s = fgScale(0, max, b.x - 26, b.x + b.w);
+  var colors = ['var(--blue)', 'var(--green)', 'var(--orange)'];
+  var at = 0;
+  var i;
+  pnTitle(svg, b, title, 'var(--ink)');
+  fgAxes(svg, { x: b.x - 26, y: b.y - 2, w: b.w + 26, h: b.h + 2 }, s, fgScale(0, 1, b.y + b.h, b.y), { xTicks: ticks, xFmt: String, xLabel: 'degrees' });
+  for (i = 0; i < 3; i++) {
+    fgPath(svg, [[s(at), b.y + 26], [s(at + terms[i]), b.y + 26], [s(at + terms[i]), b.y + 52], [s(at), b.y + 52]], { close: true, fill: colors[i], fillOpacity: 0.7, stroke: 'var(--card)', width: 1.4 });
+    fgText(svg, s(at + terms[i] / 2) + strs[i][1], b.y + 19, strs[i][0], { fill: colors[i], size: 14, weight: 700, anchor: 'middle' });
+    at += terms[i];
+  }
+  fgText(svg, s(at) + 8, b.y + 44, sum, { fill: 'var(--ink)', size: 14, weight: 700, halo: true });
+  fgPath(svg, [[s(0), b.y + 66], [s(exact), b.y + 66], [s(exact), b.y + 92], [s(0), b.y + 92]], { close: true, fill: 'var(--muted)', fillOpacity: 0.6, stroke: 'none', width: 0 });
+  fgText(svg, s(0) + 10, b.y + 84, 'exact: ' + exact + '°', { fill: 'var(--ink)', size: 14, weight: 700, halo: true });
+}
+
+function serDraw() {
+  var svg = document.getElementById('serFig');
+  var boxes = pnBoxes(svg, [1, 1], 108, 24);
+  serPanel(svg, boxes[0], '*b* = 8', 21.5, [0, 5, 10, 15, 20], [14.32, 2.64, 0.6], 17.8, '17.6°', [['14.3', 0], ['2.6', -4], ['0.6', 6]]);
+  serPanel(svg, boxes[1], '*b* = 3', 116, [0, 20, 40, 60, 80, 100], [38.2, 18.75, 11.3], 99, '68°', [['38.2', 0], ['18.7', 0], ['11.3', 0]]);
+}
+
+// ---------------------------------------------------------------- Figure 12: three images of a disk
+
+function imgBand(svg, s, a, b, y0, y1, color) {
+  fgPath(svg, [[s(a), y0], [s(b), y0], [s(b), y1], [s(a), y1]], { close: true, fill: color, fillOpacity: 0.75, stroke: 'none', width: 0 });
+}
+
+function imgDraw() {
+  var svg = document.getElementById('imgFig');
+  var boxes = pnBoxes(svg, [0.72, 1.28], 226, 24);
+  var b = boxes[0];
+  var R = (b.h + 18) / 2;
+  var k = R / 4.4;
+  var cx = b.left + R + 2;
+  var cy = b.y + R - 4;
+  pnTitle(svg, b, 'From above', 'var(--ink)');
+  fgCircle(svg, cx, cy, R, { fill: 'var(--orange)', fillOpacity: 0.7 });
+  fgCircle(svg, cx, cy, 3.47 * k, { fill: '#000' });
+  fgCircle(svg, cx, cy, (2.743 + 3.083) / 2 * k, { fill: 'none', stroke: 'var(--blue)', width: 0.34 * k });
+  fgCircle(svg, cx, cy, 2.609 * k, { fill: 'none', stroke: 'var(--red)', width: 1.2 });
+  fgText(svg, cx, cy + 5, 'black', { fill: '#fff', size: 13.5, anchor: 'middle' });
+  // right: a piece of the radius
+  b = boxes[1];
+  var s = fgScale(2.55, 3.62, b.x - 22, b.x + b.w);
+  var y0 = b.y + 62;
+  var y1 = b.y + 150;
+  var i;
+  pnTitle(svg, b, 'Enlarged', 'var(--ink)');
+  fgEl('rect', { x: s(2.55), y: y0, width: s(3.62) - s(2.55), height: y1 - y0, fill: '#000' }, svg);
+  imgBand(svg, s, 3.47, 3.62, y0, y1, 'var(--orange)');
+  imgBand(svg, s, 2.743, 3.083, y0, y1, 'var(--blue)');
+  imgBand(svg, s, 2.604, 2.614, y0, y1, 'var(--red)');
+  for (i = 0; i < 107; i++) {
+    fgEl('rect', { x: s(2.55 + 0.01 * i) + 0.4, y: y1 + 5, width: s(2.56) - s(2.55) - 0.8, height: s(2.56) - s(2.55) - 0.8, fill: 'var(--muted)', opacity: 0.6 }, svg);
+  }
+  fgText(svg, s(3.62), y1 + 28, 'pixels', { fill: 'var(--muted)', size: 13, anchor: 'end' });
+  fgLine(svg, s(2.598), y0 - 10, s(2.598), y1 + 34, 'var(--ink)', 1.6, { dash: '4 3' });
+  fgText(svg, s(2.598) - 6, y1 + 51, 'edge of the shadow: 2.598', { fill: 'var(--ink)', size: 13.5, weight: 700 });
+  fgText(svg, s(2.609) + 1, y0 - 34, 'third image', { fill: 'var(--red)', size: 14, weight: 700 });
+  fgText(svg, s(2.609) + 1, y0 - 17, '2.604 to 2.614', { fill: 'var(--red)', size: 13 });
+  fgText(svg, s(2.913) + 8, y0 - 34, 'second image', { fill: 'var(--blue)', size: 14, weight: 700, anchor: 'middle' });
+  fgText(svg, s(2.913) + 8, y0 - 17, '2.743 to 3.083', { fill: 'var(--blue)', size: 13, anchor: 'middle' });
+  fgText(svg, s(3.62), y0 - 34, 'direct image', { fill: 'var(--orange)', size: 14, weight: 700, anchor: 'end' });
+  fgText(svg, s(3.62), y0 - 17, 'from 3.47', { fill: 'var(--orange)', size: 13, anchor: 'end' });
+}
+
 function b8Init() {
+  fgOnResize(document.getElementById('rayBox'), rayDraw);
+  fgOnResize(document.getElementById('errBox'), errDraw);
+  fgOnResize(document.getElementById('gpuBox'), gpuDraw);
+  fgOnResize(document.getElementById('fshBox'), fshDraw);
+  fgOnResize(document.getElementById('m87Box'), m87Draw);
+  fgOnResize(document.getElementById('sunBox'), sunDraw);
+  fgOnResize(document.getElementById('serBox'), serDraw);
+  fgOnResize(document.getElementById('imgBox'), imgDraw);
   fgOnResize(document.getElementById('bmBox'), bmDraw);
   fgRange('bmB', bmFmt, bmSlider);
   document.getElementById('bmBOut').textContent = bmFmt(fgValue('bmB'));

@@ -42,6 +42,12 @@ $$\vect a = (a_x, a_y, a_z), \qquad |\vect a| = \sqrt{a_x^2 + a_y^2 + a_z^2}.$$
 </ul>
 <p>A <b>unit vector</b> is a vector of length 1, and a hat marks it: $\uvec u$. Divide any vector by its length and you get the unit vector in its direction: $(3, 4)/5 = (0.6, 0.8)$. HLSL calls this <code>normalize</code>. The unit vectors along the three axes are written $\uvec x$, $\uvec y$ and $\uvec z$.</p>
 
+<figure>
+<div class="svgfig" id="vecBox"><svg id="vecFig" role="img" aria-label="Three drawings. Adding: (3, 4) and then (1, -2) lead to (4, 2). Twice as long: (3, 4) becomes (6, 8). Unit vector: (0.6, 0.8) lies on the arrow (3, 4) and ends on the circle of radius 1."></svg></div>
+<figcaption>Figure 1. The three examples, all at the same scale. Left: the second arrow starts where the first one ends. Middle: the arrow (blue) and twice the arrow (orange). Right: the unit vector (green) has the same direction as $(3, 4)$, but it ends on the circle with the radius 1.</figcaption>
+</figure>
+
+
 <h3>Position, distance and velocity</h3>
 <p>Now the light ray that we follow through this page. The black hole sits at the origin $O$. To keep the numbers simple, the ray moves in a plane, so two components are enough.</p>
 
@@ -67,7 +73,7 @@ $$\vect a = (a_x, a_y, a_z), \qquad |\vect a| = \sqrt{a_x^2 + a_y^2 + a_z^2}.$$
   <line x1="144" y1="154" x2="218" y2="160" stroke="var(--blue)" stroke-width="1" stroke-opacity="0.6"/>
   <text x="196" y="66" font-size="14" fill="var(--orange)">velocity <tspan font-weight="700">v</tspan></text>
 </svg>
-<figcaption>Figure 1. The ray of this page. The position arrow goes from the black hole to the ray. The velocity arrow shows how far the ray moves in one unit of time.</figcaption>
+<figcaption>Figure 2. The ray of this page. The position arrow goes from the black hole to the ray. The velocity arrow shows how far the ray moves in one unit of time.</figcaption>
 </figure>
 
 <ul>
@@ -80,6 +86,12 @@ $$\vect a = (a_x, a_y, a_z), \qquad |\vect a| = \sqrt{a_x^2 + a_y^2 + a_z^2}.$$
 <div class="callout">
 <b>The numbers depend on the axes, the arrow does not.</b> The arrow $(3, 4)$ has length 5. Now turn the axes so that the new $x$ axis lies along the arrow. The same arrow is then $(5, 0)$. The numbers are different, but the arrow and its length did not change. Keep this in mind: most of chapter A is about telling the arrow apart from the numbers that describe it.
 </div>
+
+
+<figure>
+<div class="svgfig" id="axsBox"><svg id="axsFig" role="img" aria-label="The same arrow twice. Left: with the usual axes it is 3 to the right and 4 up. Right: the x axis is turned so that it lies along the arrow, and the arrow is 5 along it and 0 to the side."></svg></div>
+<figcaption>Figure 3. One arrow and two pairs of axes. Left: 3 along $x$ and 4 along $y$. Right: the axes are turned, and the same arrow is 5 along the new $x$ axis and 0 along the new $y$ axis. The arrow itself is in the same place in both drawings.</figcaption>
+</figure>
 
 <h2 id="2">2. The dot product: how much two vectors agree</h2>
 
@@ -95,6 +107,12 @@ $$\vect a\cdot\vect b = |\vect a|\,|\vect b|\cos\theta.$$
 <tr><td>zero</td><td>exactly $90°$</td><td>are perpendicular: there is no shadow</td></tr>
 <tr><td>negative</td><td>more than $90°$</td><td>point roughly opposite ways: the shadow falls backward</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="shdBox"><svg id="shdFig" role="img" aria-label="Left: a = (4, 0) and b = (2, 3). The shadow of b on a is 2 long. Right: both arrows turned by 30 degrees. The numbers are different, but the lengths 4 and 2 are the same."></svg></div>
+<figcaption>Figure 4. Left: the example with $\vect a = (4, 0)$ and $\vect b = (2, 3)$. The green shadow is 2 long, and $4\cdot2 = 8$. Right: both arrows turned by 30°. All four numbers have changed, but $\vect a$ is still 4 long and the shadow is still 2 long. So the dot product is still 8: $3.46\cdot0.23 + 2\cdot3.60 = 8$.</figcaption>
+</figure>
+
 <p>Two special cases are used all the time:</p>
 <ul>
 <li><b>A vector with itself</b> gives its squared length: $\vect a\cdot\vect a = |\vect a|^2$. The shader computes <code>dot(pos, pos)</code> to get $r^2$ without a square root.</li>
@@ -106,6 +124,12 @@ $$\vect r\cdot\vect v = 3\cdot(-2) + 4\cdot0.5 = -4.$$
 <p>The arrow $\vect r$ points away from the black hole. The negative sign says that $\vect v$ goes backward along $\vect r$, so toward the black hole. Yes, the ray is coming closer. The shader uses exactly this test. (Section 5 proves that the sign is always right.)</p>
 
 <figure>
+<div class="svgfig" id="bckBox"><svg id="bckFig" role="img" aria-label="The ray at (3, 4) with its velocity (-2, 0.5). The shadow of the velocity on the line from O through the ray is 0.8 long and points toward O."></svg></div>
+<figcaption>Figure 5. The same test as a drawing. The shadow of $\vect v$ on the line through $O$ and the ray is 0.8 long, and it falls backward, toward the black hole. With the length 5 of $\vect r$, the dot product is $5\cdot(-0.8) = -4$.</figcaption>
+</figure>
+
+
+<figure>
 <div class="svgfig dragfig" id="dotBox"><svg id="dotFig" role="img" aria-label="Two draggable vectors a and b, with the projection of b onto a and the parallelogram they span."></svg></div>
 <div class="panel" id="dotRead"></div>
 <div class="legend">
@@ -114,7 +138,7 @@ $$\vect r\cdot\vect v = 3\cdot(-2) + 4\cdot0.5 = -4.$$
   <span><i class="swatch" style="border-color:var(--green)"></i> projection (shadow) of $\vect b$ on $\vect a$</span>
   <span><i class="dot" style="background:var(--purple);opacity:.45"></i> parallelogram, area $|\vect a\times\vect b|$</span>
 </div>
-<figcaption>Figure 2. Drag the tips of $\vect a$ and $\vect b$. The dot product is the length of $\vect a$ times the length of the green shadow. Move $\vect b$ until the shadow falls backward, and the sign turns negative. The shaded area belongs to the cross product, which comes in section 3.</figcaption>
+<figcaption>Figure 6. Drag the tips of $\vect a$ and $\vect b$. The dot product is the length of $\vect a$ times the length of the green shadow. Move $\vect b$ until the shadow falls backward, and the sign turns negative. The shaded area belongs to the cross product, which comes in section 3.</figcaption>
 </figure>
 
 <h3 id="matrix">A matrix times a vector: one dot product per row</h3>
@@ -126,6 +150,12 @@ $$M_{i1}\,v_1 + M_{i2}\,v_2 = \sum_j M_{ij}\,v_j.$$
 <p><b>What does a matrix do to an arrow?</b> Put in $\uvec x = (1, 0)$, and the result is $(2, 0)$, the first column. Put in $\uvec y = (0, 1)$, and the result is $(1, 3)$, the second column. So the columns show where the two axis arrows land. Our vector $(4, 5)$ is 4 steps of $\uvec x$ and 5 steps of $\uvec y$, so it lands at 4 steps of the first column and 5 steps of the second:</p>
 $$4\begin{pmatrix}2\\ 0\end{pmatrix} + 5\begin{pmatrix}1\\ 3\end{pmatrix} = \begin{pmatrix}13\\ 15\end{pmatrix}.$$
 <p>The result is the same as before. In this way a matrix stretches, tilts and turns the whole plane.</p>
+
+<figure>
+<div class="svgfig" id="mtvBox"><svg id="mtvFig" role="img" aria-label="Left: the vector (4, 5) as 4 blue steps to the right and 5 orange steps up. Right: the blue step has become (2, 0) and the orange one (1, 3). Again 4 blue and 5 orange steps, and they lead to (13, 15)."></svg></div>
+<figcaption>Figure 7. What the matrix does to $(4, 5)$. Left, before: 4 blue steps and 5 orange steps. Right, after: each blue step is now $(2, 0)$ and each orange step is $(1, 3)$. The number of steps has not changed, and they lead to $(13, 15)$.</figcaption>
+</figure>
+
 <p>Four terms come back in the next lessons:</p>
 <ul>
 <li>A <b>diagonal</b> matrix has zeros everywhere except on the diagonal from the top left to the bottom right. $\operatorname{diag}(4, 1)$ is short for $\begin{pmatrix}4 & 0\\ 0 & 1\end{pmatrix}$. It multiplies the first component by 4 and the second by 1.</li>
@@ -180,6 +210,12 @@ $$\vect a\times\vect b = (a_y b_z - a_z b_y,\;\; a_z b_x - a_x b_z,\;\; a_x b_y 
 </ul>
 <p>When both arrows lie in the $xy$ plane, only the last component is left, $a_x b_y - a_y b_x$. For $\vect a = (4, 0)$ and $\vect b = (2, 3)$ it is $4\cdot3 - 0\cdot2 = 12$. Check it with the area: the parallelogram has the base 4 and the height 3, and $4\cdot3 = 12$.</p>
 
+<figure>
+<div class="svgfig" id="crsBox"><svg id="crsFig" role="img" aria-label="Left: the parallelogram of a = (4, 0) and b = (2, 3). Right: the triangle on its left side has been cut off and moved to the right side. Now it is a rectangle, 4 wide and 3 high."></svg></div>
+<figcaption>Figure 8. Why the area is base times height. Left: the parallelogram of $\vect a = (4, 0)$ and $\vect b = (2, 3)$. Right: cut off the purple triangle and put it on the other side. The result is a rectangle, 4 wide and 3 high, with the area 12.</figcaption>
+</figure>
+
+
 <h3>Angular momentum: a number that stays the same</h3>
 <p>For a moving point, the cross product of position and velocity has its own name, the <b>angular momentum</b>. We call its length $h$:</p>
 $$\vect L = \vect r\times\vect v, \qquad h = |\vect r\times\vect v|.$$
@@ -195,9 +231,21 @@ $$\vect L = \vect r\times\vect v, \qquad h = |\vect r\times\vect v|.$$
 </table></div>
 <p>In a picture: the parallelogram leans over more and more, but its base (the speed, 1) and its height (the distance from $O$ to the line, 2) stay the same. So its area stays the same too.</p>
 
+<figure>
+<div class="svgfig" id="casBox"><svg id="casFig" role="img" aria-label="A horizontal line that passes O at the distance 2, with the point at three places. The three parallelograms share the base of length 1 and they all have the height 2."></svg></div>
+<figcaption>Figure 9. The three rows of the table. To compare the parallelograms, the velocity is also drawn at $O$: it is the common base, 1 long. All three have the height 2, so they all have the area 2.</figcaption>
+</figure>
+
+
 <p><b>Case 2: something pulls the point straight toward $O$.</b> Such a force is called a <b>central force</b>. Give our ray at $(3, 4)$ a small kick straight toward $O$. The kick must be a multiple of $\vect r$, for example $-0.1\cdot(3, 4) = (-0.3, -0.4)$. The velocity changes from $(-2, 0.5)$ to $(-2.3, 0.1)$. The new angular momentum is</p>
 $$h = 3\cdot0.1 - 4\cdot(-2.3) = 0.3 + 9.2 = 9.5.$$
 <p>It is the same as before the kick. The reason is the rule about parallel arrows: the kick is parallel to $\vect r$, so together they span no area, and nothing is added to $\vect r\times\vect v$.</p>
+
+<figure>
+<div class="svgfig" id="kckBox"><svg id="kckFig" role="img" aria-label="Left: the parallelogram of r = (3, 4) and v = (-2, 0.5). Right: after the kick (-0.3, -0.4) the velocity is (-2.3, 0.1). The kick moves the corners along a line parallel to r, so the area stays the same."></svg></div>
+<figcaption>Figure 10. The parallelogram of $\vect r$ and $\vect v$ before and after the kick (red). The kick is parallel to $\vect r$. So it only moves two corners along the dashed line, which is parallel to $\vect r$, too. The base and the height do not change, and the area stays 9.5.</figcaption>
+</figure>
+
 <p>Planets around the Sun are in case 2, and so is light near a black hole that does not spin (lesson B9). That is why the shader computes $h$ only once per pixel and then uses it for the whole ray:</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">float3 pos = cameraPos;                 // position of the ray, black hole at the origin
@@ -213,7 +261,7 @@ bool inward = dot(pos, vel) &lt; 0.0;      // heading toward the black hole?</co
   <button id="crPull" type="button">pulled toward O</button>
 </div>
 <div class="panel" id="crRead"></div>
-<figcaption>Figure 3. A point moves past the origin $O$ (drag to rotate, scroll to zoom). Move the time slider and watch the readout. The distance and the angle change, and with the pull the speed changes too. But the area of the purple parallelogram, $h = |\vect r\times\vect v|$, stays the same in both cases.</figcaption>
+<figcaption>Figure 11. A point moves past the origin $O$ (drag to rotate, scroll to zoom). Move the time slider and watch the readout. The distance and the angle change, and with the pull the speed changes too. But the area of the purple parallelogram, $h = |\vect r\times\vect v|$, stays the same in both cases.</figcaption>
 </figure>
 
 <h2 id="4">4. Derivatives: rates of change</h2>
@@ -230,6 +278,12 @@ bool inward = dot(pos, vel) &lt; 0.0;      // heading toward the black hole?</co
 $$f'(x) = \lim_{\Delta\to 0}\frac{f(x + \Delta) - f(x)}{\Delta}.$$
 <p>The fraction is the last column of the table. The sign $\lim_{\Delta\to0}$ means "the number it approaches when $\Delta$ shrinks to 0".</p>
 <p>On a graph, the fraction is the slope of a straight line through two points of the curve, called a <b>secant</b>. When the two points move together, the secant becomes the <b>tangent</b>, the line that just touches the curve. So the derivative is the slope of the tangent.</p>
+
+<figure>
+<div class="svgfig" id="drvBox"><svg id="drvFig" role="img" aria-label="The curve x squared near x = 3. Left: the secant for the step 1 rises by 7. Right, enlarged: the secant for the step 0.1 rises by 0.61, and it is close to the tangent."></svg></div>
+<figcaption>Figure 12. Two rows of the table. Left: the step 1. The secant (orange) goes 1 to the right and 7 up, so its slope is 7. The tangent (green) has the slope 6. Right: the step 0.1, enlarged. The secant goes 0.1 to the right and 0.61 up. Its slope is 6.1, and it is already hard to tell it from the tangent.</figcaption>
+</figure>
+
 <p>The table shows one more thing. The error of the last column is 1, then 0.1, then 0.01: ten times smaller steps give a ten times smaller error. An error that shrinks in proportion to the step is called a <b>first order</b> error. Section 6 shows where it comes from.</p>
 
 <h3>The second derivative</h3>
@@ -241,7 +295,7 @@ $$f'(x) = \lim_{\Delta\to 0}\frac{f(x + \Delta) - f(x)}{\Delta}.$$
   <label>step $\Delta$ <input id="derD" type="range" min="-3" max="0.3" step="0.01" value="-0.3"> <b id="derDOut"></b></label>
 </div>
 <div class="panel" id="derRead"></div>
-<figcaption>Figure 4. The curve $f(x) = \sin x + 0.25\,x$ with a secant (orange) and the tangent (green). Drag the point along the curve and make $\Delta$ smaller: the secant turns into the tangent. The row "error / Δ" settles to a fixed number, which shows that the error is proportional to $\Delta$. That number is half the second derivative, $f''/2$, and section 6 explains why.</figcaption>
+<figcaption>Figure 13. The curve $f(x) = \sin x + 0.25\,x$ with a secant (orange) and the tangent (green). Drag the point along the curve and make $\Delta$ smaller: the secant turns into the tangent. The row "error / Δ" settles to a fixed number, which shows that the error is proportional to $\Delta$. That number is half the second derivative, $f''/2$, and section 6 explains why.</figcaption>
 </figure>
 
 <h3>How derivatives are written</h3>
@@ -311,6 +365,12 @@ $$f(x, y) = x^2 + 3xy.$$
 <li>$\pd{f}{y} = 3x$. Here $x^2$ does not contain $y$, so it gives 0. At $(2, 1)$ this is $6$.</li>
 </ul>
 
+
+<figure>
+<div class="svgfig" id="parBox"><svg id="parFig" role="img" aria-label="Two graphs of the same function. Left: only x changes, y stays 1, and at x = 2 the slope is 7. Right: only y changes, x stays 2, and the slope is 6."></svg></div>
+<figcaption>Figure 14. The two partial derivatives at the point $(2, 1)$, where $f = 10$. Left: $y$ stays 1 and only $x$ changes. The slope at $x = 2$ is 7. Right: $x$ stays 2 and only $y$ changes. The slope is 6. The dots show the same place, but you leave it in two different directions.</figcaption>
+</figure>
+
 <h3 id="chain2">The chain rule with several variables</h3>
 <p>Back to the thermometer. As before, it gets warmer by 2 °C per meter to the east. Now it also gets warmer by 3 °C per meter to the north. You move 4 meters per second to the east and, at the same time, 1 meter per second to the south. How fast does the thermometer change? Take one direction at a time:</p>
 <ul>
@@ -318,6 +378,12 @@ $$f(x, y) = x^2 + 3xy.$$
 <li><b>South:</b> this is the opposite of north, so your speed toward the north is $-1$. We get $3\cdot(-1) = -3$, so this alone cools you by 3 °C per second.</li>
 </ul>
 <p>Both happen at once, so add them: $8 - 3 = 5$ °C per second.</p>
+
+<figure>
+<div class="svgfig" id="mapBox"><svg id="mapFig" role="img" aria-label="A map with lines of equal temperature, one line for each degree. Four meters to the east cross 8 lines. One meter to the south crosses 3 lines back."></svg></div>
+<figcaption>Figure 15. One second of the walk on a map. The thin lines connect places with the same temperature, one line for each °C. 4 m to the east take you across 8 lines. 1 m to the south takes you back across 3 of them. You end on the line that is 5 °C warmer than the start.</figcaption>
+</figure>
+
 
 <figure>
 <svg viewBox="0 0 760 240" role="img" aria-label="Two diagrams. Left: time t leads to x and x leads to the temperature f, one route, 4 times 2 is 8. Right: time leads to x and to y, and both lead to f. The route through x gives 4 times 2, the route through y gives minus 1 times 3, together 5." style="display:block; width:100%; max-width:760px; margin:0 auto">
@@ -364,7 +430,7 @@ $$f(x, y) = x^2 + 3xy.$$
     <text x="570" y="228">4 · 2 + (−1) · 3 = 5 °C per second</text>
   </g>
 </svg>
-<figcaption>Figure 5. How the time $t$ reaches the temperature $f$. Left: the simple chain rule of section 4, where only $x$ changes. Right: $x$ and $y$ both change. <b>Multiply along each route, then add the routes.</b></figcaption>
+<figcaption>Figure 16. How the time $t$ reaches the temperature $f$. Left: the simple chain rule of section 4, where only $x$ changes. Right: $x$ and $y$ both change. <b>Multiply along each route, then add the routes.</b></figcaption>
 </figure>
 
 <p>The formula says the same. With $x$ toward the east and $y$ toward the north,</p>
@@ -400,11 +466,17 @@ $$f = t^2 + 3t^3, \qquad \tder{f}{t} = 2t + 9t^2, \qquad \text{at } t = 2:\quad 
 
 <p><b>A test without any rules.</b> A moment later, at $t = 2.01$, the temperature is $2.01^2 + 3\cdot2.01^3 = 28.402$. It rose by 0.402 in a time of 0.01, so by about 40 per unit of time.</p>
 
+<figure>
+<div class="svgfig" id="pthBox"><svg id="pthFig" role="img" aria-label="Left: the path of the point through the plane with the temperatures 0, 4 and 28 and the velocity (1, 4) at the time 2. Right: the temperature against time with the tangent of slope 40."></svg></div>
+<figcaption>Figure 17. Left: the path of the point, with the temperature at $t = 0$, 1 and 2. At $t = 2$ it moves 1 to the right and 4 up per unit of time (orange). Right: the temperature of the moving point against time. The slope at $t = 2$ is 40 (dashed line).</figcaption>
+</figure>
+
+
 <p><b>Why do we need way 2 at all?</b> For way 1 you must have a formula for the whole path. A ray tracer has no such formula. It knows only where the ray is now and how fast it moves now. This is exactly what way 2 needs.</p>
 </details>
 
 <details class="worked"><summary>Worked example: is the ray getting closer to the black hole?</summary>
-<p>This is the ray of figure 1. The black hole sits at the origin $O$, and the ray is at $(x, y) = (3, 4)$ right now. Its velocity is $(\dot x, \dot y) = (-2, 0.5)$: in one unit of time it moves 2 to the left and 0.5 up. Moving left brings it closer to the hole. Moving up takes it farther away. Which one wins?</p>
+<p>This is the ray of figure 2. The black hole sits at the origin $O$, and the ray is at $(x, y) = (3, 4)$ right now. Its velocity is $(\dot x, \dot y) = (-2, 0.5)$: in one unit of time it moves 2 to the left and 0.5 up. Moving left brings it closer to the hole. Moving up takes it farther away. Which one wins?</p>
 
 <svg viewBox="0 0 460 300" role="img" aria-label="The black hole at the origin, the ray at the point (3, 4) at distance 5, and its velocity, which points to the left and slightly up. The tip of the velocity arrow lies inside the circle with radius 5." style="display:block; width:100%; max-width:460px; margin:14px auto">
   <line x1="30" y1="260" x2="440" y2="260" stroke="var(--muted)" stroke-opacity="0.45" stroke-width="1.2"/>
@@ -448,6 +520,12 @@ $$\dot r = \frac xr\,\dot x + \frac yr\,\dot y = \frac{x\,\dot x + y\,\dot y}{r}
 <tr><td>$(-4, 3)$</td><td class="num">$-12 + 12 = 0$</td><td>moves exactly sideways: at this moment neither closer nor farther</td></tr>
 <tr><td>$(1, 0)$</td><td class="num">$3 + 0 = 3$</td><td>moves away</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="tryBox"><svg id="tryFig" role="img" aria-label="The point (3, 4) with three velocities. (-2, 0.5) goes into the circle of radius 5, (-4, 3) goes along the tangent of the circle, and (1, 0) goes out of it."></svg></div>
+<figcaption>Figure 18. The three rays of the table. All points on the dashed circle have the distance 5. The first ray goes into the circle, the third one goes out of it. The second one follows the tangent: at this moment it moves along the circle.</figcaption>
+</figure>
+
 <p>This is the last line of the shader code in <a href="#3">section 3</a>, <code>bool inward = dot(pos, vel) &lt; 0.0;</code>. There, <code>pos</code> is $\vect r$ and <code>vel</code> is $\vect v$. It needs one dot product, and no square root.</p>
 </details>
 
@@ -461,6 +539,12 @@ $$\tder{f}{t} = \nabla f\cdot\vect v = 2\cdot4 + 3\cdot(-1) = 5.$$
 <li>It is largest when the two arrows point the same way. So <b>the gradient points in the direction in which $f$ grows fastest</b>.</li>
 <li>It is zero when they are perpendicular. If you walk at a right angle to the gradient, the temperature does not change.</li>
 </ul>
+
+
+<figure>
+<div class="svgfig" id="grdBox"><svg id="grdFig" role="img" aria-label="The same map with one line per degree. The gradient (2, 3) is perpendicular to the lines. The velocity (4, -1) crosses 5 of them."></svg></div>
+<figcaption>Figure 19. The map of the thermometer again, with one line for each °C. The gradient (green) is perpendicular to the lines: this is the shortest way to warmer places. The velocity $\vect v$ crosses 5 lines in one second, so the thermometer rises by 5 °C. If you walk along a line, the temperature does not change.</figcaption>
+</figure>
 
 <p><b>The gradient of the distance.</b> In which direction does the distance $r$ from the black hole grow fastest? Straight away from it. And how fast? One meter in that direction adds one meter of distance. So the gradient of $r$ has the length 1 and points straight away from $O$. It is the unit vector along the position:</p>
 $$\nabla r = \frac{\vect r}{r}, \qquad\text{at } (3, 4):\quad \frac{(3, 4)}{5} = (0.6, 0.8).$$
@@ -478,6 +562,12 @@ $$\nabla f = f'(r)\,\frac{\vect r}{r}.$$
 <tr><td>position, speed and acceleration</td><td>$10 + 3\cdot1 + \tfrac12\cdot2\cdot1^2 = 14$</td><td>the speed grows from 3 to 5</td></tr>
 </table></div>
 <p>Where does the $\tfrac12$ come from? During this second the speed grows evenly from 3 to 5, so on average it is 4. That is 1 more than at the start, not 2 more. The average gets only half of the growth.</p>
+
+<figure>
+<div class="svgfig" id="carBox"><svg id="carFig" role="img" aria-label="Left: the position of the car against time with the three predictions 10, 13 and 14. Right: the speed grows from 3 to 5. The area under it is a rectangle of 3 and a triangle of 1."></svg></div>
+<figcaption>Figure 20. Left: the three predictions. The first one stands still, the second one keeps the speed, and the third one also uses the acceleration. Right: the speed during this second. The way is the area under the line: a rectangle of 3 and a triangle of 1. The triangle is only half of $2\cdot1$, and that is the $\tfrac12$.</figcaption>
+</figure>
+
 <p>The same works for any function $f$ and any small step $\Delta$. The position becomes $f(x_0)$, the speed becomes $f'(x_0)$, and the acceleration becomes $f''(x_0)$:</p>
 $$f(x_0 + \Delta) \approx f(x_0) + f'(x_0)\,\Delta + \frac{f''(x_0)}{2}\,\Delta^2.$$
 <p>If the acceleration changes too, there is one more term with the third derivative, and so on without end. The full sum is the <b>Taylor series</b>:</p>
@@ -506,7 +596,7 @@ $$f(x_0 + \Delta) = f(x_0) + f'(x_0)\,\Delta + \frac{f''(x_0)}{1\cdot2}\,\Delta^
   <label>around $x_0$ <input id="tayX" type="range" min="-3" max="3" step="0.05" value="0.6"> <b id="tayXOut"></b></label>
 </div>
 <div class="panel" id="tayRead"></div>
-<figcaption>Figure 6. The curve $\sin x$ (gray) and its Taylor polynomial of order $n$ around the point $x_0$ (purple). With a higher order, the two stay together for longer. The readout shows the error for three steps $\Delta$, each half of the one before. The ratio of the last two is close to $2^{n+1}$. (At a few special points, such as $x_0 = 0$ with $n = 1$, the first dropped term happens to be zero. Then the error shrinks even faster.)</figcaption>
+<figcaption>Figure 21. The curve $\sin x$ (gray) and its Taylor polynomial of order $n$ around the point $x_0$ (purple). With a higher order, the two stay together for longer. The readout shows the error for three steps $\Delta$, each half of the one before. The ratio of the last two is close to $2^{n+1}$. (At a few special points, such as $x_0 = 0$ with $n = 1$, the first dropped term happens to be zero. Then the error shrinks even faster.)</figcaption>
 </figure>
 
 <h3>Where we will need this</h3>
@@ -519,7 +609,7 @@ $$f(x_0 + \Delta) = f(x_0) + f'(x_0)\,\Delta + \frac{f''(x_0)}{1\cdot2}\,\Delta^
 <details class="worked"><summary>Worked example: the error of the secant slope, and a better slope</summary>
 <p>In section 4 we computed the slope of $x^2$ at $x = 3$ with a finite step. The true slope is 6, and we got 7, then 6.1, then 6.01. Where does this error come from? Take the Taylor series, subtract $f(x)$ on both sides and divide by $\Delta$:</p>
 $$\frac{f(x + \Delta) - f(x)}{\Delta} = f'(x) + \frac{f''(x)}{2}\,\Delta + \dots$$
-<p>On the left is the slope we computed. On the right is the true slope $f'$, plus an extra term $\frac{f''}{2}\Delta$. For $x^2$ the second derivative is 2, so the extra is exactly $\Delta$: 1, then 0.1, then 0.01. The number $\frac{f''}{2}$ is the last row of the readout in figure 4.</p>
+<p>On the left is the slope we computed. On the right is the true slope $f'$, plus an extra term $\frac{f''}{2}\Delta$. For $x^2$ the second derivative is 2, so the extra is exactly $\Delta$: 1, then 0.1, then 0.01. The number $\frac{f''}{2}$ is the last row of the readout in figure 13.</p>
 <p><b>A better slope.</b> Use one step forward and one step back:</p>
 $$\frac{f(x + \Delta) - f(x - \Delta)}{2\Delta}.$$
 <p>Compare the two on $f(x) = x^3$ at $x = 2$, where the true slope is $3x^2 = 12$, with $\Delta = 0.1$:</p>
@@ -528,6 +618,12 @@ $$\frac{f(x + \Delta) - f(x - \Delta)}{2\Delta}.$$
 <li>forward and back: $\frac{2.1^3 - 1.9^3}{0.2} = \frac{9.261 - 6.859}{0.2} = 12.01$, an error of 0.01.</li>
 </ul>
 <p>Why is it so much better? A step back replaces $\Delta$ by $-\Delta$. The term with $\Delta^2$ stays the same, because $(-\Delta)^2 = \Delta^2$. So when we subtract, the two $f''$ terms cancel. What is left is an error proportional to $\Delta^2$. This is called the <b>central difference</b>, and the Størmer–Verlet method of lesson A14 is built on the same trick.</p>
+
+<figure>
+<div class="svgfig" id="cdfBox"><svg id="cdfFig" role="img" aria-label="The curve x cubed near x = 2 with the step 1. The secant from 2 to 3 has the slope 19. The secant from 1 to 3 has the slope 13, close to the tangent with the slope 12."></svg></div>
+<figcaption>Figure 22. The same comparison with the large step $\Delta = 1$, so that you can see the difference. The tangent (green) has the slope 12. The secant that goes only forward (red) has the slope 19. The one from one step back to one step forward (orange) has the slope 13. It does not touch the point in the middle, but its direction is much better.</figcaption>
+</figure>
+
 </details>
 
 <h2 id="7">7. Big-O: a short way to write errors</h2>
@@ -707,6 +803,7 @@ $$\text{new error} \approx C\cdot\frac{\Delta}{2}\cdot\frac{\Delta}{2}\cdot\frac
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/gpu3d.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
@@ -715,7 +812,7 @@ $$\text{new error} \approx C\cdot\frac{\Delta}{2}\cdot\frac{\Delta}{2}\cdot\frac
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
 <script>
-// ---------------------------------------------------------------- Figure 2: dot and cross products in the plane
+// ---------------------------------------------------------------- Figure 6: dot and cross products in the plane
 
 var dotA = [4, 1];
 var dotB = [1.8, 2.6];
@@ -834,7 +931,7 @@ function dotHit(x, y) {
   return Math.hypot(x - ax, y - ay) < 40 || Math.hypot(x - bx, y - by) < 40;
 }
 
-// ---------------------------------------------------------------- Figure 3: r, v and r x v in 3D
+// ---------------------------------------------------------------- Figure 11: r, v and r x v in 3D
 
 var cr = { scene: null, mode: 1, free: [], pull: [], objs: {} };
 
@@ -951,7 +1048,7 @@ function crInit() {
   fgButtons(['crFree', 'crPull'], crSetMode, 1);
 }
 
-// ---------------------------------------------------------------- Figure 4: secant and tangent
+// ---------------------------------------------------------------- Figure 13: secant and tangent
 
 var derX0 = 1.7;
 var derView = null;
@@ -1018,7 +1115,7 @@ function derFmtD(v) {
   return fgSci(Math.pow(10, v), 2);
 }
 
-// ---------------------------------------------------------------- Figure 6: Taylor polynomials of sin
+// ---------------------------------------------------------------- Figure 21: Taylor polynomials of sin
 
 function tayDeriv(k, x) {
   switch (k % 4) {
@@ -1093,7 +1190,463 @@ function tayFmtN(v) {
 
 // ---------------------------------------------------------------- start
 
+// ---------------------------------------------------------------- Figure 1: adding, stretching, unit vector
+
+function vecDraw() {
+  var svg = document.getElementById('vecFig');
+  var vs = pnViews(svg, [[-0.9, 5.6], [-0.9, 8.0], [-0.9, 5.2]], -0.7, 8.4, 20);
+  var i;
+  var titles = ['Adding', 'Two times', 'Length 1'];
+  for (i = 0; i < 3; i++) {
+    pnTitle(svg, vs[i], titles[i], 'var(--ink)');
+    pnPaper(svg, vs[i]);
+    pnLine(svg, vs[i], vs[i].x0, 0, vs[i].x1, 0, 'var(--muted)', 1.2);
+    pnLine(svg, vs[i], 0, vs[i].y0, 0, vs[i].y1, 'var(--muted)', 1.2);
+  }
+  var v = vs[0];
+  pnArrow(svg, v, 0, 0, 3, 4, 'var(--blue)', 3, 11);
+  pnArrow(svg, v, 3, 4, 4, 2, 'var(--orange)', 3, 11);
+  pnArrow(svg, v, 0, 0, 4, 2, 'var(--ink)', 3, 11);
+  pnLabel(svg, v, 1.5, 2, -8, -8, '(3, 4)', 'var(--blue)', 14, 'end', 700);
+  pnLabel(svg, v, 3.5, 3, 8, -2, '(1, −2)', 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, v, 4, 2, 2, 19, '(4, 2)', 'var(--ink)', 14, 'start', 700);
+  v = vs[1];
+  pnArrow(svg, v, 0, 0, 6, 8, 'var(--orange)', 3, 12);
+  pnArrow(svg, v, 0, 0, 3, 4, 'var(--blue)', 4.5, 13);
+  pnLabel(svg, v, 3, 4, 10, 10, '(3, 4)', 'var(--blue)', 14, 'start', 700);
+  pnLabel(svg, v, 6, 8, 8, 14, '(6, 8)', 'var(--orange)', 14, 'start', 700);
+  v = vs[2];
+  fgPath(svg, pnArc(v, 1, -0.75, 2.4), { stroke: 'var(--muted)', width: 1.4, dash: '4 4' });
+  pnArrow(svg, v, 0, 0, 3, 4, 'var(--blue)', 2, 11);
+  pnArrow(svg, v, 0, 0, 0.6, 0.8, 'var(--green)', 4.5, 13);
+  pnLabel(svg, v, 3, 4, 8, 2, '(3, 4)', 'var(--blue)', 14, 'start', 700);
+  pnLabel(svg, v, 0.9, 0.8, 8, 2, '(0.6, 0.8)', 'var(--green)', 14, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 3: one arrow, two pairs of axes
+
+// An axis along (ux, uy) with a small mark at every step.
+function axsAxis(svg, v, ux, uy, from, to, name, dx, dy) {
+  var i;
+  var m = 0.08;
+  pnArrow(svg, v, from * ux, from * uy, to * ux, to * uy, 'var(--muted)', 1.6, 9);
+  for (i = Math.ceil(from); i < to - 0.2; i++) {
+    pnLine(svg, v, i * ux - m * uy, i * uy + m * ux, i * ux + m * uy, i * uy - m * ux, 'var(--muted)', 1.6);
+  }
+  pnLabel(svg, v, to * ux, to * uy, dx, dy, name, 'var(--muted)', 14, 'middle', 700);
+}
+
+function axsDraw() {
+  var svg = document.getElementById('axsFig');
+  var vs = pnViews(svg, [[-2.6, 5.6], [-3.3, 5.6]], -0.8, 5.5, 24);
+  var v = vs[0];
+  pnTitle(svg, v, 'The numbers are (3, 4)', 'var(--ink)');
+  axsAxis(svg, v, 1, 0, -0.6, 4.8, '*x*', 10, 5);
+  axsAxis(svg, v, 0, 1, -0.6, 4.8, '*y*', -12, 6);
+  pnLine(svg, v, 3, 0, 3, 4, 'var(--orange)', 1.8, { dash: '5 4' });
+  pnLine(svg, v, 0, 4, 3, 4, 'var(--green)', 1.8, { dash: '5 4' });
+  pnArrow(svg, v, 0, 0, 3, 4, 'var(--blue)', 3.4, 13);
+  pnLabel(svg, v, 3, 0, 0, 20, '3', 'var(--green)', 15, 'middle', 700);
+  pnLabel(svg, v, 0, 4, -14, 5, '4', 'var(--orange)', 15, 'end', 700);
+  v = vs[1];
+  pnTitle(svg, v, 'The numbers are (5, 0)', 'var(--ink)');
+  axsAxis(svg, v, 0.6, 0.8, -0.6, 6.3, '*x*', 12, 6);
+  axsAxis(svg, v, -0.8, 0.6, -0.6, 3.4, '*y*', -10, 2);
+  pnArrow(svg, v, 0, 0, 3, 4, 'var(--blue)', 3.4, 13);
+  pnLabel(svg, v, 3, 4, 14, 8, '5', 'var(--green)', 15, 'start', 700);
+  pnLabel(svg, v, 0, 0, 12, 8, '0', 'var(--orange)', 15, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 4: the dot product 8, twice
+
+function shdPanel(svg, v, title, angle, aName, bName) {
+  var c = Math.cos(angle);
+  var s = Math.sin(angle);
+  var a = [4 * c, 4 * s];
+  var b = [2 * c - 3 * s, 2 * s + 3 * c];
+  var f = [2 * c, 2 * s];
+  pnTitle(svg, v, title, 'var(--ink)');
+  pnPaper(svg, v);
+  pnLine(svg, v, 0, 0, f[0], f[1], 'var(--green)', 9, { opacity: 0.45 });
+  pnLine(svg, v, b[0], b[1], f[0], f[1], 'var(--muted)', 1.6, { dash: '5 4' });
+  pnArrow(svg, v, 0, 0, a[0], a[1], 'var(--blue)', 3, 12);
+  pnArrow(svg, v, 0, 0, b[0], b[1], 'var(--orange)', 3, 12);
+  pnLabel(svg, v, a[0], a[1], 6 + 44 * s, 20 + 8 * s, aName, 'var(--blue)', 14, 'middle', 700);
+  pnLabel(svg, v, b[0], b[1], 10, 0, bName, 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, v, f[0] / 2, f[1] / 2, 70 * s, 22, 'shadow 2', 'var(--green)', 14, 'middle', 700);
+}
+
+function shdDraw() {
+  var svg = document.getElementById('shdFig');
+  var vs = pnViews(svg, [[-0.9, 5.4], [-0.9, 5.4]], -0.8, 4.0, 24);
+  shdPanel(svg, vs[0], '4 · 2 + 0 · 3 = 8', 0, 'a = (4, 0)', 'b = (2, 3)');
+  shdPanel(svg, vs[1], 'Turned by 30°: still 8', Math.PI / 6, 'a = (3.46, 2)', 'b = (0.23, 3.60)');
+}
+
+// ---------------------------------------------------------------- Figure 5: the shadow of v falls backward
+
+function bckDraw() {
+  var svg = document.getElementById('bckFig');
+  var v = pnViews(svg, [[-4.2, 9.8]], -0.6, 5.6, 0)[0];
+  pnTitle(svg, v, 'Is the ray coming closer?', 'var(--ink)');
+  pnPaper(svg, v);
+  pnLine(svg, v, 0, 0, 4.2, 5.6, 'var(--muted)', 1.3, { dash: '5 4' });
+  fgCircle(svg, pnX(v, 0), pnY(v, 0), 11, { fill: 'var(--hole)', stroke: 'var(--muted)' });
+  pnArrow(svg, v, 0, 0, 3, 4, 'var(--blue)', 2.6, 11);
+  pnLine(svg, v, 1, 4.5, 2.52, 3.36, 'var(--muted)', 1.6, { dash: '4 4' });
+  pnLine(svg, v, 3, 4, 2.52, 3.36, 'var(--green)', 9, { opacity: 0.6 });
+  pnArrow(svg, v, 3, 4, 1, 4.5, 'var(--orange)', 3.2, 12);
+  pnDot(svg, v, 3, 4, 5, 'var(--ink)');
+  pnLabel(svg, v, 0, 0, -16, 5, 'O', 'var(--ink)', 14, 'end');
+  pnLabel(svg, v, 1.5, 2, 12, 8, 'r = (3, 4), 5 long', 'var(--blue)', 14, 'start', 700);
+  pnLabel(svg, v, 1, 4.5, -8, 2, 'v = (−2, 0.5)', 'var(--orange)', 14, 'end', 700);
+  pnLabel(svg, v, 2.76, 3.68, 16, 14, 'shadow 0.8, backward', 'var(--green)', 14, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 7: a matrix moves the steps
+
+function mtvPanel(svg, v, title, x, y, head) {
+  var i;
+  pnTitle(svg, v, title, 'var(--ink)');
+  pnPaper(svg, v);
+  pnLine(svg, v, v.x0, 0, v.x1, 0, 'var(--muted)', 1.2);
+  pnLine(svg, v, 0, v.y0, 0, v.y1, 'var(--muted)', 1.2);
+  for (i = 0; i < 4; i++) {
+    pnArrow(svg, v, i * x[0], i * x[1], (i + 1) * x[0], (i + 1) * x[1], 'var(--blue)', 2.8, head);
+  }
+  for (i = 0; i < 5; i++) {
+    pnArrow(svg, v, 4 * x[0] + i * y[0], 4 * x[1] + i * y[1], 4 * x[0] + (i + 1) * y[0], 4 * x[1] + (i + 1) * y[1], 'var(--orange)', 2.8, head);
+  }
+  pnDot(svg, v, 4 * x[0] + 5 * y[0], 4 * x[1] + 5 * y[1], 5, 'var(--ink)');
+}
+
+function mtvDraw() {
+  var svg = document.getElementById('mtvFig');
+  var vs = pnViews(svg, [[-2, 9], [-2, 20]], -2, 16, 20);
+  mtvPanel(svg, vs[0], 'Before', [1, 0], [0, 1], 9);
+  mtvPanel(svg, vs[1], 'After', [2, 0], [1, 3], 10);
+  pnLabel(svg, vs[0], 4, 5, 0, -12, '(4, 5)', 'var(--ink)', 15, 'middle', 700);
+  pnLabel(svg, vs[0], 2, 0, 0, 20, '4 × (1, 0)', 'var(--blue)', 13.5, 'middle', 700);
+  pnLabel(svg, vs[0], 4, 2.5, 9, 5, '5 × (0, 1)', 'var(--orange)', 13.5, 'start', 700);
+  pnLabel(svg, vs[1], 13, 15, 12, 5, '(13, 15)', 'var(--ink)', 15, 'start', 700);
+  pnLabel(svg, vs[1], 4, 0, 0, 20, '4 × (2, 0)', 'var(--blue)', 13.5, 'middle', 700);
+  pnLabel(svg, vs[1], 10.5, 7.5, 12, 5, '5 × (1, 3)', 'var(--orange)', 13.5, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 8: a parallelogram becomes a rectangle
+
+function crsDraw() {
+  var svg = document.getElementById('crsFig');
+  var vs = pnViews(svg, [[-0.7, 6.6], [-0.7, 6.6]], -0.7, 3.5, 24);
+  var i;
+  for (i = 0; i < 2; i++) {
+    var v = vs[i];
+    var at = i === 0 ? 0 : 4;
+    pnTitle(svg, v, i === 0 ? 'The parallelogram' : 'The same area as a rectangle', 'var(--ink)');
+    pnPaper(svg, v);
+    pnPath(svg, v, [[2, 0], [4, 0], [6, 3], [2, 3]], { close: true, fill: 'var(--muted)', fillOpacity: 0.2, stroke: 'none', width: 0 });
+    pnPath(svg, v, [[at, 0], [at + 2, 0], [at + 2, 3]], { close: true, fill: 'var(--purple)', fillOpacity: 0.35, stroke: 'none', width: 0 });
+  }
+  v = vs[0];
+  pnPath(svg, v, [[4, 0], [6, 3], [2, 3]], { stroke: 'var(--muted)', width: 1.6 });
+  pnLine(svg, v, 2, 0, 2, 3, 'var(--purple)', 1.8, { dash: '5 4' });
+  pnArrow(svg, v, 0, 0, 4, 0, 'var(--blue)', 3.2, 12);
+  pnArrow(svg, v, 0, 0, 2, 3, 'var(--orange)', 3.2, 12);
+  pnLabel(svg, v, 2, 0, 0, 21, 'a = (4, 0)', 'var(--blue)', 14, 'middle', 700);
+  pnLabel(svg, v, 0.85, 1.6, -8, -4, 'b = (2, 3)', 'var(--orange)', 14, 'end', 700);
+  v = vs[1];
+  pnPath(svg, v, [[0, 0], [2, 0], [2, 3]], { close: true, fill: 'none', stroke: 'var(--purple)', width: 1.3, dash: '4 4' });
+  pnPath(svg, v, [[2, 0], [6, 0], [6, 3], [2, 3]], { close: true, fill: 'none', stroke: 'var(--ink)', width: 2 });
+  pnLabel(svg, v, 4, 0, 0, 21, '4', 'var(--ink)', 15, 'middle', 700);
+  pnLabel(svg, v, 6, 1.5, 10, 5, '3', 'var(--ink)', 15, 'start', 700);
+  pnLabel(svg, v, 3.6, 1.5, 0, 5, '4 · 3 = 12', 'var(--ink)', 15, 'middle', 700);
+}
+
+// ---------------------------------------------------------------- Figure 9: three parallelograms with the same area
+
+function casDraw() {
+  var svg = document.getElementById('casFig');
+  var v = pnViews(svg, [[-4.4, 7.2]], -0.7, 2.75, 0)[0];
+  var xs = [-3, 0, 5];
+  var colors = ['var(--purple)', 'var(--green)', 'var(--orange)'];
+  var names = ['(−3, 2)', '(0, 2)', '(5, 2)'];
+  var i;
+  pnTitle(svg, v, 'Three moments', 'var(--ink)');
+  pnLine(svg, v, v.x0, 2, v.x1, 2, 'var(--muted)', 1.4, { dash: '5 4' });
+  for (i = 0; i < 3; i++) {
+    pnPath(svg, v, [[0, 0], [1, 0], [xs[i] + 1, 2], [xs[i], 2]], { close: true, fill: colors[i], fillOpacity: 0.24, stroke: colors[i], width: 1.6 });
+  }
+  for (i = 0; i < 3; i++) {
+    pnArrow(svg, v, xs[i], 2, xs[i] + 1, 2, 'var(--ink)', 3, 11);
+    pnDot(svg, v, xs[i], 2, 5, colors[i]);
+    pnLabel(svg, v, xs[i], 2, 0, -13, names[i], colors[i], 14, 'middle', 700);
+  }
+  pnArrow(svg, v, 0, 0, 1, 0, 'var(--ink)', 3, 11);
+  pnDot(svg, v, 0, 0, 4.5, 'var(--ink)');
+  pnLabel(svg, v, 0, 0, -10, 6, 'O', 'var(--ink)', 14, 'end');
+  pnLabel(svg, v, 0.5, 0, 0, 21, 'base 1', 'var(--ink)', 14, 'middle', 700);
+  pnLine(svg, v, 6.6, 0, 6.6, 2, 'var(--ink)', 1.6);
+  pnLine(svg, v, 1.2, 0, 6.8, 0, 'var(--muted)', 1.2, { dash: '3 4' });
+  pnLabel(svg, v, 6.6, 1, -9, 5, 'height 2', 'var(--ink)', 14, 'end', 700);
+}
+
+// ---------------------------------------------------------------- Figure 10: a kick toward O
+
+function kckPanel(svg, v, title, w) {
+  pnTitle(svg, v, title, 'var(--ink)');
+  pnLine(svg, v, -2.75, -0.5, 1.6, 5.3, 'var(--muted)', 1.3, { dash: '5 4' });
+  pnPath(svg, v, [[0, 0], [3, 4], [3 + w[0], 4 + w[1]], w], { close: true, fill: 'var(--purple)', fillOpacity: 0.2, stroke: 'var(--purple)', width: 1.4 });
+  pnArrow(svg, v, 0, 0, 3, 4, 'var(--blue)', 3, 12);
+  pnLabel(svg, v, 0, 0, 11, 6, 'O', 'var(--ink)', 14, 'start');
+  pnLabel(svg, v, 1.5, 2, 11, 8, 'r = (3, 4)', 'var(--blue)', 14, 'start', 700);
+  pnLabel(svg, v, 0.4, 2.2, -8, 5, 'area 9.5', 'var(--purple)', 14.5, 'middle', 700);
+}
+
+function kckDraw() {
+  var svg = document.getElementById('kckFig');
+  var vs = pnViews(svg, [[-3.4, 5.4], [-3.4, 5.4]], -0.5, 5.3, 20);
+  kckPanel(svg, vs[0], 'Before the kick', [-2, 0.5]);
+  pnArrow(svg, vs[0], 3, 4, 1, 4.5, 'var(--orange)', 3, 12);
+  pnDot(svg, vs[0], 3, 4, 5, 'var(--ink)');
+  pnLabel(svg, vs[0], 2.1, 4.24, 4, -14, 'v = (−2, 0.5)', 'var(--orange)', 14, 'start', 700);
+  kckPanel(svg, vs[1], 'After the kick', [-2.3, 0.1]);
+  pnArrow(svg, vs[1], 3, 4, 1, 4.5, 'var(--orange)', 1.6, 9, 0.6);
+  pnArrow(svg, vs[1], 3, 4, 0.7, 4.1, 'var(--orange)', 3, 12);
+  pnArrow(svg, vs[1], 1, 4.5, 0.7, 4.1, 'var(--red)', 3, 9);
+  pnDot(svg, vs[1], 3, 4, 5, 'var(--ink)');
+  pnLabel(svg, vs[1], 0.8, 4.35, -12, -2, 'kick', 'var(--red)', 14, 'end', 700);
+  pnLabel(svg, vs[1], 2.1, 4.24, 4, -14, 'v = (−2.3, 0.1)', 'var(--orange)', 14, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 12: two secants of x^2
+
+function drvSquare(x) {
+  return x * x;
+}
+
+function drvLine(svg, s, x0, y0, slope, a, b, color, width, dash) {
+  fgLine(svg, s.x(a), s.y(y0 + slope * (a - x0)), s.x(b), s.y(y0 + slope * (b - x0)), color, width, dash ? { dash: dash } : undefined);
+}
+
+function drvStep(svg, s, x, y, dx, dy, xName, yName) {
+  fgLine(svg, s.x(x), s.y(y), s.x(x + dx), s.y(y), 'var(--ink)', 1.6, { dash: '4 4' });
+  fgLine(svg, s.x(x + dx), s.y(y), s.x(x + dx), s.y(y + dy), 'var(--ink)', 1.6, { dash: '4 4' });
+  pnNote(svg, s, x + dx / 2, y, 0, 18, xName, 'var(--ink)', 'middle', 14);
+  pnNote(svg, s, x + dx, y + dy / 2, 9, 5, yName, 'var(--ink)', 'start', 14);
+  fgCircle(svg, s.x(x), s.y(y), 5, { fill: 'var(--ink)' });
+  fgCircle(svg, s.x(x + dx), s.y(y + dy), 5, { fill: 'var(--orange)' });
+}
+
+function drvDraw() {
+  var svg = document.getElementById('drvFig');
+  var boxes = pnBoxes(svg, [1, 1], 230, 20);
+  var s = pnGraph(svg, boxes[0], 'Step 1: slope 7', 2.3, 4.6, 3, 19, [3, 4], [9, 16], '*x*');
+  drvLine(svg, s, 3, 9, 6, 2.3, 4.55, 'var(--green)', 2.2);
+  drvLine(svg, s, 3, 9, 7, 2.3, 4.4, 'var(--orange)', 2.2);
+  fgPath(svg, pnCurve(s, drvSquare, 2.3, 4.35), { stroke: 'var(--blue)', width: 2.8 });
+  drvStep(svg, s, 3, 9, 1, 7, '1', '7');
+  s = pnGraph(svg, boxes[1], 'Step 0.1, enlarged: slope 6.1', 2.93, 3.16, 8.4, 10, [3, 3.1], [9, 9.61], '*x*');
+  drvLine(svg, s, 3, 9, 6, 2.93, 3.16, 'var(--green)', 2.2);
+  drvLine(svg, s, 3, 9, 6.1, 2.93, 3.16, 'var(--orange)', 2.2);
+  fgPath(svg, pnCurve(s, drvSquare, 2.93, 3.16), { stroke: 'var(--blue)', width: 2.8 });
+  drvStep(svg, s, 3, 9, 0.1, 0.61, '0.1', '0.61');
+}
+
+// ---------------------------------------------------------------- Figure 14: two partial derivatives
+
+function parOfX(x) {
+  return x * x + 3 * x;
+}
+
+function parOfY(y) {
+  return 4 + 6 * y;
+}
+
+function parDraw() {
+  var svg = document.getElementById('parFig');
+  var boxes = pnBoxes(svg, [1, 1], 220, 20);
+  var s = pnGraph(svg, boxes[0], 'Only *x* changes (*y* = 1)', 0, 4.1, 0, 26, [0, 1, 2, 3, 4], [0, 10, 20], '*x*');
+  fgPath(svg, pnCurve(s, parOfX, 0, 3.8), { stroke: 'var(--blue)', width: 2.8 });
+  drvLine(svg, s, 2, 10, 7, 0.8, 4.1, 'var(--green)', 2.2);
+  drvStep(svg, s, 2, 10, 1, 7, '1', '7');
+  s = pnGraph(svg, boxes[1], 'Only *y* changes (*x* = 2)', 0, 4.1, 0, 26, [0, 1, 2, 3, 4], [0, 10, 20], '*y*');
+  fgPath(svg, pnCurve(s, parOfY, 0, 3.6), { stroke: 'var(--blue)', width: 2.8 });
+  drvStep(svg, s, 1, 10, 1, 6, '1', '6');
+}
+
+// ---------------------------------------------------------------- Figure 15: one second of the walk on the map
+
+// Lines of equal temperature 2x + 3y, one for each degree. strong: the ones with a label.
+function mapLines(svg, v, strong) {
+  var c;
+  var k;
+  for (c = Math.ceil(2 * v.x0 + 3 * v.y0); c <= 2 * v.x1 + 3 * v.y1; c++) {
+    var a = Math.max(v.x0, (c - 3 * v.y1) / 2);
+    var b = Math.min(v.x1, (c - 3 * v.y0) / 2);
+    if (a >= b) {
+      continue;
+    }
+    var bold = false;
+    for (k = 0; k < strong.length; k++) {
+      bold = bold || strong[k] === c;
+    }
+    pnLine(svg, v, a, (c - 2 * a) / 3, b, (c - 2 * b) / 3, 'var(--red)', bold ? 2.2 : 1, { opacity: bold ? 0.9 : 0.35 });
+    if (bold) {
+      pnLabel(svg, v, a, (c - 2 * a) / 3, 6, 15, c === 0 ? 'start' : '+' + c + ' °C', 'var(--red)', 13.5, 'start', 700);
+    }
+  }
+}
+
+function mapDraw() {
+  var svg = document.getElementById('mapFig');
+  var v = pnViews(svg, [[-2.6, 7.6]], -1.7, 1.9, 0)[0];
+  pnTitle(svg, v, 'One second on the map (north is up)', 'var(--ink)');
+  mapLines(svg, v, [0, 5, 8]);
+  pnArrow(svg, v, 0, 0, 4, 0, 'var(--blue)', 3.4, 13);
+  pnArrow(svg, v, 4, 0, 4, -1, 'var(--green)', 3.4, 12);
+  pnDot(svg, v, 0, 0, 5.5, 'var(--ink)');
+  pnDot(svg, v, 4, -1, 5.5, 'var(--ink)');
+  pnLabel(svg, v, 2, 0, 0, -11, '4 m east: +8 °C', 'var(--blue)', 14.5, 'middle', 700);
+  pnLabel(svg, v, 4, -0.5, 11, 5, '1 m south: −3 °C', 'var(--green)', 14.5, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 17: a moving thermometer
+
+function pthDraw() {
+  var svg = document.getElementById('pthFig');
+  var boxes = pnBoxes(svg, [1, 1], 240, 20);
+  var s = pnGraph(svg, boxes[0], 'The path', 0, 3.7, 0, 8.6, [0, 1, 2, 3], [0, 2, 4, 6, 8], '*x*');
+  fgPath(svg, pnCurve(s, drvSquare, 0, 2.9), { stroke: 'var(--blue)', width: 2.4 });
+  fgLine(svg, s.x(2), s.y(4), s.x(3), s.y(4), 'var(--orange)', 1.6, { dash: '4 4' });
+  fgLine(svg, s.x(3), s.y(4), s.x(3), s.y(8), 'var(--orange)', 1.6, { dash: '4 4' });
+  fgArrow(svg, s.x(2), s.y(4), s.x(3), s.y(8), 'var(--orange)', 3, 12);
+  pnNote(svg, s, 2.5, 4, 0, 18, '1', 'var(--orange)', 'middle');
+  pnNote(svg, s, 3, 6, 9, 5, '4', 'var(--orange)', 'start');
+  fgCircle(svg, s.x(0), s.y(0), 5, { fill: 'var(--ink)' });
+  fgCircle(svg, s.x(1), s.y(1), 5, { fill: 'var(--ink)' });
+  fgCircle(svg, s.x(2), s.y(4), 5, { fill: 'var(--ink)' });
+  pnNote(svg, s, 0, 0, 8, -27, '*t* = 0: *f* = 0', 'var(--ink)', 'start', 13.5);
+  pnNote(svg, s, 1, 1, 12, 8, '*t* = 1: *f* = 4', 'var(--ink)', 'start', 13.5);
+  pnNote(svg, s, 2, 4, -10, -6, '*t* = 2: *f* = 28', 'var(--ink)', 'end', 13.5);
+  s = pnGraph(svg, boxes[1], 'Its temperature', 0, 2.45, 0, 46, [0, 1, 2], [0, 4, 28], 'time *t*');
+  drvLine(svg, s, 2, 28, 40, 1.42, 2.4, 'var(--green)', 2, '5 4');
+  fgPath(svg, pnCurve(s, pthTemperature, 0, 2.34), { stroke: 'var(--red)', width: 2.8 });
+  fgCircle(svg, s.x(0), s.y(0), 5, { fill: 'var(--ink)' });
+  fgCircle(svg, s.x(1), s.y(4), 5, { fill: 'var(--ink)' });
+  fgCircle(svg, s.x(2), s.y(28), 5, { fill: 'var(--ink)' });
+  pnNote(svg, s, 1.75, 18, 14, 8, 'slope 40', 'var(--green)', 'start');
+}
+
+function pthTemperature(t) {
+  return t * t + 3 * t * t * t;
+}
+
+// ---------------------------------------------------------------- Figure 18: closer, sideways, away
+
+function tryDraw() {
+  var svg = document.getElementById('tryFig');
+  var v = pnViews(svg, [[-6.6, 9.4]], -0.7, 7.5, 0)[0];
+  pnTitle(svg, v, 'Three rays at the same place', 'var(--ink)');
+  pnPaper(svg, v);
+  fgPath(svg, pnArc(v, 5, -0.1, Math.PI + 0.1), { stroke: 'var(--muted)', width: 1.6, dash: '5 4' });
+  fgCircle(svg, pnX(v, 0), pnY(v, 0), 11, { fill: 'var(--hole)', stroke: 'var(--muted)' });
+  pnLine(svg, v, 0, 0, 3, 4, 'var(--muted)', 1.4);
+  pnArrow(svg, v, 3, 4, 1, 4.5, 'var(--green)', 3.2, 12);
+  pnArrow(svg, v, 3, 4, -1, 7, 'var(--blue)', 3.2, 12);
+  pnArrow(svg, v, 3, 4, 4, 4, 'var(--red)', 3.2, 12);
+  pnDot(svg, v, 3, 4, 5, 'var(--ink)');
+  pnLabel(svg, v, 0, 0, -16, 5, 'O', 'var(--ink)', 14, 'end');
+  pnLabel(svg, v, 1.5, 2, 9, 8, 'distance 5', 'var(--muted)', 13.5, 'start');
+  pnLabel(svg, v, 1, 4.5, -6, 17, '(−2, 0.5): closer', 'var(--green)', 14, 'end', 700);
+  pnLabel(svg, v, -1, 7, -8, 6, '(−4, 3): sideways', 'var(--blue)', 14, 'end', 700);
+  pnLabel(svg, v, 4, 4, 9, 5, '(1, 0): away', 'var(--red)', 14, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 19: the gradient on the map
+
+function grdDraw() {
+  var svg = document.getElementById('grdFig');
+  var v = pnViews(svg, [[-3.6, 8.2]], -1.5, 3.4, 0)[0];
+  pnTitle(svg, v, 'The gradient and the velocity', 'var(--ink)');
+  mapLines(svg, v, [0, 5]);
+  // the right angle between the gradient and the line through the start
+  var g = [2 / Math.sqrt(13), 3 / Math.sqrt(13)];
+  var m = 0.24;
+  pnPath(svg, v, [[m * g[0], m * g[1]], [m * (g[0] + g[1]), m * (g[1] - g[0])], [m * g[1], -m * g[0]]], { stroke: 'var(--ink)', width: 1.4 });
+  pnArrow(svg, v, 0, 0, 2, 3, 'var(--green)', 3.4, 13);
+  pnArrow(svg, v, 0, 0, 4, -1, 'var(--ink)', 3.4, 13);
+  pnDot(svg, v, 0, 0, 5, 'var(--ink)');
+  pnLabel(svg, v, 2, 3, 11, 4, '∇*f* = (2, 3)', 'var(--green)', 14.5, 'start', 700);
+  pnLabel(svg, v, 4, -1, 11, 6, 'v = (4, −1): 5 lines', 'var(--ink)', 14.5, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 20: three predictions for a car
+
+function carWay(t) {
+  return 10 + 3 * t + t * t;
+}
+
+function carDraw() {
+  var svg = document.getElementById('carFig');
+  var boxes = pnBoxes(svg, [1.15, 1], 230, 20);
+  var s = pnGraph(svg, boxes[0], 'Position of the car', 0, 1.66, 9.4, 14.6, [0, 0.5, 1], [10, 12, 14], 'seconds');
+  fgLine(svg, s.x(0), s.y(10), s.x(1), s.y(10), 'var(--muted)', 2.4);
+  fgLine(svg, s.x(0), s.y(10), s.x(1), s.y(13), 'var(--orange)', 2.4);
+  fgPath(svg, pnCurve(s, carWay, 0, 1), { stroke: 'var(--blue)', width: 2.8 });
+  fgCircle(svg, s.x(0), s.y(10), 5, { fill: 'var(--ink)' });
+  fgCircle(svg, s.x(1), s.y(10), 5, { fill: 'var(--muted)' });
+  fgCircle(svg, s.x(1), s.y(13), 5, { fill: 'var(--orange)' });
+  fgCircle(svg, s.x(1), s.y(14), 5, { fill: 'var(--blue)' });
+  pnNote(svg, s, 1, 10, 10, 5, '10: stands still', 'var(--muted)', 'start');
+  pnNote(svg, s, 1, 13, 10, 5, '13: + speed', 'var(--orange)', 'start');
+  pnNote(svg, s, 1, 14, 10, 5, '14: + acceleration', 'var(--blue)', 'start');
+  s = pnGraph(svg, boxes[1], 'Its speed', 0, 1.25, 0, 5.8, [0, 0.5, 1], [0, 3, 5], 'seconds');
+  fgPath(svg, [[s.x(0), s.y(0)], [s.x(1), s.y(0)], [s.x(1), s.y(3)], [s.x(0), s.y(3)]], { close: true, fill: 'var(--orange)', fillOpacity: 0.22, stroke: 'var(--orange)', width: 1.4 });
+  fgPath(svg, [[s.x(0), s.y(3)], [s.x(1), s.y(3)], [s.x(1), s.y(5)]], { close: true, fill: 'var(--blue)', fillOpacity: 0.3, stroke: 'var(--blue)', width: 1.4 });
+  fgLine(svg, s.x(0), s.y(3), s.x(1), s.y(5), 'var(--blue)', 2.8);
+  pnNote(svg, s, 0.5, 1.5, 0, 5, 'area 3', 'var(--orange)', 'middle', 15);
+  pnNote(svg, s, 0.72, 3.5, 0, 6, 'area 1', 'var(--blue)', 'middle', 15);
+}
+
+// ---------------------------------------------------------------- Figure 22: forward and central difference
+
+function cdfCube(x) {
+  return x * x * x;
+}
+
+function cdfDraw() {
+  var svg = document.getElementById('cdfFig');
+  var box = pnBoxes(svg, [1], 270, 0)[0];
+  var s = pnGraph(svg, box, '*x*^{3} with the step 1', 0.4, 4.2, -5, 32, [1, 2, 3], [0, 1, 8, 27], '*x*');
+  drvLine(svg, s, 2, 8, 12, 1.05, 3.6, 'var(--green)', 2.2);
+  drvLine(svg, s, 2, 8, 19, 1.45, 3.2, 'var(--red)', 2.2);
+  drvLine(svg, s, 1, 1, 13, 0.6, 3.35, 'var(--orange)', 2.2);
+  fgPath(svg, pnCurve(s, cdfCube, 0.4, 3.15), { stroke: 'var(--blue)', width: 2.8 });
+  fgCircle(svg, s.x(1), s.y(1), 5, { fill: 'var(--orange)' });
+  fgCircle(svg, s.x(2), s.y(8), 5, { fill: 'var(--ink)' });
+  fgCircle(svg, s.x(3), s.y(27), 5, { fill: 'var(--ink)' });
+  pnNote(svg, s, 3.6, 27.2, 9, 5, 'tangent: 12', 'var(--green)', 'start');
+  pnNote(svg, s, 3.35, 31.5, 9, 4, 'back and forward: 13', 'var(--orange)', 'start');
+  pnNote(svg, s, 1.45, -2.5, 10, 6, 'only forward: 19', 'var(--red)', 'start');
+}
+
 function a1Init() {
+  fgOnResize(document.getElementById('vecBox'), vecDraw);
+  fgOnResize(document.getElementById('axsBox'), axsDraw);
+  fgOnResize(document.getElementById('shdBox'), shdDraw);
+  fgOnResize(document.getElementById('bckBox'), bckDraw);
+  fgOnResize(document.getElementById('mtvBox'), mtvDraw);
+  fgOnResize(document.getElementById('crsBox'), crsDraw);
+  fgOnResize(document.getElementById('casBox'), casDraw);
+  fgOnResize(document.getElementById('kckBox'), kckDraw);
+  fgOnResize(document.getElementById('drvBox'), drvDraw);
+  fgOnResize(document.getElementById('parBox'), parDraw);
+  fgOnResize(document.getElementById('mapBox'), mapDraw);
+  fgOnResize(document.getElementById('pthBox'), pthDraw);
+  fgOnResize(document.getElementById('tryBox'), tryDraw);
+  fgOnResize(document.getElementById('grdBox'), grdDraw);
+  fgOnResize(document.getElementById('carBox'), carDraw);
+  fgOnResize(document.getElementById('cdfBox'), cdfDraw);
   var dotSvg = document.getElementById('dotFig');
   fgOnResize(document.getElementById('dotBox'), dotDraw);
   fgDrag(dotSvg, dotOnDrag, dotHit);

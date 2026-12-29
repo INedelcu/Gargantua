@@ -51,6 +51,12 @@
 <tr><td>in the middle</td><td class="num">5</td><td class="num"><b>5</b></td></tr>
 </table></div>
 <p>The true height is $10 - \tfrac12\cdot10 = 5$ meters. The middle velocity is exactly right. That is no accident. The ball slows down evenly, so in the first half of the step it is faster than 5 and in the second half slower, by the same amounts.</p>
+
+<figure>
+<div class="svgfig" id="mdlBox"><svg id="mdlFig" role="img" aria-label="The velocity of the ball falls from 10 to 0 in one second. The area under this line is the height. A rectangle with the start velocity is too large, with the end velocity it is empty, with the middle velocity it has the same area."></svg></div>
+<figcaption>Figure 1. The velocity during the second. The height is the area under the line, because distance is velocity times time. Left: the start velocity for the whole step gives a rectangle of area 10, twice too much. Middle: the end velocity gives nothing. Right: the middle velocity gives 5. The corner that is missing on the left (purple) is as large as the corner that is too much on the right (red).</figcaption>
+</figure>
+
 <p>So we need the velocity half a step ahead. The acceleration tells us how to get it.</p>
 
 <h2 id="2">2. The recipe: kick, drift, kick</h2>
@@ -74,6 +80,12 @@ v_{\text{new}} &= v_{\text{mid}} + \tfrac12\Delta t\; a(x_{\text{new}}) && \text
 <tr><td>Verlet</td><td class="num">0.875</td><td class="num">−0.469</td></tr>
 <tr><td>True, $\cos0.5$ and $-\sin0.5$</td><td class="num">0.878</td><td class="num">−0.479</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="kdkBox"><svg id="kdkFig" role="img" aria-label="One Verlet step of the spring in the plane of x and v: down by 0.25, left by 0.125, down by 0.219. It ends next to the true state. The Euler step goes straight down and ends farther away."></svg></div>
+<figcaption>Figure 2. The three parts of the step, much enlarged: only the part of the plane around the start is shown. A kick changes only the velocity (up or down on the page), and the drift changes only the position (left). Verlet ends very close to the true state, which moves along the circle. Euler goes straight down and misses.</figcaption>
+</figure>
+
 <p><b>What does it cost?</b> It looks like two accelerations per step. But the one at the end of a step is the one at the start of the next. Keep it, and there is one evaluation per step, the same as Euler. In a ray tracer the acceleration is the expensive part, so this is the number that counts.</p>
 <p><b>How accurate is it?</b> Follow the spring to $t = 1$ and look at the error of $x$:</p>
 <div class="tablewrap"><table>
@@ -82,6 +94,12 @@ v_{\text{new}} &= v_{\text{mid}} + \tfrac12\Delta t\; a(x_{\text{new}}) && \text
 <tr><th>Verlet</th><td class="num">0.0091</td><td class="num">0.0022</td><td class="num">0.00055</td><td class="num">0.00014</td></tr>
 </table></div>
 <p>Half the step, a <b>quarter</b> of the error. Verlet has order 2.</p>
+
+<figure>
+<div class="svgfig" id="qrtBox"><svg id="qrtFig" role="img" aria-label="Errors against the step size. For Euler the dots of the small steps lie on a straight line. For Verlet they lie on a parabola, and are more than twenty times smaller."></svg></div>
+<figcaption>Figure 3. The table as two drawings. Look at the vertical scales: the right one is more than twenty times finer. Left: for small steps, the errors of Euler lie on a straight line. Right: the errors of Verlet lie on a parabola, like $\Delta t^2$. At half the step only a quarter is left.</figcaption>
+</figure>
+
 
 <details class="worked"><summary>The original form, without velocities</summary>
 <p>Write Taylor's formula (lesson A1) once forward and once backward in time, and add the two. Everything with an odd power of $\Delta t$ cancels:</p>
@@ -117,7 +135,7 @@ $$x_{\text{new}} = 2x - x_{\text{old}} + \Delta t^2\,a(x).$$
   <span><i class="swatch" style="border-color:var(--green)"></i> Verlet, up to the chosen substep</span>
   <span><i class="swatch dash" style="border-color:var(--orange)"></i> one explicit Euler step</span>
 </div>
-<figcaption>Figure 1. A square of starting states of a pendulum ($a = -\sin q$). Click through the three parts of a Verlet step and watch which direction the points move. The area in the readout stays the same. One Euler step (dashed) makes it larger.</figcaption>
+<figcaption>Figure 4. A square of starting states of a pendulum ($a = -\sin q$). Click through the three parts of a Verlet step and watch which direction the points move. The area in the readout stays the same. One Euler step (dashed) makes it larger.</figcaption>
 </figure>
 
 <h2 id="4">4. Every step can be undone</h2>
@@ -130,6 +148,12 @@ $$x_{\text{new}} = 2x - x_{\text{old}} + \Delta t^2\,a(x).$$
 <li>Half kick: $0.25 - 0.25\cdot1 = 0$.</li>
 </ul>
 <p>We are back at $(1, 0)$, <b>exactly</b>. Kick, drift, kick reads the same forward and backward. Euler does not come back: from $(1, -0.5)$, turned around, it goes to $(1.25, 0)$.</p>
+
+<figure>
+<div class="svgfig" id="revBox"><svg id="revFig" role="img" aria-label="Left: Verlet goes from (1, 0) to (0.875, -0.469). With the velocity turned around it walks back along the mirror image and ends at (1, 0). Right: Euler ends at (1.25, 0)."></svg></div>
+<figcaption>Figure 5. The step and the way back. Turning the velocity around is a mirror at the line $v = 0$ (thin dashed line). Left: Verlet's way back is the mirror image of the way there, and it ends where it started. Right: Euler's way back does not fit. It ends at $x = 1.25$ instead of 1.</figcaption>
+</figure>
+
 <p>This is why orbits cannot spiral. Suppose Verlet's orbits slowly spiraled outward. Turn the velocity around, and the same orbit, walked backward, would spiral inward. But a turned-around state is just another state, and the method treats all of them the same way. It cannot spiral outward and inward at the same time. So it does neither.</p>
 
 <h2 id="5">5. Why the energy stays close</h2>
@@ -155,6 +179,12 @@ $$c^2 + d^2k = 1 - d^2 + \tfrac{d^4}{4} + d^2 - \tfrac{d^4}{4} = 1.$$
 <p>So the new value is $k\,x^2 + v^2$ again.</p>
 </details>
 <p>So Verlet does have a constant energy. It is only not quite the right one. It follows <b>exactly</b> the motion of a spring that is slightly different from ours, a "shadow" of it. The shadow energy and the true energy differ by an amount of the order of $\Delta t^2$. Since one of them never changes, the other can only wobble close by. It has no way to drift.</p>
+
+<figure>
+<div class="svgfig" id="shwBox"><svg id="shwFig" role="img" aria-label="Left: the states of Verlet lie on an ellipse that is a little lower than the true circle. Right: the energy wobbles between 1 and 0.94, while the shadow energy stays exactly at 0.9375."></svg></div>
+<figcaption>Figure 6. The spring with $\Delta t = 0.5$. Left: all states of Verlet lie on an ellipse (green), just inside the true circle (blue). Right: after each step, $x^2 + v^2$ wobbles between 1 and 0.94, and the shadow energy $0.9375\,x^2 + v^2$ does not change at all.</figcaption>
+</figure>
+
 <p>Something like this holds for every symplectic method and every energy $H$ (for steps that are not too large). Books call it the <b>shadow Hamiltonian</b>.</p>
 
 <figure>
@@ -169,7 +199,7 @@ $$c^2 + d^2k = 1 - d^2 + \tfrac{d^4}{4} + d^2 - \tfrac{d^4}{4} = 1.$$
   <span><i class="swatch" style="border-color:var(--green)"></i> Størmer–Verlet, step $\Delta t$</span>
   <span><i class="swatch" style="border-color:var(--blue)"></i> RK4, step $4\Delta t$ (same number of force evaluations)</span>
 </div>
-<figcaption>Figure 2. A planet on a stretched orbit (eccentricity 0.6). Left: the last orbit of each method. The dashed orbit is the true one. Right: the largest energy error in each half orbit, on a logarithmic scale. RK4 is the method of the next lesson. It is more accurate at first, but its error grows with every orbit, and after about 4 orbits its line crosses Verlet's. Verlet's error stays in its band. Set the step to 0.01: now RK4 stays ahead longer, and the lines cross after about 33 orbits.</figcaption>
+<figcaption>Figure 7. A planet on a stretched orbit (eccentricity 0.6). Left: the last orbit of each method. The dashed orbit is the true one. Right: the largest energy error in each half orbit, on a logarithmic scale. RK4 is the method of the next lesson. It is more accurate at first, but its error grows with every orbit, and after about 4 orbits its line crosses Verlet's. Verlet's error stays in its band. Set the step to 0.01: now RK4 stays ahead longer, and the lines cross after about 33 orbits.</figcaption>
 </figure>
 
 <p>There is one thing Verlet does not promise. The orbit has the right size and shape, but the planet can be a bit early or late on it, and the whole ellipse slowly turns. The energy is protected. The timing is not.</p>
@@ -284,6 +314,7 @@ $$1\,000\,000\cdot0.000001 = 1.$$
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
@@ -291,7 +322,7 @@ $$1\,000\,000\cdot0.000001 = 1.$$
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
 <script>
-// ---------------------------------------------------------------- Figure 1: Verlet substeps as shears
+// ---------------------------------------------------------------- Figure 4: Verlet substeps as shears
 
 var sh = { stage: 3 };
 var SH_C = [0.5, 0.55];
@@ -408,7 +439,7 @@ function shFmt(v) {
   return v.toFixed(2);
 }
 
-// ---------------------------------------------------------------- Figure 2: Kepler orbit, energy over many orbits
+// ---------------------------------------------------------------- Figure 7: Kepler orbit, energy over many orbits
 
 var KP_E = 0.6;
 
@@ -571,7 +602,221 @@ function kpFmtN(v) {
   return String(Math.round(v));
 }
 
+// ---------------------------------------------------------------- Figure 1: three velocities for one step
+
+function mdlPanel(svg, box, title, speed, color) {
+  var sx = fgScale(0, 1.05, box.x, box.x + box.w);
+  var sy = fgScale(0, 11, box.y + box.h, box.y);
+  pnTitle(svg, box, title, color);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 0.5, 1], yTicks: [0, 5, 10], xFmt: String, yFmt: String, xLabel: 'time' });
+  if (speed > 0) {
+    fgPath(svg, [[sx(0), sy(0)], [sx(1), sy(0)], [sx(1), sy(speed)], [sx(0), sy(speed)]], { close: true, fill: color, fillOpacity: 0.16, stroke: 'none', width: 0 });
+  }
+  if (speed === 5) {
+    fgPath(svg, [[sx(0), sy(10)], [sx(0), sy(5)], [sx(0.5), sy(5)]], { close: true, fill: 'var(--purple)', fillOpacity: 0.3, stroke: 'none', width: 0 });
+    fgPath(svg, [[sx(0.5), sy(5)], [sx(1), sy(5)], [sx(1), sy(0)]], { close: true, fill: 'var(--red)', fillOpacity: 0.3, stroke: 'none', width: 0 });
+  }
+  fgLine(svg, sx(0), sy(10), sx(1), sy(0), 'var(--ink)', 2.2);
+  fgLine(svg, sx(0), sy(speed), sx(1), sy(speed), color, 3.2);
+}
+
+function mdlDraw() {
+  var svg = document.getElementById('mdlFig');
+  var boxes = pnBoxes(svg, [1, 1, 1], 170, 10);
+  mdlPanel(svg, boxes[0], 'At the start: 10', 10, 'var(--orange)');
+  mdlPanel(svg, boxes[1], 'At the end: 0', 0, 'var(--orange)');
+  mdlPanel(svg, boxes[2], 'In the middle: 5', 5, 'var(--green)');
+}
+
+// ---------------------------------------------------------------- Figure 2: one Verlet step in the plane of x and v
+
+function kdkDraw() {
+  var svg = document.getElementById('kdkFig');
+  var v = pnViews(svg, [[0.52, 1.42]], -0.545, 0.05, 0)[0];
+  pnTitle(svg, v, 'One step of Δ*t* = 0.5', 'var(--ink)');
+  pnLine(svg, v, v.x0, 0, v.x1, 0, 'var(--muted)', 1.2);
+  fgPath(svg, pnArc(v, 1, 0.045, -0.565), { stroke: 'var(--blue)', width: 2.2 });
+  pnArrow(svg, v, 1.004, 0, 1.004, -0.5, 'var(--orange)', 2.8, 12);
+  pnArrow(svg, v, 0.996, 0, 0.996, -0.25, 'var(--green)', 3.2, 12);
+  pnArrow(svg, v, 0.996, -0.25, 0.875, -0.25, 'var(--green)', 3.2, 12);
+  pnArrow(svg, v, 0.875, -0.25, 0.875, -0.46875, 'var(--green)', 3.2, 12);
+  pnDot(svg, v, 1, 0, 6, 'var(--ink)');
+  pnDot(svg, v, Math.cos(0.5), -Math.sin(0.5), 5.5, 'var(--blue)');
+  pnLabel(svg, v, 1, 0, 10, -9, 'start (1, 0)', 'var(--ink)', 14, 'start');
+  pnLabel(svg, v, 0.996, -0.125, -12, 5, 'half kick', 'var(--green)', 14, 'end', 700);
+  pnLabel(svg, v, 0.9355, -0.25, 0, -10, 'drift', 'var(--green)', 14, 'middle', 700);
+  pnLabel(svg, v, 0.875, -0.36, -12, 5, 'half kick', 'var(--green)', 14, 'end', 700);
+  pnLabel(svg, v, 0.875, -0.46875, -14, 0, 'Verlet (0.875, −0.469)', 'var(--green)', 14, 'end', 700);
+  pnLabel(svg, v, Math.cos(0.5), -Math.sin(0.5), -10, 22, 'true (0.878, −0.479)', 'var(--blue)', 14, 'end', 700);
+  pnLabel(svg, v, 1.004, -0.5, 14, 0, 'Euler (1, −0.5)', 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, v, v.x1, 0, 0, 18, 'position *x*', 'var(--muted)', 13, 'end');
+}
+
+// ---------------------------------------------------------------- Figure 3: errors of Euler and Verlet
+
+function qrtError(dt, verlet) {
+  var x = 1;
+  var v = 0;
+  var n = Math.round(1 / dt);
+  var i;
+  for (i = 0; i < n; i++) {
+    if (verlet) {
+      var mid = v - 0.5 * dt * x;
+      x += dt * mid;
+      v = mid - 0.5 * dt * x;
+    } else {
+      var old = x;
+      x += dt * v;
+      v -= dt * old;
+    }
+  }
+  return Math.abs(x - Math.cos(1));
+}
+
+function qrtPanel(svg, box, title, verlet, yMax, yTicks, yFmt, color, names) {
+  var sx = fgScale(0, 0.56, box.x, box.x + box.w);
+  var sy = fgScale(0, yMax, box.y + box.h, box.y);
+  var steps = [0.5, 0.25, 0.125, 0.0625];
+  var pts = [];
+  var i;
+  pnTitle(svg, box, title, color);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 0.125, 0.25, 0.5], yTicks: yTicks, xFmt: String, yFmt: yFmt, xLabel: 'step Δ*t*' });
+  for (i = 0; i <= 50; i++) {
+    var d = 0.55 * i / 50;
+    var fit = verlet ? qrtError(0.125, true) * d * d / (0.125 * 0.125) : qrtError(0.0625, false) * d / 0.0625;
+    pts.push([sx(d), sy(fit)]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--muted)', width: 1.6, dash: '5 4' });
+  for (i = 0; i < 4; i++) {
+    var e = qrtError(steps[i], verlet);
+    fgCircle(svg, sx(steps[i]), sy(e), 5, { fill: color });
+    fgText(svg, sx(steps[i]) - 6, sy(e) - (verlet && i === 2 ? 26 : 10), names[i], { fill: color, size: 13.5, weight: 700, anchor: i >= 2 ? 'middle' : 'end', halo: true });
+  }
+}
+
+function qrtFmt2(v) {
+  return v.toFixed(2);
+}
+
+function qrtFmt3(v) {
+  return v.toFixed(3);
+}
+
+function qrtDraw() {
+  var svg = document.getElementById('qrtFig');
+  var boxes = pnBoxes(svg, [1, 1], 210, 20);
+  qrtPanel(svg, boxes[0], 'Euler', false, 0.25, [0, 0.1, 0.2], qrtFmt2, 'var(--orange)', ['0.21', '0.089', '0.039', '0.018']);
+  qrtPanel(svg, boxes[1], 'Verlet', true, 0.0108, [0, 0.005, 0.01], qrtFmt3, 'var(--green)', ['0.0091', '0.0022', '0.00055', '0.00014']);
+}
+
+// ---------------------------------------------------------------- Figure 5: a step and the way back
+
+function revPanel(svg, v, title, color) {
+  pnTitle(svg, v, title, color);
+  pnLine(svg, v, v.x0, 0, v.x1, 0, 'var(--muted)', 1.4, { dash: '5 4' });
+  pnLabel(svg, v, v.x0, 0, 0, -8, '*v* = 0', 'var(--muted)', 13, 'start');
+}
+
+function revDraw() {
+  var svg = document.getElementById('revFig');
+  var vs = pnViews(svg, [[0.45, 1.5], [0.45, 1.5]], -0.6, 0.6, 24);
+  var v = vs[0];
+  revPanel(svg, v, 'Verlet comes back', 'var(--green)');
+  pnArrow(svg, v, 1, 0, 1, -0.25, 'var(--green)', 3, 11);
+  pnArrow(svg, v, 1, -0.25, 0.875, -0.25, 'var(--green)', 3, 11);
+  pnArrow(svg, v, 0.875, -0.25, 0.875, -0.46875, 'var(--green)', 3, 11);
+  pnLine(svg, v, 0.875, -0.46875, 0.875, 0.46875, 'var(--faint)', 1.4, { dash: '3 4' });
+  pnArrow(svg, v, 0.875, 0.46875, 0.875, 0.25, 'var(--purple)', 3, 11);
+  pnArrow(svg, v, 0.875, 0.25, 1, 0.25, 'var(--purple)', 3, 11);
+  pnArrow(svg, v, 1, 0.25, 1, 0.02, 'var(--purple)', 3, 11);
+  pnDot(svg, v, 0.875, -0.46875, 4.5, 'var(--ink)');
+  pnDot(svg, v, 0.875, 0.46875, 4.5, 'var(--ink)');
+  pnDot(svg, v, 1, 0, 5.5, 'var(--ink)');
+  pnLabel(svg, v, 1, 0, 11, -8, '(1, 0)', 'var(--ink)', 14, 'start');
+  pnLabel(svg, v, 0.875, -0.46875, 10, 6, '(0.875, −0.469)', 'var(--ink)', 13.5, 'start');
+  pnLabel(svg, v, 0.875, 0.46875, 10, 2, '(0.875, 0.469)', 'var(--ink)', 13.5, 'start');
+  pnLabel(svg, v, 1, -0.2, 12, 5, 'there', 'var(--green)', 14, 'start', 700);
+  pnLabel(svg, v, 1, 0.2, 12, 5, 'and back', 'var(--purple)', 14, 'start', 700);
+  v = vs[1];
+  revPanel(svg, v, 'Euler does not', 'var(--orange)');
+  pnArrow(svg, v, 1, 0, 1, -0.5, 'var(--orange)', 3, 11);
+  pnLine(svg, v, 1, 0, 1, 0.5, 'var(--faint)', 1.4, { dash: '3 4' });
+  pnArrow(svg, v, 1, 0.5, 1.25, 0, 'var(--purple)', 3, 11);
+  pnDot(svg, v, 1, -0.5, 4.5, 'var(--ink)');
+  pnDot(svg, v, 1, 0.5, 4.5, 'var(--ink)');
+  pnDot(svg, v, 1, 0, 5.5, 'var(--ink)');
+  pnDot(svg, v, 1.25, 0, 5.5, 'var(--red)');
+  pnLabel(svg, v, 1, 0, -10, 18, '(1, 0)', 'var(--ink)', 14, 'end');
+  pnLabel(svg, v, 1, -0.5, 10, 6, '(1, −0.5)', 'var(--ink)', 13.5, 'start');
+  pnLabel(svg, v, 1, 0.5, 10, 2, '(1, 0.5)', 'var(--ink)', 13.5, 'start');
+  pnLabel(svg, v, 1.25, 0, 6, 20, '(1.25, 0)', 'var(--red)', 14, 'middle', 700);
+  pnLabel(svg, v, 1, -0.25, 12, 5, 'there', 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, v, 1.12, 0.25, 12, 0, 'and back', 'var(--purple)', 14, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 6: the shadow energy
+
+function shwDraw() {
+  var svg = document.getElementById('shwFig');
+  var W = Math.max(200, svg.parentNode.clientWidth || 600);
+  var h = 260;
+  fgSetup(svg, W / (PN_TITLE_H + h + 40));
+  var unit = h / 2.3;
+  var v = { unit: unit, ox: 1.2 * unit + 4, oy: PN_TITLE_H + 1.15 * unit, x0: -1.2, x1: 1.2, y0: -1.15, y1: 1.15 };
+  var box = { x: 2.4 * unit + 74, y: PN_TITLE_H + 4, w: W - 2.4 * unit - 90, h: h - 20 };
+  var k = 0.9375;
+  var n = 26;
+  var xs = [1];
+  var ss = [0];
+  var i;
+  for (i = 0; i < n; i++) {
+    var mid = ss[i] - 0.25 * xs[i];
+    var x = xs[i] + 0.5 * mid;
+    xs.push(x);
+    ss.push(mid - 0.25 * x);
+  }
+  pnTitle(svg, v, 'The states', 'var(--ink)');
+  pnLine(svg, v, v.x0, 0, v.x1, 0, 'var(--muted)', 1.2);
+  pnLine(svg, v, 0, v.y0, 0, v.y1, 'var(--muted)', 1.2);
+  var ellipse = [];
+  for (i = 0; i <= 120; i++) {
+    var a = 2 * Math.PI * i / 120;
+    ellipse.push([Math.cos(a), Math.sqrt(k) * Math.sin(a)]);
+  }
+  fgPath(svg, pnArc(v, 1, 0, 2 * Math.PI), { stroke: 'var(--blue)', width: 1.6 });
+  pnPath(svg, v, ellipse, { stroke: 'var(--green)', width: 1.8 });
+  for (i = 0; i <= n; i++) {
+    pnDot(svg, v, xs[i], ss[i], 3.6, 'var(--green)');
+  }
+  pnLabel(svg, v, v.x1, 0, 0, 16, '*x*', 'var(--muted)', 13, 'end');
+  pnLabel(svg, v, 0, v.y1, 7, 8, '*v*', 'var(--muted)', 13, 'start');
+  // right: both energies after each step
+  var sx = fgScale(0, n, box.x, box.x + box.w);
+  var sy = fgScale(0.9, 1.03, box.y + box.h, box.y);
+  pnTitle(svg, { left: box.x - 40 }, 'After each step', 'var(--ink)');
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 5, 10, 15, 20, 25], yTicks: [0.9, 0.9375, 1], xFmt: String, yFmt: String, xLabel: 'steps' });
+  var plain = [];
+  var shadow = [];
+  for (i = 0; i <= n; i++) {
+    plain.push([sx(i), sy(xs[i] * xs[i] + ss[i] * ss[i])]);
+    shadow.push([sx(i), sy(k * xs[i] * xs[i] + ss[i] * ss[i])]);
+  }
+  fgPath(svg, plain, { stroke: 'var(--orange)', width: 1.8 });
+  fgPath(svg, shadow, { stroke: 'var(--green)', width: 1.8 });
+  for (i = 0; i <= n; i++) {
+    fgCircle(svg, plain[i][0], plain[i][1], 3.6, { fill: 'var(--orange)' });
+    fgCircle(svg, shadow[i][0], shadow[i][1], 3.6, { fill: 'var(--green)' });
+  }
+  fgText(svg, sx(1.6), sy(1.012), '*x*^{2} + *v*^{2}', { fill: 'var(--orange)', size: 14, weight: 700, halo: true });
+  fgText(svg, sx(1.6), sy(0.9375) + 24, '0.9375 *x*^{2} + *v*^{2}', { fill: 'var(--green)', size: 14, weight: 700, halo: true });
+}
+
 function a14Init() {
+  fgOnResize(document.getElementById('mdlBox'), mdlDraw);
+  fgOnResize(document.getElementById('kdkBox'), kdkDraw);
+  fgOnResize(document.getElementById('qrtBox'), qrtDraw);
+  fgOnResize(document.getElementById('revBox'), revDraw);
+  fgOnResize(document.getElementById('shwBox'), shwDraw);
   fgOnResize(document.getElementById('shBox'), shDraw);
   fgRange('shDt', shFmt, shDraw);
   fgButtons(['shS0', 'shS1', 'shS2', 'shS3'], shSetStage, 3);

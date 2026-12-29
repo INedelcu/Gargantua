@@ -113,3 +113,50 @@ function pnArc(v, r, a0, a1, c) {
   }
   return pts;
 }
+
+// A unit ball cut through its axis and seen from the side: the part of it that lies inside the panel.
+function pnBall(svg, v) {
+  var ball = pnArc(v, 1, Math.asin(Math.max(-1, v.y0)), Math.acos(Math.max(-1, v.x0)));
+  var area = ball.slice();
+  area.push([pnX(v, v.x0), pnY(v, v.y0)]);
+  fgPath(svg, area, { close: true, fill: 'var(--muted)', fillOpacity: 0.1, stroke: 'none', width: 0 });
+  fgPath(svg, ball, { stroke: 'var(--muted)', width: 1.8 });
+  pnLine(svg, v, 0, v.y0, 0, v.y1, 'var(--muted)', 1.3, { dash: '6 4' });
+  pnLabel(svg, v, 0, v.y1, -8, 14, 'axis', 'var(--muted)', 13, 'end');
+}
+
+// A graph in a box from pnBoxes: title, axes, and the two scales as x and y.
+function pnGraph(svg, box, title, x0, x1, y0, y1, xTicks, yTicks, xLabel, color) {
+  var s = { x: fgScale(x0, x1, box.x, box.x + box.w), y: fgScale(y0, y1, box.y + box.h, box.y) };
+  pnTitle(svg, box, title, color || 'var(--ink)');
+  fgAxes(svg, box, s.x, s.y, { xTicks: xTicks, yTicks: yTicks, xFmt: pnMinus, yFmt: pnMinus, xLabel: xLabel });
+  return s;
+}
+
+function pnMinus(v) {
+  return String(v).replace('-', '−');
+}
+
+// Pixel points of the curve f from a to b, for fgPath.
+function pnCurve(s, f, a, b) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 100; i++) {
+    var x = a + (b - a) * i / 100;
+    pts.push([s.x(x), s.y(f(x))]);
+  }
+  return pts;
+}
+
+// The area between the curve and the axis from a to b.
+function pnArea(svg, s, f, a, b, color, opacity) {
+  var pts = pnCurve(s, f, a, b);
+  pts.push([s.x(b), s.y(0)]);
+  pts.push([s.x(a), s.y(0)]);
+  fgPath(svg, pts, { close: true, fill: color, fillOpacity: opacity, stroke: 'none', width: 0 });
+}
+
+// A bold label at the place (x, y) of a graph, moved by (dx, dy) pixels.
+function pnNote(svg, s, x, y, dx, dy, str, color, anchor, size) {
+  fgText(svg, s.x(x) + dx, s.y(y) + dy, str, { fill: color, size: size || 14, weight: 700, anchor: anchor, halo: true });
+}

@@ -54,6 +54,12 @@
 </ol>
 <p>The error dropped from 0.72 to 0.22. This is the <b>midpoint method</b> (Carl Runge, 1895):</p>
 $$\vect k_1 = \vect f(\vect y), \qquad \vect k_2 = \vect f\!\left(\vect y + \tfrac12\Delta t\,\vect k_1\right), \qquad \vect y_{\text{new}} = \vect y + \Delta t\,\vect k_2.$$
+
+<figure>
+<div class="svgfig" id="mdpBox"><svg id="mdpFig" role="img" aria-label="One step for the rule y dot = y. Left: Euler walks with the slope 1 and arrives at 2. Right: the midpoint method finds the slope 1.5 in the middle, starts again and arrives at 2.5. The true value is 2.718."></svg></div>
+<figcaption>Figure 1. The step in two ways. Left: Euler walks the whole way with the slope of the start. Right: a half step (thin line) leads to the point $(0.5,\ 1.5)$, where the slope is 1.5. This slope is carried back to the start (it is the same direction, so the two orange lines are parallel) and used for the whole step.</figcaption>
+</figure>
+
 <p>The point in the middle was only a rough guess. That is fine. We do not keep it, we only take a slope from it, and a small error in the place makes a small error in the slope.</p>
 
 <h2 id="2">2. Four looks: RK4</h2>
@@ -68,6 +74,12 @@ $$\vect k_1 = \vect f(\vect y), \qquad \vect k_2 = \vect f\!\left(\vect y + \tfr
 </table></div>
 <p>Now average the four slopes. The two in the middle count double:</p>
 $$\frac{1 + 2\cdot1.5 + 2\cdot1.75 + 2.75}{6} = \frac{10.25}{6} = 1.7083, \qquad y = 1 + 1\cdot1.7083 = 2.7083.$$
+
+<figure>
+<div class="svgfig" id="fouBox"><svg id="fouFig" role="img" aria-label="Left: the four points where RK4 looks, with the slopes 1, 1.5, 1.75 and 2.75. Right: one step from the start with the average slope 1.7083 ends at 2.7083, almost on the true curve."></svg></div>
+<figcaption>Figure 2. Left: the four looks of the table. The number at each point is the slope found there, and the short line has that slope. The thin lines are the walks, and each one begins at the start again. Right: the real step, with the average slope 1.7083. It ends at 2.7083. The true value is only 0.01 higher, less than the size of the dot.</figcaption>
+</figure>
+
 <p>The true value is 2.7183. With a single step across the whole distance, the error is 0.01. This is the classical Runge–Kutta method, <b>RK4</b> (Wilhelm Kutta, 1901):</p>
 <div class="eqbox">
 $$\begin{aligned}
@@ -91,13 +103,19 @@ $$\begin{aligned}
   <span><i class="swatch" style="border-color:var(--green)"></i> RK4 result</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> Euler result</span>
 </div>
-<figcaption>Figure 1. One step of RK4 for the rule $\dot y = y\cos t$. The purple points are the four looks, and the short line through each is the slope found there. Every one of them starts again from the first point. Look at the readout: Euler is far off, one look ahead repairs most of it, and RK4 is nearly exact. Drag the starting point, and make the step larger until RK4 fails too.</figcaption>
+<figcaption>Figure 3. One step of RK4 for the rule $\dot y = y\cos t$. The purple points are the four looks, and the short line through each is the slope found there. Every one of them starts again from the first point. Look at the readout: Euler is far off, one look ahead repairs most of it, and RK4 is nearly exact. Drag the starting point, and make the step larger until RK4 fails too.</figcaption>
 </figure>
 
 <h3>Why these weights?</h3>
 <p>Suppose the slope depends only on the time and not on $y$. Say you drive with the speed $t^3$ from $t = 0$ to $t = 2$. How far do you get? The exact answer is $\tfrac{2^4}{4} = 4$. RK4 only looks at the speed at the start (0), in the middle (1, twice) and at the end (8):</p>
 $$\tfrac26\left(0 + 2\cdot1 + 2\cdot1 + 8\right) = \tfrac{2\cdot12}{6} = 4.$$
 <p>Exactly right, from three values. Weighting start, middle and end with 1, 4, 1 is an old trick, called <b>Simpson's rule</b>. It is exact for $t$, $t^2$ and $t^3$. RK4 splits the 4 in the middle between its two middle looks.</p>
+
+<figure>
+<div class="svgfig" id="smpBox"><svg id="smpFig" role="img" aria-label="Left: the speed t cubed from 0 to 2, with an area of 4 under the curve. Right: three rectangles with the heights 0, 1 and 8 and the widths one third, four thirds and one third. Their areas are 0, 4/3 and 8/3, together 4."></svg></div>
+<figcaption>Figure 4. The distance is the area under the speed. Left: the true area is 4. Right: the rule of RK4 as rectangles. Each of the three speeds gets a part of the 2 units of time: the start $\tfrac16$ of it, the middle $\tfrac46$, the end $\tfrac16$. The areas are 0, $\tfrac43$ and $\tfrac83$, and together they are 4 again.</figcaption>
+</figure>
+
 
 <details class="worked"><summary>Why the midpoint method has order 2</summary>
 <p>For $\dot y = f(y)$, the chain rule gives $\ddot y = f'(y)\,\dot y = f'f$. So Taylor's formula for the true solution is</p>
@@ -143,6 +161,12 @@ $$\begin{array}{c|cccc}
 <tr><td>Midpoint</td><td>4 steps</td><td class="num">0.023</td></tr>
 <tr><td>RK4</td><td>2 steps</td><td class="num">0.00094</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="budBox"><svg id="budFig" role="img" aria-label="Eight looks spent in three ways: 8 Euler steps, 4 midpoint steps or 2 RK4 steps, and the error of each as a bar: 0.15, 0.023 and 0.00094."></svg></div>
+<figcaption>Figure 5. Eight looks (dots) between $t = 0$ and $t = 1$, spent in three ways. The gray marks separate the steps. The bars on the right are the errors, all drawn to the same scale. The bar of RK4 is there, too, but it is so short that you can hardly see it.</figcaption>
+</figure>
+
 <p>The next figure makes this comparison for a planet's orbit, over a large range. Both of its axes are logarithmic: equal distances are equal factors. If doubling the work always divides the error by 16, you move one unit to the right and four units down. So on such a plot <b>every method becomes a straight line, and its steepness is the order</b>.</p>
 
 <figure>
@@ -157,7 +181,7 @@ $$\begin{array}{c|cccc}
   <span><i class="swatch" style="border-color:var(--green)"></i> Størmer–Verlet (order 2)</span>
   <span><i class="swatch" style="border-color:var(--blue)"></i> RK4 (order 4)</span>
 </div>
-<figcaption>Figure 2. The error in the planet's position after one orbit (eccentricity 0.5), against the number of looks per orbit. The lines get straight once the steps are small enough. On the left side of the plot the steps are so large that no method works well, and a high order is no help there.</figcaption>
+<figcaption>Figure 6. The error in the planet's position after one orbit (eccentricity 0.5), against the number of looks per orbit. The lines get straight once the steps are small enough. On the left side of the plot the steps are so large that no method works well, and a high order is no help there.</figcaption>
 </figure>
 
 <h2 id="4">4. RK4 or Verlet for light rays?</h2>
@@ -183,7 +207,7 @@ $$\begin{array}{c|cccc}
   <span><i class="swatch" style="border-color:var(--green)"></i> Størmer–Verlet</span>
   <span><i class="swatch" style="border-color:var(--blue)"></i> RK4</span>
 </div>
-<figcaption>Figure 3. A ray that starts 40 $r_s$ to the left of a black hole ($r_s = 1$). All methods get the same number of looks and use fixed steps, so RK4 takes a quarter as many steps, each four times as long. With the 850 looks of the start, RK4's outgoing direction is at least 30 times more accurate than Verlet's, and for $b$ below 2.65 mostly more than 100 times. Move $b$ toward 2.598 and watch all errors grow. With very few looks both methods fail, because one step is then as long as the bend itself.</figcaption>
+<figcaption>Figure 7. A ray that starts 40 $r_s$ to the left of a black hole ($r_s = 1$). All methods get the same number of looks and use fixed steps, so RK4 takes a quarter as many steps, each four times as long. With the 850 looks of the start, RK4's outgoing direction is at least 30 times more accurate than Verlet's, and for $b$ below 2.65 mostly more than 100 times. Move $b$ toward 2.598 and watch all errors grow. With very few looks both methods fail, because one step is then as long as the bend itself.</figcaption>
 </figure>
 
 <div class="callout">
@@ -318,6 +342,7 @@ $$1\,000\,000\cdot0.000000001 = 0.001,$$
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
@@ -325,7 +350,7 @@ $$1\,000\,000\cdot0.000000001 = 0.001,$$
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
 <script>
-// ---------------------------------------------------------------- Figure 1: the four RK4 probes
+// ---------------------------------------------------------------- Figure 3: the four RK4 probes
 
 var st = { t0: 0.8, y0: 1.2, sx: null, sy: null };
 var ST_T = 3.2;
@@ -468,7 +493,7 @@ function stepVerlet(s, d, deriv) {
   return [n[0], n[1], vx + 0.5 * d * b[2], vy + 0.5 * d * b[3]];
 }
 
-// ---------------------------------------------------------------- Figure 2: convergence
+// ---------------------------------------------------------------- Figure 6: convergence
 
 var CV_METHODS = [
   { name: 'Euler', fn: stepEuler, evals: 1, color: 'var(--orange)' },
@@ -560,7 +585,7 @@ function cvFmt(v) {
   return String(Math.pow(2, Math.round(v)));
 }
 
-// ---------------------------------------------------------------- Figure 3: light rays at equal cost (r_s = 1)
+// ---------------------------------------------------------------- Figure 7: light rays at equal cost (r_s = 1)
 
 var PH_X0 = 40;
 var ph = { h2: 0, ref: null, refB: -1 };
@@ -666,7 +691,178 @@ function phFmtN(v) {
   return String(Math.round(v));
 }
 
+// ---------------------------------------------------------------- Figure 1: Euler and one look ahead
+
+// The frame of a graph of y(t) from t = 0 to 1 for the rule dy/dt = y, with the true curve. Returns the two scales.
+function mdpGraph(svg, box, title, color) {
+  var sx = fgScale(-0.05, 1.16, box.x, box.x + box.w);
+  var sy = fgScale(0.85, 2.95, box.y + box.h, box.y);
+  var pts = [];
+  var i;
+  pnTitle(svg, box, title, color);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 0.5, 1], yTicks: [1, 1.5, 2, 2.5], xFmt: mdpFmt, yFmt: mdpFmt, xLabel: 'time *t*' });
+  for (i = 0; i <= 60; i++) {
+    pts.push([sx(i / 60), sy(Math.exp(i / 60))]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2.4 });
+  return { x: sx, y: sy };
+}
+
+function mdpFmt(v) {
+  return v.toFixed(1);
+}
+
+// A short line with the given slope through a point, with the slope written next to it.
+function mdpSlope(svg, s, t, y, slope, half, color, label, dx, dy, anchor) {
+  fgLine(svg, s.x(t - half), s.y(y - half * slope), s.x(t + half), s.y(y + half * slope), color, 3.6);
+  fgCircle(svg, s.x(t), s.y(y), 5, { fill: 'var(--purple)' });
+  fgText(svg, s.x(t) + dx, s.y(y) + dy, label, { fill: 'var(--purple)', size: 13.5, weight: 700, anchor: anchor, halo: true });
+}
+
+function mdpEnd(svg, s, y, label, dy) {
+  fgCircle(svg, s.x(1), s.y(Math.E), 4.5, { fill: 'var(--blue)' });
+  fgText(svg, s.x(1) - 11, s.y(Math.E) - 8, 'true 2.718', { fill: 'var(--blue)', size: 13.5, weight: 700, anchor: 'end', halo: true });
+  fgCircle(svg, s.x(1), s.y(y), 5, { fill: 'var(--orange)' });
+  fgText(svg, s.x(1) + 4, s.y(y) + dy, label, { fill: 'var(--orange)', size: 14, weight: 700, anchor: 'middle', halo: true });
+}
+
+function mdpDraw() {
+  var svg = document.getElementById('mdpFig');
+  var boxes = pnBoxes(svg, [1, 1], 280, 20);
+  var s = mdpGraph(svg, boxes[0], 'Euler', 'var(--ink)');
+  fgLine(svg, s.x(0), s.y(1), s.x(1), s.y(2), 'var(--orange)', 3);
+  fgLine(svg, s.x(1), s.y(2), s.x(1), s.y(Math.E), 'var(--red)', 1.8, { dash: '4 4' });
+  mdpEnd(svg, s, 2, '2', 22);
+  fgText(svg, s.x(1) + 7, s.y(2.35), '0.72', { fill: 'var(--red)', size: 13.5, weight: 700, halo: true });
+  fgCircle(svg, s.x(0), s.y(1), 5, { fill: 'var(--ink)' });
+  fgText(svg, s.x(0.62), s.y(1.62) + 22, 'slope 1', { fill: 'var(--orange)', size: 13.5, weight: 700, halo: true });
+  s = mdpGraph(svg, boxes[1], 'With one look ahead', 'var(--ink)');
+  fgLine(svg, s.x(0), s.y(1), s.x(0.5), s.y(1.5), 'var(--purple)', 1.6, { dash: '5 4' });
+  fgLine(svg, s.x(0), s.y(1), s.x(1), s.y(2.5), 'var(--orange)', 3);
+  fgLine(svg, s.x(1), s.y(2.5), s.x(1), s.y(Math.E), 'var(--red)', 1.8, { dash: '4 4' });
+  fgLine(svg, s.x(0.34), s.y(1.26), s.x(0.66), s.y(1.74), 'var(--orange)', 3);
+  fgCircle(svg, s.x(0.5), s.y(1.5), 5, { fill: 'var(--purple)' });
+  fgText(svg, s.x(0.5) + 12, s.y(1.5) + 12, 'slope here: 1.5', { fill: 'var(--purple)', size: 13.5, weight: 700, halo: true });
+  mdpEnd(svg, s, 2.5, '2.5', 22);
+  fgText(svg, s.x(1) + 7, s.y(2.6), '0.22', { fill: 'var(--red)', size: 13.5, weight: 700, halo: true });
+  fgCircle(svg, s.x(0), s.y(1), 5, { fill: 'var(--ink)' });
+}
+
+// ---------------------------------------------------------------- Figure 2: the four looks of RK4
+
+function fouDraw() {
+  var svg = document.getElementById('fouFig');
+  var boxes = pnBoxes(svg, [1, 1], 300, 20);
+  var s = mdpGraph(svg, boxes[0], 'Four looks', 'var(--ink)');
+  fgLine(svg, s.x(0), s.y(1), s.x(0.5), s.y(1.5), 'var(--purple)', 1.4, { dash: '5 4' });
+  fgLine(svg, s.x(0), s.y(1), s.x(0.5), s.y(1.75), 'var(--purple)', 1.4, { dash: '5 4' });
+  fgLine(svg, s.x(0), s.y(1), s.x(1), s.y(2.75), 'var(--purple)', 1.4, { dash: '5 4' });
+  mdpSlope(svg, s, 0, 1, 1, 0.1, 'var(--orange)', '*k*_{1} = 1', 14, 14, 'start');
+  mdpSlope(svg, s, 0.5, 1.5, 1.5, 0.085, 'var(--orange)', '*k*_{2} = 1.5', 14, 14, 'start');
+  mdpSlope(svg, s, 0.5, 1.75, 1.75, 0.08, 'var(--orange)', '*k*_{3} = 1.75', -16, -14, 'end');
+  mdpSlope(svg, s, 1, 2.75, 2.75, 0.055, 'var(--orange)', '*k*_{4} = 2.75', -14, -2, 'end');
+  s = mdpGraph(svg, boxes[1], 'The step with their average', 'var(--ink)');
+  fgLine(svg, s.x(0), s.y(1), s.x(1), s.y(1 + 10.25 / 6), 'var(--orange)', 3);
+  fgCircle(svg, s.x(0), s.y(1), 5, { fill: 'var(--ink)' });
+  fgCircle(svg, s.x(1), s.y(1 + 10.25 / 6), 5, { fill: 'var(--orange)' });
+  fgText(svg, s.x(1) - 12, s.y(2.7083) - 2, '2.7083', { fill: 'var(--orange)', size: 14, weight: 700, anchor: 'end', halo: true });
+  fgText(svg, s.x(0.42), s.y(1.92), 'slope 1.7083', { fill: 'var(--orange)', size: 13.5, weight: 700, anchor: 'end', halo: true });
+  fgText(svg, s.x(0.66), s.y(1.75), 'true curve', { fill: 'var(--blue)', size: 13.5, weight: 700, halo: true });
+}
+
+// ---------------------------------------------------------------- Figure 4: Simpson's rule for the speed t^3
+
+function smpGraph(svg, box, title) {
+  var sx = fgScale(0, 2.1, box.x, box.x + box.w);
+  var sy = fgScale(0, 9, box.y + box.h, box.y);
+  pnTitle(svg, box, title, 'var(--ink)');
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 0.5, 1, 1.5, 2], yTicks: [0, 2, 4, 6, 8], xFmt: mdpFmt, yFmt: String, xLabel: 'time *t*' });
+  return { x: sx, y: sy };
+}
+
+function smpCurve(s) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 60; i++) {
+    var t = 2 * i / 60;
+    pts.push([s.x(t), s.y(t * t * t)]);
+  }
+  return pts;
+}
+
+function smpDraw() {
+  var svg = document.getElementById('smpFig');
+  var boxes = pnBoxes(svg, [1, 1], 210, 20);
+  var s = smpGraph(svg, boxes[0], 'The speed *t*^{3}');
+  var pts = smpCurve(s);
+  fgPath(svg, pts.concat([[s.x(2), s.y(0)]]), { close: true, fill: 'var(--blue)', fillOpacity: 0.16, stroke: 'none', width: 0 });
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2.6 });
+  fgText(svg, s.x(1.55), s.y(1.1), 'area 4', { fill: 'var(--blue)', size: 14.5, weight: 700, anchor: 'middle', halo: true });
+  s = smpGraph(svg, boxes[1], 'Three speeds');
+  var from = [0, 1 / 3, 5 / 3];
+  var to = [1 / 3, 5 / 3, 2];
+  var speed = [0, 1, 8];
+  var i;
+  for (i = 1; i < 3; i++) {
+    fgPath(svg, [[s.x(from[i]), s.y(0)], [s.x(to[i]), s.y(0)], [s.x(to[i]), s.y(speed[i])], [s.x(from[i]), s.y(speed[i])]], { close: true, fill: 'var(--orange)', fillOpacity: 0.2, stroke: 'var(--orange)', width: 1.8 });
+  }
+  fgLine(svg, s.x(0), s.y(0), s.x(1 / 3), s.y(0), 'var(--orange)', 4);
+  fgPath(svg, smpCurve(s), { stroke: 'var(--blue)', width: 1.8, dash: '5 4' });
+  for (i = 0; i < 3; i++) {
+    fgCircle(svg, s.x(i), s.y(speed[i]), 5, { fill: 'var(--purple)' });
+  }
+  fgText(svg, s.x(0.17), s.y(0) - 11, '0', { fill: 'var(--orange)', size: 14.5, weight: 700, anchor: 'middle', halo: true });
+  fgText(svg, s.x(1), s.y(1) - 12, '4/3', { fill: 'var(--orange)', size: 14.5, weight: 700, anchor: 'middle', halo: true });
+  fgText(svg, s.x(5 / 3) - 9, s.y(5), '8/3', { fill: 'var(--orange)', size: 14.5, weight: 700, anchor: 'end', halo: true });
+}
+
+// ---------------------------------------------------------------- Figure 5: eight looks in three ways
+
+function budDraw() {
+  var svg = document.getElementById('budFig');
+  var W = Math.max(200, svg.parentNode.clientWidth || 600);
+  var names = ['Euler: 8 steps', 'Midpoint: 4 steps', 'RK4: 2 steps'];
+  var errs = [0.15, 0.023, 0.00094];
+  var errNames = ['0.15', '0.023', '0.00094'];
+  var steps = [8, 4, 2];
+  var looks = [[0], [0, 0.5], [0, 0.5, 0.5, 1]];
+  var x0 = 142;
+  var w = W * 0.4;
+  var bar0 = x0 + w + 46;
+  var perUnit = (W - bar0 - 60) / 0.15;
+  var row;
+  var i;
+  var j;
+  fgSetup(svg, W / 230);
+  fgText(svg, x0, 17, 'Where the 8 looks are', { fill: 'var(--ink)', size: 14.5, weight: 700 });
+  fgText(svg, bar0, 17, 'The error', { fill: 'var(--ink)', size: 14.5, weight: 700 });
+  for (row = 0; row < 3; row++) {
+    var y = 62 + 62 * row;
+    fgText(svg, 0, y + 5, names[row], { fill: 'var(--ink)', size: 14 });
+    fgLine(svg, x0, y, x0 + w, y, 'var(--muted)', 1.4);
+    for (i = 0; i <= steps[row]; i++) {
+      fgLine(svg, x0 + w * i / steps[row], y - 14, x0 + w * i / steps[row], y + 14, 'var(--muted)', 1.4);
+    }
+    for (i = 0; i < steps[row]; i++) {
+      for (j = 0; j < looks[row].length; j++) {
+        // the second look in the middle and the ones at a step's end are moved a little, so that all are visible
+        var up = row === 2 && (j === 1 || j === 2) ? (j === 1 ? 6 : -6) : 0;
+        var side = row === 2 && j === 3 ? -7 : (row === 2 && j === 0 ? 7 : 0);
+        fgCircle(svg, x0 + w * (i + looks[row][j]) / steps[row] + side, y + up, 5, { fill: 'var(--purple)' });
+      }
+    }
+    fgLine(svg, bar0, y, bar0 + errs[row] * perUnit, y, 'var(--red)', 20, { cap: 'butt' });
+    fgText(svg, bar0 + errs[row] * perUnit + 8, y + 5, errNames[row], { fill: 'var(--red)', size: 14, weight: 700 });
+  }
+  fgText(svg, x0, 224, '*t* = 0', { fill: 'var(--muted)', size: 13, anchor: 'middle' });
+  fgText(svg, x0 + w, 224, '*t* = 1', { fill: 'var(--muted)', size: 13, anchor: 'middle' });
+}
+
 function a15Init() {
+  fgOnResize(document.getElementById('mdpBox'), mdpDraw);
+  fgOnResize(document.getElementById('fouBox'), fouDraw);
+  fgOnResize(document.getElementById('smpBox'), smpDraw);
+  fgOnResize(document.getElementById('budBox'), budDraw);
   fgOnResize(document.getElementById('stBox'), stDraw);
   fgRange('stDt', stFmt, stDraw);
   fgDrag(document.getElementById('stFig'), stOnDrag, stHit);
