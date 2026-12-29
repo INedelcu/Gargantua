@@ -49,6 +49,12 @@
 <h2 id="1">1. What does a pixel measure?</h2>
 
 <p>Look at a white wall from one meter away. Now go back to five meters. Does the wall get darker? No. It gets <i>smaller</i> in your view, but each point of it stays as bright as before. Less light reaches you from each square centimeter, but more square centimeters fit into the same pixel. The two cancel exactly.</p>
+
+<figure>
+<div class="svgfig" id="walBox"><svg id="walFig" role="img" aria-label="Left: an eye and the thin cone of one pixel. At a distance of 1 m it covers 1 cm of the wall, at 5 m it covers 5 cm. Right: the piece of wall in the pixel. Near: 1 square, each sends 1, the sum is 1. Far: 25 squares, each sends 1/25, the sum is 1."></svg></div>
+<figcaption>Figure 1. One pixel looks at the wall. (The cone is drawn much too wide.) From five times the distance, only $\frac{1}{25}$ of the light of each piece arrives. But the pixel then covers $5\cdot5 = 25$ pieces. So the pixel gets the same light.</figcaption>
+</figure>
+
 <p>So a pixel measures "how much light comes from this direction". In rendering this is called <b>radiance</b>. It does not change along a ray in empty space. That is why our ray tracer can simply return the color it finds, no matter how far away it is.</p>
 <p>Bent light does not change this either. The hole can make the image of a piece of disk larger or smaller, but not brighter. More pixels show it, that is all. Our tracer does this automatically. (Lesson <a href="B_11_brightness_and_magnification.html">B11</a> has the details, and explains why a star is different.)</p>
 <p>Only if $g$ is not 1 does the radiance change.</p>
@@ -61,6 +67,12 @@
 <li><b>The photons arrive twice as often.</b> The gas sends, let us say, 1000 photons in one of its seconds. A light wave that swings twice as fast is a clock that runs twice as fast. Everything that the gas does looks twice as fast to you, also the sending of photons. Factor 2.</li>
 <li><b>The photons are squeezed into a smaller cone.</b> We know this from lesson B2: something that moves sends its light mostly forward. A photon that is a little off the middle has a small sideways part in its momentum. The motion does not change this part, but it makes the forward part twice as large. So the angle to the middle becomes half as large, and the same photons cover only a quarter of the area on the sky. So from each direction we get four times as many. Factor $2\cdot2 = 4$, one 2 for the width and one for the height.</li>
 </ol>
+
+<figure>
+<div class="svgfig" id="sxtBox"><svg id="sxtFig" role="img" aria-label="Two rows, at rest and with g = 2, and four columns. The waves are half as long. In one second twice as many photons arrive. The arrow of a photon is twice as long but has the same sideways part, so its angle is half as large. The disk that the photons cover has a quarter of the area."></svg></div>
+<figcaption>Figure 2. The same gas at rest (top) and with $g = 2$ (bottom). From left to right: each photon has a wave half as long and twice the energy. Twice as many photons arrive in one second. The forward part of the momentum gets twice as long, the small sideways part does not, so the angle is half as large. The same photons come from a quarter of the area.</figcaption>
+</figure>
+
 <p>Together this is $2\cdot2\cdot4 = 16 = 2^4$. In general:</p>
 <div class="eqbox">
 $$\text{total brightness at the camera} = g^4\cdot\text{total brightness at the gas}.$$
@@ -69,6 +81,12 @@ $$\text{total brightness at the camera} = g^4\cdot\text{total brightness at the 
 <tr><th>$g$</th><td class="num">0.1</td><td class="num">0.32</td><td class="num">0.5</td><td class="num">0.71</td><td class="num">1</td><td class="num">1.2</td><td class="num">1.41</td><td class="num">1.5</td></tr>
 <tr><th>$g^4$</th><td class="num">0.0001</td><td class="num">0.010</td><td class="num">0.063</td><td class="num">0.25</td><td class="num">1</td><td class="num">2.1</td><td class="num">4</td><td class="num">5.1</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="fthBox"><svg id="fthFig" role="img" aria-label="Left: eight squares whose areas are the fourth powers 0.0001, 0.010, 0.063, 0.25, 1, 2.1, 4 and 5.1. Right: the curve of the fourth power with the same values."></svg></div>
+<figcaption>Figure 3. The table twice. Left: the area of each square is $g^4$. The square for $g = 0.1$ is a small dot. Right: the same numbers as a curve. Below $g = 0.5$ almost nothing is left.</figcaption>
+</figure>
+
 <p>We argued with motion, but the rule is true for gravity as well, and for both together. That is not obvious, and it has a deep reason, which is in the box below.</p>
 
 <details class="worked"><summary>Why it always works: a crowd that cannot be squeezed</summary>
@@ -85,18 +103,30 @@ $$\int g^3\,I_\text{gas}\!\left(\frac\nu g\right)\dd\nu = \int g^3\,I_\text{gas}
 <p>Heat a piece of iron. First it glows dark red, then orange, then yellow-white. Its color depends only on its temperature, and hot dense gas behaves in the same way. Such a glow is called a <b>blackbody spectrum</b>. A few examples:</p>
 <div class="tablewrap"><table>
 <tr><th>temperature</th><th>looks</th><th>most light at the wavelength</th></tr>
-<tr><td class="num">1500 K</td><td>deep red (glowing coal)</td><td class="num">1930 nm, infrared</td></tr>
+<tr><td class="num">1500 K</td><td>reddish orange (glowing coal)</td><td class="num">1930 nm, infrared</td></tr>
 <tr><td class="num">3000 K</td><td>orange (light bulb)</td><td class="num">970 nm, infrared</td></tr>
 <tr><td class="num">5000 K</td><td>warm white</td><td class="num">580 nm, yellow</td></tr>
 <tr><td class="num">6500 K</td><td>white</td><td class="num">450 nm, blue</td></tr>
 <tr><td class="num">20 000 K</td><td>light blue</td><td class="num">145 nm, ultraviolet</td></tr>
 </table></div>
 <p>The last column follows a simple law: temperature times wavelength is always 2.9 million (in K and nm). Double the temperature, and the peak is at half the wavelength.</p>
+
+<figure>
+<div class="svgfig" id="hotBox"><svg id="hotFig" role="img" aria-label="Five spectra on top of each other, with a scale of wavelengths from 100 to 4000 nm. The peaks are at 1930, 970, 580, 450 and 145 nm for 1500, 3000, 5000, 6500 and 20000 K. The visible window from 380 to 780 nm is marked. All five curves have the same shape."></svg></div>
+<figcaption>Figure 4. The spectra of the table, each with its own height. On this scale every step to the left by the same length divides the wavelength by the same number. All five curves have the same shape. More heat only moves the curve to the left.</figcaption>
+</figure>
+
 <p>Now the gas moves, and each photon arrives with $g$ times its energy. All wavelengths get divided by $g$, also the wavelength of the peak. Which temperature has its peak there? $g$ times the old one! And how much brighter is something with the temperature $gT$? By the law of Stefan and Boltzmann, the total light grows with $T^4$, so it is $g^4$ times brighter. That is exactly the factor from section 2. Everything fits:</p>
 <div class="eqbox">
 $$\text{glowing gas with the temperature } T \text{ looks exactly like glowing gas with the temperature } g\,T.$$
 </div>
 <p>Not only roughly. The whole spectrum is the same. For a renderer this is a present. For gas at 5000 K with $g = 1.5$, we look up the color of 7500 K. For $g = 0.5$ we look up 2500 K. The color and the brightness are right.</p>
+
+<figure>
+<div class="svgfig" id="lokBox"><svg id="lokFig" role="img" aria-label="A strip with the colors of glowing gas from 1000 to 10000 K. From 5000 K one arrow goes to 7500 K, times 1.5, and one goes to 2500 K, times 0.5."></svg></div>
+<figcaption>Figure 5. The colors of glowing gas from 1000 K to 10 000 K. The gas has 5000 K, and $g$ tells us how far to go on this strip. (The strip shows only the color, not the brightness.)</figcaption>
+</figure>
+
 
 <figure>
 <div class="svgfig" id="spBox"><svg id="spFig" role="img" aria-label="Plot of a blackbody spectrum against wavelength: the emitted spectrum dashed and the observed, shifted spectrum solid, over a strip of the visible colors from 380 to 780 nanometers."></svg></div>
@@ -106,7 +136,7 @@ $$\text{glowing gas with the temperature } T \text{ looks exactly like glowing g
 </div>
 <div class="swatches" id="spSw"></div>
 <div class="panel" id="spRead"></div>
-<figcaption>Figure 1. The light of glowing gas at each wavelength. Dashed: as the gas sends it. Solid: as the camera sees it. The colored strip is the light that the eye can see. The two squares show the colors, without the brightness. Put $T$ to 5000 K and move $g$ slowly from 0.3 to 1.5.</figcaption>
+<figcaption>Figure 6. The light of glowing gas at each wavelength. Dashed: as the gas sends it. Solid: as the camera sees it. The colored strip is the light that the eye can see. The two squares show the colors, without the brightness. Put $T$ to 5000 K and move $g$ slowly from 0.3 to 1.5.</figcaption>
 </figure>
 
 <details class="worked"><summary>The proof in one line</summary>
@@ -125,9 +155,21 @@ $$g^3\,B_{\nu/g}(T) = g^3\cdot\frac{2h(\nu/g)^3/c^2}{e^{h\nu/(g\,kT)} - 1} = \fr
 <tr><td class="num">100 000 K</td><td class="num">× 1.6</td><td class="num">÷ 2.3</td></tr>
 <tr><td>all light, $g^4$</td><td class="num">× 5.1</td><td class="num">÷ 16</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="barBox"><svg id="barFig" role="img" aria-label="Bars on a logarithmic scale, to the right for g = 1.5 and to the left for g = 0.5. For 3000 K they reach from 1/3900 to 17, for 4500 K from 1/280 to 6.9, for 20000 K from 1/4.7 to 1.9, for 100000 K from 1/2.3 to 1.6. For all light they reach from 1/16 to 5.1."></svg></div>
+<figcaption>Figure 7. The table as bars. Each line of the grid is a factor of 10. To the right: how much brighter the side with $g = 1.5$ looks. To the left: how much darker the side with $g = 0.5$ looks. The hotter the gas, the shorter the bars.</figcaption>
+</figure>
+
 <p>The differences are enormous. Why?</p>
 <p><b>Cool gas</b> shines mostly in the infrared. Only the last little bit of its spectrum reaches into the visible window, like the tip of a wave that just reaches your feet on the beach. If the wave moves a little toward you, you stand in the water. If it moves a little away, your feet are dry. So a small shift has a huge effect.</p>
 <p><b>Very hot gas</b> shines mostly in the ultraviolet. The visible window is far out on the other side, where the spectrum is flat. A shift changes little there.</p>
+
+<figure>
+<div class="svgfig" id="eyeBox"><svg id="eyeFig" role="img" aria-label="Two rows of three spectra. Top: gas with 3000 K, seen as 1500, 3000 and 4500 K. In the visible window there is nothing, a little, and very much. Bottom: gas with 20000 K, seen as 10000, 20000 and 30000 K. The window lies on the flat side, and its area changes only a little."></svg></div>
+<figcaption>Figure 8. What reaches the eye is the filled piece in the visible window, from 380 to 780 nm. Top: gas with 3000 K. Bottom: gas with 20 000 K. The peaks at the bottom are so high that they are cut off. Within a row all heights can be compared.</figcaption>
+</figure>
+
 <p>So for a picture, the temperature of the gas decides how lopsided the disk looks. At 5000 K the dark side disappears completely. At 100 000 K one would hardly notice a difference.</p>
 
 <figure>
@@ -139,7 +181,7 @@ $$g^3\,B_{\nu/g}(T) = g^3\cdot\frac{2h(\nu/g)^3/c^2}{e^{h\nu/(g\,kT)} - 1} = \fr
   <span><i class="swatch" style="border-color:var(--green)"></i> visible, gas at 6500 K</span>
   <span><i class="swatch" style="border-color:var(--blue)"></i> visible, gas at 20 000 K</span>
 </div>
-<figcaption>Figure 2. How the visible brightness changes with $g$, for three temperatures. The dashed line is $g^4$, the change of all light. Move the pointer over the figure to read the values.</figcaption>
+<figcaption>Figure 9. How the visible brightness changes with $g$, for three temperatures. The dashed line is $g^4$, the change of all light. Move the pointer over the figure to read the values.</figcaption>
 </figure>
 
 <h2 id="5">5. Color and brightness, separately</h2>
@@ -156,14 +198,26 @@ $$g^3\,B_{\nu/g}(T) = g^3\cdot\frac{2h(\nu/g)^3/c^2}{e^{h\nu/(g\,kT)} - 1} = \fr
   <label>hottest temperature <input id="csT" type="range" min="3000" max="20000" step="100" value="5000"> <b id="csTOut"></b></label>
 </div>
 <div class="panel" id="csRead"></div>
-<figcaption>Figure 3. The disk, glowing at its temperature (lesson E7), live. "Color only" gives each piece of gas the color of the temperature $gT$ but keeps the brightness that it would have without the shift. This is not physics, but it shows what each part does. Try 3000 K and 20 000 K.</figcaption>
+<figcaption>Figure 10. The disk, glowing at its temperature (lesson E7), live. "Color only" gives each piece of gas the color of the temperature $gT$ but keeps the brightness that it would have without the shift. This is not physics, but it shows what each part does. Try 3000 K and 20 000 K.</figcaption>
 </figure>
 
 <p>With "color only" the left side gets white or bluish and the right side orange, but the disk still looks balanced. When you add the brightness, it becomes lopsided. At 20 000 K even the right side stays bluish. Why? For $g = 0.4$ it looks like 8000 K, and that is still more blue than white.</p>
 
+<figure>
+<div class="svgfig" id="stbBox"><svg id="stbFig" role="img" aria-label="A strip with the colors of glowing gas from 1000 to 40000 K. An arrow goes from 20000 K to 8000 K, which is still bluish. Another one goes from 3000 K to 1200 K, which is red."></svg></div>
+<figcaption>Figure 11. The side with $g = 0.4$, for the two temperatures that you can try in figure 10. Hot gas has far to go until it looks orange. Cool gas ends up in the red, and there it is almost invisible.</figcaption>
+</figure>
+
+
 <h2 id="6">6. In HLSL</h2>
 
 <p>We need a table: the color for each temperature. Lesson E7 fills it and lesson E10 sends it to the shader. It is a texture with one row of 512 pixels. The temperatures go from 631 K to 10 million K. That is a wide range, so the table is even in the <i>logarithm</i> of the temperature. Each pixel holds a color and, in <code>w</code>, the visible brightness.</p>
+
+<figure>
+<div class="svgfig" id="tblBox"><svg id="tblFig" role="img" aria-label="The row of 512 pixels as a colored strip. Pixel 0 is 631 K, pixel 24 is 1000 K, pixel 146 is 10000 K, pixel 268 is 100000 K, pixel 389 is one million K and pixel 511 is ten million K. A factor of 1.5 is always a step of 21 pixels."></svg></div>
+<figcaption>Figure 12. The table. Every power of ten has the same width, about 122 pixels. That is what "even in the logarithm" means. A factor of $1.5$ is a step of 21 pixels, at every temperature.</figcaption>
+</figure>
+
 
 <pre class="language-hlsl"><code class="language-hlsl">Texture2D&lt;float4> g_BlackbodyLUT;        // 512 x 1
 SamplerState sampler_g_BlackbodyLUT;     // bilinear, clamp
@@ -185,7 +239,7 @@ float3 ShiftedBlackbody(float T, float g)
     return Blackbody(g * T).rgb;
 }
 
-// Only the color changes, the brightness stays ("color only" in Figure 3; not physical).
+// Only the color changes, the brightness stays ("color only" in Figure 10; not physical).
 float3 ShiftedBlackbodyColorOnly(float T, float g)
 {
     float4 shifted = Blackbody(g * T);
@@ -287,6 +341,7 @@ $$\frac{1.41^4}{0.47^4} = \left(\frac{1.41}{0.47}\right)^4 = 3^4 = 81.$$
 </div>
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/bhrender.js"></script>
 <script src="assets/natural.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
@@ -323,7 +378,7 @@ function e3Fmt2(v) {
   return fgFmt(v, 2);
 }
 
-// ---------------------------------------------------------------- Figure 1: spectrum
+// ---------------------------------------------------------------- Figure 6: spectrum
 
 function spDraw() {
   var svg = document.getElementById('spFig');
@@ -352,7 +407,8 @@ function spDraw() {
   // visible strip
   var lv;
   for (lv = 380; lv < 780; lv += 4) {
-    var c = bhXYZToRGB(bhCmf(lv + 2));
+    // beyond 680 nm the fit of the color functions is not good enough, and the hue does not change there anyway
+    var c = bhXYZToRGB(bhCmf(Math.min(lv + 2, 680)));
     fgEl('rect', { x: sx(lv), y: box.y + box.h + 22, width: sx(lv + 4) - sx(lv) + 0.6, height: 9, fill: natDisplayColor(c, true) }, svg);
   }
   fgEl('rect', { x: sx(380), y: box.y, width: sx(780) - sx(380), height: box.h, fill: 'var(--accent-soft)' }, svg);
@@ -395,7 +451,7 @@ function e3Ratio(v) {
   return fgFmt(v, v >= 10 ? 1 : 3);
 }
 
-// ---------------------------------------------------------------- Figure 2: brightness ratio against g
+// ---------------------------------------------------------------- Figure 9: brightness ratio against g
 
 var BR_TEMPS = [3000, 6500, 20000];
 var BR_COLORS = ['var(--orange)', 'var(--green)', 'var(--blue)'];
@@ -470,7 +526,7 @@ function brTip(x) {
   return html;
 }
 
-// ---------------------------------------------------------------- Figure 3: color only, or color and brightness
+// ---------------------------------------------------------------- Figure 10: color only, or color and brightness
 
 function csParams() {
   var p = natPhysical(fgValue('csA'), { tPeak: fgValue('csT') });
@@ -498,7 +554,339 @@ function csShow(st) {
   learnRenderMath(read);
 }
 
+// ---------------------------------------------------------------- Figure 1: a wall from 1 m and from 5 m
+
+function walDraw() {
+  var svg = document.getElementById('walFig');
+  var W = pnFree(svg, 208);
+  var m = Math.min(62, 0.082 * W);
+  var y = 92;
+  var i;
+  var j;
+  pnTitle(svg, { left: 0 }, 'One pixel, from the side', 'var(--ink)');
+  fgPath(svg, [[10, y], [10 + 5 * m, y - 50], [10 + 5 * m, y + 50]], { close: true, fill: 'var(--gold)', fillOpacity: 0.2, stroke: 'var(--gold)', width: 1.4 });
+  fgCircle(svg, 10, y, 6, { fill: 'var(--ink)' });
+  fgLine(svg, 10 + m, y - 10, 10 + m, y + 10, 'var(--blue)', 5);
+  fgLine(svg, 10 + 5 * m, y - 50, 10 + 5 * m, y + 50, 'var(--orange)', 5);
+  pnSay(svg, 10 + m + 8, y - 18, '1 cm', 'var(--blue)', 'middle', 14.5);
+  pnSay(svg, 10 + 5 * m + 11, y + 5, '5 cm', 'var(--orange)', 'start', 14.5);
+  pnSpan(svg, 10, y + 68, 10 + m, y + 68, 'var(--blue)', 1.8);
+  pnSay(svg, 10 + 0.5 * m, y + 88, '1 m', 'var(--blue)', 'middle', 14);
+  pnSpan(svg, 10, y + 96, 10 + 5 * m, y + 96, 'var(--orange)', 1.8);
+  pnSay(svg, 10 + 2.5 * m, y + 113, '5 m', 'var(--orange)', 'middle', 14);
+  var x = 0.55 * W;
+  var q = 19;
+  pnTitle(svg, { left: x }, 'What is in the pixel', 'var(--ink)');
+  pnRect(svg, x + 30, 131 - q, q, q, 'var(--blue)', 1);
+  pnSay(svg, x + 30 + 0.5 * q, 155, '1 piece', 'var(--blue)', 'middle', 14.5);
+  pnHint(svg, x + 30 + 0.5 * q, 176, 'each sends 1', 'middle', 'var(--ink)');
+  pnSay(svg, x + 30 + 0.5 * q, 199, 'sum: 1', 'var(--ink)', 'middle', 14.5);
+  x = 0.79 * W;
+  for (i = 0; i < 5; i++) {
+    for (j = 0; j < 5; j++) {
+      pnRect(svg, x + q * i, 36 + q * j, q - 1.5, q - 1.5, 'var(--orange)', 0.55);
+    }
+  }
+  pnSay(svg, x + 2.5 * q, 155, '25 pieces', 'var(--orange)', 'middle', 14.5);
+  pnHint(svg, x + 2.5 * q, 176, 'each sends 1/25', 'middle', 'var(--ink)');
+  pnSay(svg, x + 2.5 * q, 199, 'sum: 1', 'var(--ink)', 'middle', 14.5);
+}
+
+// ---------------------------------------------------------------- Figure 2: three things that change with g = 2
+
+function sxtDraw() {
+  var svg = document.getElementById('sxtFig');
+  var W = pnFree(svg, 258);
+  var left = 62;
+  var w = (W - left) / 4;
+  var heads = ['Energy × 2', 'How often × 2', 'Angle ÷ 2', 'Area ÷ 4'];
+  var dots = [[0, 0], [0.45, 0.1], [-0.4, 0.25], [0.1, -0.5], [0.2, 0.55], [-0.3, -0.35], [0.75, -0.3], [-0.8, -0.1], [-0.55, 0.65], [0.7, 0.5], [-0.35, -0.82], [0.45, -0.75]];
+  var i;
+  var j;
+  for (j = 0; j < 4; j++) {
+    pnTitle(svg, { left: left + w * j }, heads[j], 'var(--ink)');
+  }
+  for (i = 0; i < 2; i++) {
+    var y = 78 + 106 * i;
+    var c = i ? 'var(--blue)' : 'var(--gold)';
+    pnSay(svg, 0, y + 5, i ? '*g* = 2' : 'at rest', c, 'start', 14.5);
+    var pts = [];
+    for (j = 0; j <= 300; j++) {
+      pts.push([left + (w - 34) * j / 300, y - 15 * Math.sin(2 * Math.PI * 3 * (i + 1) * j / 300)]);
+    }
+    fgPath(svg, pts, { stroke: c, width: 2.5 });
+    var x = left + w;
+    fgLine(svg, x, y, x + w - 34, y, 'var(--axis)', 1.4);
+    for (j = 0; j < 8 * (i + 1); j++) {
+      fgCircle(svg, x + (w - 34) * (j + 0.5) / (8 * (i + 1)), y, 3.6, { fill: c });
+    }
+    pnHint(svg, x, y + 28, i ? '2000 in one second' : '1000 in one second', 'start');
+    x = left + 2 * w;
+    var f = 58 * (i + 1);
+    fgLine(svg, x, y + 12, x + f, y + 12, 'var(--muted)', 1.6, { dash: '4 4' });
+    fgLine(svg, x + f, y + 12, x + f, y - 14, 'var(--orange)', 3);
+    fgArrow(svg, x, y + 12, x + f, y - 14, c, 2.8, 12);
+    pnHint(svg, x + 0.5 * f, y + 31, i ? '2' : '1', 'middle', 'var(--ink)');
+    x = left + 3 * w + 46;
+    var r = i ? 21 : 42;
+    fgCircle(svg, x, y, r, { fill: c, fillOpacity: 0.2, stroke: c, width: 1.6 });
+    for (j = 0; j < dots.length; j++) {
+      fgCircle(svg, x + r * dots[j][0], y + r * dots[j][1], 2.8, { fill: c });
+    }
+  }
+  pnSay(svg, left, 252, '× 2', 'var(--ink)', 'start', 16);
+  pnSay(svg, left + w, 252, '× 2', 'var(--ink)', 'start', 16);
+  pnSay(svg, left + 3 * w - 0.5 * w + 18, 252, '× 4', 'var(--ink)', 'start', 16);
+  pnSay(svg, W - 4, 252, '= 16', 'var(--blue)', 'end', 17);
+}
+
+// ---------------------------------------------------------------- Figure 3: the fourth power
+
+function fthPower(g) {
+  return g * g * g * g;
+}
+
+function fthDraw() {
+  var svg = document.getElementById('fthFig');
+  var boxes = pnBoxes(svg, [1.75, 1], 176, 24);
+  var gs = [0.1, 0.32, 0.5, 0.71, 1, 1.2, 1.41, 1.5];
+  var texts = ['0.0001', '0.010', '0.063', '0.25', '1', '2.1', '4', '5.1'];
+  var base = boxes[0].y + boxes[0].h;
+  var W = boxes[0].w + 48;
+  var k = W / 11.6;
+  var x = 22;
+  var i;
+  pnTitle(svg, boxes[0], 'The area is the brightness', 'var(--ink)');
+  for (i = 0; i < 8; i++) {
+    var side = Math.max(2, k * gs[i] * gs[i]);
+    var room = Math.max(side, 40);
+    var c = i < 4 ? 'var(--red)' : i === 4 ? 'var(--gold)' : 'var(--blue)';
+    pnRect(svg, x + 0.5 * (room - side), base - side, side, side, c, 0.85);
+    pnSay(svg, x + 0.5 * room, base - side - 8, texts[i], c, 'middle', 13.5);
+    pnHint(svg, x + 0.5 * room, base + 18, String(gs[i]), 'middle', 'var(--ink)');
+    x += room + 8;
+  }
+  pnSay(svg, 0, base + 18, '*g*', 'var(--ink)', 'start', 14.5);
+  fgLine(svg, 0, base, x, base, 'var(--axis)', 1.2);
+  var s = pnGraph(svg, boxes[1], 'The same as a curve', 0, 1.6, 0, 5.6, [0, 0.5, 1, 1.5], [0, 1, 2, 3, 4, 5], '*g*', 'var(--ink)');
+  fgPath(svg, pnCurve(s, fthPower, 0, 1.535), { stroke: 'var(--ink)', width: 2.6 });
+  for (i = 0; i < 8; i++) {
+    var d = i < 4 ? 'var(--red)' : i === 4 ? 'var(--gold)' : 'var(--blue)';
+    fgCircle(svg, s.x(gs[i]), s.y(fthPower(gs[i])), 4.6, { fill: d });
+    if (i > 3) {
+      pnNote(svg, s, gs[i], fthPower(gs[i]), -9, 3, texts[i], d, 'end', 14);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 4: five spectra
+
+function hotDraw() {
+  var svg = document.getElementById('hotFig');
+  var W = pnFree(svg, 300);
+  var rows = [[1500, '1500 K', '1930 nm'], [3000, '3000 K', '970 nm'], [5000, '5000 K', '580 nm'], [6500, '6500 K', '450 nm'], [20000, '20 000 K', '145 nm']];
+  var s = fgScale(Math.log(60), Math.log(5000), 84, W - 6);
+  var ticks = [100, 200, 500, 1000, 2000];
+  var i;
+  var j;
+  var lv;
+  for (lv = 380; lv < 780; lv += 8) {
+    pnRect(svg, s(Math.log(lv)), 262, s(Math.log(lv + 8)) - s(Math.log(lv)) + 0.6, 9, natDisplayColor(bhXYZToRGB(bhCmf(Math.min(lv + 4, 680))), true), 1);
+  }
+  pnRect(svg, s(Math.log(380)), 4, s(Math.log(780)) - s(Math.log(380)), 258, 'var(--accent-soft)', 1);
+  pnHint(svg, 0.5 * (s(Math.log(380)) + s(Math.log(780))), 17, 'visible', 'middle');
+  for (i = 0; i < 5; i++) {
+    var T = rows[i][0];
+    var y = 62 + 49 * i;
+    var peak = 2897772 / T;
+    var top = bhPlanck(peak, T);
+    var pts = [];
+    for (j = 0; j <= 220; j++) {
+      var l = Math.exp(Math.log(60) + (Math.log(5000) - Math.log(60)) * j / 220);
+      pts.push([s(Math.log(l)), y - 38 * bhPlanck(l, T) / top]);
+    }
+    var c = natBlackbodyCss(T);
+    fgPath(svg, [[pts[0][0], y]].concat(pts, [[pts[220][0], y]]), { close: true, fill: c, fillOpacity: 0.55, stroke: 'none', width: 0 });
+    fgPath(svg, pts, { stroke: 'var(--ink)', width: 1.7 });
+    fgLine(svg, 84, y, W - 6, y, 'var(--axis)', 1);
+    pnSay(svg, 0, y - 6, rows[i][1], 'var(--ink)', 'start', 14.5);
+    fgLine(svg, s(Math.log(peak)), y - 38, s(Math.log(peak)), y, 'var(--ink)', 1.4, { dash: '3 3' });
+    pnSay(svg, s(Math.log(peak)) + (i === 4 ? 46 : 9), y - 14, rows[i][2], 'var(--ink)', 'start', 14);
+  }
+  for (i = 0; i < ticks.length; i++) {
+    fgLine(svg, s(Math.log(ticks[i])), 258, s(Math.log(ticks[i])), 275, 'var(--axis)', 1.4);
+    pnHint(svg, s(Math.log(ticks[i])), 292, ticks[i] + (i === 4 ? ' nm' : ''), 'middle');
+  }
+}
+
+// ---------------------------------------------------------------- Figure 5: look up another temperature
+
+// A strip with the colors of glowing gas from T0 to T1, even in the logarithm of T if log is 1.
+function lokStrip(svg, x, y, w, h, T0, T1, log) {
+  var i;
+  for (i = 0; i < 100; i++) {
+    var f = (i + 0.5) / 100;
+    var T = log ? T0 * Math.pow(T1 / T0, f) : T0 + (T1 - T0) * f;
+    pnRect(svg, x + w * i / 100, y, w / 100 + 0.6, h, natBlackbodyCss(Math.max(T, 800)), 1);
+  }
+  pnFrame(svg, x, y, w, h, 'var(--axis)', 1);
+}
+
+function lokDraw() {
+  var svg = document.getElementById('lokFig');
+  var W = pnFree(svg, 132);
+  var s = fgScale(1000, 10000, 4, W - 4);
+  var marks = [[1000, '1000 K', 'start'], [2500, '2500 K', 'middle'], [5000, '5000 K', 'middle'], [7500, '7500 K', 'middle'], [10000, '10 000 K', 'end']];
+  var i;
+  lokStrip(svg, 4, 62, W - 8, 34, 1000, 10000, 0);
+  for (i = 0; i < 5; i++) {
+    var big = i > 0 && i < 4;
+    fgLine(svg, s(marks[i][0]), big ? 56 : 90, s(marks[i][0]), 104, 'var(--ink)', big ? 2.4 : 1.2);
+    fgText(svg, s(marks[i][0]), 124, marks[i][1], { fill: big ? 'var(--ink)' : 'var(--muted)', size: big ? 15 : 13, weight: big ? 700 : 400, anchor: marks[i][2], halo: true });
+  }
+  fgCircle(svg, s(5000), 46, 5.5, { fill: 'var(--orange)' });
+  pnSay(svg, s(5000), 32, 'the gas', 'var(--orange)', 'middle', 14.5);
+  fgArrow(svg, s(5000) + 11, 46, s(7500), 46, 'var(--blue)', 3, 12);
+  pnSay(svg, s(6250), 34, '*g* = 1.5', 'var(--blue)', 'middle', 14.5);
+  fgArrow(svg, s(5000) - 11, 46, s(2500), 46, 'var(--red)', 3, 12);
+  pnSay(svg, s(3750), 34, '*g* = 0.5', 'var(--red)', 'middle', 14.5);
+}
+
+// ---------------------------------------------------------------- Figure 7: what the eye sees, for four temperatures
+
+function barDraw() {
+  var svg = document.getElementById('barFig');
+  var W = pnFree(svg, 232);
+  var s = fgScale(-4, 1.75, 112, W - 10);
+  var rows = [['3000 K', 17.09, 3893, '× 17', '÷ 3900'], ['4500 K', 6.91, 279, '× 6.9', '÷ 280'], ['20 000 K', 1.94, 4.72, '× 1.9', '÷ 4.7'], ['100 000 K', 1.57, 2.3, '× 1.6', '÷ 2.3'], ['all light', 5.06, 16, '× 5.1', '÷ 16']];
+  var ticks = [[-4, '÷ 10 000'], [-3, '÷ 1000'], [-2, '÷ 100'], [-1, '÷ 10'], [0, '1'], [1, '× 10']];
+  var i;
+  pnSay(svg, s(0) - 14, 17, '*g* = 0.5', 'var(--red)', 'end', 14.5);
+  pnSay(svg, s(0) + 14, 17, '*g* = 1.5', 'var(--blue)', 'start', 14.5);
+  for (i = 0; i < ticks.length; i++) {
+    fgLine(svg, s(ticks[i][0]), 26, s(ticks[i][0]), 208, i === 4 ? 'var(--ink)' : 'var(--grid)', i === 4 ? 1.8 : 1.2);
+    pnHint(svg, s(ticks[i][0]), 226, ticks[i][1], 'middle');
+  }
+  for (i = 0; i < 5; i++) {
+    var y = 32 + 35 * i;
+    var last = i === 4;
+    var a = Math.log(rows[i][1]) / Math.LN10;
+    var b = Math.log(rows[i][2]) / Math.LN10;
+    pnSay(svg, 0, y + 18, rows[i][0], last ? 'var(--muted)' : 'var(--ink)', 'start', 14.5);
+    pnRect(svg, s(0), y, s(a) - s(0), 26, last ? 'var(--muted)' : 'var(--blue)', last ? 0.55 : 0.85);
+    pnRect(svg, s(-b), y, s(0) - s(-b), 26, last ? 'var(--muted)' : 'var(--red)', last ? 0.55 : 0.85);
+    pnSay(svg, s(a) + 7, y + 18, rows[i][3], last ? 'var(--muted)' : 'var(--blue)', 'start', 14.5);
+    pnSay(svg, s(-b) - 7, y + 18, rows[i][4], last ? 'var(--muted)' : 'var(--red)', 'end', 14.5);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 8: the visible window
+
+function eyeDraw() {
+  var svg = document.getElementById('eyeFig');
+  var W = pnFree(svg, 316);
+  var rows = [[3000, 17.2 * bhPlanck(580, 3000), [1500, 3000, 4500], ['1500 K', '3000 K', '4500 K'], ['÷ 3900', '1', '× 17']], [20000, 14400 * bhPlanck(580, 3000), [10000, 20000, 30000], ['10 000 K', '20 000 K', '30 000 K'], ['÷ 4.7', '1', '× 1.9']]];
+  var heads = ['*g* = 0.5', 'No shift', '*g* = 1.5'];
+  var colors = ['var(--red)', 'var(--ink)', 'var(--blue)'];
+  var gap = 26;
+  var w = (W - 2 * gap) / 3;
+  var i;
+  var j;
+  var k;
+  for (j = 0; j < 3; j++) {
+    pnTitle(svg, { left: j * (w + gap) }, heads[j], colors[j]);
+  }
+  for (i = 0; i < 2; i++) {
+    for (j = 0; j < 3; j++) {
+      var x = j * (w + gap);
+      var y = 132 + 140 * i;
+      var h = 98;
+      var s = fgScale(100, 2000, x, x + w);
+      var T = rows[i][2][j];
+      var g = pnClip(svg, 'eyeClip' + i + j, x, y - h, w, h + 1);
+      var pts = [];
+      var area = [];
+      pnRect(svg, s(380), y - h, s(780) - s(380), h, 'var(--accent-soft)', 1);
+      for (k = 0; k <= 190; k++) {
+        var l = 100 + 10 * k;
+        pts.push([s(l), Math.max(y - 4 * h, y - h * bhPlanck(l, T) / rows[i][1])]);
+      }
+      area.push([s(380), y]);
+      for (k = 0; k <= 40; k++) {
+        area.push([s(380 + 10 * k), y - h * bhPlanck(380 + 10 * k, T) / rows[i][1]]);
+      }
+      area.push([s(780), y]);
+      fgPath(g, area, { close: true, fill: colors[j], fillOpacity: 0.75, stroke: 'none', width: 0 });
+      fgPath(g, pts, { stroke: colors[j], width: 2.2 });
+      fgLine(svg, x, y, x + w, y, 'var(--axis)', 1.3);
+      pnSay(svg, x + w, y - h + 16, rows[i][3][j], 'var(--ink)', 'end', 14.5);
+      pnHint(svg, s(580), y + 17, 'visible', 'middle');
+      pnSay(svg, x + w, y + 19, rows[i][4][j], colors[j], 'end', 16);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 11: hot gas stays bluish
+
+function stbDraw() {
+  var svg = document.getElementById('stbFig');
+  var W = pnFree(svg, 122);
+  var s = fgScale(Math.log(1000), Math.log(40000), 4, W - 4);
+  var marks = [[1200, '1200 K', 'middle'], [3000, '3000 K', 'middle'], [8000, '8000 K', 'middle'], [20000, '20 000 K', 'middle']];
+  var i;
+  lokStrip(svg, 4, 52, W - 8, 34, 1000, 40000, 1);
+  for (i = 0; i < 4; i++) {
+    fgLine(svg, s(Math.log(marks[i][0])), 46, s(Math.log(marks[i][0])), 94, 'var(--ink)', 2.2);
+    pnSay(svg, s(Math.log(marks[i][0])), 113, marks[i][1], 'var(--ink)', marks[i][2], 15);
+  }
+  for (i = 0; i < 4; i += 2) {
+    var a = s(Math.log(marks[i + 1][0]));
+    var b = s(Math.log(marks[i][0]));
+    fgCircle(svg, a, 36, 5.5, { fill: 'var(--orange)' });
+    fgArrow(svg, a - 11, 36, b, 36, 'var(--red)', 3, 12);
+    pnSay(svg, 0.5 * (a + b), 24, '× 0.4', 'var(--red)', 'middle', 14.5);
+    pnSay(svg, a, 24, 'the gas', 'var(--orange)', 'middle', 14);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 12: the row of 512 pixels
+
+function tblDraw() {
+  var svg = document.getElementById('tblFig');
+  var W = pnFree(svg, 148);
+  var s = fgScale(0, 511, 4, W - 4);
+  var marks = [[0, '631 K', '0', 'start'], [24.3, '1000 K', '24', 'start'], [146, '10 000 K', '146', 'middle'], [267.7, '100 000 K', '268', 'middle'], [389.3, '1 million K', '389', 'middle'], [511, '10 million K', '511', 'end']];
+  var i;
+  lokStrip(svg, 4, 52, W - 8, 34, 631, 10000000, 1);
+  for (i = 0; i < 6; i++) {
+    fgLine(svg, s(marks[i][0]), 46, s(marks[i][0]), 94, 'var(--ink)', 2);
+    if (i !== 1) {
+      pnSay(svg, s(marks[i][0]), 111, marks[i][1], 'var(--ink)', marks[i][3], 14);
+      pnHint(svg, s(marks[i][0]), 129, 'pixel ' + marks[i][2], marks[i][3]);
+    } else {
+      pnSay(svg, s(marks[i][0]) + 14, 111, marks[i][1], 'var(--ink)', marks[i][3], 14);
+      pnHint(svg, s(marks[i][0]) + 14, 129, 'pixel ' + marks[i][2], marks[i][3]);
+    }
+  }
+  var from = [5000, 200000];
+  var names = ['5000 K → 7500 K', '200 000 K → 300 000 K'];
+  for (i = 0; i < 2; i++) {
+    var a = (Math.log(from[i]) / Math.LN10 - 2.8) / 4.2 * 511;
+    pnSpan(svg, s(a), 36, s(a + 21.42), 36, 'var(--orange)', 2.4);
+    pnSay(svg, s(a + 10.7), 22, names[i], 'var(--orange)', 'middle', 14);
+  }
+}
+
 function e3Init() {
+  fgOnResize(document.getElementById('walBox'), walDraw);
+  fgOnResize(document.getElementById('sxtBox'), sxtDraw);
+  fgOnResize(document.getElementById('fthBox'), fthDraw);
+  fgOnResize(document.getElementById('hotBox'), hotDraw);
+  fgOnResize(document.getElementById('lokBox'), lokDraw);
+  fgOnResize(document.getElementById('barBox'), barDraw);
+  fgOnResize(document.getElementById('eyeBox'), eyeDraw);
+  fgOnResize(document.getElementById('stbBox'), stbDraw);
+  fgOnResize(document.getElementById('tblBox'), tblDraw);
   fgRange('spT', e3FmtT, spDraw);
   fgRange('spG', e3FmtG, spDraw);
   document.getElementById('spTOut').textContent = e3FmtT(fgValue('spT'));

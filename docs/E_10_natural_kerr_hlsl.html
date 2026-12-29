@@ -68,6 +68,12 @@ table.sizes th{color:var(--muted); font-weight:600}
 
 <p>One thing is not in this table: the path of the ray. It stays exactly as it was in chapter D. We only change what the ray <i>brings home</i>.</p>
 
+<figure>
+<div class="svgfig" id="oftBox"><svg id="oftFig" role="img" aria-label="Three squares to scale. Once per frame: 1 calculation, only a dot. Once per pixel: 2 million, a small square. For each piece of gas: 200 million, a square with 100 times the area."></svg></div>
+<figcaption>Figure 1. How often things run for one picture with 2 million pixels and 100 pieces of gas for each of them. The areas are to scale. A calculation that moves from the large square to the small one becomes 100 times cheaper.</figcaption>
+</figure>
+
+
 <h2 id="2">2. In C#: tables and settings</h2>
 
 <p>We begin with the settings. They are the knobs that you will see in the inspector of Unity. Section 6 explains them one by one.</p>
@@ -327,6 +333,12 @@ float g_DiskEmission;
 
 <p>Why 0.6? The inner edge moves with the spin. For a spin of 0.998 it is at $1.24M = 0.62\,r_s$. So the walk has to begin a little further in than that. The gas that should not be there is removed later, by comparing with <code>g_IscoRadius</code>.</p>
 
+<figure>
+<div class="svgfig" id="edgBox"><svg id="edgFig" role="img" aria-label="Five lines from the center to 5 r_s, for the spins minus 0.9, 0, 0.6, 0.9 and 0.998. The gas begins at 4.36, 3, 1.91, 1.16 and 0.62 r_s. A dashed line at 0.6 shows where the walk begins. It is left of all inner edges."></svg></div>
+<figcaption>Figure 2. The inner edge for five spins, on a line from the center outward. The dashed line is the start of the walk at $0.6\,r_s$. It is further in than every inner edge.</figcaption>
+</figure>
+
+
 <pre class="language-hlsl"><code class="language-hlsl">void SampleBillowingDisk(float3 a, float3 b, PhotonConstants photon,
                          inout float3 color, inout float transmittance, inout float offset)
 {
@@ -489,6 +501,12 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 <p>With 0.5 you still see at once which side comes toward you, but the other side does not disappear.</p>
 
 <figure>
+<div class="svgfig" id="knoBox"><svg id="knoFig" role="img" aria-label="Three columns for the shift amounts 1, 0.5 and 0. The upper part shows the g of both sides: 1.50 and 0.32, then 1.22 and 0.56, then 1 and 1. The squares below show the brightness of both sides: 489 to 1, 22 to 1, and 1 to 1."></svg></div>
+<figcaption>Figure 3. The table. Top: the $g$ of the left and the right side. With a smaller shift amount, both move toward 1. Bottom: the brightness $g^4$ of both sides as areas.</figcaption>
+</figure>
+
+
+<figure>
 <div id="mxHost"></div>
 <div class="ctl">
   <span>preset:</span>
@@ -526,7 +544,7 @@ void CSMain(uint3 id : SV_DispatchThreadID)
   <button id="mxGo" type="button">measure the cost on this GPU</button>
 </div>
 <div class="panel" id="mxRead"></div>
-<figcaption>Figure 1. Live, with all knobs. The first four buttons set all sliders at once. Glowing gas always ends at the innermost stable orbit, because there is no temperature inside. "Measure the cost" compares the time of this picture with the shading of chapter D on your graphics card. Drag to turn, scroll to zoom.</figcaption>
+<figcaption>Figure 4. Live, with all knobs. The first four buttons set all sliders at once. Glowing gas always ends at the innermost stable orbit, because there is no temperature inside. "Measure the cost" compares the time of this picture with the shading of chapter D on your graphics card. Drag to turn, scroll to zoom.</figcaption>
 </figure>
 
 <p>Do it in this order:</p>
@@ -548,9 +566,21 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 <tr><td>close to the shadow</td><td>3.9 ms</td><td>4.3 ms</td></tr>
 </table>
 
-<p>So it is about a tenth more, up to 17%. Most of the time still goes into the paths of the rays. (Both columns end the disk at the innermost stable orbit, so the same gas is drawn.) In Unity the relation should be similar, but measure it there (lesson <a href="C_10_performance.html#1">C10</a>).</p>
+<p>So it is about a tenth more, up to 18%. Most of the time still goes into the paths of the rays. (Both columns end the disk at the innermost stable orbit, so the same gas is drawn.) In Unity the relation should be similar, but measure it there (lesson <a href="C_10_performance.html#1">C10</a>).</p>
+
+<figure>
+<div class="svgfig" id="cstBox"><svg id="cstFig" role="img" aria-label="Four pairs of bars in milliseconds, chapter D and physical shading: 5.0 and 5.9, 5.1 and 5.5, 4.0 and 4.4, 3.9 and 4.3."></svg></div>
+<figcaption>Figure 5. The times of the table as bars, with chapter D on top and the physical shading below. The red end of the lower bar is what the physics costs.</figcaption>
+</figure>
+
 
 <p>There is one thing that you can save. The walk begins at $0.6\,r_s$, but for a spin of 0.6 the gas begins at $1.9\,r_s$. In between, the shader looks for gas and finds none. Close to the shadow this costs more than all the new shading (0.7 ms). If you do not want falling gas, set the start of the disk to the inner edge.</p>
+
+<figure>
+<div class="svgfig" id="gapBox"><svg id="gapFig" role="img" aria-label="The disk from above for a spin of 0.6. A ray crosses the ring between 0.6 and 1.9 r_s with 6 steps that find nothing, and then the gas with steps that find gas."></svg></div>
+<figcaption>Figure 6. The start of the disk from above, for a spin of $0.6$. A ray comes in from the right. In the gas each step finds something. In the ring between $0.6\,r_s$ and $1.9\,r_s$ each step is wasted. (The real steps are much smaller.)</figcaption>
+</figure>
+
 
 <h2 id="8">8. All looks side by side</h2>
 
@@ -586,7 +616,7 @@ void CSMain(uint3 id : SV_DispatchThreadID)
   <label>spin $a/M$ <input id="csA" type="range" min="-0.9" max="0.99" step="0.01" value="0.6"> <b id="csAOut"></b></label>
 </div>
 <div class="panel" id="csRead"></div>
-<figcaption>Figure 2. Live. Each row is one of the four looks, each column one camera. Within a column the light takes exactly the same paths. Only the shading is different.</figcaption>
+<figcaption>Figure 7. Live. Each row is one of the four looks, each column one camera. Within a column the light takes exactly the same paths. Only the shading is different.</figcaption>
 </figure>
 
 <p id="csText">Go through the rows. <b>Chapter D:</b> white and golden, both sides nearly the same. <b>Film-like:</b> still warm colors, but the left side is a little brighter. <b>Physical, 5000 K:</b> the left side is white and bright, the right side dim and orange. Look at the third column, from above: the middle is no longer the brightest part (lesson E6). <b>Physical, 100 000 K:</b> everything is light blue, and the two sides differ mostly in brightness.</p>
@@ -696,6 +726,7 @@ $$2.25^4 = 5.0625\cdot5.0625 = 25.6.$$
 <div class="bhHidden" id="bhHost"></div>
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/bhrender.js"></script>
 <script src="assets/natural.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
@@ -771,7 +802,7 @@ function e10Params(s, spin) {
   return p;
 }
 
-// ---------------------------------------------------------------- Figure 1: the controls
+// ---------------------------------------------------------------- Figure 4: the controls
 
 function mxCurrent() {
   var s = { edge: e10.edge };
@@ -904,7 +935,7 @@ function mxMeasureClicked() {
   mxMeasure();
 }
 
-// ---------------------------------------------------------------- Figure 2: the contact sheet
+// ---------------------------------------------------------------- Figure 7: the contact sheet
 
 function csRender() {
   e10.csTimer = null;
@@ -934,7 +965,156 @@ function csSchedule() {
   e10.csTimer = setTimeout(csRender, 150);
 }
 
+// ---------------------------------------------------------------- Figure 1: how often things run
+
+function oftDraw() {
+  var svg = document.getElementById('oftFig');
+  var W = pnFree(svg, 212);
+  var side = 180;
+  var x = W - side - 2;
+  pnRect(svg, x, 6, side, side, 'var(--red)', 0.8);
+  pnOn(svg, x + 0.5 * side, 88, '200 million', '#fff', 'middle', 19);
+  pnOn(svg, x + 0.5 * side, 112, '*g*, temperature, color', '#fff', 'middle', 13.5);
+  pnHint(svg, x + 0.5 * side, 207, 'for each piece of gas', 'middle', 'var(--ink)');
+  var x2 = 0.42 * W;
+  pnRect(svg, x2 - 9, 168, 18, 18, 'var(--orange)', 0.95);
+  pnSay(svg, x2, 134, '2 million', 'var(--orange)', 'middle', 17);
+  pnHint(svg, x2, 156, 'λ, *Q*, energy at the camera', 'middle');
+  pnHint(svg, x2, 207, 'once per pixel', 'middle', 'var(--ink)');
+  var x3 = 82;
+  pnRect(svg, Math.round(x3), 185, 1, 1, 'var(--teal)', 1);
+  fgArrow(svg, x3 + 34, 179, x3 + 6, 185, 'var(--teal)', 1.5, 8);
+  pnHint(svg, x3 + 40, 183, 'a dot, and still too large', 'start');
+  pnSay(svg, x3, 134, '1', 'var(--teal)', 'middle', 17);
+  pnHint(svg, x3, 156, 'the arrows of the camera', 'middle');
+  pnHint(svg, x3, 207, 'once per frame', 'middle', 'var(--ink)');
+}
+
+// ---------------------------------------------------------------- Figure 2: the start of the walk
+
+function edgDraw() {
+  var svg = document.getElementById('edgFig');
+  var W = pnFree(svg, 252);
+  var x0 = 96;
+  var k = (W - x0 - 10) / 5;
+  var rows = [['−0.9', 0.718, 4.36, '4.36'], ['0', 1, 3, '3'], ['0.6', 0.9, 1.915, '1.91'], ['0.9', 0.718, 1.16, '1.16'], ['0.998', 0.532, 0.6185, '0.62']];
+  var i;
+  for (i = 0; i <= 5; i++) {
+    fgLine(svg, x0 + k * i, 30, x0 + k * i, 222, 'var(--grid)', 1.2);
+    pnHint(svg, x0 + k * i, 242, i ? i + ' *r*_{*s*}' : '0', 'middle');
+  }
+  for (i = 0; i < 5; i++) {
+    var y = 34 + 38 * i;
+    pnSay(svg, 0, y + 19, 'spin ' + rows[i][0], 'var(--ink)', 'start', 14);
+    pnRect(svg, x0, y, k * rows[i][1], 26, '#000', 1);
+    pnOn(svg, x0 + 10, y + 18, 'hole', '#c9d1dc', 'start', 13.5);
+    fgLine(svg, x0 + k * rows[i][1], y, x0 + k * rows[i][1], y + 26, 'var(--muted)', 1.2);
+    pnRect(svg, x0 + k * rows[i][2], y, k * (5 - rows[i][2]), 26, 'var(--gold)', 0.85);
+    pnOn(svg, x0 + k * rows[i][2] + 8, y + 18, rows[i][3], '#1b1b1b', 'start', 14.5);
+  }
+  fgLine(svg, x0 + 0.6 * k, 24, x0 + 0.6 * k, 222, 'var(--red)', 2.4, { dash: '6 4' });
+  pnSay(svg, x0 + 0.6 * k, 16, 'the walk begins: 0.6', 'var(--red)', 'middle', 14);
+  pnSay(svg, W - 10, 16, 'gas', 'var(--gold)', 'end', 14);
+}
+
+// ---------------------------------------------------------------- Figure 3: the shift amount
+
+function knoDraw() {
+  var svg = document.getElementById('knoFig');
+  var W = pnFree(svg, 262);
+  var w = W / 3;
+  var rows = [['shift amount 1', 1.5, 0.32, '1.50', '0.32', '489 : 1'], ['shift amount 0.5', 1.2247, 0.5657, '1.22', '0.56', '22 : 1'], ['shift amount 0', 1, 1, '1', '1', '1 : 1']];
+  var i;
+  for (i = 0; i < 3; i++) {
+    var x = w * i;
+    var s = fgScale(0, 1.7, x + 4, x + w - 34);
+    pnTitle(svg, { left: x }, rows[i][0], 'var(--ink)');
+    fgLine(svg, s(0), 66, s(1.7), 66, 'var(--axis)', 1.6);
+    fgLine(svg, s(1), 54, s(1), 78, 'var(--ink)', 1.8);
+    pnHint(svg, s(0), 86, '0', 'middle');
+    pnHint(svg, s(1), 94, '1', 'middle', 'var(--ink)');
+    fgCircle(svg, s(rows[i][2]), 66, 7, { fill: 'var(--red)' });
+    fgCircle(svg, s(rows[i][1]), 66, i === 2 ? 4 : 7, { fill: 'var(--blue)' });
+    if (i < 2) {
+      pnSay(svg, s(rows[i][2]), 46, rows[i][4], 'var(--red)', 'middle', 15);
+      pnSay(svg, s(rows[i][1]), 46, rows[i][3], 'var(--blue)', 'middle', 15);
+    } else {
+      pnSay(svg, s(1), 46, 'both 1', 'var(--ink)', 'middle', 15);
+    }
+    var a = 46 * rows[i][1] * rows[i][1];
+    var b = 46 * rows[i][2] * rows[i][2];
+    pnRect(svg, x + 4, 222 - a, a, a, 'var(--blue)', 0.85);
+    pnRect(svg, x + 124, 222 - b, b, b, 'var(--red)', 0.9);
+    pnOn(svg, x + 4 + 0.5 * a, 227 - 0.5 * a, 'left', '#fff', 'middle', 14);
+    if (i < 2) {
+      pnHint(svg, x + 131 + b, 221, 'right', 'start');
+    } else {
+      pnOn(svg, x + 124 + 0.5 * b, 227 - 0.5 * b, 'right', '#fff', 'middle', 14);
+    }
+    pnSay(svg, x + 4, 250, rows[i][5], 'var(--ink)', 'start', 17);
+  }
+  for (i = 1; i < 3; i++) {
+    fgLine(svg, w * i - 16, 6, w * i - 16, 256, 'var(--grid)', 1.3);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 5: what the shading costs
+
+function cstDraw() {
+  var svg = document.getElementById('cstFig');
+  var W = pnFree(svg, 236);
+  var x0 = 186;
+  var k = (W - x0 - 70) / 6;
+  var rows = [['just outside the disk', 5.0, 5.9, '+18%'], ['from the side', 5.1, 5.5, '+8%'], ['from above', 4.0, 4.4, '+10%'], ['close to the shadow', 3.9, 4.3, '+10%']];
+  var i;
+  for (i = 0; i < 4; i++) {
+    var y = 4 + 59 * i;
+    pnSay(svg, 0, y + 29, rows[i][0], 'var(--ink)', 'start', 14);
+    pnRect(svg, x0, y, k * rows[i][1], 22, 'var(--muted)', 0.7);
+    pnRect(svg, x0, y + 24, k * rows[i][1], 22, 'var(--gold)', 0.85);
+    pnRect(svg, x0 + k * rows[i][1], y + 24, k * (rows[i][2] - rows[i][1]), 22, 'var(--red)', 0.9);
+    pnOn(svg, x0 + 9, y + 16, 'chapter D: ' + rows[i][1].toFixed(1) + ' ms', '#fff', 'start', 13.5);
+    pnOn(svg, x0 + 9, y + 40, 'physical: ' + rows[i][2].toFixed(1) + ' ms', '#1b1b1b', 'start', 13.5);
+    pnSay(svg, x0 + k * rows[i][2] + 9, y + 41, rows[i][3], 'var(--red)', 'start', 15);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 6: the empty part of the walk
+
+function gapDraw() {
+  var svg = document.getElementById('gapFig');
+  var W = pnFree(svg, 232);
+  var g = pnClip(svg, 'gapClip', 0, 0, W, 232);
+  var v = pnOwn(66, 116, 104);
+  var gas = 'color-mix(in srgb, var(--gold) 38%, var(--card))';
+  var empty = 'color-mix(in srgb, var(--red) 16%, var(--card))';
+  var i;
+  fgCircle(g, v.ox, v.oy, 12 * v.unit, { fill: gas });
+  fgCircle(g, v.ox, v.oy, 1.915 * v.unit, { fill: empty, stroke: 'var(--gold)', width: 2.4 });
+  fgCircle(g, v.ox, v.oy, 0.9 * v.unit, { fill: '#000', stroke: 'var(--muted)', width: 1.3 });
+  fgArrow(g, W - 6, 26, 40, 14, 'var(--ink)', 1.8, 11);
+  for (i = 0; i < 24; i++) {
+    var x = W - 22 - 28 * i;
+    var y = 26 - 12 * (W - 6 - x) / (W - 46);
+    if (x < 66) {
+      break;
+    }
+    var d = Math.hypot((x - v.ox) / v.unit, (y - v.oy) / v.unit);
+    fgCircle(g, x, y, 5.5, { fill: d > 1.915 ? 'var(--gold)' : 'var(--red)' });
+  }
+  pnOn(g, v.ox - 10, v.oy + 6, 'hole', '#c9d1dc', 'middle', 15);
+  pnSay(svg, pnX(v, 1.42), v.oy + 6, 'no gas', 'var(--red)', 'middle', 15);
+  pnSay(svg, pnX(v, 2.12), v.oy + 6, 'the gas begins at 1.9 *r*_{*s*}', 'var(--gold)', 'start', 15);
+  pnSay(svg, W - 12, 62, 'steps that find gas', 'var(--gold)', 'end', 14);
+  fgLine(svg, pnX(v, 1.915), v.oy, pnX(v, 2.08), v.oy, 'var(--gold)', 2);
+}
+
 function e10Init() {
+  fgOnResize(document.getElementById('oftBox'), oftDraw);
+  fgOnResize(document.getElementById('edgBox'), edgDraw);
+  fgOnResize(document.getElementById('knoBox'), knoDraw);
+  fgOnResize(document.getElementById('cstBox'), cstDraw);
+  fgOnResize(document.getElementById('gapBox'), gapDraw);
   e10.mx = new BHRender(document.getElementById('mxHost'), { noise: true, params: e10Params(E10_PRESETS[2], 0.6), camera: NAT_CAMS[0] });
   e10.mx.onStats(mxShow);
   var i;
