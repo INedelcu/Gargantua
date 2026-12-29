@@ -50,6 +50,12 @@
 
 <p>You have a program that takes 10 seconds. You suspect that one function is slow. You could spend a week to make it faster. Or you do this first: replace the function by one that returns a constant, and measure. Now it takes 9.5 seconds.</p>
 <p>So this function costs half a second. Even if you made it infinitely fast, you could not win more. You have saved yourself a week.</p>
+
+<figure>
+<div class="svgfig" id="fncBox"><svg id="fncFig" role="img" aria-label="Two bars. The whole program takes 10 seconds. Without the function it takes 9.5 seconds. The difference of 0.5 seconds is the most that can be won."></svg></div>
+<figcaption>Figure 1. The example, to scale. The small red piece is all that this function can ever give you.</figcaption>
+</figure>
+
 <div class="eqbox">
 time with everything &minus; time without the part = the most you can win
 </div>
@@ -88,6 +94,12 @@ time with everything &minus; time without the part = the most you can win
 <tr><td>The brightness formula</td><td>3.59 (−0.05)</td><td>2.26 (−0.03)</td><td>1.57 (−0.02)</td><td>0.99 (−0.01)</td></tr>
 <tr><td>The whole disk</td><td>1.86</td><td>2.14</td><td class="c11slow">1.97 (+0.38)</td><td class="c11slow">1.72 (+0.72)</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="savBox"><svg id="savFig" role="img" aria-label="For each of the four views, bars for the five removed parts. The fine noise read saves 0.50, 0.25, 0.22 and 0.29 milliseconds, the color table 0.22, 0.08, 0.10 and 0.19. The streak texture, the angle and the brightness formula save almost nothing."></svg></div>
+<figcaption>Figure 2. The savings in the first five rows, in milliseconds and all on the same scale. The two parts at the top are worth a closer look. The others are hardly visible.</figcaption>
+</figure>
+
 <p>What do we learn?</p>
 <ul>
 <li><b>Only two parts are interesting:</b> the fine noise and the color table.</li>
@@ -98,6 +110,12 @@ time with everything &minus; time without the part = the most you can win
 <h2 id="3">3. When the trick lies</h2>
 
 <p>If you look down at the disk, most rays stop in the dense gas after a few steps. Without the disk, there is no gas to stop them. They fly on, around the black hole and into the sky. That is much more work. So we did not only remove the disk. We also <b>added</b> work somewhere else.</p>
+
+<figure>
+<div class="svgfig" id="lieBox"><svg id="lieFig" role="img" aria-label="The same rays from a camera above the disk, twice. With the disk they end in the gas after a few steps. Without it they fly on, some of them around the black hole, and need almost twice as many steps."></svg></div>
+<figcaption>Figure 3. The same rays, seen from the side, with a dot for each step. Left: the disk (gold) stops them. Right: the disk is gone, and they fly on. The numbers are those of the view "over the disk", the average of all pixels.</figcaption>
+</figure>
+
 <p>The rule is therefore: the trick is only valid if everything else does the same work as before. You can check this by counting, as in lesson C10. If the number of steps or samples has changed, do not trust the time.</p>
 <p>It can also go wrong in a hidden way. If you replace <code>atan2</code> by something simpler, the clouds move to other places. So the rays find gas at other points and do a different amount of work.</p>
 
@@ -118,7 +136,7 @@ time with everything &minus; time without the part = the most you can win
   <button id="rmT" type="button">time it</button>
 </div>
 <div class="panel" id="rmRead"></div>
-<figcaption>Figure 1. Live: choose the view "over the disk", show the RK4 steps, and switch the disk off. The steps per pixel grow from 44 to 83, since nothing stops the rays any more. With "time it" you can measure on your own graphics card.</figcaption>
+<figcaption>Figure 4. Live: choose the view "over the disk", show the RK4 steps, and switch the disk off. The steps per pixel grow from 44 to 83, since nothing stops the rays any more. With "time it" you can measure on your own graphics card.</figcaption>
 </figure>
 
 <h2 id="4">4. A table is not free</h2>
@@ -137,6 +155,12 @@ time with everything &minus; time without the part = the most you can win
 </table></div>
 <p>A tiny texture brings only about a third of the possible gain. So the size is not the main problem. Each read costs time, no matter how small the texture is. The only thing that helps is to <b>read less often</b>, and the shortcut of lesson C7 does exactly that.</p>
 
+<figure>
+<div class="svgfig" id="memBox"><svg id="memFig" role="img" aria-label="For each view two bars. With a 64 times smaller texture 0.14, 0.09, 0.05 and 0.08 milliseconds are saved. Without the read at all it is 0.50, 0.25, 0.22 and 0.29."></svg></div>
+<figcaption>Figure 5. What we save, in milliseconds. Green: the texture is 64 times smaller. Red: it is not read at all. If the size were the problem, the green bars would be almost as high as the red ones.</figcaption>
+</figure>
+
+
 <h2 id="5">5. Three ideas, tested on paper</h2>
 
 <p>Now we can judge ideas before we build them:</p>
@@ -145,6 +169,12 @@ time with everything &minus; time without the part = the most you can win
 <li><b>A map of the highest clouds.</b> For each place on the disk, we store how high the clouds are, so that we can skip the empty space above. The empty samples cost only 0.1 ms in total, and reading the map costs something, too. Not worth it.</li>
 <li><b>A table for the brightness or the angle.</b> We can win at most 0.05 ms, and the table is not free. Not worth it.</li>
 </ul>
+
+<figure>
+<div class="svgfig" id="cubBox"><svg id="cubFig" role="img" aria-label="Two boxes to scale. The texture that we have is a small cube with 128 points on each side, 2 megabytes. The combined texture would be a large flat box with 640 by 640 by 220 points, 90 megabytes."></svg></div>
+<figcaption>Figure 6. The first idea, to scale. Left: the texture that we have. Right: the one that we would need. Below: the memory for both.</figcaption>
+</figure>
+
 <p>Three no's in five minutes, without one line of code. That is the value of measuring first.</p>
 
 <h2 id="6">6. The big idea: a table of light paths</h2>
@@ -157,6 +187,12 @@ time with everything &minus; time without the part = the most you can win
 <tr><th>Error of the table, in pixels, up to about</th><td class="num">0.01</td><td class="num">1.5</td><td class="num">18</td><td class="num">over 300</td></tr>
 </table></div>
 <p>One pixel is about 0.01 in $b$. So exactly the thin rings, the finest part of the picture, would be wrong.</p>
+
+<figure>
+<div class="svgfig" id="tabBox"><svg id="tabFig" role="img" aria-label="Left: the error of the table against the distance from the edge of the shadow, with factors of ten on both scales. It grows from 0.01 pixels at the distance 1 to 1.5 at 0.1, 18 at 0.03 and 300 at 0.01. Right: errors of 1.5, 18 and 300 pixels in their real size."></svg></div>
+<figcaption>Figure 7. Left: the numbers of the table. From one line of the grid to the next, it is always a factor of 10. Below the green line, the error is smaller than one pixel. Right: the errors in real size, if one pixel of the picture is one pixel of your screen.</figcaption>
+</figure>
+
 
 <figure>
 <div class="svgfig" id="ltBox"><svg id="ltFig" role="img" aria-label="Light rays in their plane around a black hole: two rows of a lookup table, the exact ray between them, and the ray interpolated from the table, which goes wrong close to the photon sphere."></svg></div>
@@ -174,7 +210,7 @@ time with everything &minus; time without the part = the most you can win
   <span><i class="swatch" style="border-color:var(--orange)"></i> the exact ray</span>
   <span><i class="swatch dash" style="border-color:var(--blue)"></i> the ray interpolated from the table</span>
 </div>
-<figcaption>Figure 2. Two paths from the table (gray), the true ray between them (orange) and the mixed one (blue, dashed). Move the slider to the left, closer to the edge of the shadow. At first, orange and blue are the same. Then they part after the turn around the black hole.</figcaption>
+<figcaption>Figure 8. Two paths from the table (gray), the true ray between them (orange) and the mixed one (blue, dashed). Move the slider to the left, closer to the edge of the shadow. At first, orange and blue are the same. Then they part after the turn around the black hole.</figcaption>
 </figure>
 
 <p>So we do not use the table. But keep the idea in mind: the path of a ray is a <b>flat curve</b> that depends on one number only. If this is so, why do we calculate with three-dimensional vectors at all? Lesson C12 does without them, and this saves up to 46% of the time.</p>
@@ -234,6 +270,7 @@ $$\text{time with everything} - \text{time without the part} = \text{the most yo
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/gpu3d.js"></script>
 <script src="assets/bhrender.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
@@ -250,7 +287,7 @@ function c11Row(label, value) {
 
 var C11_SCENE = { integrator: 2, earlyExit: 1, diskMode: 3, maxSteps: 500, escapeR: 50, tonemap: 3, bloom: 0.6, opaqueT: 1e-4, frameCutoff: 1e-4 };
 
-// ---------------------------------------------------------------- Figure 1: removing the disk
+// ---------------------------------------------------------------- Figure 4: removing the disk
 
 var RM_CAMS = [
   { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
@@ -333,7 +370,7 @@ function rmInit() {
   document.getElementById('rmT').addEventListener('click', rmTime);
 }
 
-// ---------------------------------------------------------------- Figure 2: a table of light paths
+// ---------------------------------------------------------------- Figure 8: a table of light paths
 
 var LT_RCAM = 10.98;
 var LT_RESC = 50;
@@ -461,7 +498,225 @@ function ltSetRows(k) {
   ltDraw();
 }
 
+// ---------------------------------------------------------------- Figure 1: remove and measure
+
+function fncDraw() {
+  var svg = document.getElementById('fncFig');
+  var W = pnFree(svg, 104);
+  var x = 128;
+  var k = (W - x - 62) / 10;
+  pnSay(svg, x - 12, 29, 'everything', 'var(--ink)', 'end', 14);
+  pnRect(svg, x, 8, 9.5 * k, 32, 'var(--blue)', 0.7);
+  pnRect(svg, x + 9.5 * k, 8, 0.5 * k, 32, 'var(--red)', 0.9);
+  pnSay(svg, x + 10 * k + 9, 30, '10 s', 'var(--ink)', 'start', 15);
+  pnSay(svg, x - 12, 75, 'without the part', 'var(--ink)', 'end', 14);
+  pnRect(svg, x, 54, 9.5 * k, 32, 'var(--blue)', 0.7);
+  pnOn(svg, x + 9.5 * k - 10, 76, '9.5 s', '#fff', 'end', 15);
+  fgEl('rect', { x: x + 9.5 * k, y: 54, width: 0.5 * k, height: 32, fill: 'none', stroke: 'var(--red)', 'stroke-width': 1.8, 'stroke-dasharray': '4 3' }, svg);
+  pnSay(svg, x + 10 * k + 9, 76, '−0.5 s', 'var(--red)', 'start', 15);
+}
+
+// ---------------------------------------------------------------- Figure 2: what each part costs
+
+function savDraw() {
+  var svg = document.getElementById('savFig');
+  var W = pnFree(svg, 214);
+  var views = ['usual view', 'close', 'over the disk', 'straight down'];
+  var parts = ['fine noise read', 'color table', 'streak texture', 'angle', 'brightness'];
+  var saved = [[0.5, 0.25, 0.22, 0.29], [0.22, 0.08, 0.1, 0.19], [0.08, 0.01, 0.02, 0.13], [0.05, 0.05, 0.03, -0.01], [0.05, 0.03, 0.02, 0.01]];
+  var x0 = 128;
+  var col = (W - x0) / 4;
+  var k = (col - 52) / 0.5;
+  var i;
+  var j;
+  for (j = 0; j < 4; j++) {
+    pnSay(svg, x0 + j * col, 16, views[j], 'var(--ink)', 'start', 14.5);
+    fgLine(svg, x0 + j * col, 28, x0 + j * col, 206, 'var(--muted)', 1.4);
+  }
+  for (i = 0; i < 5; i++) {
+    var y = 34 + 35 * i;
+    pnSay(svg, x0 - 12, y + 18, parts[i], 'var(--ink)', 'end', 14);
+    for (j = 0; j < 4; j++) {
+      var w = Math.max(0, saved[i][j]) * k;
+      var color = i < 2 ? 'var(--red)' : 'var(--muted)';
+      pnRect(svg, x0 + j * col, y, w, 25, color, i < 2 ? 0.8 : 0.6);
+      pnSay(svg, x0 + j * col + w + 7, y + 18, saved[i][j] < 0 ? 'none' : fgFmt(saved[i][j], 2), color, 'start', 13.5);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: rays with and without the disk
+
+function lieStep(r, h) {
+  var reach = Math.min(Math.max(r, h), 1.5 * r);
+  if (r > 15) {
+    return 3;
+  }
+  return 0.02 + 0.48 * Math.min(1, Math.max(0, (reach - 1.5) / 8.5));
+}
+
+function liePanel(svg, left, w, id, withDisk) {
+  var v = pnOwn(left + w / 2 + 6, 186, 20);
+  var g = pnClip(svg, id, left, 26, w, 236);
+  var tilt = 50 / 180 * Math.PI;
+  var angles = [-26, -17, -7, 8, 18, 22, 27];
+  var i;
+  var n;
+  if (withDisk) {
+    pnRect(g, pnX(v, -10), v.oy - 3.5, 8 * v.unit, 7, 'var(--gold)', 1);
+    pnRect(g, pnX(v, 2), v.oy - 3.5, 8 * v.unit, 7, 'var(--gold)', 1);
+  }
+  pnHole(g, v);
+  for (i = 0; i < angles.length; i++) {
+    var a = Math.abs(angles[i]) / 180 * Math.PI;
+    var up = angles[i] > 0 ? 1 : -1;
+    var ray = pnLight(8, a, 14, -1);
+    var pts = [];
+    var dots = [];
+    var way = 0;
+    var last = null;
+    for (n = 0; n < ray.pts.length; n++) {
+      var px = ray.pts[n][0];
+      var py = up * ray.pts[n][1];
+      var x = px * Math.cos(tilt) + py * Math.sin(tilt);
+      var y = -px * Math.sin(tilt) + py * Math.cos(tilt);
+      if (last) {
+        way += Math.hypot(x - last[0], y - last[1]);
+        var r = Math.hypot(x, y);
+        if (way >= lieStep(r, 8 * Math.sin(a))) {
+          way = 0;
+          dots.push([x, y]);
+        }
+      }
+      pts.push([x, y]);
+      if (withDisk && last && last[1] * y <= 0 && Math.abs(x) >= 2 && Math.abs(x) <= 10) {
+        break;
+      }
+      last = [x, y];
+    }
+    pnPath(g, v, pts, { stroke: 'var(--blue)', width: 0.9 });
+    for (n = 0; n < dots.length; n++) {
+      pnDot(g, v, dots[n][0], dots[n][1], 1.9, 'var(--blue)');
+    }
+  }
+  pnDot(svg, v, -8 * Math.cos(tilt), 8 * Math.sin(tilt), 6, 'var(--ink)');
+  pnLabel(svg, v, -8 * Math.cos(tilt), 8 * Math.sin(tilt), -10, 5, 'camera', 'var(--ink)', 13, 'end');
+}
+
+function lieDraw() {
+  var svg = document.getElementById('lieFig');
+  var W = pnFree(svg, 300);
+  var w = (W - 20) / 2;
+  pnTitle(svg, { left: 0 }, 'With the disk', 'var(--ink)');
+  pnTitle(svg, { left: w + 20 }, 'Without the disk', 'var(--ink)');
+  liePanel(svg, 0, w, 'lieClipA', true);
+  liePanel(svg, w + 20, w, 'lieClipB', false);
+  pnSay(svg, w / 2, 288, '44 steps per pixel, 1.59 ms', 'var(--green)', 'middle', 15);
+  pnSay(svg, w + 20 + w / 2, 288, '83 steps per pixel, 1.97 ms', 'var(--red)', 'middle', 15);
+}
+
+// ---------------------------------------------------------------- Figure 5: is it the size of the texture?
+
+function memDraw() {
+  var svg = document.getElementById('memFig');
+  var W = pnFree(svg, 208);
+  var views = ['usual view', 'close', 'over the disk', 'straight down'];
+  var small = [0.14, 0.09, 0.05, 0.08];
+  var none = [0.5, 0.25, 0.22, 0.29];
+  var col = W / 4;
+  var base = 178;
+  var k = 300;
+  var i;
+  fgLine(svg, 0, base, W, base, 'var(--muted)', 1.4);
+  for (i = 0; i < 4; i++) {
+    var x = i * col + col / 2;
+    pnRect(svg, x - 52, base - small[i] * k, 48, small[i] * k, 'var(--green)', 0.8);
+    pnRect(svg, x + 4, base - none[i] * k, 48, none[i] * k, 'var(--red)', 0.75);
+    pnSay(svg, x - 28, base - small[i] * k - 7, fgFmt(small[i], 2), 'var(--green)', 'middle', 14.5);
+    pnSay(svg, x + 28, base - none[i] * k - 7, fgFmt(none[i], 2), 'var(--red)', 'middle', 14.5);
+    pnSay(svg, x, base + 22, views[i], 'var(--ink)', 'middle', 14);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 6: the size of the textures
+
+function cubBox(svg, x, y, w, h, d, color) {
+  var dx = 0.42 * d;
+  var dy = 0.3 * d;
+  var edge = { close: true, fill: color, stroke: 'var(--ink)', width: 1.4 };
+  fgPath(svg, [[x, y], [x + w, y], [x + w, y - h], [x, y - h]], { close: true, fill: color, fillOpacity: 0.75, stroke: edge.stroke, width: 1.4 });
+  fgPath(svg, [[x, y - h], [x + w, y - h], [x + w + dx, y - h - dy], [x + dx, y - h - dy]], { close: true, fill: color, fillOpacity: 0.45, stroke: edge.stroke, width: 1.4 });
+  fgPath(svg, [[x + w, y], [x + w, y - h], [x + w + dx, y - h - dy], [x + w + dx, y - dy]], { close: true, fill: color, fillOpacity: 0.6, stroke: edge.stroke, width: 1.4 });
+}
+
+function cubDraw() {
+  var svg = document.getElementById('cubFig');
+  var W = pnFree(svg, 286);
+  var k = 0.4;
+  var y = 184;
+  cubBox(svg, 66, y, 128 * k, 128 * k, 128 * k, 'var(--green)');
+  pnSay(svg, 66 + 64 * k, y + 21, '128', 'var(--ink)', 'middle', 14);
+  pnSay(svg, 58, y - 64 * k + 5, '128', 'var(--ink)', 'end', 14);
+  pnSay(svg, 66 + 128 * k + 25, y + 1, '128', 'var(--ink)', 'start', 14);
+  cubBox(svg, 300, y, 640 * k, 220 * k, 640 * k, 'var(--red)');
+  pnSay(svg, 300 + 320 * k, y + 21, '640', 'var(--ink)', 'middle', 14);
+  pnSay(svg, 292, y - 110 * k + 5, '220', 'var(--ink)', 'end', 14);
+  pnSay(svg, 300 + 640 * k + 66, y - 28, '640', 'var(--ink)', 'start', 14);
+  // the memory
+  var x = 66;
+  var m = (W - x - 82) / 90;
+  pnRect(svg, x, 222, 2 * m, 24, 'var(--green)', 0.85);
+  pnSay(svg, x + 2 * m + 9, 240, '2 MB', 'var(--green)', 'start', 14.5);
+  pnRect(svg, x, 254, 90 * m, 24, 'var(--red)', 0.75);
+  pnSay(svg, x + 90 * m + 9, 272, '90 MB', 'var(--red)', 'start', 14.5);
+}
+
+// ---------------------------------------------------------------- Figure 7: the error of the table of paths
+
+function tabPower(e) {
+  return ['0.01', '0.1', '1', '10', '100'][e + 2];
+}
+
+function tabDraw() {
+  var svg = document.getElementById('tabFig');
+  var W = pnFree(svg, 274);
+  var box = { left: 0, x: 44, y: 34, w: 330, h: 190 };
+  var s = { x: fgScale(0.12, -2.12, box.x, box.x + box.w), y: fgScale(-2.3, 2.75, box.y + box.h, box.y) };
+  var place = [1, 0.1, 0.03, 0.01];
+  var error = [0.01, 1.5, 18, 300];
+  var texts = ['0.01', '1.5', '18', '300'];
+  var pts = [];
+  var i;
+  pnTitle(svg, { left: 0 }, 'Error, in pixels', 'var(--ink)');
+  fgAxes(svg, box, s.x, s.y, { xTicks: [0, -1, -2], yTicks: [-2, -1, 0, 1, 2], xFmt: tabPower, yFmt: tabPower, xLabel: 'distance from the edge of the shadow' });
+  fgLine(svg, box.x, s.y(0), box.x + box.w, s.y(0), 'var(--green)', 2, { dash: '6 4' });
+  for (i = 0; i < 4; i++) {
+    pts.push([s.x(Math.log10(place[i])), s.y(Math.log10(error[i]))]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--red)', width: 2.4 });
+  for (i = 0; i < 4; i++) {
+    fgCircle(svg, pts[i][0], pts[i][1], 6, { fill: 'var(--red)' });
+    pnSay(svg, pts[i][0] + (i === 0 ? 11 : -11), pts[i][1] + (i === 0 ? 5 : -5), texts[i], 'var(--red)', i === 0 ? 'start' : 'end', 14.5);
+  }
+  pnSay(svg, box.x + 6, s.y(0) - 7, 'one pixel', 'var(--green)', 'start', 13.5);
+  // right: the errors in real size
+  var x = 446;
+  pnTitle(svg, { left: x }, 'In real size', 'var(--ink)');
+  pnSay(svg, x, 62, 'at 0.1: 1.5 pixels', 'var(--ink)', 'start', 14);
+  pnRect(svg, x, 72, 1.5, 26, 'var(--red)', 1);
+  pnSay(svg, x, 128, 'at 0.03: 18 pixels', 'var(--ink)', 'start', 14);
+  pnRect(svg, x, 138, 18, 26, 'var(--red)', 0.8);
+  pnSay(svg, x, 194, 'at 0.01: 300 pixels', 'var(--ink)', 'start', 14);
+  pnRect(svg, x, 204, 300, 26, 'var(--red)', 0.8);
+}
+
 function c11Init() {
+  fgOnResize(document.getElementById('fncBox'), fncDraw);
+  fgOnResize(document.getElementById('savBox'), savDraw);
+  fgOnResize(document.getElementById('lieBox'), lieDraw);
+  fgOnResize(document.getElementById('memBox'), memDraw);
+  fgOnResize(document.getElementById('cubBox'), cubDraw);
+  fgOnResize(document.getElementById('tabBox'), tabDraw);
   rmInit();
   fgRange('ltB', ltSciFmt, ltDraw);
   document.getElementById('ltBOut').textContent = ltSciFmt(fgValue('ltB'));

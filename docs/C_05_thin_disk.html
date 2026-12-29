@@ -60,6 +60,12 @@
 <li>That is the point $\vect p = \vect a + 0.4\,(\vect b - \vect a) = (3.08,\ 0,\ -4.16)$.</li>
 <li>Its distance to the center is $\sqrt{3.08^2 + 4.16^2} = 5.18$. This is between 2 and 10. <b>The ray hits the disk.</b></li>
 </ol>
+
+<figure>
+<div class="svgfig" id="crsBox"><svg id="crsFig" role="img" aria-label="Left: the step from the side. It starts 0.2 above the disk and ends 0.3 below it, so it crosses the disk after 0.4 of the way. Right: the crossing point from above, 3.08 to the right and 4.16 down from the center, at the distance 5.18, between the circles 2 and 10."></svg></div>
+<figcaption>Figure 1. The example, to scale. Left: the step from the side. Of the total height of 0.5, the part above the disk is 0.2. So the crossing is at 0.4 of the way. Right: the crossing point seen from above ($x$ to the right, $z$ up). By Pythagoras it is 5.18 away from the center, so it lies on the disk.</figcaption>
+</figure>
+
 <div class="eqbox">
 $$a_y\,b_y \lt 0 \;\Rightarrow\; t = \frac{a_y}{a_y - b_y}, \qquad \vect p = \vect a + t\,(\vect b - \vect a), \qquad r = \sqrt{p_x^2 + p_z^2}.$$
 </div>
@@ -75,6 +81,12 @@ $$a_y\,b_y \lt 0 \;\Rightarrow\; t = \frac{a_y}{a_y - b_y}, \qquad \vect p = \ve
 </ul>
 $$u = \frac{\operatorname{atan2}(p_z, p_x)}{2\pi} + \frac12, \qquad v = \frac{r - 2}{10 - 2}.$$
 <p>For our example: $\operatorname{atan2}(-4.16,\ 3.08)$ is $-53.5°$. Divided by $360°$ this is $-0.149$, so $u = -0.149 + 0.5 = 0.351$. And $v = (5.18 - 2)/8 = 3.18/8 = 0.397$.</p>
+
+<figure>
+<div class="svgfig" id="uvsBox"><svg id="uvsFig" role="img" aria-label="Left: the disk from above. Going around from the seam on the left, the point is reached after 0.351 of a turn, and it is 0.397 of the way from the inner to the outer edge. Right: the texture as a rectangle, with the same point at u = 0.351 and v = 0.397."></svg></div>
+<figcaption>Figure 2. The same point on the disk (left) and in the texture (right). The orange arc is $u$: how far around, counted from the seam on the left, where the angle is $-180°$. The green line is $v$: how far across, counted from the inner edge. A straight streak in the texture becomes a circle on the disk.</figcaption>
+</figure>
+
 <p>The angle jumps from $+180°$ to $-180°$ at one place, and $u$ jumps from 1 to 0. If the texture repeats (wrap mode <i>Repeat</i>), both sides fit together, and there is no seam.</p>
 <p>Any gray image with streaks will do. The brightness of the texture says how bright the gas is, and the color comes from a simple ramp: nearly white inside, orange and red outside.</p>
 
@@ -101,13 +113,19 @@ $$u = \frac{\operatorname{atan2}(p_z, p_x)}{2\pi} + \frac12, \qquad v = \frac{r 
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> Shakura–Sunyaev flux, normalized</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> shader's brightness $B(r)$</span>
 </div>
-<figcaption>Figure 1. The brightness of the disk against the distance. Dashed: the physical formula. Orange: what the shader uses. A higher power $k$ makes the outer disk darker and does not change the inner part.</figcaption>
+<figcaption>Figure 3. The brightness of the disk against the distance. Dashed: the physical formula. Orange: what the shader uses. A higher power $k$ makes the outer disk darker and does not change the inner part.</figcaption>
 </figure>
 
 <details class="worked"><summary>The formula in the shader</summary>
 <p>With $x = r_\text{in}/r$, the physical formula $\frac{1}{r^3}\left(1 - \sqrt{r_\text{in}/r}\right)$ becomes $x^3(1 - \sqrt x)$. Its largest value is at $x = \frac{36}{49}$ (lesson B7). There $\sqrt x = \frac67$, so the value is $\left(\frac{36}{49}\right)^3\cdot\frac17 = 0.0566528$. We divide by it, so that the largest value becomes 1, and then take the third power:</p>
 $$B(r) = \left(\frac{x^3\,(1 - \sqrt x)}{0.0566528}\right)^{3}, \qquad x = \min\!\left(\frac{r_\text{in}}r,\ \frac{36}{49}\right).$$
 <p>The $\min$ keeps the value at 1 inside the maximum.</p>
+
+<figure>
+<div class="svgfig" id="pekBox"><svg id="pekFig" role="img" aria-label="Left: the curve x cubed times 1 minus the square root of x. Its maximum 0.0567 is at 36/49. At x = 0.5 it is 0.0366. Right: divided by the maximum, it is 0.65 at x = 0.5, and the third power of this is 0.27. To the right of 36/49 the value stays at 1."></svg></div>
+<figcaption>Figure 4. The three changes. The inner edge of the disk is at $x = 1$, on the right, and the outer edge at $x = 0.2$. Left: the physical formula. Right: divided by its maximum (dashed), then to the third power and held at 1 (orange). The dots are for $r = 4$, so $x = 0.5$. There $\frac{0.0366}{0.0567} = 0.65$, and $0.65^3 = 0.27$, as in the table above.</figcaption>
+</figure>
+
 </details>
 
 <h2 id="4">4. Mixing: what is in front, what is behind?</h2>
@@ -122,6 +140,12 @@ $$B(r) = \left(\frac{x^3\,(1 - \sqrt x)}{0.0566528}\right)^{3}, \qquad x = \min\
 <tr><td>Sky</td><td class="num">1</td><td class="num"></td><td class="num">$1\cdot0.04$</td><td class="num">3.04</td><td class="num"></td></tr>
 </table></div>
 <p>The second crossing glows more strongly, but only 40% of it gets through the first one. And of the sky, almost nothing is left.</p>
+
+<figure>
+<div class="svgfig" id="mixBox"><svg id="mixFig" role="img" aria-label="Light on its way to the camera. The first crossing sends 1.2. The second crossing sends 4.5, and 1.8 of it gets through the first. The sky sends 1, of which 0.1 gets through the second crossing and 0.04 through both. Together 3.04. Below, T falls from 1 to 0.4 and to 0.04."></svg></div>
+<figcaption>Figure 5. The table as a picture. The light flies to the left, to the camera. The thickness of each band is the amount of light, to scale. At each crossing, only a part gets through. Below: $T$, which the ray remembers on its way to the right.</figcaption>
+</figure>
+
 <div class="eqbox">
 $$\text{color} \mathrel{+}= \text{glow}\cdot\alpha\cdot T, \qquad T \mathrel{*}= 1 - \alpha.$$
 </div>
@@ -212,7 +236,7 @@ void SampleThinDisk(float3 a, float3 b, inout float3 color, inout float transmit
   <button id="lvP" type="button">play rotation</button>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 2. Live: drag to fly, scroll to move closer, double-click to reset. Press "which crossing": orange pixels saw the disk on the first crossing of its plane, teal ones on the second, purple ones on the third. Then fly up slowly until you look from above, and watch how the upper arch becomes the back half of the disk.</figcaption>
+<figcaption>Figure 6. Live: drag to fly, scroll to move closer, double-click to reset. Press "which crossing": orange pixels saw the disk on the first crossing of its plane, teal ones on the second, purple ones on the third. Then fly up slowly until you look from above, and watch how the upper arch becomes the back half of the disk.</figcaption>
 </figure>
 
 <p>Only one flat disk is in the scene! To understand what we see, look at the rays from the side. The camera is on the left, a little above the disk:</p>
@@ -231,7 +255,7 @@ void SampleThinDisk(float3 a, float3 b, inout float3 color, inout float transmit
   <span><i class="swatch" style="border-color:var(--blue)"></i> misses the disk, escapes</span>
   <span><i class="swatch" style="border-color:var(--ink)"></i> misses it, falls in</span>
 </div>
-<figcaption>Figure 3. The rays from the side. The thick horizontal line is the disk, with the black hole in the middle. The colors show on which crossing a ray meets the disk. Move the selected ray from +24° down to −24°.</figcaption>
+<figcaption>Figure 7. The rays from the side. The thick horizontal line is the disk, with the black hole in the middle. The colors show on which crossing a ray meets the disk. Move the selected ray from +24° down to −24°.</figcaption>
 </figure>
 
 <p>Follow three rays:</p>
@@ -249,10 +273,16 @@ void SampleThinDisk(float3 a, float3 b, inout float3 color, inout float transmit
 <tr><td>$16°$ up</td><td>$r = 2.74$, behind</td><td>the upper side of the back (the upper arch)</td></tr>
 <tr><td>$14°$ up</td><td>$r = 1.73$, behind, through the hole in the middle</td><td>the sky</td></tr>
 <tr><td>$3°$ down</td><td>$r = 6.5$, in front</td><td>the front of the disk, which is translucent there</td></tr>
-<tr><td>$5°$ down</td><td>$r = 7.8$, in front, nearly transparent</td><td>almost nothing, then it falls in</td></tr>
-<tr><td>$16°$ down</td><td>$r = 9.75$, in front, transparent; then $r = 2.83$, behind</td><td>the underside of the back (the lower arch)</td></tr>
+<tr><td>$5°$ down</td><td>$r = 7.7$, in front, nearly transparent</td><td>almost nothing, then it falls in</td></tr>
+<tr><td>$16°$ down</td><td>$r = 9.74$, in front, transparent; then $r = 2.83$, behind</td><td>the underside of the back (the lower arch)</td></tr>
 </table>
 <p>So both arches show the same part of the disk, the bright ring near $r = 2.7$ behind the black hole, once from above and once from below. Between each arch and the shadow there is a thin line of sky, from rays that go through the hole in the disk.</p>
+
+<figure>
+<div class="svgfig" id="fivBox"><svg id="fivFig" role="img" aria-label="Five rays from the side. 16 degrees up lands behind the black hole at 2.74 from above. 14 degrees up goes through the hole of the disk at 1.73. 3 and 5 degrees down hit the disk in front at 6.5 and 7.7. 16 degrees down passes the disk at 9.74, goes under the black hole and lands at 2.83 from below."></svg></div>
+<figcaption>Figure 8. The five rays of the table, to scale, from the side. The thick line is the disk. The upper and the lower orange ray land almost at the same distance, 2.74 and 2.83, one from above and one from below.</figcaption>
+</figure>
+
 </details>
 
 <p>One thing is missing. In reality, the side that comes toward us would be much brighter than the other one. The makers of the film left this out on purpose, and so do we, until chapter E.</p>
@@ -292,7 +322,7 @@ $$0.2\cdot0.5 = 0.1.$$
 <p><b>Step 1. What do most rays see from above?</b> They go down and hit the upper side of the disk at once. There is nothing special about them. The disk looks like a disk.</p>
 <p><b>Step 2. Which rays can see the underside?</b> They must first get to the other side of the plane without being stopped by the gas. So they go through the hole in the middle. Then they must be bent so strongly that they come up again and hit the disk from below.</p>
 <p><b>Step 3. How strongly is that?</b> They have to turn by more than a quarter turn. This happens only to rays with $b$ close to 2.6, next to the shadow. In lesson <a href="B_08_light_around_black_hole.html#5">B8</a> this was the second image, the lensing ring.</p>
-<p><b>So the arch does not disappear.</b> When you fly up, it becomes thinner and closes around the shadow as a ring. The upper arch does the opposite: it opens and becomes the back half of the disk. You can watch both in figure 2 if you fly up slowly.</p>
+<p><b>So the arch does not disappear.</b> When you fly up, it becomes thinner and closes around the shadow as a ring. The upper arch does the opposite: it opens and becomes the back half of the disk. You can watch both in figure 6 if you fly up slowly.</p>
 </details>
 
 <h2 id="8">8. Takeaways</h2>
@@ -316,6 +346,7 @@ $$0.2\cdot0.5 = 0.1.$$
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/gpu3d.js"></script>
 <script src="assets/bhrender.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
@@ -339,7 +370,7 @@ function c5Clip(svg, id, box) {
   return fgEl('g', { 'clip-path': 'url(#' + id + ')' }, svg);
 }
 
-// ---------------------------------------------------------------- Figure 1: brightness profile
+// ---------------------------------------------------------------- Figure 3: brightness profile
 
 function brFlux(r, rin) {
   var x = rin / r;
@@ -394,7 +425,7 @@ function c5F2(v) {
   return fgFmt(v, 2);
 }
 
-// ---------------------------------------------------------------- Figure 2: side view
+// ---------------------------------------------------------------- Figure 6: side view
 
 function svAcc(x, y, h2) {
   var r2 = x * x + y * y;
@@ -582,7 +613,7 @@ function c5Rs(v) {
   return fgFmt(v, 2) + ' rₛ';
 }
 
-// ---------------------------------------------------------------- Figure 3: live
+// ---------------------------------------------------------------- Figure 7: live
 
 var LV_CAMS = [
   { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
@@ -649,7 +680,248 @@ function lvInit() {
   document.getElementById('lvP').addEventListener('click', lvPlay);
 }
 
+// ---------------------------------------------------------------- Figure 1: the crossing point
+
+function crsDraw() {
+  var svg = document.getElementById('crsFig');
+  var W = pnFree(svg, 300);
+  var k = 330;
+  var xa = 78;
+  var xb = 388;
+  var y0 = 128;
+  var ya = y0 - 0.2 * k;
+  var yb = y0 + 0.3 * k;
+  var xp = xa + 0.4 * (xb - xa);
+  pnTitle(svg, { left: 0 }, 'From the side', 'var(--ink)');
+  fgLine(svg, 34, y0, 452, y0, 'var(--gold)', 5);
+  pnSay(svg, 446, y0 - 10, 'the disk', 'var(--gold)', 'end', 13.5);
+  fgArrow(svg, xa, ya, xb, yb, 'var(--orange)', 3, 13);
+  fgCircle(svg, xa, ya, 5.5, { fill: 'var(--orange)' });
+  pnSay(svg, xa + 4, ya - 11, '*a*', 'var(--orange)', 'start', 16);
+  pnSay(svg, xb + 9, yb + 6, '*b*', 'var(--orange)', 'start', 16);
+  pnSpan(svg, xa - 24, ya, xa - 24, y0 - 3, 'var(--ink)', 2);
+  pnSay(svg, xa - 34, (ya + y0) / 2 + 5, '0.2', 'var(--ink)', 'end');
+  pnSpan(svg, xb + 30, y0 + 3, xb + 30, yb, 'var(--ink)', 2);
+  pnSay(svg, xb + 40, (yb + y0) / 2 + 5, '0.3', 'var(--ink)', 'start');
+  fgLine(svg, xp, y0, xp, 262, 'var(--green)', 1.6, { dash: '4 3' });
+  fgCircle(svg, xp, y0, 7, { fill: 'var(--green)' });
+  pnSay(svg, xp + 10, y0 - 12, '*p*', 'var(--green)', 'start', 16);
+  fgLine(svg, xa, 262, xb, 262, 'var(--muted)', 1.6);
+  fgLine(svg, xa, 256, xa, 268, 'var(--muted)', 1.6);
+  fgLine(svg, xb, 256, xb, 268, 'var(--muted)', 1.6);
+  fgLine(svg, xa, 262, xp, 262, 'var(--green)', 3.4);
+  pnHint(svg, xa, 285, '*t* = 0', 'middle');
+  pnHint(svg, xb, 285, '*t* = 1', 'middle');
+  pnSay(svg, xp, 286, '*t* = 0.4', 'var(--green)', 'middle');
+  // right: from above
+  var v = pnOwn(586, 74, 20);
+  var g = pnClip(svg, 'crsClip', 520, 26, W - 520, 270);
+  pnTitle(svg, { left: 520 }, 'From above', 'var(--ink)');
+  fgCircle(g, v.ox, v.oy, 200, { fill: 'var(--gold)', fillOpacity: 0.22, stroke: 'var(--gold)', width: 1.6 });
+  fgCircle(g, v.ox, v.oy, 40, { fill: 'var(--card)', stroke: 'var(--gold)', width: 1.6 });
+  pnHole(g, v);
+  pnLine(svg, v, 0, 0, 3.08, 0, 'var(--ink)', 2);
+  pnLine(svg, v, 3.08, 0, 3.08, -4.16, 'var(--ink)', 2);
+  pnLine(svg, v, 0, 0, 3.08, -4.16, 'var(--green)', 3);
+  pnDot(svg, v, 3.08, -4.16, 6.5, 'var(--green)');
+  pnLabel(svg, v, 2.35, 0, 0, -8, '3.08', 'var(--ink)', 14, 'middle', 700);
+  pnLabel(svg, v, 3.08, -2.1, 9, 5, '4.16', 'var(--ink)', 14, 'start', 700);
+  pnLabel(svg, v, 1.5, -2.2, -12, 12, '5.18', 'var(--green)', 15, 'end', 700);
+  pnLabel(svg, v, 3.08, -4.16, 11, 12, '*p*', 'var(--green)', 16, 'start', 700);
+  pnLabel(svg, v, -1.42, 1.42, -5, 0, '2', 'var(--gold)', 14, 'end', 700);
+  pnLabel(svg, v, 7.07, -7.07, 7, 12, '10', 'var(--gold)', 14, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 2: around and across
+
+var UVS_SHARES = [70, 34, 58, 22, 80, 40, 16, 62, 30, 50, 14, 38, 24, 46, 12, 28];
+
+function uvsColor(i) {
+  return 'color-mix(in srgb, var(--gold) ' + UVS_SHARES[i] + '%, var(--card))';
+}
+
+function uvsDraw() {
+  var svg = document.getElementById('uvsFig');
+  var W = pnFree(svg, 312);
+  var v = pnOwn(168, 170, 11.8);
+  var a = Math.atan2(-4.16, 3.08);
+  var n = UVS_SHARES.length;
+  var r = 5.176;
+  var i;
+  pnTitle(svg, { left: 0 }, 'On the disk, from above', 'var(--ink)');
+  for (i = n - 1; i >= 0; i--) {
+    fgCircle(svg, v.ox, v.oy, (2 + 8 * (i + 1) / n) * v.unit, { fill: uvsColor(i) });
+  }
+  fgCircle(svg, v.ox, v.oy, 2 * v.unit, { fill: 'var(--card)' });
+  pnHole(svg, v);
+  pnLine(svg, v, -10, 0, -2, 0, 'var(--ink)', 2, { dash: '5 3' });
+  fgPath(svg, pnArc(v, r, -Math.PI, a), { stroke: 'var(--orange)', width: 3.4 });
+  pnLine(svg, v, 2 * Math.cos(a), 2 * Math.sin(a), r * Math.cos(a), r * Math.sin(a), 'var(--green)', 4);
+  pnLine(svg, v, r * Math.cos(a), r * Math.sin(a), 10 * Math.cos(a), 10 * Math.sin(a), 'var(--green)', 1.6, { dash: '4 3' });
+  pnDot(svg, v, 3.08, -4.16, 6.5, 'var(--red)');
+  pnLabel(svg, v, -10, 0, -8, 5, 'seam', 'var(--ink)', 13.5, 'end', 700);
+  pnLabel(svg, v, 0, -10, 0, 18, '*u* = 0.25', 'var(--ink)', 13.5, 'middle', 700);
+  pnLabel(svg, v, 10, 0, 7, 5, '0.5', 'var(--ink)', 13.5, 'start', 700);
+  pnLabel(svg, v, 0, 10, 0, -7, '0.75', 'var(--ink)', 13.5, 'middle', 700);
+  pnLabel(svg, v, r * Math.cos(-2.6), r * Math.sin(-2.6), 4, 24, '0.351', 'var(--orange)', 15, 'middle', 700);
+  pnLabel(svg, v, 2.3, -2.6, 10, -2, '0.397', 'var(--green)', 15, 'start', 700);
+  // right: the texture
+  var box = { x: 404, y: 40, w: W - 420, h: 224 };
+  var s = { x: fgScale(0, 1, box.x, box.x + box.w), y: fgScale(0, 1, box.y + box.h, box.y) };
+  pnTitle(svg, { left: 404 }, 'In the texture', 'var(--ink)');
+  for (i = 0; i < n; i++) {
+    fgEl('rect', { x: box.x, y: s.y((i + 1) / n) - 0.5, width: box.w, height: box.h / n + 1, fill: uvsColor(i) }, svg);
+  }
+  pnFrame(svg, box.x, box.y, box.w, box.h, 'var(--ink)', 1.4);
+  fgLine(svg, s.x(0), s.y(0.397), s.x(0.351), s.y(0.397), 'var(--orange)', 3.4);
+  fgLine(svg, s.x(0.351), s.y(0), s.x(0.351), s.y(0.397), 'var(--green)', 4);
+  fgCircle(svg, s.x(0.351), s.y(0.397), 6.5, { fill: 'var(--red)' });
+  pnSay(svg, s.x(0.175), s.y(0.397) - 9, '*u* = 0.351', 'var(--orange)', 'middle', 15);
+  pnSay(svg, s.x(0.351) + 10, s.y(0.19) + 5, '*v* = 0.397', 'var(--green)', 'start', 15);
+  pnHint(svg, s.x(0), box.y + box.h + 18, '*u* = 0', 'middle');
+  pnHint(svg, s.x(0.5), box.y + box.h + 18, '0.5', 'middle');
+  pnHint(svg, s.x(1), box.y + box.h + 18, '1', 'middle');
+  pnHint(svg, box.x - 7, s.y(0) + 1, '*v* = 0', 'end');
+  pnHint(svg, box.x - 7, s.y(1) + 9, '1', 'end');
+  pnSay(svg, s.x(1) - 6, s.y(0) - 8, 'inner edge', 'var(--ink)', 'end', 13);
+  pnSay(svg, s.x(1) - 6, s.y(1) + 18, 'outer edge', 'var(--ink)', 'end', 13);
+}
+
+// ---------------------------------------------------------------- Figure 5: how much light arrives
+
+function mixBand(svg, x0, x1, y, amount, color) {
+  var h = Math.max(1, amount * 13);
+  fgLine(svg, x0, y, x1 + 12, y, color, h, { cap: 'butt', opacity: 0.75 });
+  fgEl('path', { d: 'M' + (x1 + 13) + ' ' + (y - Math.max(5, h / 2 + 2)) + 'L' + (x1 + 2) + ' ' + y + 'L' + (x1 + 13) + ' ' + (y + Math.max(5, h / 2 + 2)) + 'Z', fill: color }, svg);
+}
+
+function mixDraw() {
+  var svg = document.getElementById('mixFig');
+  var W = pnFree(svg, 330);
+  var xc = 96;
+  var x1 = 330;
+  var x2 = 556;
+  var xs = W - 70;
+  var y = [62, 116, 176];
+  pnRect(svg, x1 - 9, 34, 18, 168, 'var(--orange)', 0.85);
+  pnRect(svg, x2 - 9, 34, 18, 168, 'var(--gold)', 0.95);
+  pnRect(svg, xs, 34, 40, 168, 'var(--blue)', 0.5);
+  pnSay(svg, x1, 18, 'first crossing: lets 0.4 through', 'var(--orange)', 'middle', 14);
+  pnSay(svg, x2, 18, 'second: lets 0.1 through', 'var(--gold)', 'middle', 14);
+  pnSay(svg, xs + 20, 18, 'sky', 'var(--blue)', 'middle', 14);
+  mixBand(svg, x1 - 9, xc, y[0], 1.2, 'var(--orange)');
+  mixBand(svg, x2 - 9, x1 + 9, y[1], 4.5, 'var(--gold)');
+  mixBand(svg, x1 - 9, xc, y[1], 1.8, 'var(--gold)');
+  mixBand(svg, xs, x2 + 9, y[2], 1, 'var(--blue)');
+  mixBand(svg, x2 - 9, x1 + 9, y[2], 0.1, 'var(--blue)');
+  mixBand(svg, x1 - 9, xc, y[2], 0.04, 'var(--blue)');
+  pnSay(svg, (xc + x1) / 2, y[0] - 14, '2 · 0.6 = 1.2', 'var(--orange)', 'middle');
+  pnOn(svg, (x1 + x2) / 2, y[1] + 5, '5 · 0.9 = 4.5', '#1b1b1b', 'middle', 14.5);
+  pnSay(svg, (xc + x1) / 2, y[1] + 30, '4.5 · 0.4 = 1.8', 'var(--gold)', 'middle');
+  pnSay(svg, (xs + x2) / 2, y[2] - 13, '1', 'var(--blue)', 'middle');
+  pnSay(svg, (x1 + x2) / 2, y[2] - 9, '1 · 0.1 = 0.1', 'var(--blue)', 'middle');
+  pnSay(svg, (xc + x1) / 2, y[2] + 21, '0.1 · 0.4 = 0.04', 'var(--blue)', 'middle');
+  pnSay(svg, xc - 10, y[0] + 5, '1.2', 'var(--ink)', 'end');
+  pnSay(svg, xc - 10, y[1] + 5, '+ 1.8', 'var(--ink)', 'end');
+  pnSay(svg, xc - 10, y[2] + 5, '+ 0.04', 'var(--ink)', 'end');
+  fgLine(svg, xc - 62, y[2] + 14, xc - 8, y[2] + 14, 'var(--ink)', 1.6);
+  pnSay(svg, xc - 10, y[2] + 33, '= 3.04', 'var(--ink)', 'end', 15.5);
+  pnSay(svg, xc - 62, 40, 'camera', 'var(--ink)', 'start', 14);
+  // below: the transmittance
+  var b = 316;
+  var k = 62;
+  pnRect(svg, xc, b - k, x1 - xc, k, 'var(--green)', 0.4);
+  pnRect(svg, x1, b - 0.4 * k, x2 - x1, 0.4 * k, 'var(--green)', 0.4);
+  pnRect(svg, x2, b - 0.04 * k, xs + 40 - x2, 0.04 * k, 'var(--green)', 0.8);
+  fgLine(svg, xc, b, xs + 40, b, 'var(--muted)', 1.4);
+  pnSay(svg, xc - 10, b - 8, 'gets through:', 'var(--green)', 'end', 13.5);
+  pnSay(svg, (xc + x1) / 2, b - k / 2 + 5, '*T* = 1', 'var(--green)', 'middle', 15);
+  pnSay(svg, (x1 + x2) / 2, b - 0.4 * k - 8, '*T* = 0.4', 'var(--green)', 'middle', 15);
+  pnSay(svg, (x2 + xs + 40) / 2, b - 11, '*T* = 0.04', 'var(--green)', 'middle', 15);
+}
+
+// ---------------------------------------------------------------- Figure 4: the brightness formula
+
+function pekRaw(x) {
+  return x * x * x * (1 - Math.sqrt(x));
+}
+
+function pekNorm(x) {
+  return pekRaw(x) / 0.0566528;
+}
+
+function pekShader(x) {
+  return Math.pow(pekNorm(Math.min(x, 36 / 49)), 3);
+}
+
+function pekDraw() {
+  var svg = document.getElementById('pekFig');
+  var boxes = pnBoxes(svg, [1, 1], 206, 28);
+  var peak = 36 / 49;
+  var s = pnGraph(svg, boxes[0], '*x*³ (1 − √*x*)', 0.2, 1, 0, 0.066, [0.2, 0.4, 0.6, 0.8, 1], [0, 0.02, 0.04, 0.06], '*x*');
+  fgPath(svg, pnCurve(s, pekRaw, 0.2, 1), { stroke: 'var(--blue)', width: 3 });
+  fgLine(svg, s.x(peak), s.y(0), s.x(peak), s.y(pekRaw(peak)), 'var(--ink)', 1.6, { dash: '4 3' });
+  fgCircle(svg, s.x(peak), s.y(pekRaw(peak)), 6, { fill: 'var(--ink)' });
+  pnNote(svg, s, peak, pekRaw(peak), 0, -10, '0.0567', 'var(--ink)', 'middle');
+  pnNote(svg, s, peak, 0, 7, -10, '36/49', 'var(--ink)', 'start');
+  fgLine(svg, s.x(0.5), s.y(0), s.x(0.5), s.y(pekRaw(0.5)), 'var(--orange)', 1.6, { dash: '4 3' });
+  fgCircle(svg, s.x(0.5), s.y(pekRaw(0.5)), 6, { fill: 'var(--orange)' });
+  pnNote(svg, s, 0.5, pekRaw(0.5), -10, -4, '0.0366', 'var(--orange)', 'end');
+  s = pnGraph(svg, boxes[1], 'In the shader', 0.2, 1, 0, 1.165, [0.2, 0.4, 0.6, 0.8, 1], [0, 0.2, 0.4, 0.6, 0.8, 1], '*x*');
+  fgPath(svg, pnCurve(s, pekNorm, 0.2, 1), { stroke: 'var(--blue)', width: 2.2, dash: '6 4' });
+  fgPath(svg, pnCurve(s, pekShader, 0.2, 1), { stroke: 'var(--orange)', width: 3.2 });
+  fgCircle(svg, s.x(peak), s.y(1), 5, { fill: 'var(--ink)' });
+  pnNote(svg, s, 0.88, 1, 0, -9, 'held at 1', 'var(--orange)', 'middle');
+  fgLine(svg, s.x(0.5), s.y(0), s.x(0.5), s.y(pekNorm(0.5)), 'var(--muted)', 1.6, { dash: '4 3' });
+  fgCircle(svg, s.x(0.5), s.y(pekNorm(0.5)), 6, { fill: 'var(--blue)' });
+  fgCircle(svg, s.x(0.5), s.y(pekShader(0.5)), 6, { fill: 'var(--orange)' });
+  pnNote(svg, s, 0.5, pekNorm(0.5), -10, -4, '0.65', 'var(--blue)', 'end', 14.5);
+  pnNote(svg, s, 0.5, pekShader(0.5), 10, 12, '0.65³ = 0.27', 'var(--orange)', 'start', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 8: five rays from the side
+
+function fivDraw() {
+  var svg = document.getElementById('fivFig');
+  var W = pnFree(svg, 334);
+  var unit = (W - 16) / 24.4;
+  var v = pnOwn(8 + 12.2 * unit, 168, unit);
+  var cam = [-Math.sqrt(10.98 * 10.98 - 0.404 * 0.404), 0.404];
+  var angles = [16, 14, -3, -5, -16];
+  var colors = ['var(--orange)', 'var(--blue)', 'var(--green)', 'var(--purple)', 'var(--orange)'];
+  var g = pnClip(svg, 'fivClip', 0, 0, W, 334);
+  var i;
+  var j;
+  pnLine(g, v, -10, 0, -2, 0, 'var(--gold)', 5);
+  pnLine(g, v, 2, 0, 10, 0, 'var(--gold)', 5);
+  pnHole(g, v);
+  for (i = 0; i < 5; i++) {
+    var ray = svTrace(cam, angles[i] / 180 * Math.PI);
+    pnPath(g, v, ray.pts, { stroke: colors[i], width: 2.6 });
+    for (j = 0; j < ray.cross.length; j++) {
+      pnDot(g, v, ray.cross[j].x, 0, 5.5, colors[i]);
+    }
+  }
+  pnDot(svg, v, cam[0], cam[1], 5.5, 'var(--ink)');
+  pnLabel(svg, v, cam[0], cam[1], 0, -12, 'camera', 'var(--ink)', 13, 'middle');
+  pnLabel(svg, v, 2.74, 0, 10, -10, '2.74', 'var(--orange)', 14.5, 'start', 700);
+  pnLabel(svg, v, 2.83, 0, 10, 21, '2.83', 'var(--orange)', 14.5, 'start', 700);
+  pnLabel(svg, v, 1.73, 0, -6, -10, '1.73', 'var(--blue)', 14.5, 'middle', 700);
+  pnLabel(svg, v, -6.45, 0, 3, -10, '3° down: 6.5', 'var(--green)', 14, 'start', 700);
+  pnLabel(svg, v, -5.6, -0.4, 0, 20, '5° down: 7.7', 'var(--purple)', 14, 'start', 700);
+  pnLabel(svg, v, -9.74, 0, -8, 23, '9.74', 'var(--orange)', 14.5, 'middle', 700);
+  pnLabel(svg, v, 1.7, 2, 0, -8, '16° up', 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, v, 1.7, -2, 0, 17, '16° down', 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, v, -11.9, -2.75, 0, -9, '14° up', 'var(--blue)', 14, 'start', 700);
+  pnLabel(svg, v, 9.7, 0, 0, -10, 'the disk', 'var(--gold)', 13.5, 'end', 700);
+}
+
 function c5Init() {
+  fgOnResize(document.getElementById('crsBox'), crsDraw);
+  fgOnResize(document.getElementById('uvsBox'), uvsDraw);
+  fgOnResize(document.getElementById('mixBox'), mixDraw);
+  fgOnResize(document.getElementById('pekBox'), pekDraw);
+  fgOnResize(document.getElementById('fivBox'), fivDraw);
   fgOnResize(document.getElementById('brBox'), brDraw);
   fgRange('brK', c5F1, brDraw);
   fgRange('brI', c5F2, brDraw);

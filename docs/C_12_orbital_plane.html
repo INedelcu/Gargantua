@@ -78,8 +78,14 @@ $$u'' = \tfrac32\,u^2 - u \qquad (r_s = 1).$$
 <li><b>How does it change?</b> The ray moves inward with $\cos30° = 0.866$. The formula is $u' = 0.866/h = 0.173$. It is positive, so $u$ grows and we come closer.</li>
 <li><b>How big is the step?</b> At $r = 10$, lesson C3 uses a step of $0.5$. We need it as an angle: $\Delta\phi = 0.5\cdot h\cdot u^2 = 0.5\cdot5\cdot0.01 = 0.025$, or 1.4°.</li>
 <li><b>The step</b> (simple Euler): $u_\text{new} = 0.1 + 0.025\cdot0.173 = 0.1043$. The acceleration is $0.1\cdot(0.15 - 1) = -0.085$, so $u'_\text{new} = 0.173 - 0.025\cdot0.085 = 0.171$.</li>
-<li><b>Where are we now?</b> $r = 1/0.1043 = 9.59$, at an angle of 1.4°.</li>
+<li><b>Where are we now?</b> $r = 1/0.1043 = 9.588$, at an angle of 1.4°.</li>
 </ol>
+
+<figure>
+<div class="svgfig" id="steBox"><svg id="steFig" role="img" aria-label="Left: the black hole, the camera at a distance of 10 to the right, and the ray that starts 30 degrees above the direction to the black hole. The straight line would miss the center by 5. Middle: the number u grows from 0.1 to 0.1043 along the slope 0.173. Right: its slope falls from 0.173 to 0.171 along the slope minus 0.085."></svg></div>
+<figcaption>Figure 1. Left: the start, to scale. Without bending, the ray would follow the dashed line and miss the center by 5. This is $h$. The short orange piece is our first step. Middle and right: the same step on the graphs of $u$ and $u'$. We go 0.025 to the right, and each of the two numbers moves along its slope.</figcaption>
+</figure>
+
 <p>That is all! RK4 does the same with four slopes, and gives the same result here to four decimals.</p>
 
 <details class="worked"><summary>Where the start value and the step come from</summary>
@@ -99,7 +105,13 @@ $$u' = \frac{\dot u}{\dot\phi} = \frac{-\dot r/r^2}{h/r^2} = -\frac{\dot r}{h}.$
 <p>We get $\vect e_y$ with two cross products, once per pixel. The first one, $\vect r\times\vect v$, gives the direction $\vect n$ that is perpendicular to the sheet. The second one is $\vect e_y = \vect n\times\vect e_x$. An example: the camera is at $(10, 0, 0)$, so $\vect e_x = (1, 0, 0)$, and the ray starts with $\vect v = (-0.866, 0.5, 0)$. Then $\vect r\times\vect v = (0, 0, 5)$, so $\vect n = (0, 0, 1)$ and $\vect e_y = (0, 1, 0)$. The ray does fly to the side of positive $y$.</p>
 <p> Then a point with the angle $\phi$ and $u$ is</p>
 $$\vect r = \frac{\cos\phi\;\vect e_x + \sin\phi\;\vect e_y}{u}.$$
-<p>In our example, $\vect r = 9.59\cdot(0.9997\,\vect e_x + 0.025\,\vect e_y) = 9.58\,\vect e_x + 0.24\,\vect e_y$.</p>
+<p>In our example, $\vect r = 9.588\cdot(0.9997\,\vect e_x + 0.025\,\vect e_y) = 9.585\,\vect e_x + 0.24\,\vect e_y$.</p>
+
+<figure>
+<div class="svgfig" id="axsBox"><svg id="axsFig" role="img" aria-label="Left: the sheet of paper in the room. The arrow e x points from the black hole to the camera, e y is perpendicular to it in the sheet, on the side of the ray, and n stands on the sheet. Right: the first step magnified. The new point is 9.585 from the black hole along e x and 0.24 along e y."></svg></div>
+<figcaption>Figure 2. Left: the sheet of paper in the room, with the ray on it (blue). $\vect e_x$ points to the camera, $\vect e_y$ to the side of the ray, and $\vect n$ stands on the sheet. (The three arrows are drawn longer than 1.) Right: the first step, 25 times larger. The black hole is far to the left.</figcaption>
+</figure>
+
 <p>So nothing changes for the disk and the planet. They still get short straight pieces, about as long as before.</p>
 
 <figure>
@@ -114,7 +126,7 @@ $$\vect r = \frac{\cos\phi\;\vect e_x + \sin\phi\;\vect e_y}{u}.$$
   <span><i class="swatch" style="border-color:var(--orange)"></i> RK4 in the plane, a ring per step</span>
   <span><i class="swatch dash" style="border-color:var(--green)"></i> the exact path</span>
 </div>
-<figcaption>Figure 1. One ray, calculated in both ways: dots for the old one, rings for the new one. They lie on top of each other, and on the exact path. Now make the steps 8 times longer: both become wrong, but the old one much more.</figcaption>
+<figcaption>Figure 3. One ray, calculated in both ways: dots for the old one, rings for the new one. They lie on top of each other, and on the exact path. Now make the steps 8 times longer: both become wrong, but the old one much more.</figcaption>
 </figure>
 
 <p>There is one more advantage. Near the shadow, most of the error in the shader is not from the steps, but from the rounding of 32-bit numbers (lesson <a href="C_03_rk4_in_hlsl.html#limit">C3</a>). With two numbers instead of six, there is less to round. In Unity, a typical ray with $b = 2.60$ was 0.15 pixels off, and 0.66 pixels with the 3D version.</p>
@@ -285,7 +297,7 @@ $$|\vect n\cdot\vect r_\text{planet}| \gt R_\text{planet} \;\Rightarrow\; \text{
 </div>
 <canvas id="ipCanvas" class="c12canvas" width="1400" height="788" role="img" aria-label="The difference between the in-plane and the 3D render of the same view, amplified eight times."></canvas>
 <div class="panel" id="ipRead2"></div>
-<figcaption>Figure 2. Live: switch between the two ways. You should see no difference. "Compare and time" shows the difference 8 times brighter, and measures both on your graphics card.</figcaption>
+<figcaption>Figure 4. Live: switch between the two ways. You should see no difference. "Compare and time" shows the difference 8 times brighter, and measures both on your graphics card.</figcaption>
 </figure>
 
 <p>And the time, in milliseconds per picture (full HD, RTX 5070):</p>
@@ -300,6 +312,12 @@ $$|\vect n\cdot\vect r_\text{planet}| \gt R_\text{planet} \;\Rightarrow\; \text{
 <tr><td>The shadow fills the picture</td><td>1.79</td><td>1.43</td><td>20%</td></tr>
 <tr><td>Inside of $r = 1.5$</td><td>2.79</td><td>1.50</td><td>46%</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="timBox"><svg id="timFig" role="img" aria-label="Bars for the eight views. The time in the plane is 2.89, 1.79, 1.41, 0.98, 2.03, 1.94, 1.43 and 1.50 milliseconds. The dashed parts are the savings, from 1 percent straight down to 46 percent inside of r = 1.5."></svg></div>
+<figcaption>Figure 5. The table, to scale. Blue: the time in the plane. Dashed: what we save against the 3D version.</figcaption>
+</figure>
+
 <p>The longer the rays fly, the more we save. Straight down, they stop in the disk after a few steps, so there is nothing to win. Inside of $r = 1.5$, they circle the black hole for hundreds of steps, and we save almost half.</p>
 
 <details class="worked"><summary>How much work is one step?</summary>
@@ -311,7 +329,7 @@ $$|\vect n\cdot\vect r_\text{planet}| \gt R_\text{planet} \;\Rightarrow\; \text{
 <tr><td>Back to three coordinates</td><td>nothing to do</td><td>10 operations, sine, cosine, division</td></tr>
 <tr><td>Everything together, with step size and exits</td><td>86 operations, 8 special functions</td><td>50 operations, 4 special functions</td></tr>
 </table>
-<p>The 3D version in the table of times did a little more work than the one in lesson C3: it calculated $h^2$ again in each of the four parts. Compared with lesson C3's version, figure 2 saves about 10 to 30%, depending on the view. In Unity, the listings of this lesson saved 10 to 22% in eight views. (The times also change a bit from one measurement to the next.)</p>
+<p>The 3D version in the table of times did a little more work than the one in lesson C3: it calculated $h^2$ again in each of the four parts. Compared with lesson C3's version, figure 4 saves about 10 to 30%, depending on the view. In Unity, the listings of this lesson saved 10 to 22% in eight views. (The times also change a bit from one measurement to the next.)</p>
 </details>
 
 <h2 id="8">8. When does it not work?</h2>
@@ -381,6 +399,7 @@ $$b = r\cos\phi.$$
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/gpu3d.js"></script>
 <script src="assets/bhrender.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
@@ -395,7 +414,7 @@ function c12Row(label, value) {
   return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
 }
 
-// ---------------------------------------------------------------- Figure 1: one ray, two integrators
+// ---------------------------------------------------------------- Figure 3: one ray, two integrators
 
 var IP_RCAM = 10.98;
 var IP_RESC = 50;
@@ -645,7 +664,7 @@ function ipDraw() {
   document.getElementById('ipRead').innerHTML = read;
 }
 
-// ---------------------------------------------------------------- Figure 2: both integrators, live
+// ---------------------------------------------------------------- Figure 4: both integrators, live
 
 var C12_SCENE = { integrator: 2, earlyExit: 1, diskMode: 3, maxSteps: 500, escapeR: 50, tonemap: 3, bloom: 0.6, opaqueT: 1e-4, frameCutoff: 1e-4, planetOn: 1, planetX: -1.082, planetY: 0.308, planetZ: 8.82 };
 var CP_CAMS = [
@@ -777,7 +796,126 @@ function cpInit() {
   document.getElementById('ipT').addEventListener('click', cpCompare);
 }
 
+// ---------------------------------------------------------------- Figure 1: one step by hand
+
+function steDraw() {
+  var svg = document.getElementById('steFig');
+  var W = pnFree(svg, 244);
+  var v = pnOwn(44, 206, 26);
+  var g = pnClip(svg, 'steClip', 0, 24, 340, 220);
+  var c = Math.cos(Math.PI / 6);
+  pnTitle(svg, { left: 0 }, 'The start', 'var(--ink)');
+  pnHole(g, v);
+  pnLine(g, v, 1, 0, 10, 0, 'var(--muted)', 1.4, { dash: '4 3' });
+  pnBeam(g, v, pnLight(10, Math.PI / 6, 10.6, 1), 1, 'var(--blue)', 2);
+  pnLine(g, v, 10, 0, 10 - 11 * c, 5.5, 'var(--muted)', 1.6, { dash: '6 4' });
+  pnLine(g, v, 0, 0, 2.5, 5 * c, 'var(--purple)', 2.4);
+  fgPath(g, [[pnX(v, 2.5 + 0.35 * c), pnY(v, 5 * c - 0.175)], [pnX(v, 2.5 + 0.35 * c - 0.175), pnY(v, 5 * c - 0.175 - 0.35 * c)], [pnX(v, 2.5 - 0.175), pnY(v, 5 * c - 0.35 * c)]], { stroke: 'var(--purple)', width: 1.4 });
+  pnLine(g, v, 10, 0, 10 - 0.5 * c, 0.25, 'var(--orange)', 5);
+  fgPath(g, pnArc(v, 2, Math.PI, Math.PI * 5 / 6, [10, 0]), { stroke: 'var(--ink)', width: 1.6 });
+  pnDot(g, v, 10, 0, 5.5, 'var(--ink)');
+  pnLabel(svg, v, 7.95, 0.35, -7, 0, '30°', 'var(--ink)', 14, 'end', 700);
+  pnLabel(svg, v, 1.15, 2, -9, 0, '*h* = 5', 'var(--purple)', 14.5, 'end', 700);
+  pnLabel(svg, v, 5.5, 0, 0, 20, '10', 'var(--muted)', 14, 'middle', 700);
+  pnLabel(svg, v, 10, 0, 0, 24, 'camera', 'var(--ink)', 13.5, 'middle');
+  // the two graphs
+  var a = pnGraph(svg, { left: W - 430, x: W - 374, y: 40, w: 142, h: 158 }, '*u* (how close)', 0, 0.032, 0.0985, 0.106, [0, 0.025], [0.1, 0.1043], 'angle φ');
+  fgPath(svg, [[a.x(0), a.y(0.1)], [a.x(0.025), a.y(0.1)], [a.x(0.025), a.y(0.10433)]], { stroke: 'var(--muted)', width: 1.6, dash: '4 3' });
+  fgArrow(svg, a.x(0), a.y(0.1), a.x(0.025), a.y(0.10433), 'var(--orange)', 3, 11);
+  fgCircle(svg, a.x(0), a.y(0.1), 5, { fill: 'var(--ink)' });
+  pnNote(svg, a, 0.0005, 0.1052, 4, 0, 'slope 0.173', 'var(--orange)', 'start', 13.5);
+  var b = pnGraph(svg, { left: W - 204, x: W - 152, y: 40, w: 142, h: 158 }, '*u*′ (its slope)', 0, 0.032, 0.1695, 0.1745, [0, 0.025], [0.171, 0.173], 'angle φ');
+  fgPath(svg, [[b.x(0), b.y(0.173)], [b.x(0.025), b.y(0.173)], [b.x(0.025), b.y(0.171)]], { stroke: 'var(--muted)', width: 1.6, dash: '4 3' });
+  fgArrow(svg, b.x(0), b.y(0.173), b.x(0.025), b.y(0.17088), 'var(--orange)', 3, 11);
+  fgCircle(svg, b.x(0), b.y(0.173), 5, { fill: 'var(--ink)' });
+  pnNote(svg, b, 0.0005, 0.1701, 4, 0, 'slope −0.085', 'var(--orange)', 'start', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 2: the axes of the sheet
+
+function axsDraw() {
+  var svg = document.getElementById('axsFig');
+  var W = pnFree(svg, 240);
+  var k = 21;
+  var ox = 96;
+  var oy = 176;
+  function at(x, y, z) {
+    return [ox + k * (x + 0.45 * y), oy - k * (0.4 * y + z)];
+  }
+  function arrow(x0, y0, x, y, z, color) {
+    var p = at(x0, y0, 0);
+    var q = at(x0 + x, y0 + y, z);
+    fgArrow(svg, p[0], p[1], q[0], q[1], color, 3, 11);
+    return q;
+  }
+  pnTitle(svg, { left: 0 }, 'The sheet in the room', 'var(--ink)');
+  fgPath(svg, [at(-3, -2.5, 0), at(11.5, -2.5, 0), at(11.5, 6, 0), at(-3, 6, 0)], { close: true, fill: 'var(--blue)', fillOpacity: 0.12, stroke: 'var(--blue)', width: 1.4 });
+  var ray = pnLight(10, Math.PI / 6, 30, 1).pts;
+  var pts = [];
+  var i;
+  for (i = 0; i < ray.length; i++) {
+    if (ray[i][0] < -3) {
+      break;
+    }
+    pts.push(at(ray[i][0], ray[i][1], 0));
+  }
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2 });
+  var cam = at(10, 0, 0);
+  fgLine(svg, ox, oy, cam[0], cam[1], 'var(--muted)', 1.4, { dash: '4 3' });
+  fgEl('ellipse', { cx: ox, cy: oy, rx: k, ry: k, fill: '#000', stroke: 'var(--muted)', 'stroke-width': 1.4 }, svg);
+  var x = arrow(0, 0, 4, 0, 0, 'var(--purple)');
+  var y = arrow(0, 0, 0, 4, 0, 'var(--purple)');
+  var n = arrow(0, 0, 0, 0, 4.6, 'var(--green)');
+  var v = arrow(10, 0, -3.46, 2, 0, 'var(--orange)');
+  fgCircle(svg, cam[0], cam[1], 5.5, { fill: 'var(--ink)' });
+  pnSay(svg, x[0] + 4, x[1] + 19, '*e*_{x}', 'var(--purple)', 'middle', 15);
+  pnSay(svg, y[0] + 9, y[1] + 2, '*e*_{y}', 'var(--purple)', 'start', 15);
+  pnSay(svg, n[0] + 10, n[1] + 9, '*n*', 'var(--green)', 'start', 15);
+  pnSay(svg, v[0] - 4, v[1] - 8, '*v*', 'var(--orange)', 'end', 15);
+  pnSay(svg, cam[0] + 2, cam[1] + 21, 'camera', 'var(--ink)', 'middle', 13.5);
+  // right: near the camera
+  var m = pnOwn(432 - 9.46 * 520, 196, 520);
+  pnTitle(svg, { left: 432 }, 'The first step', 'var(--ink)');
+  pnArrow(svg, m, 10, 0, 9.46, 0, 'var(--muted)', 1.6, 9);
+  pnArrow(svg, m, 9.585, 0.24, 9.46, 0.2369, 'var(--muted)', 1.6, 9);
+  pnLine(svg, m, 9.585, 0, 9.585, 0.24, 'var(--green)', 2.4);
+  pnArrow(svg, m, 10, 0, 9.585, 0.24, 'var(--orange)', 3, 12);
+  pnDot(svg, m, 10, 0, 6, 'var(--ink)');
+  pnDot(svg, m, 9.585, 0.24, 6, 'var(--orange)');
+  pnLabel(svg, m, 10, 0, 0, 24, 'camera: 10', 'var(--ink)', 14, 'middle', 700);
+  pnLabel(svg, m, 9.585, 0.12, 10, 5, '0.24', 'var(--green)', 15, 'start', 700);
+  pnLabel(svg, m, 9.585, 0, 0, 24, '9.585', 'var(--ink)', 15, 'middle', 700);
+  pnLabel(svg, m, 9.585, 0.24, 14, -4, 'new point, *r* = 9.588', 'var(--orange)', 14.5, 'start', 700);
+  pnLabel(svg, m, 9.46, 0.12, 0, 5, 'to the hole', 'var(--muted)', 13, 'start');
+}
+
+// ---------------------------------------------------------------- Figure 5: the times of the eight views
+
+function timDraw() {
+  var svg = document.getElementById('timFig');
+  var W = pnFree(svg, 250);
+  var names = ['usual view', 'close to the disk', 'over the disk', 'straight down', 'from above', 'from the side', 'the shadow fills the picture', 'inside of *r* = 1.5'];
+  var before = [3.62, 2.27, 1.59, 0.99, 2.53, 2.78, 1.79, 2.79];
+  var after = [2.89, 1.79, 1.41, 0.98, 2.03, 1.94, 1.43, 1.5];
+  var saved = ['20', '21', '11', '1', '20', '30', '20', '46'];
+  var x = 206;
+  var k = (W - x - 66) / 3.62;
+  var i;
+  for (i = 0; i < 8; i++) {
+    var y = 4 + 31 * i;
+    pnSay(svg, x - 12, y + 17, names[i], 'var(--ink)', 'end', 13.5);
+    pnRect(svg, x, y, after[i] * k, 23, 'var(--blue)', 0.75);
+    fgEl('rect', { x: x + after[i] * k, y: y, width: (before[i] - after[i]) * k, height: 23, fill: 'none', stroke: 'var(--red)', 'stroke-width': 1.7, 'stroke-dasharray': '4 3' }, svg);
+    pnOn(svg, x + after[i] * k - 8, y + 17, fgFmt(after[i], 2) + ' ms', '#fff', 'end', 13.5);
+    pnSay(svg, x + before[i] * k + 8, y + 17, '−' + saved[i] + '%', 'var(--red)', 'start', 14);
+  }
+  fgLine(svg, x, 0, x, 248, 'var(--muted)', 1.4);
+}
+
 function c12Init() {
+  fgOnResize(document.getElementById('steBox'), steDraw);
+  fgOnResize(document.getElementById('axsBox'), axsDraw);
+  fgOnResize(document.getElementById('timBox'), timDraw);
   fgRange('ipP', ipDegFmt, ipDraw);
   fgRange('ipS', ipScaleFmt, ipDraw);
   document.getElementById('ipPOut').textContent = ipDegFmt(fgValue('ipP'));

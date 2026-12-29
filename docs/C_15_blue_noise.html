@@ -57,18 +57,42 @@
 <tr><td class="num">40.5 to 63.5</td><td class="num">50, 60</td><td class="num">20</td><td class="num">23</td></tr>
 <tr><td class="num">41.5 to 64.5</td><td class="num">50, 60</td><td class="num">20</td><td class="num">23</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="sixBox"><svg id="sixFig" role="img" aria-label="Six rays, one below the other, that look at 10, 20, 30 and so on. The gas (gold) is 23 thick everywhere, but begins a little later in each row. In three rows, three looks find gas and the ray measures 30. In the others it is 20."></svg></div>
+<figcaption>Figure 1. The six rows of the table. Each line is a ray, the dots are its looks, and the gold piece is the gas. The gas has the same length everywhere, but it slides over the fixed looks.</figcaption>
+</figure>
+
 <p>We always measure 20 or 30, never 23. That alone would not be so bad. The problem is the <b>order</b>. The distance of the gas changes slowly from pixel to pixel. So a whole group of neighbors measures 20, then the next group measures 30, and then 20 again. Each group is a band in the picture. The bands follow the places with the same distance to the camera. On a flat disk, these places are circles around the point below you. That is why we see rings.</p>
 <p>Notice how often each value occurs. The result is 30 if the gas begins in the last 3 of every 10 units (between 37 and 40, between 47 and 50, and so on), and 20 for the other 7. The average is</p>
 $$0.7\cdot20 + 0.3\cdot30 = 14 + 9 = 23.$$
 <p>That is exactly right! The error is not that we measure too much or too little <i>on average</i>. The error is that neighbors all make the same mistake.</p>
 
+<figure>
+<div class="svgfig" id="cycBox"><svg id="cycFig" role="img" aria-label="The measured value over the place where the gas begins. It is 20 for seven units, then 30 for three units, and so on. The areas above and below the correct value 23 are equal."></svg></div>
+<figcaption>Figure 2. What a ray measures, for each place where the gas can begin. The red areas are as large as the blue ones: 3 wide and 7 high, or 7 wide and 3 high. So the average is right. But every flat piece is a band in the picture.</figcaption>
+</figure>
+
+
 <h2 id="2">2. Everybody starts somewhere else</h2>
 
 <p>So we let each pixel begin at another place. Pixel by pixel, we take a random number $\xi$ ("xi") between 0 and 1, and the first look is at $10\,\xi$ instead of 10. After that, the steps are 10 again.</p>
 <p>Take the first row of the table, with gas from 36.5 to 59.5. A pixel with $\xi = 0.2$ looks at 2, 12, 22, 32, 42, 52, 62. Two of them find gas: 20. A pixel with $\xi = 0.8$ looks at 8, 18, 28, 38, 48, 58. Three find gas: 30. In general we find gas three times if $\xi$ is between 0.65 and 0.95, and this happens in 3 of 10 pixels. So the average over many pixels is 23 <b>for every row of the table</b>, and not only for all rows together.</p>
+
+<figure>
+<div class="svgfig" id="xisBox"><svg id="xisFig" role="img" aria-label="Top: the pixel with 0.2 looks at 2, 12, 22 and so on. The looks at 42 and 52 find gas. The pixel with 0.8 looks at 8, 18, 28 and so on. The looks at 38, 48 and 58 find gas. Bottom: all starts from 0 to 1. Those between 0.65 and 0.95 find gas three times."></svg></div>
+<figcaption>Figure 3. Top: the two pixels of the example, with the same gas. Bottom: all possible numbers $\xi$. In the red part, three looks find gas, everywhere else two. The red part is 0.3 long, so it is hit by 3 of 10 pixels.</figcaption>
+</figure>
+
 <p>What did we win? Look at the error of a single pixel. It is still $-3$ or $+7$. The typical size is</p>
 $$\sqrt{0.7\cdot3^2 + 0.3\cdot7^2} = \sqrt{6.3 + 14.7} = \sqrt{21} = 4.6,$$
 <p>exactly as large as before. The noise has <b>not made any pixel better</b>. But now neighbors make different mistakes. When you look at the picture from a normal distance, your eye mixes neighbors, and the mistakes cancel. The bands have become grain.</p>
+
+<figure>
+<div class="svgfig" id="tenBox"><svg id="tenFig" role="img" aria-label="Bars for the errors of 30 neighboring pixels. Left: the same start for all. The errors of plus 7 stand together. Right: with noise, there are as many of them, but they are spread. The average of five neighbors stays close to zero."></svg></div>
+<figcaption>Figure 4. The errors of 30 neighbors: 9 of them are $+7$ and 21 are $-3$, on both sides. The orange line is the average of five neighbors, roughly what the eye sees. Left it goes up and down in a wide band. Right it stays close to zero.</figcaption>
+</figure>
+
 
 <figure>
 <div class="svgfig" id="maBox"><svg id="maFig" role="img" aria-label="Many rays march down through a tilted layer of gas. Dots mark the looks, and bars below show the measured thickness of each ray."></svg></div>
@@ -79,7 +103,7 @@ $$\sqrt{0.7\cdot3^2 + 0.3\cdot7^2} = \sqrt{6.3 + 14.7} = \sqrt{21} = 4.6,$$
   <label>step <input id="maS" type="range" min="4" max="20" step="1" value="10"> <b id="maSOut"></b></label>
 </div>
 <div class="panel" id="maRead"></div>
-<figcaption>Figure 1. Each column is a pixel. Its ray goes down and looks at the dots; the orange ones find gas. The layer is 23 thick everywhere. Below, the bars show what each ray measures, and the line is the correct value. With the same start for all, the bars form groups. With noise the groups disappear, but each single bar is as wrong as before. The blue line is the average of four neighbors.</figcaption>
+<figcaption>Figure 5. Each column is a pixel. Its ray goes down and looks at the dots; the orange ones find gas. The layer is 23 thick everywhere. Below, the bars show what each ray measures, and the line is the correct value. With the same start for all, the bars form groups. With noise the groups disappear, but each single bar is as wrong as before. The blue line is the average of four neighbors.</figcaption>
 </figure>
 
 <h2 id="3">3. White noise and blue noise</h2>
@@ -87,11 +111,17 @@ $$\sqrt{0.7\cdot3^2 + 0.3\cdot7^2} = \sqrt{6.3 + 14.7} = \sqrt{21} = 4.6,$$
 <p>The eye mixes only a few neighbors. So it is not enough if the average over a thousand pixels is right. We want that already four or nine neighbors have a good average.</p>
 <p>With ordinary random numbers, this is luck. Four pixels might get 0.1, 0.2, 0.15 and 0.3. All four begin early, and all four make the same mistake. There will always be such clumps somewhere, and the eye finds them at once. This noise is called <b>white noise</b>: every pixel is independent of its neighbors.</p>
 <p>It would be better if neighbors shared the work: 0.1, 0.6, 0.35 and 0.85. Then each quarter of the step is used once. A texture in which this is true everywhere, for all small groups of neighbors, is called <b>blue noise</b>.</p>
+
+<figure>
+<div class="svgfig" id="clpBox"><svg id="clpFig" role="img" aria-label="Four pixels on a line from 0 to 1 with four quarters. White noise: 0.1, 0.2, 0.15 and 0.3, all at the left. All four measure 20. Blue noise: 0.1, 0.6, 0.35 and 0.85, one in each quarter. They measure 20, 20, 20 and 30, on average 22.5."></svg></div>
+<figcaption>Figure 6. The four pixels of the example. The red part is the one from section 2, where three looks find gas. With the white noise nobody is in it, and all four measure 20. With the blue noise one of four is there, and the average comes close to 23.</figcaption>
+</figure>
+
 <p>Why "blue"? Every picture can be split into waves. Slow waves change over many pixels, fast waves change from pixel to pixel. White light contains all waves, and so does white noise. In blue light the fast waves are strong, and in blue noise too. The slow waves are missing. And slow waves are exactly what we see as clumps.</p>
 
 <figure>
 <div id="noGrid" style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:8px 12px;align-items:center;font-size:13px"></div>
-<figcaption>Figure 2. Three kinds of noise, 128 × 128 pixels. First row: the values. Second row: each pixel averaged with its neighbors, as the eye does from a distance (four times the contrast). White noise turns into clouds, blue noise into a flat gray. Third row: the strength of the waves. The middle of each square stands for the slowest waves, the border for the fastest. Blue noise has a dark hole in the middle: no slow waves.</figcaption>
+<figcaption>Figure 7. Three kinds of noise, 128 × 128 pixels. First row: the values. Second row: each pixel averaged with its neighbors, as the eye does from a distance (four times the contrast). White noise turns into clouds, blue noise into a flat gray. Third row: the strength of the waves. The middle of each square stands for the slowest waves, the border for the fastest. Blue noise has a dark hole in the middle: no slow waves.</figcaption>
 </figure>
 
 <h3>A formula instead of a texture</h3>
@@ -130,7 +160,7 @@ float GradientNoise(uint2 pixel)
   <button id="diD" type="button">correct</button>
   <label>steps × <input id="diS" type="range" min="1" max="4" step="0.5" value="3"> <b id="diSOut"></b></label>
 </div>
-<figcaption>Figure 3. Live. The same piece of the disk, with large pixels. Left: every ray starts in the same way, and rings appear around the point below the camera. Right: with noise the rings are gone, and there is grain. Compare white and blue noise from a distance of two meters. Then set the steps to × 1, the normal value. Drag the right picture to look around.</figcaption>
+<figcaption>Figure 8. Live. The same piece of the disk, with large pixels. Left: every ray starts in the same way, and rings appear around the point below the camera. Right: with noise the rings are gone, and there is grain. Compare white and blue noise from a distance of two meters. Then set the steps to × 1, the normal value. Drag the right picture to look around.</figcaption>
 </figure>
 
 <p>We measured the same thing in Unity, with the full disk, the normal steps and 1920 × 1080 pixels. The correct picture has steps that are 8 times shorter. The error is on the scale of the screen, from 0 to 255. The second number is the error after neighbors are mixed (a blur with a radius of 1.5 pixels), so roughly what you see:</p>
@@ -144,6 +174,12 @@ float GradientNoise(uint2 pixel)
 </table></div>
 <p>The first column is the lesson of section 2: four times the same number. The noise changes nothing for a single pixel. The second column is what we see: the bands were 5 to 6 times stronger than the rest that blue noise leaves behind. And the formula is as good as the texture.</p>
 
+<figure>
+<div class="svgfig" id="kinBox"><svg id="kinFig" role="img" aria-label="Bars for the view that looks down. For a single pixel the error is 0.79 for all four. With the neighbors mixed it is 0.69 with the same start for all, 0.18 with white noise, 0.11 with the formula and 0.12 with blue noise."></svg></div>
+<figcaption>Figure 9. The two columns "Looking down" as bars, on the same scale.</figcaption>
+</figure>
+
+
 <h2 id="5">5. Bands or grain: which knob?</h2>
 
 <p>The noise turns bands into grain. If the <i>grain</i> disturbs you, better noise will not help. The error of the single pixel has to become smaller, and for this you need shorter steps:</p>
@@ -154,14 +190,32 @@ float GradientNoise(uint2 pixel)
 <tr><td>half as long</td><td class="num">0.26</td><td class="num">0.03</td><td class="num">1.8 ms</td></tr>
 </table></div>
 <p>Half the step makes the error about three times smaller. (For the view that looks down on the disk, as above.)</p>
+
+<figure>
+<div class="svgfig" id="stpBox"><svg id="stpFig" role="img" aria-label="Bars for three lengths of the step. Error of one pixel: 2.21, 0.79, 0.26. With the neighbors mixed: 0.46, 0.12, 0.03. Time: 0.6, 1.0 and 1.8 milliseconds."></svg></div>
+<figcaption>Figure 10. The table as bars. From one row to the next, the errors shrink to about a third, but the time almost doubles.</figcaption>
+</figure>
+
 <div class="callout">
 <b>And the average density of a step?</b> Lesson C10 suggested another way: calculate the average density along each step, and not only the density at one point. We have tried it. If the depth below the surface changes evenly along a step, the average has an exact formula, and it costs almost nothing. But the picture did not get better: 0.78 instead of 0.79 for a single pixel, and 0.22 instead of 0.12 with the neighbors mixed. The reason is that our gas is so dense. One step of 0.018 lets only $e^{-100\cdot0.018} = 17\%$ of the light through. So nearly all the light of a pixel comes from the first two looks. The error is not <i>how much</i> gas they find, but <i>where</i> they look, and there the streaks have another brightness. For thin gas, such as fog, the formula is a good idea.
 </div>
+
+<figure>
+<div class="svgfig" id="lksBox"><svg id="lksFig" role="img" aria-label="Left: the light that gets through after 0, 1, 2 and 3 steps: 100, 17, 2.7 and 0.5 percent. Right: where the light of the pixel comes from: 83 percent from the first look, 14 percent from the second, 3 percent from all others."></svg></div>
+<figcaption>Figure 11. Left: what gets through the gas after each step of 0.018. Right: so this is where the light of a pixel comes from. The first two looks have 97% of it.</figcaption>
+</figure>
+
 
 <h2 id="6">6. Three ways to spoil it</h2>
 
 <h3>The wrong length</h3>
 <p>The offset must be spread over exactly <b>one step</b>. If it goes only up to half a step, some places are never looked at, and weak bands remain. If it goes up to one and a half steps, some places are used twice. In section 1, $\xi = 0.1$ and $\xi = 1.1$ give the same looks, only that the second ray begins one step later.</p>
+
+<figure>
+<div class="svgfig" id="lenBox"><svg id="lenFig" role="img" aria-label="Rows on a line from 0 to 40. With an offset of up to half a step, half of the places are never looked at. With one step, every place is used once. With one and a half steps, some places are used twice. Below: the looks for 0.1 are at 1, 11, 21 and 31, those for 1.1 at 11, 21 and 31."></svg></div>
+<figcaption>Figure 12. Which places can be looked at? Top: the offset goes up to 5, 10 or 15, with steps of 10. A high piece is used twice. Bottom: the looks for $\xi = 0.1$ and $\xi = 1.1$.</figcaption>
+</figure>
+
 <p>In our disk the steps have different lengths, 0.008 at the inner edge and 0.02 at the outer one, and the offset goes up to 0.02. So near the inner edge it is up to 2.5 steps long. We have tested whether this hurts, and it does not: with an offset of exactly one local step, all numbers in the table stay the same. On the way through the disk the length of the steps changes, and that shuffles the values again.</p>
 
 <h3>Steps that shrink on the way to the surface</h3>
@@ -172,6 +226,12 @@ float GradientNoise(uint2 pixel)
 <tr><td>second pixel</td><td class="num">8</td><td class="num">22.5</td><td class="num">29.75</td><td class="num">33.38</td><td class="num">35.19</td></tr>
 <tr><td>difference</td><td class="num">8</td><td class="num">4</td><td class="num">2</td><td class="num">1</td><td class="num">0.5</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="hlfBox"><svg id="hlfFig" role="img" aria-label="Two rays that always go half of the remaining way to the surface at 37. The first one starts at 0, the second one at 8. The distance between their looks shrinks from 8 to 4, 2, 1 and 0.5."></svg></div>
+<figcaption>Figure 13. The table, to scale. Each step goes half of the way to the surface. At the beginning, the two rays look at very different places. In front of the gas they are together.</figcaption>
+</figure>
+
 <p>The noise melts away. When the two rays reach the gas, they are nearly at the same place, and all neighbors make the same mistake again. The bands are back. In our test, the error with mixed neighbors went from 0.12 up to 0.36, and with other settings to 0.6, almost as bad as without any noise. The error of the single pixels was even smaller than before. So watch the right number!</p>
 <p>If you want to skip empty space, skip a <b>whole number of steps</b>: 1, 2 or 5, but not 2.7. Then every ray stays on its own places, and the picture remains the same. (For our disk this saved at most 3% of the time, so we left it out.)</p>
 
@@ -183,7 +243,13 @@ float GradientNoise(uint2 pixel)
 <p>So far, neighbors helped each other. Frames can do that too. If a pixel starts at another place in each frame, the average over some frames is right, without any blur. Lesson C13 already keeps such an average for the thin ring, so this comes for free.</p>
 <p>We do not need a new texture for each frame. We add the same number to all pixels, and keep the part after the decimal point:</p>
 $$\xi_\text{frame} = \operatorname{frac}(\xi + 0.618\cdot\text{frame}).$$
-<p>All pixels move together, so in each frame it is still blue noise. And for each single pixel, the numbers $0.618\cdot\text{frame}$ are well spread, as in lesson C14. Test it with our gas from 37 to 60 and a pixel with $\xi = 0$. The first ten starts are 0, 6.2, 2.4, 8.5, 4.7, 0.9, 7.1, 3.3, 9.4 and 5.6. Three times gas is found if the start is between 7 and 10. That happens for 8.5, 7.1 and 9.4, so for 3 of 10. The average is $\frac{3\cdot30 + 7\cdot20}{10} = 23$. After ten frames the result is exact.</p>
+<p>All pixels move together, so in each frame it is still blue noise. And for each single pixel, the numbers $0.618\cdot\text{frame}$ are well spread, as in lesson C14. Test it with the gas from 36.5 to 59.5, as in section 2, and a pixel with $\xi = 0$. The first ten starts are 0, 6.2, 2.4, 8.5, 4.7, 0.9, 7.1, 3.3, 9.4 and 5.6. Three times gas is found if the start is between 6.5 and 9.5. That happens for 8.5, 7.1 and 9.4, so for 3 of 10. The average is $\frac{3\cdot30 + 7\cdot20}{10} = 23$. After ten frames the result is exact.</p>
+
+<figure>
+<div class="svgfig" id="frmBox"><svg id="frmFig" role="img" aria-label="Left: the ten starts between 0 and 10, with the number of the frame. The frames 4, 7 and 9 are in the part from 6.5 to 9.5, where gas is found three times. Right: the average after each frame. It starts at 20, moves around 22 to 23, and is 23 after ten frames."></svg></div>
+<figcaption>Figure 14. Left: the starts of the first ten frames. The frames 4, 7 and 9 fall into the red part, where three looks find gas. Right: the average after each frame. After ten frames it is exactly 23.</figcaption>
+</figure>
+
 
 <figure>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -195,7 +261,7 @@ $$\xi_\text{frame} = \operatorname{frac}(\xi + 0.618\cdot\text{frame}).$$
   <label><input id="frMove" type="checkbox"> fly over the disk (each new frame counts 10%)</label>
   <span class="small">frames so far: <b id="frN">0</b></span>
 </div>
-<figcaption>Figure 4. Live, five new frames per second, so that you can watch. Left: the average of the same picture is the same picture, and the grain stays. Right: after 4 frames most of the grain is gone, after 16 it is clean. Then switch on the flight. On the left the grain sticks to the screen, like dirt on a window. On the right it is almost invisible, but the picture is a little softer.</figcaption>
+<figcaption>Figure 15. Live, five new frames per second, so that you can watch. Left: the average of the same picture is the same picture, and the grain stays. Right: after 4 frames most of the grain is gone, after 16 it is clean. Then switch on the flight. On the left the grain sticks to the screen, like dirt on a window. On the right it is almost invisible, but the picture is a little softer.</figcaption>
 </figure>
 
 <p>In Unity, looking down, blue noise, normal steps:</p>
@@ -204,6 +270,12 @@ $$\xi_\text{frame} = \operatorname{frac}(\xi + 0.618\cdot\text{frame}).$$
 <tr><td>error of one pixel</td><td class="num">0.79</td><td class="num">0.20</td><td class="num">0.14</td><td class="num">0.12</td></tr>
 </table></div>
 <p>With ordinary random numbers, 4 frames make the error 2 times smaller, because the error falls like $\frac{1}{\sqrt n}$ (lesson C13). Here it is 4 times smaller, like $\frac1n$. That is the reward for well spread numbers. After 16 frames, only the error remains that the length of the steps makes for all starts together.</p>
+
+<figure>
+<div class="svgfig" id="avfBox"><svg id="avfFig" role="img" aria-label="Bars for 1, 4, 8 and 16 frames. With random numbers the error would be 0.79, 0.40, 0.28 and 0.20. Measured with well spread numbers it is 0.79, 0.20, 0.14 and 0.12."></svg></div>
+<figcaption>Figure 16. Blue: the measured errors. Gray: what ordinary random numbers would give, $\frac{0.79}{\sqrt n}$.</figcaption>
+</figure>
+
 <div class="callout warn">
 <b>Only change the noise if you average.</b> Without an average over frames, noise that changes is worse than noise that stands still: the grain dances. If you have no such average, keep the noise fixed.
 </div>
@@ -223,6 +295,12 @@ float FirstDiskSample(uint2 pixel)
     return frac(noise + g_NoiseShift) * kDiskMaxStep;
 }</code></pre>
 <p>In the kernel, the start value of the march is then <code>float offset = FirstDiskSample(id.xy);</code>. The operator <code>%</code> is the rest of a division. It repeats the tile over the whole screen: pixel 130 reads the column 2.</p>
+
+<figure>
+<div class="svgfig" id="modBox"><svg id="modFig" role="img" aria-label="A row of the screen, covered with copies of the tile. Each is 128 pixels wide. Pixel 130 lies in the second copy, two pixels from its left edge. So it reads column 2."></svg></div>
+<figcaption>Figure 17. One row of the screen, with copies of the tile side by side. Pixel 130 is 2 pixels after the beginning of the second copy, so it reads the same column as pixel 2.</figcaption>
+</figure>
+
 <p>And in the script, with the number of frames from lesson C13:</p>
 <pre class="language-csharp"><code class="language-csharp">public Texture2D blueNoise;
 public bool averageFrames;
@@ -327,6 +405,7 @@ $$0.8\cdot10 + 0.2\cdot20 = 8 + 4 = 12.$$
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/bluenoise.js"></script>
 <script src="assets/bhrender.js"></script>
 <script>
@@ -336,7 +415,7 @@ function c15Row(label, value) {
   return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
 }
 
-// ---------------------------------------------------------------- Figure 1: rays through a layer of gas
+// ---------------------------------------------------------------- Figure 5: rays through a layer of gas
 
 var MA_COUNT = 64;
 var MA_THICK = 23;
@@ -458,7 +537,7 @@ function maFmt(v) {
   return String(Math.round(v));
 }
 
-// ---------------------------------------------------------------- Figure 2: three kinds of noise
+// ---------------------------------------------------------------- Figure 7: three kinds of noise
 
 var NO_SIZE = 128;
 
@@ -625,7 +704,7 @@ function noInit() {
   }
 }
 
-// ---------------------------------------------------------------- Figures 3 and 4: live pictures
+// ---------------------------------------------------------------- Figures 8 and 15: live pictures
 
 BH_DISK = { W: 2048, H: 1024, layers: 6, gain: 0.8 };
 
@@ -752,7 +831,446 @@ function frInit() {
 
 // ---------------------------------------------------------------- start
 
+// ---------------------------------------------------------------- Figure 1: the same looks for all rays
+
+// A ray along the x axis from 0 to last: the gas from a to b, looks every 10 units from first on.
+function sixRay(svg, x, k, y, last, a, b, first) {
+  var v;
+  var found = 0;
+  fgLine(svg, x, y, x + last * k, y, 'var(--axis)', 1.4);
+  pnRect(svg, x + a * k, y - 10, (b - a) * k, 20, 'var(--gold)', 0.55);
+  for (v = first; v <= last; v += 10) {
+    var hit = v >= a && v <= b;
+    if (hit) {
+      found++;
+    }
+    fgCircle(svg, x + v * k, y, hit ? 6.5 : 4.5, { fill: hit ? 'var(--red)' : 'var(--muted)', stroke: 'var(--card)', width: 1.2 });
+  }
+  return found;
+}
+
+function sixDraw() {
+  var svg = document.getElementById('sixFig');
+  var W = pnFree(svg, 244);
+  var x = 12;
+  var k = (W - x - 134) / 70;
+  var i;
+  for (i = 10; i <= 70; i += 10) {
+    fgLine(svg, x + i * k, 24, x + i * k, 240, 'var(--grid)', 1.2);
+    pnHint(svg, x + i * k, 16, String(i), 'middle');
+  }
+  pnHint(svg, W, 16, 'measured', 'end');
+  for (i = 0; i < 6; i++) {
+    var y = 44 + 36 * i;
+    var n = sixRay(svg, x, k, y, 70, 36.5 + i, 59.5 + i, 10);
+    pnSay(svg, x + (36.5 + i) * k - 9, y - 7, fgFmt(36.5 + i, 1), 'var(--gold)', 'end', 13);
+    pnSay(svg, W, y + 6, n + ' looks: ' + 10 * n, n === 3 ? 'var(--red)' : 'var(--blue)', 'end', 14.5);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 2: 20 or 30, but never 23
+
+function cycDraw() {
+  var svg = document.getElementById('cycFig');
+  var box = pnBoxes(svg, [1], 176, 0)[0];
+  var s = pnGraph(svg, box, 'What the ray measures', 30, 60, 17, 32, [30, 37, 40, 47, 50, 57, 60], [20, 23, 30], 'the gas begins here');
+  var pts = [];
+  var i;
+  for (i = 30; i < 60; i += 10) {
+    pnRect(svg, s.x(i), s.y(23), s.x(7) - s.x(0), s.y(20) - s.y(23), 'var(--blue)', 0.35);
+    pnRect(svg, s.x(i + 7), s.y(30), s.x(3) - s.x(0), s.y(23) - s.y(30), 'var(--red)', 0.35);
+    pts.push([s.x(i), s.y(20)], [s.x(i + 7), s.y(20)], [s.x(i + 7), s.y(30)], [s.x(i + 10), s.y(30)]);
+    pnNote(svg, s, i + 3.5, 21.5, 0, 5, '−3, for 7 of 10', 'var(--blue)', 'middle', 14);
+    pnNote(svg, s, i + 8.5, 26.5, 0, -4, '+7', 'var(--red)', 'middle', 15);
+    pnNote(svg, s, i + 8.5, 26.5, 0, 15, '3 of 10', 'var(--red)', 'middle', 13);
+  }
+  fgPath(svg, pts, { stroke: 'var(--ink)', width: 2.6 });
+  fgLine(svg, s.x(30), s.y(23), s.x(60), s.y(23), 'var(--green)', 2.2, { dash: '7 4' });
+}
+
+// ---------------------------------------------------------------- Figure 3: another start for each pixel
+
+function xisDraw() {
+  var svg = document.getElementById('xisFig');
+  var W = pnFree(svg, 206);
+  var x = 70;
+  var k = (W - x - 122) / 66;
+  var i;
+  for (i = 0; i <= 60; i += 10) {
+    fgLine(svg, x + i * k, 22, x + i * k, 96, 'var(--grid)', 1.2);
+    pnHint(svg, x + i * k, 14, String(i), 'middle');
+  }
+  var a = sixRay(svg, x, k, 42, 66, 36.5, 59.5, 2);
+  var b = sixRay(svg, x, k, 80, 66, 36.5, 59.5, 8);
+  pnSay(svg, x - 14, 47, 'ξ = 0.2', 'var(--ink)', 'end', 14);
+  pnSay(svg, x - 14, 85, 'ξ = 0.8', 'var(--ink)', 'end', 14);
+  pnSay(svg, W, 47, a + ' looks: ' + 10 * a, 'var(--blue)', 'end', 14.5);
+  pnSay(svg, W, 85, b + ' looks: ' + 10 * b, 'var(--red)', 'end', 14.5);
+  // all numbers from 0 to 1
+  var w = 66 * k;
+  var y = 134;
+  pnSay(svg, x - 14, y + 20, 'all ξ', 'var(--ink)', 'end', 14);
+  pnRect(svg, x, y, w, 28, 'var(--blue)', 0.35);
+  pnRect(svg, x + 0.65 * w, y, 0.3 * w, 28, 'var(--card)', 1);
+  pnRect(svg, x + 0.65 * w, y, 0.3 * w, 28, 'var(--red)', 0.4);
+  pnFrame(svg, x, y, w, 28, 'var(--ink)', 1.4);
+  pnSay(svg, x + 0.42 * w, y + 19, 'two looks', 'var(--blue)', 'middle', 14);
+  pnSay(svg, x + 0.87 * w, y + 19, 'three', 'var(--red)', 'middle', 14);
+  fgCircle(svg, x + 0.2 * w, y + 14, 6, { fill: 'var(--ink)' });
+  fgCircle(svg, x + 0.8 * w, y + 14, 6, { fill: 'var(--ink)' });
+  pnHint(svg, x, y + 47, '0', 'middle');
+  pnHint(svg, x + 0.2 * w, y + 47, '0.2', 'middle');
+  pnHint(svg, x + 0.65 * w, y + 47, '0.65', 'middle');
+  pnHint(svg, x + 0.8 * w, y + 47, '0.8', 'middle');
+  pnHint(svg, x + 0.95 * w, y + 47, '0.95', 'middle');
+}
+
+// ---------------------------------------------------------------- Figure 4: the same errors in another order
+
+function tenPanel(svg, left, w, title, errors) {
+  var col = w / errors.length;
+  var y0 = 98;
+  var k = 8;
+  var pts = [];
+  var i;
+  var j;
+  pnTitle(svg, { left: left }, title, 'var(--ink)');
+  for (i = 0; i < errors.length; i++) {
+    var h = Math.abs(errors[i]) * k;
+    pnRect(svg, left + i * col + 1, errors[i] > 0 ? y0 - h : y0, col - 2, h, errors[i] > 0 ? 'var(--red)' : 'var(--blue)', 0.45);
+    if (i >= 2 && i < errors.length - 2) {
+      var sum = 0;
+      for (j = i - 2; j <= i + 2; j++) {
+        sum += errors[j];
+      }
+      pts.push([left + (i + 0.5) * col, y0 - sum / 5 * k]);
+    }
+  }
+  fgLine(svg, left, y0, left + w, y0, 'var(--ink)', 1.4);
+  fgPath(svg, pts, { stroke: 'var(--orange)', width: 3.2 });
+  pnSay(svg, left + w / 2, 152, 'typical error of one pixel: 4.6', 'var(--ink)', 'middle', 14);
+}
+
+function tenDraw() {
+  var svg = document.getElementById('tenFig');
+  var W = pnFree(svg, 164);
+  var w = (W - 44) / 2;
+  var same = [];
+  var noise = [];
+  var i;
+  for (i = 0; i < 30; i++) {
+    var xi = (0.5 + 0.618034 * i) % 1;
+    same.push(i >= 11 && i < 20 ? 7 : -3);
+    noise.push(xi > 0.65 && xi < 0.95 ? 7 : -3);
+  }
+  tenPanel(svg, 0, w, 'Same start for all', same);
+  tenPanel(svg, w + 44, w, 'With noise', noise);
+}
+
+// ---------------------------------------------------------------- Figure 6: four neighbors
+
+function clpDraw() {
+  var svg = document.getElementById('clpFig');
+  var W = pnFree(svg, 148);
+  var names = ['white noise', 'blue noise'];
+  var values = [[0.1, 0.2, 0.15, 0.3], [0.1, 0.6, 0.35, 0.85]];
+  var texts = ['20, 20, 20, 20', '20, 20, 20, 30'];
+  var means = ['average 20', 'average 22.5'];
+  var x = 104;
+  var w = W - x - 130;
+  var i;
+  var j;
+  for (j = 0; j < 2; j++) {
+    var y = 26 + 64 * j;
+    pnSay(svg, x - 14, y + 18, names[j], 'var(--ink)', 'end', 14);
+    pnRect(svg, x, y, w, 26, 'var(--blue)', 0.12);
+    pnRect(svg, x + 0.65 * w, y, 0.3 * w, 26, 'var(--red)', 0.3);
+    for (i = 0; i <= 4; i++) {
+      fgLine(svg, x + i * w / 4, y - 4, x + i * w / 4, y + 30, 'var(--ink)', 1.4);
+    }
+    for (i = 0; i < 4; i++) {
+      fgCircle(svg, x + values[j][i] * w, y + 13, 7, { fill: 'var(--blue)', stroke: '#fff', width: 1.2 });
+      pnSay(svg, x + values[j][i] * w, y - 8, String(values[j][i]), 'var(--ink)', 'middle', 13);
+    }
+    pnSay(svg, W, y + 8, texts[j], 'var(--muted)', 'end', 13.5);
+    pnSay(svg, W, y + 28, means[j], j === 0 ? 'var(--red)' : 'var(--green)', 'end', 14.5);
+  }
+  pnHint(svg, x, 138, '0', 'middle');
+  pnHint(svg, x + w, 138, '1', 'middle');
+  pnHint(svg, x + 0.8 * w, 138, 'three looks find gas', 'middle', 'var(--red)');
+}
+
+// ---------------------------------------------------------------- Figure 9: four kinds of start
+
+function kinDraw() {
+  var svg = document.getElementById('kinFig');
+  var W = pnFree(svg, 176);
+  var names = ['same for all', 'white noise', 'formula', 'blue noise'];
+  var one = [0.79, 0.79, 0.79, 0.79];
+  var mixed = [0.69, 0.18, 0.11, 0.12];
+  var x = 112;
+  var x2 = x + (W - x) / 2 + 10;
+  var k = (x2 - x - 66) / 0.79;
+  var i;
+  pnSay(svg, x, 16, 'one pixel', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, x2, 16, 'neighbors mixed', 'var(--ink)', 'start', 14.5);
+  for (i = 0; i < 4; i++) {
+    var y = 28 + 36 * i;
+    pnSay(svg, x - 14, y + 18, names[i], 'var(--ink)', 'end', 14);
+    pnRect(svg, x, y, one[i] * k, 26, 'var(--muted)', 0.6);
+    pnSay(svg, x + one[i] * k + 8, y + 18, fgFmt(one[i], 2), 'var(--muted)', 'start', 14.5);
+    pnRect(svg, x2, y, mixed[i] * k, 26, i === 0 ? 'var(--red)' : 'var(--blue)', 0.75);
+    pnSay(svg, x2 + mixed[i] * k + 8, y + 18, fgFmt(mixed[i], 2), i === 0 ? 'var(--red)' : 'var(--blue)', 'start', 14.5);
+  }
+  fgLine(svg, x, 24, x, 172, 'var(--muted)', 1.4);
+  fgLine(svg, x2, 24, x2, 172, 'var(--muted)', 1.4);
+}
+
+// ---------------------------------------------------------------- Figure 10: shorter steps
+
+function stpDraw() {
+  var svg = document.getElementById('stpFig');
+  var W = pnFree(svg, 142);
+  var names = ['twice as long', 'normal', 'half as long'];
+  var one = [2.21, 0.79, 0.26];
+  var mixed = [0.46, 0.12, 0.03];
+  var time = [0.6, 1, 1.8];
+  var x = 116;
+  var k = (W - x) * 0.33 / 2.21;
+  var x2 = x + (W - x) * 0.46;
+  var x3 = x + (W - x) * 0.70;
+  var t = (W - x3 - 66) / 1.8;
+  var i;
+  pnSay(svg, x, 16, 'error, one pixel', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, x2, 16, 'neighbors mixed', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, x3, 16, 'time', 'var(--ink)', 'start', 14.5);
+  for (i = 0; i < 3; i++) {
+    var y = 28 + 38 * i;
+    pnSay(svg, x - 14, y + 19, names[i], 'var(--ink)', 'end', 14);
+    pnRect(svg, x, y, one[i] * k, 27, 'var(--blue)', 0.75);
+    pnSay(svg, x + one[i] * k + 8, y + 19, fgFmt(one[i], 2), 'var(--blue)', 'start', 14.5);
+    pnRect(svg, x2, y, mixed[i] * k, 27, 'var(--blue)', 0.75);
+    pnSay(svg, x2 + mixed[i] * k + 8, y + 19, fgFmt(mixed[i], 2), 'var(--blue)', 'start', 14.5);
+    pnRect(svg, x3, y, time[i] * t, 27, 'var(--orange)', 0.8);
+    pnSay(svg, x3 + time[i] * t + 8, y + 19, fgFmt(time[i], 1) + ' ms', 'var(--orange)', 'start', 14.5);
+  }
+  fgLine(svg, x, 24, x, 138, 'var(--muted)', 1.4);
+  fgLine(svg, x2, 24, x2, 138, 'var(--muted)', 1.4);
+  fgLine(svg, x3, 24, x3, 138, 'var(--muted)', 1.4);
+}
+
+// ---------------------------------------------------------------- Figure 11: where the light comes from
+
+function lksDraw() {
+  var svg = document.getElementById('lksFig');
+  var W = pnFree(svg, 196);
+  var through = [1, 0.1653, 0.0273, 0.0045];
+  var texts = ['100%', '17%', '2.7%', '0.5%'];
+  var i;
+  pnTitle(svg, { left: 0 }, 'What gets through', 'var(--ink)');
+  for (i = 0; i < 4; i++) {
+    pnRect(svg, 8 + 68 * i, 166 - 118 * through[i], 50, 118 * through[i], 'var(--green)', 0.75);
+    pnSay(svg, 33 + 68 * i, 166 - 118 * through[i] - 7, texts[i], 'var(--green)', 'middle', 14.5);
+    pnHint(svg, 33 + 68 * i, 185, i + (i === 1 ? ' step' : ' steps'), 'middle');
+  }
+  fgLine(svg, 0, 166, 276, 166, 'var(--muted)', 1.4);
+  var x = 330;
+  var w = W - x - 8;
+  var share = [0.8347, 0.138, 0.0273];
+  var colors = ['var(--orange)', 'var(--gold)', 'var(--muted)'];
+  var labels = ['83%', '14%', '3%'];
+  var under = ['first look', 'second look', 'all others'];
+  var at = x;
+  pnTitle(svg, { left: x }, 'The light of the pixel', 'var(--ink)');
+  for (i = 0; i < 3; i++) {
+    pnRect(svg, at, 74, share[i] * w, 52, colors[i], 0.85);
+    if (i < 2) {
+      pnOn(svg, at + share[i] * w / 2, 106, labels[i], '#1b1b1b', 'middle', 15);
+    }
+    pnSay(svg, i === 2 ? x + w : at + share[i] * w / 2, i === 2 ? 62 : 148, i === 2 ? 'all others: 3%' : under[i], colors[i], i === 2 ? 'end' : 'middle', 13.5);
+    at += share[i] * w;
+  }
+  pnFrame(svg, x, 74, w, 52, 'var(--ink)', 1.4);
+}
+
+// ---------------------------------------------------------------- Figure 12: the length of the offset
+
+function lenDraw() {
+  var svg = document.getElementById('lenFig');
+  var W = pnFree(svg, 262);
+  var x = 150;
+  var k = (W - x - 14) / 42;
+  var names = ['up to half a step', 'up to one step', 'up to 1.5 steps'];
+  var i;
+  var j;
+  for (i = 0; i <= 40; i += 10) {
+    fgLine(svg, x + i * k, 22, x + i * k, 256, 'var(--grid)', 1.2);
+    pnHint(svg, x + i * k, 14, String(i), 'middle');
+  }
+  for (j = 0; j < 3; j++) {
+    var y = 62 + 48 * j;
+    pnSay(svg, x - 14, y - 4, names[j], 'var(--ink)', 'end', 14);
+    fgLine(svg, x, y, x + 42 * k, y, 'var(--ink)', 1.4);
+    for (i = 0; i < 8; i++) {
+      var early = i % 2 === 0;
+      var times = j === 0 ? (early ? 1 : 0) : (j === 1 ? 1 : (early && i > 0 ? 2 : 1));
+      if (times > 0) {
+        pnRect(svg, x + 5 * i * k, y - 14 * times, 5 * k, 14 * times, times === 2 ? 'var(--red)' : 'var(--blue)', times === 2 ? 0.6 : 0.45);
+      } else {
+        pnSay(svg, x + (5 * i + 2.5) * k, y - 4, 'never', 'var(--red)', 'middle', 13);
+      }
+      if (times === 2) {
+        pnOn(svg, x + (5 * i + 2.5) * k, y - 9, 'twice', '#fff', 'middle', 13);
+      }
+    }
+  }
+  var first = [1, 11];
+  var labels = ['ξ = 0.1', 'ξ = 1.1'];
+  for (j = 0; j < 2; j++) {
+    var yb = 204 + 36 * j;
+    pnSay(svg, x - 14, yb + 5, labels[j], 'var(--ink)', 'end', 14);
+    fgLine(svg, x, yb, x + 42 * k, yb, 'var(--axis)', 1.4);
+    for (i = first[j]; i <= 41; i += 10) {
+      fgCircle(svg, x + i * k, yb, 6, { fill: 'var(--orange)' });
+      pnSay(svg, x + i * k + 10, yb - 6, String(i), 'var(--orange)', 'start', 13);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 13: steps that shrink
+
+function hlfDraw() {
+  var svg = document.getElementById('hlfFig');
+  var W = pnFree(svg, 176);
+  var x = 104;
+  var k = (W - x - 10) / 41;
+  var a = 0;
+  var b = 8;
+  var ya = 44;
+  var yb = 116;
+  var i;
+  pnRect(svg, x + 37 * k, 20, 4 * k, 122, 'var(--gold)', 0.6);
+  pnSay(svg, x + 39 * k, 86, 'gas', 'var(--gold)', 'middle', 14);
+  fgLine(svg, x, ya, x + 37 * k, ya, 'var(--axis)', 1.6);
+  fgLine(svg, x, yb, x + 37 * k, yb, 'var(--axis)', 1.6);
+  pnSay(svg, x - 14, ya + 5, 'first pixel', 'var(--blue)', 'end', 14);
+  pnSay(svg, x - 14, yb + 5, 'second pixel', 'var(--orange)', 'end', 14);
+  for (i = 0; i < 5; i++) {
+    var xa = x + a * k;
+    var xb = x + b * k;
+    fgLine(svg, xa, ya, xb, yb, 'var(--muted)', 1.6, { dash: '4 3' });
+    fgCircle(svg, xa, ya, 6, { fill: 'var(--blue)' });
+    fgCircle(svg, xb, yb, 6, { fill: 'var(--orange)' });
+    pnSay(svg, xa, ya - 14, i < 3 ? fgFmt(a, i === 0 ? 0 : (i === 1 ? 1 : 2)) : '', 'var(--blue)', 'middle', 13.5);
+    pnSay(svg, xb, yb + 24, i < 3 ? fgFmt(b, i === 0 ? 0 : (i === 1 ? 1 : 2)) : '', 'var(--orange)', 'middle', 13.5);
+    pnSay(svg, (xa + xb) / 2 + (i < 3 ? 0 : (i === 3 ? -2 : 3)), (ya + yb) / 2 + 5, String(b - a), 'var(--ink)', 'middle', i < 3 ? 16 : 13.5);
+    a = (a + 37) / 2;
+    b = (b + 37) / 2;
+  }
+  pnSay(svg, x + 37 * k, 164, 'surface: 37', 'var(--gold)', 'middle', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 14: ten frames
+
+function frmDraw() {
+  var svg = document.getElementById('frmFig');
+  var W = pnFree(svg, 214);
+  var x = 12;
+  var w = 366;
+  var y = 116;
+  var sum = 0;
+  var pts = [];
+  var i;
+  pnTitle(svg, { left: 0 }, 'The starts of ten frames', 'var(--ink)');
+  pnRect(svg, x + 0.65 * w, y - 34, 0.3 * w, 68, 'var(--red)', 0.22);
+  fgLine(svg, x, y, x + w, y, 'var(--ink)', 1.8);
+  for (i = 0; i <= 10; i++) {
+    fgLine(svg, x + i * w / 10, y - 4, x + i * w / 10, y + 4, 'var(--ink)', 1.4);
+  }
+  var s = pnGraph(svg, { left: 438, x: 472, y: 40, w: W - 472 - 14, h: 130 }, 'The average so far', 1, 10, 19, 25, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [20, 23], 'frames');
+  for (i = 0; i < 10; i++) {
+    var start = (0.6180339887 * i) % 1;
+    var three = start > 0.65 && start < 0.95;
+    fgCircle(svg, x + start * w, y, 6.5, { fill: three ? 'var(--red)' : 'var(--blue)' });
+    pnSay(svg, x + start * w, y - 14, String(i + 1), three ? 'var(--red)' : 'var(--blue)', 'middle', 14);
+    pnHint(svg, x + start * w, y + 24, fgFmt(10 * start, i === 0 ? 0 : 1), 'middle');
+    sum += three ? 30 : 20;
+    pts.push([s.x(i + 1), s.y(sum / (i + 1))]);
+  }
+  pnSay(svg, x + 0.8 * w, y - 44, 'three looks: 30', 'var(--red)', 'middle', 13.5);
+  pnSay(svg, x + 0.32 * w, y - 44, 'two looks: 20', 'var(--blue)', 'middle', 13.5);
+  pnHint(svg, x, y + 54, 'above: the frame, below: the start', 'start');
+  fgLine(svg, s.x(1), s.y(23), s.x(10), s.y(23), 'var(--green)', 2, { dash: '6 4' });
+  fgPath(svg, pts, { stroke: 'var(--orange)', width: 2.6 });
+  for (i = 0; i < 10; i++) {
+    fgCircle(svg, pts[i][0], pts[i][1], 4.6, { fill: 'var(--orange)' });
+  }
+}
+
+// ---------------------------------------------------------------- Figure 16: the average over frames
+
+function avfDraw() {
+  var svg = document.getElementById('avfFig');
+  var W = pnFree(svg, 196);
+  var frames = ['1 frame', '4 frames', '8 frames', '16 frames'];
+  var random = [0.79, 0.395, 0.279, 0.1975];
+  var measured = [0.79, 0.2, 0.14, 0.12];
+  var texts = ['0.79', '0.40', '0.28', '0.20'];
+  var base = 166;
+  var k = 176;
+  var col = W / 4;
+  var i;
+  for (i = 0; i < 4; i++) {
+    var x = i * col + col / 2;
+    pnRect(svg, x - 54, base - random[i] * k, 50, random[i] * k, 'var(--muted)', 0.55);
+    pnRect(svg, x + 4, base - measured[i] * k, 50, measured[i] * k, 'var(--blue)', 0.8);
+    pnSay(svg, x - 29, base - random[i] * k - 7, texts[i], 'var(--muted)', 'middle', 14);
+    pnSay(svg, x + 29, base - measured[i] * k - 7, fgFmt(measured[i], 2), 'var(--blue)', 'middle', 14);
+    pnSay(svg, x, base + 22, frames[i], 'var(--ink)', 'middle', 14);
+  }
+  fgLine(svg, 0, base, W, base, 'var(--muted)', 1.4);
+}
+
+// ---------------------------------------------------------------- Figure 17: the tile is repeated
+
+function modDraw() {
+  var svg = document.getElementById('modFig');
+  var W = pnFree(svg, 138);
+  var x = 14;
+  var k = (W - 28) / 384;
+  var y = 48;
+  var i;
+  for (i = 0; i < 3; i++) {
+    pnRect(svg, x + 128 * i * k, y, 128 * k, 34, 'var(--blue)', i % 2 ? 0.14 : 0.3);
+    pnFrame(svg, x + 128 * i * k, y, 128 * k, 34, 'var(--ink)', 1.4);
+    pnSay(svg, x + (128 * i + 72) * k, y + 22, i === 0 ? 'the tile' : 'copy', 'var(--ink)', 'middle', 13.5);
+  }
+  for (i = 0; i <= 3; i++) {
+    pnHint(svg, x + 128 * i * k, y + 54, String(128 * i), i === 0 ? 'start' : (i === 3 ? 'end' : 'middle'));
+  }
+  pnRect(svg, x + 2 * k, y, Math.max(4, k), 34, 'var(--orange)', 1);
+  pnRect(svg, x + 130 * k, y, Math.max(4, k), 34, 'var(--orange)', 1);
+  pnSay(svg, x + 130 * k + 6, y - 28, 'pixel 130', 'var(--orange)', 'start', 14.5);
+  fgLine(svg, x + 130 * k + 2, y - 4, x + 130 * k + 2, y - 24, 'var(--orange)', 1.8);
+  fgArrow(svg, x + 130 * k + 2, y - 14, x + 2 * k + 4, y - 14, 'var(--orange)', 2.2, 10);
+  pnSay(svg, x + 66 * k, y - 21, '−128', 'var(--orange)', 'middle', 14);
+  pnSay(svg, x, y + 78, 'column 2', 'var(--orange)', 'start', 14.5);
+}
+
 function init() {
+  fgOnResize(document.getElementById('sixBox'), sixDraw);
+  fgOnResize(document.getElementById('cycBox'), cycDraw);
+  fgOnResize(document.getElementById('xisBox'), xisDraw);
+  fgOnResize(document.getElementById('tenBox'), tenDraw);
+  fgOnResize(document.getElementById('clpBox'), clpDraw);
+  fgOnResize(document.getElementById('kinBox'), kinDraw);
+  fgOnResize(document.getElementById('stpBox'), stpDraw);
+  fgOnResize(document.getElementById('lksBox'), lksDraw);
+  fgOnResize(document.getElementById('lenBox'), lenDraw);
+  fgOnResize(document.getElementById('hlfBox'), hlfDraw);
+  fgOnResize(document.getElementById('frmBox'), frmDraw);
+  fgOnResize(document.getElementById('avfBox'), avfDraw);
+  fgOnResize(document.getElementById('modBox'), modDraw);
   maMakeWhite();
   maMakeBlue();
   fgButtons(['maA', 'maB', 'maC'], maPick, 0);

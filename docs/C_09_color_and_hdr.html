@@ -50,6 +50,12 @@
 <li><b>The strength</b>, one number for the whole disk: 8.</li>
 </ol>
 <p>Here $L$ is the value of the texture. Multiply: $0.27\cdot0.64\cdot8 = 1.38$, times the ramp. The color is <b>(4.8, 2.5, 1.1)</b>.</p>
+
+<figure>
+<div class="svgfig" id="facBox"><svg id="facFig" role="img" aria-label="Four groups of a red, a green and a blue bar. The ramp is 3.5, 1.82 and 0.80. Times 0.27 it is 0.95, 0.49 and 0.22. Times 0.64 it is 0.60, 0.31 and 0.14. Times 8 it is 4.8, 2.5 and 1.1."></svg></div>
+<figcaption>Figure 1. The four factors, one after the other. The heights are to scale. Only the first group decides the color. After that, all three bars shrink and grow together. The dashed line is 1, the most that a screen can show.</figcaption>
+</figure>
+
 <div class="eqbox">
 $$\text{color} = (3.5,\ 3e^{-2v},\ 2.8e^{-5v})\cdot B(r)\cdot L^2\cdot 8.$$
 </div>
@@ -77,6 +83,12 @@ $$\text{color} = (3.5,\ 3e^{-2v},\ 2.8e^{-5v})\cdot B(r)\cdot L^2\cdot 8.$$
 <tr><th>Filmic (John Hable, for <i>Uncharted 2</i>)</th><td class="num">0.07</td><td class="num">0.30</td><td class="num">0.49</td><td class="num">0.78</td><td class="num">0.97</td><td class="num">1</td><td class="num">1</td></tr>
 </table></div>
 <p>With the filmic curve, our color becomes about $(0.97, 0.78, 0.53)$. That is a pale gold. It is still very bright, but it has a color.</p>
+
+<figure>
+<div class="svgfig" id="tmcBox"><svg id="tmcFig" role="img" aria-label="Left: the bars 4.8, 2.5 and 1.1, all above the line at 1. Middle: cut at 1, all three are 1, and the color is white. Right: with the filmic curve they are 0.97, 0.78 and 0.53, and the color is a pale gold."></svg></div>
+<figcaption>Figure 2. Our gas at $r = 4$. Left: the light. All three bars are above 1. Middle: cut at 1, all three are equal, and that is white. Right: with the filmic curve, red is still the largest. The two patches show the colors on the screen.</figcaption>
+</figure>
+
 <p>We use the curve on red, green and blue <b>separately</b>, and this has a wonderful side effect. For very hot gas, like $(22.7, 17.6, 14.1)$, all three channels are on the flat part of the curve and become 1. So it turns white. A bit farther out, red is at the top but blue is not, and the gas is golden. Even farther out, only red is left: orange, then brown. One ramp and one curve give us "white-hot in the middle, warm around it".</p>
 
 <figure>
@@ -92,7 +104,7 @@ $$\text{color} = (3.5,\ 3e^{-2v},\ 2.8e^{-5v})\cdot B(r)\cdot L^2\cdot 8.$$
   <span><i class="swatch" style="border-color:var(--green)"></i> ACES (fit)</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> filmic (Hable)</span>
 </div>
-<figcaption>Figure 1. Top: the four curves. Bottom: the colors of the disk from the inner edge (left) to the outer edge (right), once for each curve. Compare the first strip (cut) with the last (filmic): where the first is plain white and yellow, the last has a golden part. Then change the exposure.</figcaption>
+<figcaption>Figure 3. Top: the four curves. Bottom: the colors of the disk from the inner edge (left) to the outer edge (right), once for each curve. Compare the first strip (cut) with the last (filmic): where the first is plain white and yellow, the last has a golden part. Then change the exposure.</figcaption>
 </figure>
 
 <details class="worked"><summary>The curves as formulas</summary>
@@ -103,11 +115,23 @@ $$\text{color} = (3.5,\ 3e^{-2v},\ 2.8e^{-5v})\cdot B(r)\cdot L^2\cdot 8.$$
 <li><b>Filmic:</b> $\frac{F(2x)}{F(11.2)}$ with $F(y) = \frac{y\,(0.15y + 0.05) + 0.004}{y\,(0.15y + 0.5) + 0.06} - 0.0667$. For $x = 1$: $F(2) = 0.357$ and $F(11.2) = 0.725$, so $0.49$.</li>
 </ul>
 <p>Nobody derives the numbers in the last two. They were chosen so that the curve looks like photographic film.</p>
+
+<figure>
+<div class="svgfig" id="curBox"><svg id="curFig" role="img" aria-label="The four curves for a light from 0 to 4. At 1, the cut gives 1, ACES 0.67, Reinhard 0.50 and the filmic curve 0.49. Farther to the right, ACES and the filmic curve come close to 1, and Reinhard stays below."></svg></div>
+<figcaption>Figure 4. The four curves with the values at $x = 1$. The cut (gray) has a corner there. The others bend slowly. Reinhard and the filmic curve are nearly equal at 1, but farther to the right the filmic curve gets close to 1 much sooner.</figcaption>
+</figure>
+
 </details>
 <h2 id="4">4. One more step: the screen</h2>
 
 <p>There is a trap here that nearly everyone falls into once. If you send half of the light, 0.5, to a screen, you do not write $0.5\cdot255 = 128$ into the image, but <b>188</b>. Screens and image files do not store the light itself. They use a scale called <b>sRGB</b>, which has more steps for dark tones, because our eyes see small differences there much better.</p>
 <p>(For light $x$ above 0.003, the value to write is $1.055\,x^{1/2.4} - 0.055$. For 0.5 this is 0.735, and $0.735\cdot255 = 188$.)</p>
+
+<figure>
+<div class="svgfig" id="srgBox"><svg id="srgFig" role="img" aria-label="Left: the sRGB curve. The light 0.5 is written as 0.735, which is 188 of 255, and not as 128. Right: fine black and white stripes between a gray patch with the value 188 and one with 128. From a distance, the stripes look as bright as the patch with 188."></svg></div>
+<figcaption>Figure 5. Left: from the light to the number in the image. The dashed line would be right if the screen stored the light itself. Right: a test with your own eyes. In the middle, every second line is white and the others are black, so it sends exactly half of the light. Step back until you cannot see the lines, or squint. It is as bright as the gray 188, not as 128.</figcaption>
+</figure>
+
 <p>Unity does this conversion for you if the project is set to <i>Linear</i> (lesson C1). Just keep the order in mind:</p>
 <div class="eqbox">
 light &rarr; bloom &rarr; exposure &rarr; tone curve &rarr; sRGB &rarr; screen
@@ -122,6 +146,12 @@ light &rarr; bloom &rarr; exposure &rarr; tone curve &rarr; sRGB &rarr; screen
 <tr><td>$r = 8$, texture 0.7</td><td class="num">0.036, 0.007, 0.001</td><td>53, 20, 2</td><td>46, 16, 2: dark brown</td></tr>
 </table></div>
 
+<figure>
+<div class="svgfig" id="patBox"><svg id="patFig" role="img" aria-label="Eight color patches: four pieces of gas, each cut at 1 and with the filmic curve. At 2.4 both are white. At 4 the cut is white and the filmic curve pale gold. At 6 both are orange-brown, at 8 dark brown."></svg></div>
+<figcaption>Figure 6. The table as colors. Top: cut at 1. Bottom: with the filmic curve. Only the second pair is really different, and this is the part of the disk where the film has its gold.</figcaption>
+</figure>
+
+
 <h2 id="5">5. Bloom: things that dazzle</h2>
 
 <p>Look at a street lamp at night. There is a glow around it. This light is scattered a little in your eye. In a photo, the lens does the same. Your brain has learned: something with a glow around it is <b>very</b> bright. A screen cannot be brighter than white, but we can paint this glow. It is called <b>bloom</b>.</p>
@@ -133,6 +163,12 @@ light &rarr; bloom &rarr; exposure &rarr; tone curve &rarr; sRGB &rarr; screen
 <tr><th>3. Add 60% of it to the image</th><td class="num">0.5</td><td class="num">1.85</td><td class="num">12.7</td><td class="num">1.85</td><td class="num">0.5</td></tr>
 </table></div>
 <p>Row 1: from 10 we subtract the limit 1, and 9 is left. Row 2: each pixel takes half of itself and a quarter of each neighbor, so the middle one keeps 4.5 and its neighbors get 2.25. Row 3: for a neighbor, $0.5 + 0.6\cdot2.25 = 1.85$.</p>
+
+<figure>
+<div class="svgfig" id="blmBox"><svg id="blmFig" role="img" aria-label="The four rows of the table as bars. The image is 0.5, 0.5, 10, 0.5, 0.5. Above 1 there is only 9 in the middle. After the blur it is 2.25, 4.5, 2.25. Added to the image: 0.5, 1.85, 12.7, 1.85, 0.5."></svg></div>
+<figcaption>Figure 7. The table as bars, to scale. Orange is the light that bloom works with. In the last picture, 60% of it (orange) stands on top of the image (blue). The two neighbors were as dark as the outer pixels before, and now they glow.</figcaption>
+</figure>
+
 <p>The neighbors of the bright pixel now glow, too. Real bloom does this with a much wider blur. To save time, it works on a smaller copy of the image, and it blurs first from left to right and then from top to bottom.</p>
 <p>Two things are important:</p>
 <ul>
@@ -163,7 +199,7 @@ light &rarr; bloom &rarr; exposure &rarr; tone curve &rarr; sRGB &rarr; screen
   <label>brightness power k <input id="lvK" type="range" min="1" max="5" step="0.1" value="3"> <b id="lvKOut"></b></label>
   <label>texture contrast <input id="lvX" type="range" min="0.5" max="4" step="0.1" value="2"> <b id="lvXOut"></b></label>
 </div>
-<figcaption>Figure 2. Live: the finished scene. Drag to fly, scroll to move closer, double-click to reset. First compare "clip" and "filmic". Then set the bloom intensity to 0, and up to 2. An exposure of +1 means twice as much light.</figcaption>
+<figcaption>Figure 8. Live: the finished scene. Drag to fly, scroll to move closer, double-click to reset. First compare "clip" and "filmic". Then set the bloom intensity to 0, and up to 2. An exposure of +1 means twice as much light.</figcaption>
 </figure>
 
 <h2 id="6">6. The settings in Unity</h2>
@@ -240,6 +276,7 @@ light &rarr; bloom &rarr; exposure &rarr; tone curve &rarr; sRGB &rarr; screen
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/gpu3d.js"></script>
 <script src="assets/bhrender.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
@@ -391,7 +428,7 @@ function c9F1(v) {
   return fgFmt(v, 1);
 }
 
-// ---------------------------------------------------------------- Figure 2: live
+// ---------------------------------------------------------------- Figure 8: live
 
 var LV_CAMS = [
   { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
@@ -442,7 +479,190 @@ function lvInit() {
   document.getElementById('lvXOut').textContent = c9F1(fgValue('lvX'));
 }
 
+// ---------------------------------------------------------------- Figure 1: the four factors
+
+var C9_RGB = ['var(--red)', 'var(--green)', 'var(--blue)'];
+
+function c9Bars(svg, x, base, k, values, texts, w) {
+  var i;
+  for (i = 0; i < 3; i++) {
+    var h = Math.max(1, values[i] * k);
+    pnRect(svg, x + i * (w + 6), base - h, w, h, C9_RGB[i], 0.8);
+    pnSay(svg, x + i * (w + 6) + w / 2, base - h - 6, texts[i], C9_RGB[i], 'middle', 13.5);
+  }
+}
+
+function facDraw() {
+  var svg = document.getElementById('facFig');
+  var W = pnFree(svg, 246);
+  var base = 204;
+  var k = 34;
+  var gap = (W - 128) / 3;
+  var values = [[3.5, 1.82, 0.8], [0.945, 0.491, 0.217], [0.605, 0.314, 0.139], [4.84, 2.51, 1.11]];
+  var texts = [['3.5', '1.82', '0.80'], ['0.95', '0.49', '0.22'], ['0.60', '0.31', '0.14'], ['4.8', '2.5', '1.1']];
+  var names = ['ramp', 'brightness', 'texture²', 'strength'];
+  var factors = ['', '× 0.27', '× 0.64', '× 8'];
+  var i;
+  fgLine(svg, 0, base - k, W, base - k, 'var(--ink)', 1.6, { dash: '6 4' });
+  for (i = 0; i < 4; i++) {
+    c9Bars(svg, i * gap, base, k, values[i], texts[i], 38);
+    pnSay(svg, i * gap + 63, 230, names[i], 'var(--ink)', 'middle', 14);
+    if (i > 0) {
+      fgArrow(svg, i * gap - 78, 106, i * gap - 24, 106, 'var(--ink)', 2.4, 11);
+      pnSay(svg, i * gap - 52, 94, factors[i], 'var(--ink)', 'middle', 15.5);
+    }
+  }
+  pnSay(svg, 2 * gap + 142, base - k - 8, '1', 'var(--ink)', 'start', 15);
+  fgLine(svg, 0, base, W, base, 'var(--muted)', 1.4);
+}
+
+// ---------------------------------------------------------------- Figure 2: cut, or curve
+
+function tmcDraw() {
+  var svg = document.getElementById('tmcFig');
+  var W = pnFree(svg, 236);
+  var base = 204;
+  var k = 34;
+  pnTitle(svg, { left: 0 }, 'The light', 'var(--ink)');
+  pnTitle(svg, { left: 250 }, 'Cut at 1', 'var(--ink)');
+  pnTitle(svg, { left: 516 }, 'Filmic curve', 'var(--ink)');
+  c9Bars(svg, 8, base, k, [4.84, 2.51, 1.11], ['4.8', '2.5', '1.1'], 38);
+  c9Bars(svg, 258, base, 118, [1, 1, 1], ['1', '1', '1'], 32);
+  c9Bars(svg, 524, base, 118, [0.97, 0.78, 0.53], ['0.97', '0.78', '0.53'], 32);
+  fgLine(svg, 0, base - k, 150, base - k, 'var(--ink)', 1.6, { dash: '6 4' });
+  pnSay(svg, 154, base - k + 5, '1', 'var(--ink)', 'start', 14);
+  fgLine(svg, 250, base - 118, 372, base - 118, 'var(--ink)', 1.6, { dash: '6 4' });
+  fgLine(svg, 516, base - 118, 638, base - 118, 'var(--ink)', 1.6, { dash: '6 4' });
+  pnSay(svg, 642, base - 113, '1', 'var(--ink)', 'start', 14);
+  pnRect(svg, 392, base - 92, 92, 92, 'rgb(255,255,255)', 1);
+  pnFrame(svg, 392, base - 92, 92, 92, 'var(--muted)', 1.4);
+  pnRect(svg, W - 100, base - 92, 92, 92, 'rgb(251,229,192)', 1);
+  pnFrame(svg, W - 100, base - 92, 92, 92, 'var(--muted)', 1.4);
+  pnHint(svg, 438, base + 22, 'white', 'middle');
+  pnHint(svg, W - 54, base + 22, 'pale gold', 'middle');
+  fgLine(svg, 0, base, 142, base, 'var(--muted)', 1.4);
+  fgLine(svg, 250, base, 372, base, 'var(--muted)', 1.4);
+  fgLine(svg, 516, base, 638, base, 'var(--muted)', 1.4);
+}
+
+// ---------------------------------------------------------------- Figure 4: the four curves near 1
+
+function curDraw() {
+  var svg = document.getElementById('curFig');
+  var box = pnBoxes(svg, [1], 250, 0)[0];
+  var s = pnGraph(svg, box, 'What the screen gets', 0, 4, 0, 1.05, [0, 1, 2, 3, 4], [0, 0.2, 0.4, 0.6, 0.8, 1], 'light *x*');
+  var curves = [tmClip, tmAces, tmReinhard, tmFilmic];
+  var colors = ['var(--muted)', 'var(--green)', 'var(--blue)', 'var(--orange)'];
+  var i;
+  fgLine(svg, s.x(1), s.y(0), s.x(1), s.y(1), 'var(--faint)', 1.6, { dash: '4 3' });
+  for (i = 0; i < 4; i++) {
+    fgPath(svg, pnCurve(s, curves[i], 0, 4), { stroke: colors[i], width: 3 });
+    fgCircle(svg, s.x(1), s.y(curves[i](1)), 5.5, { fill: colors[i] });
+  }
+  pnNote(svg, s, 1.12, 0.38, 0, 0, 'At *x* = 1:', 'var(--ink)', 'start');
+  pnNote(svg, s, 1.12, 0.3, 0, 0, 'cut at 1: 1', colors[0], 'start');
+  pnNote(svg, s, 1.12, 0.22, 0, 0, 'ACES: 0.67', colors[1], 'start');
+  pnNote(svg, s, 1.12, 0.14, 0, 0, 'Reinhard: 0.50', colors[2], 'start');
+  pnNote(svg, s, 1.12, 0.06, 0, 0, 'filmic: 0.49', colors[3], 'start');
+}
+
+// ---------------------------------------------------------------- Figure 5: half of the light
+
+function srgDraw() {
+  var svg = document.getElementById('srgFig');
+  var W = pnFree(svg, 282);
+  var box = { left: 0, x: 40, y: 34, w: 318, h: 204 };
+  var s = pnGraph(svg, box, 'The number to write', 0, 1, 0, 1, [0, 0.25, 0.5, 0.75, 1], [0, 0.25, 0.5, 0.75, 1], 'light');
+  var i;
+  fgLine(svg, s.x(0), s.y(0), s.x(1), s.y(1), 'var(--muted)', 1.8, { dash: '6 4' });
+  fgPath(svg, pnCurve(s, tmSrgb, 0, 1), { stroke: 'var(--orange)', width: 3 });
+  fgLine(svg, s.x(0.5), s.y(0), s.x(0.5), s.y(0.735), 'var(--orange)', 1.6, { dash: '4 3' });
+  fgLine(svg, s.x(0), s.y(0.735), s.x(0.5), s.y(0.735), 'var(--orange)', 1.6, { dash: '4 3' });
+  fgCircle(svg, s.x(0.5), s.y(0.735), 6, { fill: 'var(--orange)' });
+  fgCircle(svg, s.x(0.5), s.y(0.5), 5, { fill: 'var(--muted)' });
+  pnNote(svg, s, 0.02, 0.735, 2, -8, '0.735 · 255 = 188', 'var(--orange)', 'start', 13.5);
+  pnNote(svg, s, 0.5, 0.5, 10, 12, 'not 128', 'var(--muted)', 'start', 13.5);
+  // right: the test
+  var x = 430;
+  var w = (W - x) / 3;
+  pnTitle(svg, { left: x }, 'Which gray is like the stripes?', 'var(--ink)');
+  pnRect(svg, x, 34, W - x, 204, 'rgb(0,0,0)', 1);
+  pnRect(svg, x, 34, w, 204, 'rgb(188,188,188)', 1);
+  pnRect(svg, x + 2 * w, 34, w, 204, 'rgb(128,128,128)', 1);
+  for (i = 0; i < 51; i++) {
+    fgEl('rect', { x: x + w, y: 34 + 4 * i, width: w, height: 2, fill: 'rgb(255,255,255)', 'shape-rendering': 'crispEdges' }, svg);
+  }
+  pnHint(svg, x + w / 2, 258, '188', 'middle');
+  pnHint(svg, x + 1.5 * w, 258, 'half of the light', 'middle');
+  pnHint(svg, x + 2.5 * w, 258, '128', 'middle');
+}
+
+// ---------------------------------------------------------------- Figure 6: four pieces of gas as colors
+
+function patDraw() {
+  var svg = document.getElementById('patFig');
+  var W = pnFree(svg, 262);
+  var x = 86;
+  var w = (W - x - 36) / 4;
+  var gas = [[2.4, 0.9], [4, 0.8], [6, 0.7], [8, 0.7]];
+  var names = ['*r* = 2.4', '*r* = 4', '*r* = 6', '*r* = 8'];
+  var curves = [tmClip, tmFilmic];
+  var i;
+  var j;
+  pnSay(svg, 0, 80, 'cut at 1', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, 0, 186, 'filmic', 'var(--ink)', 'start', 14.5);
+  for (i = 0; i < 4; i++) {
+    var c = tmDisk(gas[i][0], gas[i][1]);
+    pnSay(svg, x + i * (w + 12) + w / 2, 16, names[i], 'var(--ink)', 'middle', 14.5);
+    for (j = 0; j < 2; j++) {
+      var rgb = tmTo8(c, curves[j]);
+      var y = 28 + 106 * j;
+      pnRect(svg, x + i * (w + 12), y, w, 96, 'rgb(' + rgb.join(',') + ')', 1);
+      pnFrame(svg, x + i * (w + 12), y, w, 96, 'var(--muted)', 1.4);
+      pnOn(svg, x + i * (w + 12) + w / 2, y + 53, rgb.join(', '), i < 2 ? '#3a3a3a' : '#fff', 'middle', 13.5);
+    }
+  }
+  pnHint(svg, x, 252, 'the numbers are red, green and blue on the screen, from 0 to 255', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 7: bloom on five pixels
+
+function blmDraw() {
+  var svg = document.getElementById('blmFig');
+  var W = pnFree(svg, 226);
+  var gap = (W + 26) / 4;
+  var w = 30;
+  var base = 200;
+  var k = 11.5;
+  var titles = ['The image', '1. Above 1', '2. Blurred', '3. Added'];
+  var image = [0.5, 0.5, 10, 0.5, 0.5];
+  var glow = [[0, 0, 0, 0, 0], [0, 0, 9, 0, 0], [0, 2.25, 4.5, 2.25, 0], [0, 1.35, 2.7, 1.35, 0]];
+  var texts = [['0.5', '0.5', '10', '0.5', '0.5'], ['0', '0', '9', '0', '0'], ['0', '2.25', '4.5', '2.25', '0'], ['0.5', '1.85', '12.7', '1.85', '0.5']];
+  var i;
+  var j;
+  for (i = 0; i < 4; i++) {
+    var x = i * gap;
+    pnTitle(svg, { left: x }, titles[i], 'var(--ink)');
+    fgLine(svg, x, base, x + 5 * (w + 4) - 4, base, 'var(--muted)', 1.4);
+    for (j = 0; j < 5; j++) {
+      var low = i === 0 || i === 3 ? image[j] : 0;
+      var xb = x + j * (w + 4);
+      pnRect(svg, xb, base - low * k, w, low * k, 'var(--blue)', 0.7);
+      pnRect(svg, xb, base - (low + glow[i][j]) * k, w, glow[i][j] * k, 'var(--orange)', 0.85);
+      pnSay(svg, xb + w / 2, base - (low + glow[i][j]) * k - 6, texts[i][j], 'var(--ink)', 'middle', 13);
+    }
+  }
+  fgLine(svg, 0, base - k, 5 * (w + 4) - 4, base - k, 'var(--red)', 1.6, { dash: '5 3' });
+  pnHint(svg, 0, base + 20, 'red: the limit 1', 'start', 'var(--red)');
+}
+
 function c9Init() {
+  fgOnResize(document.getElementById('facBox'), facDraw);
+  fgOnResize(document.getElementById('tmcBox'), tmcDraw);
+  fgOnResize(document.getElementById('curBox'), curDraw);
+  fgOnResize(document.getElementById('srgBox'), srgDraw);
+  fgOnResize(document.getElementById('patBox'), patDraw);
+  fgOnResize(document.getElementById('blmBox'), blmDraw);
   fgOnResize(document.getElementById('tmBox'), tmDraw);
   fgRange('tmE', c9Stops, tmDraw);
   fgRange('tmL', c9F2, tmDraw);

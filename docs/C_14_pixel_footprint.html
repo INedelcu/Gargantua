@@ -52,6 +52,12 @@ $$\varepsilon = \frac{2\tan30°}{1080} = 0.00107$$
 <p>Now compare this with the texture of the disk. Say it is 2048 texels long, once around the disk, and 1024 texels from the inner to the outer edge. The disk goes from $r = 2$ to $r = 10$. So one texel is $\frac{8}{1024} = 0.0078$ wide in the direction of the radius. The pixel is $\frac{0.0107}{0.0078} = 1.4$ texels large. That is harmless.</p>
 <p>But we never look at the disk straight from above. If the ray comes in flat, at 10° to the disk, the patch becomes long, like the light of a flashlight on the floor. It is longer by the factor $\frac{1}{\sin10°} = 5.8$, and the pixel now covers 8 texels. We call the patch the <b>footprint</b> of the pixel.</p>
 
+<figure>
+<div class="svgfig" id="epsBox"><svg id="epsFig" role="img" aria-label="Left: the camera and the picture at the distance 1. It is 1.155 high and has 1080 rows. Right: the texels of the disk, seen from the side. A pixel from straight above covers 1.4 texels. The same pixel at an angle of 10 degrees covers 8."></svg></div>
+<figcaption>Figure 1. Left: the picture at the distance 1. Right: the disk from the side, with its texels in two shades. The blue bands are the same pixel at the distance 10, once from straight above and once at 10°. Both are equally wide, but the flat one covers a much longer patch.</figcaption>
+</figure>
+
+
 <h2 id="2">2. When the texture is finer than the pixels</h2>
 
 <p>Take a texture of stripes: 1, 0, 1, 0, 1, 0, and so on, one texel each. A pixel is 2.1 texels wide, and we read one texel per pixel. So we read at the places 0, 2.1, 4.2, 6.3, … The texel is the whole part of the number:</p>
@@ -68,13 +74,19 @@ $$\text{level} = \log_2 n.$$
 <p>For $n = 8$ this is level 3, and for $n = 2.1$ it is 1.07. (The graphics card mixes levels 1 and 2 for us.) The formula is easy. The hard part is $n$.</p>
 
 <figure>
+<div class="svgfig" id="mipBox"><svg id="mipFig" role="img" aria-label="Eight texels with the values 2, 4, 8, 6, 1, 3, 5, 3. Level 1 has the averages of pairs: 3, 7, 2, 4. Level 2 has 5 and 3. Level 3 has one value, 4, the average of all eight."></svg></div>
+<figcaption>Figure 2. The levels of a small texture. Each value is the average of the two above it. A pixel that covers all eight texels reads one value from level 3. It is the average of the eight: $\frac{2 + 4 + 8 + 6 + 1 + 3 + 5 + 3}{8} = 4$.</figcaption>
+</figure>
+
+
+<figure>
 <div class="svgfig" id="stBox"><svg id="stFig" role="img" aria-label="Fine stripes of a texture, and what a row of pixels shows if each pixel reads one texel or the right mip level."></svg></div>
 <div class="ctl">
   <label>texels per pixel <input id="stN" type="range" min="0.5" max="6" step="0.05" value="2.1"> <b id="stNOut"></b></label>
   <label>shift, in texels <input id="stS" type="range" min="0" max="4" step="0.05" value="0"> <b id="stSOut"></b></label>
 </div>
 <div class="panel" id="stRead"></div>
-<figcaption>Figure 1. Top: the texture, with thin lines where the pixels begin. Middle: each pixel reads the texel at its left edge, as in the table. Bottom: each pixel reads the mip level $\log_2 n$. Move the shift slowly. The false stripes in the middle row jump, although the texture moved by less than a pixel.</figcaption>
+<figcaption>Figure 3. Top: the texture, with thin lines where the pixels begin. Middle: each pixel reads the texel at its left edge, as in the table. Bottom: each pixel reads the mip level $\log_2 n$. Move the shift slowly. The false stripes in the middle row jump, although the texture moved by less than a pixel.</figcaption>
 </figure>
 
 <h2 id="3">3. Two neighbors</h2>
@@ -99,6 +111,12 @@ $$\text{sideways} = \varepsilon\;\frac{r\,|\sin\phi|}{\sin\alpha}.$$
 <p>An example. The camera is at $r_c = 10.98$, and the ray starts at $\alpha = 17°$. Above the hole, at $\phi = 90°$, it is at $r = 2.574$. Then $\chi = \frac{0.00107}{0.2924} = 0.00366$, and the pixel is $0.00366\cdot2.574 = 0.0094$ wide there.</p>
 <p>And behind the hole, at $\phi = 180°$, the sine is zero. All the turned rays meet in one point on the line. This is why a star that is exactly behind the hole appears as a whole ring, the Einstein ring (lesson <a href="B_08_light_around_black_hole.html#4">B8</a>).</p>
 
+<figure>
+<div class="svgfig" id="whlBox"><svg id="whlFig" role="img" aria-label="Left: the sheet from the side. The ray goes over the black hole, 2.574 above the line from the camera to the hole, and crosses the line behind the hole. Right: seen along the line. When the sheet turns by chi, a point at the distance 0.2924 moves by 0.00107, and a point at 2.574 moves by 0.0094."></svg></div>
+<figcaption>Figure 4. Left: our ray on its sheet, to scale. Right: the same thing seen along the line, from the camera. The sheet turns like a spoke of a wheel. The farther a point is from the line, the more it moves. (The angle $\chi$ is drawn 60 times larger.)</figcaption>
+</figure>
+
+
 <h2 id="5">5. On the same sheet: the equation of the neighbor</h2>
 
 <p>Now the second neighbor. Its path obeys the same orbit equation, only with slightly different numbers. Let our ray have $u$, and the neighbor $u + \delta u$. What is the equation for the difference $\delta u$?</p>
@@ -115,12 +133,24 @@ $$\underbrace{\tfrac32\left(u^2 + 2u\,\delta u + \delta u^2\right) - (u + \delta
 $$\delta u'' = (3u - 1)\,\delta u.$$
 </div>
 <p>With our numbers: $(1.5 - 1)\cdot0.01 = 0.005$. Together with the dropped 0.00015 it is exactly the 0.00515 from above.</p>
+
+<figure>
+<div class="svgfig" id="difBox"><svg id="difFig" role="img" aria-label="Left: the curve of the second derivative over u, with our ray at 0.5. Right: the same place magnified. From u = 0.5 to 0.51 the straight line rises by 0.005, and the curve by 0.00015 more."></svg></div>
+<figcaption>Figure 5. Left: $u'' = \frac32u^2 - u$ as a curve, with our ray. Right: the small red frame, magnified. The step of 0.01 to the neighbor changes $u''$ by 0.005 along the straight line. The curve is only 0.00015 higher. This is the term that we drop.</figcaption>
+</figure>
+
 <p>Look at the bracket. It tells what gravity does with two neighbors:</p>
 <ul>
 <li><b>Far away</b>, $u$ is small, and the bracket is nearly $-1$. This is the equation $\delta u'' = -\delta u$ of straight lines.</li>
 <li><b>Inside of $r = 3$</b>, $u$ is larger than $\frac13$, and the bracket is positive. The larger the difference, the faster it grows. The rays are driven apart.</li>
 <li><b>On the photon sphere</b>, $u = \frac23$, and the bracket is exactly 1. The function whose second derivative is the function itself is $e^\phi$ (lesson <a href="A_19_integrals_and_logarithm.html">A19</a>). In half a turn, $\phi = \pi$, it grows by the factor $e^\pi = 23.1$. This is the number of lesson <a href="B_08_light_around_black_hole.html#5">B8</a>: each image of the disk is about 23 times thinner than the one before. Here is the reason.</li>
 </ul>
+
+<figure>
+<div class="svgfig" id="brkBox"><svg id="brkFig" role="img" aria-label="Left: the line 3u minus 1. It is minus 1 far away, 0 at r = 3 and plus 1 on the photon sphere. Right: the curve e to the phi grows from 1 to 23.1 in half a turn."></svg></div>
+<figcaption>Figure 6. Left: the bracket. Blue: two neighbors are pulled together, as straight lines that cross. Red: they are driven apart. Right: the growth on the photon sphere. After half a turn, the difference is 23 times as large.</figcaption>
+</figure>
+
 <div class="callout">
 <b>The connection with chapter A.</b> Lesson <a href="A_09_riemann_tensor.html#6">A9</a> had an equation for the distance between two neighbors in curved space, with the Riemann tensor in it. This is that equation, for light around a black hole. The curvature is hidden in the $3u$.
 </div>
@@ -131,6 +161,12 @@ $$u' = \frac{\cos\alpha}{h} = \frac{\cos\alpha}{r_c\sin\alpha}.$$
 <p>How does it change with $\alpha$? This is a product of $\cos\alpha$ and $\frac{1}{\sin\alpha}$. The derivative of $\cos\alpha$ is $-\sin\alpha$. The derivative of $\frac{1}{\sin\alpha}$ is $-\frac{\cos\alpha}{\sin^2\alpha}$ (power rule and chain rule). With the product rule of lesson A1:</p>
 $$-\sin\alpha\cdot\frac{1}{\sin\alpha} - \cos\alpha\cdot\frac{\cos\alpha}{\sin^2\alpha} = -\frac{\sin^2\alpha + \cos^2\alpha}{\sin^2\alpha} = -\frac{1}{\sin^2\alpha}, \qquad\text{so}\qquad \delta u' = -\frac{1}{r_c\sin^2\alpha}\quad\text{per radian}.$$
 <p>For $\alpha = 17°$: $\sin^2\alpha = 0.0855$, and $\delta u' = -\frac{1}{10.98\cdot0.0855} = -1.065$. The minus sign says that a ray that aims farther away from the hole comes closer more slowly. We want a size, so the sign will not matter.</p>
+
+<figure>
+<div class="svgfig" id="staBox"><svg id="staFig" role="img" aria-label="Left: two rays from the camera, at 17 degrees and 0.1 radian farther out. Right: the start value over the angle. At 17 degrees the tangent falls by 0.1065 when the angle grows by 0.1 radian."></svg></div>
+<figcaption>Figure 7. Left: our ray and one that starts 0.1 radian (5.7°) farther from the hole. Right: the start value $u'$ for each angle. The slope at 17° is $-1.065$: with 0.1 radian more, the tangent falls by 0.1065.</figcaption>
+</figure>
+
 <p>In the shader we do not multiply by $\varepsilon$ yet. We follow the change <b>per radian</b>, because these numbers have a normal size, and multiply by $\varepsilon$ at the end.</p>
 
 <h3>From $\delta u$ to a size</h3>
@@ -146,7 +182,7 @@ $$\text{on the sheet} = \varepsilon\;\frac{|\delta u|}{u\sqrt{u^2 + u'^2}}.$$
   <label>angle to the hole $\alpha$ <input id="buA" type="range" min="13.9" max="21.5" step="0.1" value="17"> <b id="buAOut"></b></label>
 </div>
 <div class="panel" id="buRead"></div>
-<figcaption>Figure 2. The sheet of paper from the side. The camera is on the right, in the plane of the disk (thick lines). The blue band is a bundle 20 pixels wide. It goes over the black hole and falls on the far side of the disk. Below: the two sizes of a single pixel along the way. The last two rows of the readout compare our equation with two separate rays, half a pixel to each side.</figcaption>
+<figcaption>Figure 8. The sheet of paper from the side. The camera is on the right, in the plane of the disk (thick lines). The blue band is a bundle 20 pixels wide. It goes over the black hole and falls on the far side of the disk. Below: the two sizes of a single pixel along the way. The last two rows of the readout compare our equation with two separate rays, half a pixel to each side.</figcaption>
 </figure>
 
 <p>With $\alpha = 17°$, one pixel covers 5.9 texels in the direction of the radius when it lands on the far side of the disk. In empty space, after a path of the same length, it would be about 2 texels. And this is only the first image. A ray can also go once around the hole and land on the near side of the disk, at $\phi = 360°$. This is the thin ring next to the shadow. If it lands at the same radius, 3.47, one pixel covers 194 texels. No filter can show details there.</p>
@@ -157,7 +193,13 @@ $$\text{on the sheet} = \varepsilon\;\frac{|\delta u|}{u\sqrt{u^2 + u'^2}}.$$
 <p>Say the ray comes down at 10°, with the direction $\vect d = (0.985, -0.174, 0)$, and one arrow is $\vect a = (0.00174, 0.00985, 0)$. It is 0.01 long and perpendicular to $\vect d$. We are allowed to add any multiple of $\vect d$ to it, because this only slides it along the ray. We choose the multiple so that the height becomes zero:</p>
 $$\vect a - \frac{a_y}{d_y}\,\vect d = (0.00174,\ 0.00985,\ 0) + 0.0566\cdot(0.985,\ -0.174,\ 0) = (0.0575,\ 0,\ 0).$$
 <p>The arrow is now 5.8 times as long, the flashlight on the floor from section 1.</p>
-<p>The last step is from lengths to texels. We split the flat arrow into a part along the radius and a part around the disk (two dot products). Once around is $2\pi r$, and this is 2048 texels. From the inner to the outer edge is 8, and this is 1024 texels. So at $r = 5$, an arrow of 0.0575 along the radius covers $\frac{0.0575}{8}\cdot1024 = 7.4$ texels, and the same arrow around the disk covers $\frac{0.0575}{31.4}\cdot2048 = 3.7$ texels.</p>
+<p>The last step is from lengths to texels. We split the flat arrow into a part along the radius and a part around the disk (two dot products). Once around is $2\pi r$, and this is 2048 texels. From the inner to the outer edge is 8, and this is 1024 texels. So at $r = 5$, an arrow of 0.0575 along the radius covers $\frac{0.0575}{8}\cdot1024 = 7.4$ texels, and the same arrow around the disk covers $\frac{0.0575}{31.4}\cdot2048 = 3.75$ texels.</p>
+
+<figure>
+<div class="svgfig" id="sldBox"><svg id="sldFig" role="img" aria-label="Left: the ray comes down at 10 degrees. The arrow a stands perpendicular on it and is 0.01 long. Slid along the ray onto the disk it is 0.0575 long. Right: the texels of the disk at r = 5. The arrow covers 7.4 texels along the radius, or 3.75 around the disk."></svg></div>
+<figcaption>Figure 9. Left: the arrow $\vect a$ slides along the ray (dashed) until it lies on the disk. This is to scale. Right: the same length on the texels at $r = 5$, once along the radius and once around the disk. There the texels are about twice as long.</figcaption>
+</figure>
+
 
 <figure>
 <div id="mapHost"></div>
@@ -166,7 +208,7 @@ $$\vect a - \frac{a_y}{d_y}\,\vect d = (0.00174,\ 0.00985,\ 0) + 0.0566\cdot(0.9
   <button id="mapB" type="button">the picture</button>
 </div>
 <div class="ctl" id="mapKey"></div>
-<figcaption>Figure 3. Live, from the code of section 8. The color shows the longest side of the footprint, in texels, where the ray first meets gas. In front, a pixel covers 1 or 2 texels. In the arch above the shadow it covers 4 to 16, along the far edge where we look flat over the disk about 30, and in the thin ring more than 100. Drag to look from above: the numbers fall.</figcaption>
+<figcaption>Figure 10. Live, from the code of section 8. The color shows the longest side of the footprint, in texels, where the ray first meets gas. In front, a pixel covers 1 or 2 texels. In the arch above the shadow it covers 4 to 16, along the far edge where we look flat over the disk about 30, and in the thin ring more than 100. Drag to look from above: the numbers fall.</figcaption>
 </figure>
 
 <h2 id="7">7. Reading a long, thin patch</h2>
@@ -177,10 +219,22 @@ $$\vect a - \frac{a_y}{d_y}\,\vect d = (0.00174,\ 0.00985,\ 0) + 0.0566\cdot(0.9
 <li><b>The shortest side</b>, 2: level 1. The picture is sharp, but along the long side we read only 2 of the 16 texels. It still flickers.</li>
 <li><b>Several reads along the long side</b>, each from a fine level, and then the average. This is called <b>anisotropic filtering</b>. The graphics card can do it for us (<code>SampleGrad</code> with a sampler for it). It is the best of the three, but a single read becomes up to 8 or 16 reads.</li>
 </ul>
+
+<figure>
+<div class="svgfig" id="patBox"><svg id="patFig" role="img" aria-label="Three grids of 16 by 16 texels with the long, thin patch of the pixel in the middle. Level 4 reads the whole square. Level 1 reads only a square of 2 by 2 in the middle. Eight reads of level 1 cover exactly the patch."></svg></div>
+<figcaption>Figure 11. The three ways for a patch of 16 × 2 texels (orange). Blue is what is read.</figcaption>
+</figure>
+
 <p>Now remember where we are: in the middle of a ray march. A ray reads the texture at <i>every</i> point where it finds gas, up to a hundred times, and adds everything up. So the many reads are already there! They only all look at the same place of the patch, the middle.</p>
 <p>So we let <b>each gas sample look at another place along the long side</b>. The first one close to the middle, the next one farther out, and so on. The ray adds them up, and out comes the average over the patch.</p>
 <p>Which places? They should cover the side evenly, no matter how many samples there are. The same trick as in lesson <a href="C_13_smooth_edges.html#5">C13</a> does it in one dimension: go forward by 0.618 each time, and keep only the part after the decimal point. Starting at 0.5, this gives 0.118, 0.736, 0.354, 0.972, 0.590, 0.208, … Each new number falls into one of the largest gaps. And each pixel starts with another number, the noise of lesson C6.</p>
 <p>One more improvement. In thick gas, a ray sees only two or three samples before it is dark. Then we may get only places on the left. So each sample reads the texture <i>twice</i>: once to the left, and once the same distance to the right. Each read takes the mip level for half of the long side.</p>
+
+<figure>
+<div class="svgfig" id="sprBox"><svg id="sprFig" role="img" aria-label="Left: the places 0.118, 0.736, 0.354, 0.972, 0.590 and 0.208 on a line from 0 to 1. Each new one falls into a large gap. Right: for three samples and for the place 1, two reads lie on both sides of the center of the patch. Each covers half of the long side."></svg></div>
+<figcaption>Figure 12. Left: the first six places, one after the other. The new one is orange. Right: the long side of the patch (frame) with the two reads of a sample. Each covers half of the side. The last row is the largest possible shift. Then the two reads just touch the ends.</figcaption>
+</figure>
+
 
 <figure>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -193,7 +247,7 @@ $$\vect a - \frac{a_y}{d_y}\,\vect d = (0.00174,\ 0.00985,\ 0) + 0.0566\cdot(0.9
   <button id="arC" type="button">64 rays per pixel</button>
   <label><input id="arMove" type="checkbox" checked> turn the disk</label>
 </div>
-<figcaption>Figure 4. Live. A small window at the top of the arch above the shadow, with the pixels of a full HD picture, magnified. The streaks have more contrast here than usual. Left, the texture is read without a footprint: a pattern of short dashes that is not in the texture, and it runs and flickers when the disk turns. On the right you can choose. "64 rays per pixel" is the correct picture. Stop the disk to compare the details.</figcaption>
+<figcaption>Figure 13. Live. A small window at the top of the arch above the shadow, with the pixels of a full HD picture, magnified. The streaks have more contrast here than usual. Left, the texture is read without a footprint: a pattern of short dashes that is not in the texture, and it runs and flickers when the disk turns. On the right you can choose. "64 rays per pixel" is the correct picture. Stop the disk to compare the details.</figcaption>
 </figure>
 
 <h2 id="8">8. The code</h2>
@@ -287,6 +341,12 @@ float DiskLuminanceFiltered(float2 uv, float3 p, float r, float3 dir)
 <tr><td>From the side</td><td class="num">4.0</td><td class="num">1.6</td><td class="num"><b>1.3</b></td><td class="num">1.5</td></tr>
 <tr><td>Time per frame, usual view</td><td class="num">2.9 ms</td><td class="num">3.3 ms</td><td class="num">6.7 ms</td><td class="num">3.5 ms</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="cmpBox"><svg id="cmpFig" role="img" aria-label="The four ways as points, with the time per frame to the right and the error upward. One texel: 2.9 milliseconds and error 2.8. Longest side: 3.3 and 2.2. Spread: 3.5 and 1.7. Anisotropic: 6.7 and 1.9."></svg></div>
+<figcaption>Figure 14. The usual view: the first and the last row of the table. Good is on the left and at the bottom. The spread reads (green) are there.</figcaption>
+</figure>
+
 <p>The spread reads are as good as the real anisotropic filter. But they cost 0.3 to 0.5 ms, not 1 to 4 ms. Most of this time is the footprint itself. The simple mip level from the longest side needs it too, and costs 0.2 to 0.4 ms.</p>
 <p>And the flicker? We let the disk turn at its normal speed, one turn in ten seconds. In each frame we compared the picture with the correct one, and looked at how much the error jumps from one frame to the next:</p>
 <div class="tablewrap"><table>
@@ -320,6 +380,12 @@ float SkyLevel(float3 ex, float3 dir, float u, float w, float du, float dw,
     return max(0.0, 0.5 * log2(skyArea / texelArea));
 }</code></pre>
 <p>Some values for our camera, as the area of sky per area of the pixel: 1.7 at $\alpha = 25°$, 11 at 20°, 40 at 17°, 191 at 14.5°, and 4700 at 13.7°, right next to the shadow. There, one pixel sees a piece of sky as large as 4700 pixels without the black hole. (The sky texture needs mip maps for this too.)</p>
+
+<figure>
+<div class="svgfig" id="skyBox"><svg id="skyFig" role="img" aria-label="Five squares to scale, compared to one pixel. Their areas are 1.7, 11, 40, 191 and 4700 pixels."></svg></div>
+<figcaption>Figure 15. The piece of sky that one pixel sees, drawn as a square. The small orange square in the corner of each is the pixel itself.</figcaption>
+</figure>
+
 
 <h2 id="11">11. Check yourself</h2>
 
@@ -403,6 +469,7 @@ $$23.1\cdot23.1\cdot23.1 = 12\,300.$$
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/bluenoise.js"></script>
 <script src="assets/bhrender.js"></script>
 <script>
@@ -417,7 +484,7 @@ function c14Gray(v) {
   return 'rgb(' + g + ',' + Math.round(g * 0.95) + ',' + Math.round(g * 0.85) + ')';
 }
 
-// ---------------------------------------------------------------- Figure 1: stripes, pixels and mip levels
+// ---------------------------------------------------------------- Figure 3: stripes, pixels and mip levels
 
 var ST_PIXELS = 32;
 
@@ -503,7 +570,7 @@ function stFmt(v) {
   return Number(v).toFixed(2);
 }
 
-// ---------------------------------------------------------------- Figure 2: a bundle of rays over the hole
+// ---------------------------------------------------------------- Figure 8: a bundle of rays over the hole
 
 var BU_R = 10.98;
 var BU_PIXEL = 2 * Math.tan(Math.PI / 6) / 1080;
@@ -627,7 +694,7 @@ function buFmt(v) {
   return Number(v).toFixed(1) + '°';
 }
 
-// ---------------------------------------------------------------- Figures 3 and 4: live pictures
+// ---------------------------------------------------------------- Figures 10 and 13: live pictures
 
 BH_DISK = { W: 2048, H: 1024, layers: 6, gain: 0.8 };
 
@@ -698,7 +765,401 @@ function arInit() {
 
 // ---------------------------------------------------------------- start
 
+// ---------------------------------------------------------------- Figure 1: how large is a pixel?
+
+function epsDraw() {
+  var svg = document.getElementById('epsFig');
+  var W = pnFree(svg, 240);
+  var i;
+  // left: the picture at the distance 1
+  var v = pnOwn(14, 128, 150);
+  var t = Math.tan(Math.PI / 6);
+  pnTitle(svg, { left: 0 }, 'The picture at the distance 1', 'var(--ink)');
+  fgPath(svg, [[pnX(v, 0), pnY(v, 0)], [pnX(v, 1), pnY(v, t)], [pnX(v, 1), pnY(v, -t)]], { close: true, fill: 'var(--blue)', fillOpacity: 0.12, stroke: 'var(--blue)', width: 1.4 });
+  pnLine(svg, v, 0, 0, 1, 0, 'var(--muted)', 1.4, { dash: '4 3' });
+  for (i = 0; i <= 27; i++) {
+    fgLine(svg, pnX(v, 1), pnY(v, t - 2 * t * i / 27), pnX(v, 1) + 6, pnY(v, t - 2 * t * i / 27), 'var(--blue)', 1);
+  }
+  pnLine(svg, v, 1, t, 1, -t, 'var(--blue)', 3);
+  fgPath(svg, pnArc(v, 0.26, -Math.PI / 6, Math.PI / 6), { stroke: 'var(--ink)', width: 1.6 });
+  pnDot(svg, v, 0, 0, 5.5, 'var(--ink)');
+  pnLabel(svg, v, 0.3, 0.05, 0, 0, '60°', 'var(--ink)', 14, 'start', 700);
+  pnLabel(svg, v, 0.62, 0, 0, 18, '1', 'var(--muted)', 14, 'middle', 700);
+  pnLabel(svg, v, 1, 0, 13, -4, '1.155', 'var(--blue)', 15, 'start', 700);
+  pnLabel(svg, v, 1, 0, 13, 15, '1080 rows', 'var(--blue)', 13, 'start');
+  // right: the texels of the disk from the side
+  var x = 272;
+  var q = (W - x) / 17;
+  var y = 186;
+  var wide = 1.3685;
+  var s = Math.sin(Math.PI / 18);
+  var c = Math.cos(Math.PI / 18);
+  pnTitle(svg, { left: x }, 'One pixel at the distance 10', 'var(--ink)');
+  for (i = 0; i < 17; i++) {
+    pnRect(svg, x + i * q, y, q, 13, 'var(--gold)', i % 2 ? 0.45 : 1);
+  }
+  pnRect(svg, x + (1.8 - wide / 2) * q, 34, wide * q, y - 34, 'var(--blue)', 0.35);
+  pnSpan(svg, x + (1.8 - wide / 2) * q, y + 22, x + (1.8 + wide / 2) * q, y + 22, 'var(--blue)', 2.2);
+  pnSay(svg, x + 1.8 * q, y + 45, '1.4 texels', 'var(--blue)', 'middle', 14.5);
+  var a = 5;
+  var b = 5 + wide / s;
+  fgPath(svg, [[x + a * q, y], [x + 17 * q, y - (17 - a) * q * s / c], [x + 17 * q, y - (17 - b) * q * s / c], [x + b * q, y]], { close: true, fill: 'var(--blue)', fillOpacity: 0.35, stroke: 'none', width: 0 });
+  pnSpan(svg, x + a * q, y + 22, x + b * q, y + 22, 'var(--blue)', 2.2);
+  pnSay(svg, x + (a + b) / 2 * q, y + 45, '8 texels', 'var(--blue)', 'middle', 14.5);
+  pnSay(svg, x + 16.95 * q, y - 4, '10°', 'var(--ink)', 'end', 13);
+  pnHint(svg, x + 3.2 * q, 54, 'from straight above', 'start');
+  pnHint(svg, x + 9.4 * q, 112, 'flat', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 2: smaller copies with averages
+
+function mipDraw() {
+  var svg = document.getElementById('mipFig');
+  var W = pnFree(svg, 226);
+  var rows = [[2, 4, 8, 6, 1, 3, 5, 3], [3, 7, 2, 4], [5, 3], [4]];
+  var x = 76;
+  var c = (W - x - 176) / 8;
+  var i;
+  var j;
+  pnSpan(svg, x, 12, x + 8 * c, 12, 'var(--orange)', 2.4);
+  pnSay(svg, x + 8 * c + 14, 17, 'one pixel: 8 texels', 'var(--orange)', 'start', 14.5);
+  for (j = 0; j < 4; j++) {
+    var y = 26 + 51 * j;
+    var w = 8 * c / rows[j].length;
+    pnSay(svg, x - 12, y + 26, 'level ' + j, 'var(--ink)', 'end', 14);
+    for (i = 0; i < rows[j].length; i++) {
+      var value = rows[j][i];
+      fgEl('rect', { x: x + i * w, y: y, width: w, height: 40, fill: c14Gray(value / 10), stroke: 'var(--muted)', 'stroke-width': 1.2 }, svg);
+      pnOn(svg, x + (i + 0.5) * w, y + 26, String(value), value > 4 ? '#1b1b1b' : '#fff', 'middle', 16);
+      if (j > 0) {
+        fgLine(svg, x + (i + 0.25) * w, y - 11, x + (i + 0.42) * w, y - 1, 'var(--muted)', 1.6);
+        fgLine(svg, x + (i + 0.75) * w, y - 11, x + (i + 0.58) * w, y - 1, 'var(--muted)', 1.6);
+      }
+    }
+  }
+  pnSay(svg, x + 8 * c + 14, 205, 'log_{2} 8 = 3: read this', 'var(--orange)', 'start', 14.5);
+}
+
+// ---------------------------------------------------------------- Figure 4: turn the sheet
+
+function whlDraw() {
+  var svg = document.getElementById('whlFig');
+  var W = pnFree(svg, 250);
+  var v = pnOwn(140, 150, 27);
+  v.x0 = -5.1;
+  v.x1 = 12;
+  v.y0 = -2.6;
+  v.y1 = 5;
+  pnTitle(svg, { left: 0 }, 'The sheet from the side', 'var(--ink)');
+  pnLine(svg, v, -5.1, 0, 10.98, 0, 'var(--muted)', 1.4, { dash: '5 4' });
+  pnHole(svg, v);
+  pnLine(svg, v, 0, 0, 0, 2.574, 'var(--green)', 2.6);
+  pnBeam(svg, v, pnLight(10.98, 17 * Math.PI / 180, 11, 1), 1, 'var(--blue)', 2.4);
+  pnDot(svg, v, 0, 2.574, 5.5, 'var(--green)');
+  pnDot(svg, v, -3.468, 0, 5.5, 'var(--red)');
+  pnDot(svg, v, 10.98, 0, 5.5, 'var(--ink)');
+  fgPath(svg, pnArc(v, 3.4, Math.PI, Math.PI * (1 - 17 / 180), [10.98, 0]), { stroke: 'var(--ink)', width: 1.6 });
+  pnLabel(svg, v, 7.4, 0.42, -4, 0, '17°', 'var(--ink)', 14, 'end', 700);
+  pnLabel(svg, v, 0, 1.7, 9, 0, '2.574', 'var(--green)', 15, 'start', 700);
+  pnLabel(svg, v, 10.98, 0, 4, 24, 'camera', 'var(--ink)', 13.5, 'middle');
+  pnLabel(svg, v, -3.468, 0, 14, 48, 'all turned rays meet here', 'var(--red)', 14, 'start', 700);
+  pnLine(svg, v, -3.4, -0.25, -2.95, -1.35, 'var(--red)', 1.4);
+  // right: the wheel
+  var m = pnOwn(W - 214, 226, 62);
+  var turn = 0.00366 * 60;
+  var i;
+  pnTitle(svg, { left: W - 262 }, 'Seen along the line', 'var(--ink)');
+  function spoke(r, a) {
+    return [r * Math.sin(a), r * Math.cos(a)];
+  }
+  for (i = 0; i < 2; i++) {
+    var p = spoke(2.95, i * turn);
+    pnLine(svg, m, 0, 0, p[0], p[1], 'var(--blue)', i === 0 ? 2.6 : 1.8, i === 0 ? {} : { dash: '6 4' });
+  }
+  fgPath(svg, pnArc(m, 2.574, Math.PI / 2, Math.PI / 2 - turn), { stroke: 'var(--green)', width: 4 });
+  fgPath(svg, pnArc(m, 0.2924, Math.PI / 2, Math.PI / 2 - turn), { stroke: 'var(--orange)', width: 4 });
+  fgPath(svg, pnArc(m, 1.25, Math.PI / 2, Math.PI / 2 - turn), { stroke: 'var(--ink)', width: 1.4 });
+  pnDot(svg, m, 0, 0, 4.5, 'var(--ink)');
+  pnLabel(svg, m, 0.62, 2.5, 6, 4, '0.0094', 'var(--green)', 15, 'start', 700);
+  pnLabel(svg, m, 0.62, 2.5, 6, 22, '2.574 from the line', 'var(--green)', 13, 'start');
+  pnLabel(svg, m, 0.3, 1.25, 4, 5, 'χ = 0.00366', 'var(--ink)', 14, 'start', 700);
+  pnLabel(svg, m, 0.2, 0.3, 0, 0, '0.00107', 'var(--orange)', 15, 'start', 700);
+  pnLabel(svg, m, 0.2, 0.3, 0, 17, '0.2924 from the line', 'var(--orange)', 13, 'start');
+}
+
+// ---------------------------------------------------------------- Figure 5: the equation for the difference
+
+function difSecond(u) {
+  return 1.5 * u * u - u;
+}
+
+function difDraw() {
+  var svg = document.getElementById('difFig');
+  var W = pnFree(svg, 250);
+  var a = pnGraph(svg, { left: 0, x: 48, y: 36, w: 262, h: 172 }, 'The curve *u*′′', 0, 0.8, -0.2, 0.2, [0, 0.2, 0.4, 0.6, 0.8], [-0.2, -0.1, 0, 0.1, 0.2], '*u*');
+  fgLine(svg, a.x(0), a.y(0), a.x(0.8), a.y(0), 'var(--axis)', 1.4);
+  fgPath(svg, pnCurve(a, difSecond, 0, 0.8), { stroke: 'var(--blue)', width: 2.8 });
+  pnFrame(svg, a.x(0.5) - 7, a.y(-0.125) - 7, 14, 14, 'var(--red)', 1.8);
+  fgCircle(svg, a.x(0.5), a.y(-0.125), 3.6, { fill: 'var(--ink)' });
+  pnNote(svg, a, 0.5, -0.125, 14, 12, '(0.5, −0.125)', 'var(--ink)', 'start', 13.5);
+  var b = pnGraph(svg, { left: 366, x: 428, y: 36, w: W - 428 - 88, h: 172 }, 'The red frame, magnified', 0.4985, 0.5118, -0.1262, -0.1187, [0.5, 0.51], [-0.125, -0.12], '*u*');
+  fgPath(svg, [[b.x(0.5), b.y(-0.125)], [b.x(0.51), b.y(-0.125)]], { stroke: 'var(--muted)', width: 2 });
+  fgPath(svg, pnCurve(b, difSecond, 0.4985, 0.5118), { stroke: 'var(--blue)', width: 2.8 });
+  fgLine(svg, b.x(0.5), b.y(-0.125), b.x(0.51), b.y(-0.12), 'var(--orange)', 2.2, { dash: '6 4' });
+  fgLine(svg, b.x(0.51), b.y(-0.125), b.x(0.51), b.y(-0.12), 'var(--orange)', 4);
+  fgLine(svg, b.x(0.51), b.y(-0.12), b.x(0.51), b.y(-0.11985), 'var(--red)', 7);
+  fgCircle(svg, b.x(0.5), b.y(-0.125), 5, { fill: 'var(--ink)' });
+  pnNote(svg, b, 0.505, -0.125, 0, 18, '0.01', 'var(--muted)', 'middle', 14.5);
+  pnNote(svg, b, 0.51, -0.1226, 9, 5, '0.005', 'var(--orange)', 'start', 14.5);
+  pnNote(svg, b, 0.51, -0.11985, 12, 8, '+ 0.00015', 'var(--red)', 'start', 14.5);
+}
+
+// ---------------------------------------------------------------- Figure 6: the bracket 3u - 1
+
+function brkLine(u) {
+  return 3 * u - 1;
+}
+
+function brkDraw() {
+  var svg = document.getElementById('brkFig');
+  var W = pnFree(svg, 256);
+  var a = pnGraph(svg, { left: 0, x: 40, y: 36, w: 380, h: 178 }, 'The bracket 3*u* − 1', 0, 0.8, -1.3, 1.5, [0, 0.2, 0.4, 0.6, 0.8], [-1, 0, 1], '*u*');
+  pnArea(svg, a, brkLine, 0, 1 / 3, 'var(--blue)', 0.22);
+  pnArea(svg, a, brkLine, 1 / 3, 0.8, 'var(--red)', 0.2);
+  fgLine(svg, a.x(0), a.y(0), a.x(0.8), a.y(0), 'var(--ink)', 1.4);
+  fgPath(svg, pnCurve(a, brkLine, 0, 0.8), { stroke: 'var(--ink)', width: 2.6 });
+  fgCircle(svg, a.x(0), a.y(-1), 5.5, { fill: 'var(--blue)' });
+  fgCircle(svg, a.x(1 / 3), a.y(0), 5.5, { fill: 'var(--ink)' });
+  fgCircle(svg, a.x(2 / 3), a.y(1), 5.5, { fill: 'var(--red)' });
+  pnNote(svg, a, 0, -1, 14, 12, 'far away', 'var(--blue)', 'start', 13.5);
+  pnNote(svg, a, 1 / 3, 0, 8, 20, '*r* = 3', 'var(--ink)', 'start', 13.5);
+  pnNote(svg, a, 2 / 3, 1, -12, -4, 'photon sphere, *r* = 1.5', 'var(--red)', 'end', 13.5);
+  pnNote(svg, a, 0.1, -0.28, 0, 0, 'together', 'var(--blue)', 'middle', 14);
+  pnNote(svg, a, 0.65, 0.35, 0, 0, 'apart', 'var(--red)', 'middle', 14);
+  var b = pnGraph(svg, { left: 474, x: 508, y: 36, w: W - 508 - 20, h: 178 }, 'On the photon sphere: *e*^{φ}', 0, 3.3, 0, 25, [0, 1, 2, 3], [0, 5, 10, 15, 20, 25], 'angle φ');
+  fgPath(svg, pnCurve(b, Math.exp, 0, Math.PI), { stroke: 'var(--red)', width: 2.8 });
+  fgCircle(svg, b.x(0), b.y(1), 5.5, { fill: 'var(--red)' });
+  fgCircle(svg, b.x(Math.PI), b.y(23.14), 5.5, { fill: 'var(--red)' });
+  pnNote(svg, b, 0, 1, 8, -8, '1', 'var(--red)', 'start', 14.5);
+  pnNote(svg, b, Math.PI, 23.14, -12, 5, 'half a turn: 23.1', 'var(--red)', 'end', 14.5);
+}
+
+// ---------------------------------------------------------------- Figure 7: the start value of the neighbor
+
+function staStart(degrees) {
+  var a = degrees * Math.PI / 180;
+  return Math.cos(a) / (10.98 * Math.sin(a));
+}
+
+function staDraw() {
+  var svg = document.getElementById('staFig');
+  var W = pnFree(svg, 250);
+  var v = pnOwn(64, 172, 24);
+  v.x0 = -2.6;
+  v.x1 = 12;
+  v.y0 = -2;
+  v.y1 = 5.6;
+  var step = 0.1 * 180 / Math.PI;
+  pnTitle(svg, { left: 0 }, 'Two rays', 'var(--ink)');
+  pnLine(svg, v, 0, 0, 10.98, 0, 'var(--muted)', 1.4, { dash: '4 3' });
+  pnHole(svg, v);
+  pnBeam(svg, v, pnLight(10.98, 17 * Math.PI / 180, 11, 1), 1, 'var(--blue)', 2.4);
+  pnBeam(svg, v, pnLight(10.98, (17 + step) * Math.PI / 180, 11, 1), 1, 'var(--purple)', 2.4);
+  pnDot(svg, v, 10.98, 0, 5.5, 'var(--ink)');
+  pnLabel(svg, v, 10.98, 0, 0, 24, 'camera', 'var(--ink)', 13.5, 'middle');
+  pnLabel(svg, v, 5.2, 1.1, 0, 4, '17°', 'var(--blue)', 14.5, 'middle', 700);
+  pnLabel(svg, v, 5.6, 2.75, 0, 0, '22.7°', 'var(--purple)', 14.5, 'middle', 700);
+  var s = pnGraph(svg, { left: 404, x: 444, y: 36, w: W - 444 - 12, h: 172 }, 'The start value *u*′', 10, 34, 0, 0.55, [10, 17, 22.7, 30], [0, 0.1, 0.2, 0.3, 0.4, 0.5], 'angle α, in degrees');
+  fgPath(svg, pnCurve(s, staStart, 10, 34), { stroke: 'var(--muted)', width: 2.6 });
+  var y0 = staStart(17);
+  fgPath(svg, [[s.x(17), s.y(y0)], [s.x(17 + step), s.y(y0)], [s.x(17 + step), s.y(y0 - 0.1065)]], { stroke: 'var(--ink)', width: 1.6, dash: '4 3' });
+  fgArrow(svg, s.x(17), s.y(y0), s.x(17 + step), s.y(y0 - 0.1065), 'var(--orange)', 3, 11);
+  fgCircle(svg, s.x(17), s.y(y0), 6, { fill: 'var(--blue)' });
+  fgCircle(svg, s.x(17 + step), s.y(staStart(17 + step)), 5, { fill: 'var(--purple)' });
+  pnNote(svg, s, 17 + step / 2, y0, 2, -9, '0.1 radian', 'var(--ink)', 'middle', 13.5);
+  pnNote(svg, s, 17 + step, y0 - 0.045, 9, 5, '−0.1065', 'var(--ink)', 'start', 13.5);
+  pnNote(svg, s, 17, y0 - 0.1, -4, 24, 'slope −1.065', 'var(--orange)', 'middle', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 9: slide the arrow onto the disk
+
+function sldDraw() {
+  var svg = document.getElementById('sldFig');
+  var W = pnFree(svg, 246);
+  var v = pnOwn(46, 176, 5900);
+  pnTitle(svg, { left: 0 }, 'Slide it along the ray', 'var(--ink)');
+  pnRect(svg, 0, 176, 420, 10, 'var(--gold)', 0.8);
+  fgLine(svg, pnX(v, 0) - 5.67 * 8, 176 - 8, pnX(v, 0), 176, 'var(--blue)', 2);
+  pnLine(svg, v, -0.0072, 0.01143, 0.00174, 0.00985, 'var(--blue)', 2);
+  pnLine(svg, v, 0.00174, 0.00985, 0.0575, 0, 'var(--blue)', 2, { dash: '6 4' });
+  pnArrow(svg, v, 0, 0, 0.00174, 0.00985, 'var(--orange)', 3.4, 12);
+  pnArrow(svg, v, 0, 0, 0.0575, 0, 'var(--green)', 3.4, 13);
+  fgPath(svg, pnArc(v, 0.0145, Math.PI, Math.PI * (1 - 10 / 180), [0.0575, 0]), { stroke: 'var(--ink)', width: 1.6 });
+  pnLabel(svg, v, 0.00174, 0.00985, 4, -12, '*a*: 0.01 long', 'var(--orange)', 14.5, 'start', 700);
+  pnLabel(svg, v, 0.029, 0, 0, 30, '0.0575 long, 5.8 times as much', 'var(--green)', 14.5, 'middle', 700);
+  pnLabel(svg, v, 0.0425, 0.0008, -4, 0, '10°', 'var(--ink)', 14, 'end', 700);
+  pnLabel(svg, v, 0.03, 0.0052, 6, -6, 'the ray', 'var(--blue)', 13.5, 'start');
+  // right: the texels at r = 5
+  var k = 0.0575;
+  var tr = 8 / 1024;
+  var ta = 2 * Math.PI * 5 / 2048;
+  var m = 3050;
+  var x = W - 9 * tr * m - 58;
+  var y = 34;
+  var i;
+  var j;
+  pnTitle(svg, { left: x }, 'The texels at *r* = 5', 'var(--ink)');
+  for (i = 0; i < 9; i++) {
+    for (j = 0; j < 4; j++) {
+      fgEl('rect', { x: x + i * tr * m, y: y + j * ta * m, width: tr * m, height: ta * m, fill: 'var(--gold)', 'fill-opacity': (i + j) % 2 ? 0.18 : 0.42, stroke: 'var(--muted)', 'stroke-width': 0.8 }, svg);
+    }
+  }
+  var bottom = y + 4 * ta * m;
+  fgArrow(svg, x, bottom, x + k * m, bottom, 'var(--green)', 3.6, 13);
+  fgArrow(svg, x, bottom, x, bottom - k * m, 'var(--green)', 3.6, 13);
+  pnSay(svg, x + k * m / 2, bottom + 21, 'along the radius: 7.4 texels', 'var(--green)', 'middle', 14);
+  pnSay(svg, x - 10, y + 60, 'around:', 'var(--green)', 'end', 14);
+  pnSay(svg, x - 10, y + 78, '3.75 texels', 'var(--green)', 'end', 14);
+}
+
+// ---------------------------------------------------------------- Figure 11: a long, thin patch
+
+function patDraw() {
+  var svg = document.getElementById('patFig');
+  var W = pnFree(svg, 240);
+  var c = 11;
+  var side = 16 * c;
+  var gap = (W - 3 * side) / 2;
+  var titles = ['Longest side: level 4', 'Shortest side: level 1', 'Several reads'];
+  var notes = ['reads much too much', 'misses most of the patch', 'fits, but costs 8 reads'];
+  var colors = ['var(--red)', 'var(--red)', 'var(--green)'];
+  var i;
+  var j;
+  for (j = 0; j < 3; j++) {
+    var x = j * (side + gap);
+    var y = 30;
+    pnTitle(svg, { left: x }, titles[j], 'var(--ink)');
+    pnRect(svg, x, y, side, side, 'var(--muted)', 0.08);
+    for (i = 0; i <= 16; i++) {
+      fgLine(svg, x + i * c, y, x + i * c, y + side, 'var(--grid)', 1);
+      fgLine(svg, x, y + i * c, x + side, y + i * c, 'var(--grid)', 1);
+    }
+    if (j === 0) {
+      pnRect(svg, x, y, side, side, 'var(--blue)', 0.45);
+    }
+    if (j === 1) {
+      pnRect(svg, x + 7 * c, y + 7 * c, 2 * c, 2 * c, 'var(--blue)', 0.75);
+    }
+    if (j === 2) {
+      for (i = 0; i < 8; i++) {
+        pnRect(svg, x + 2 * i * c + 1.5, y + 7 * c + 1.5, 2 * c - 3, 2 * c - 3, 'var(--blue)', 0.75);
+      }
+    }
+    pnFrame(svg, x, y + 7 * c, side, 2 * c, 'var(--orange)', 2.6);
+    pnSay(svg, x + side / 2, y + side + 24, notes[j], colors[j], 'middle', 14);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 12: another place for every sample
+
+function sprDraw() {
+  var svg = document.getElementById('sprFig');
+  var W = pnFree(svg, 226);
+  var places = [];
+  var s = 0.5;
+  var i;
+  var j;
+  var x0 = 24;
+  var w = 270;
+  for (i = 0; i < 6; i++) {
+    s = (s + 0.61803399) % 1;
+    places.push(s);
+  }
+  pnTitle(svg, { left: 0 }, 'Six places from 0 to 1', 'var(--ink)');
+  for (i = 0; i < 6; i++) {
+    var y = 46 + 32 * i;
+    pnSay(svg, x0 - 10, y + 5, String(i + 1), 'var(--muted)', 'end', 13.5);
+    fgLine(svg, x0, y, x0 + w, y, 'var(--axis)', 1.6);
+    fgLine(svg, x0, y - 5, x0, y + 5, 'var(--axis)', 1.6);
+    fgLine(svg, x0 + w, y - 5, x0 + w, y + 5, 'var(--axis)', 1.6);
+    for (j = 0; j < i; j++) {
+      fgCircle(svg, x0 + places[j] * w, y, 5, { fill: 'var(--muted)', opacity: 0.6 });
+    }
+    fgCircle(svg, x0 + places[i] * w, y, 6.5, { fill: 'var(--orange)' });
+    pnSay(svg, x0 + w + 12, y + 5, places[i].toFixed(3), 'var(--orange)', 'start', 14);
+  }
+  // right: two reads per sample
+  var x = 462;
+  var long = W - x - 6;
+  var shift = [places[0], places[1], places[2], 1];
+  var names = ['0.118', '0.736', '0.354', '1'];
+  pnTitle(svg, { left: 400 }, 'Two reads, left and right of the center', 'var(--ink)');
+  for (i = 0; i < 4; i++) {
+    var top = 34 + 47 * i;
+    var d = shift[i] / 4 * long;
+    pnSay(svg, x - 12, top + 22, names[i], i === 3 ? 'var(--ink)' : 'var(--orange)', 'end', 14);
+    pnRect(svg, x + long / 4 - d, top + 2, long / 2, 14, 'var(--blue)', 0.6);
+    pnRect(svg, x + long / 4 + d, top + 18, long / 2, 14, 'var(--purple)', 0.6);
+    fgCircle(svg, x + long / 2 - d, top + 9, 4, { fill: '#fff', stroke: 'var(--blue)', width: 2 });
+    fgCircle(svg, x + long / 2 + d, top + 25, 4, { fill: '#fff', stroke: 'var(--purple)', width: 2 });
+    pnFrame(svg, x, top, long, 34, 'var(--ink)', 1.8);
+    fgLine(svg, x + long / 2, top, x + long / 2, top + 34, 'var(--ink)', 1.4, { dash: '3 3' });
+  }
+}
+
+// ---------------------------------------------------------------- Figure 14: error and time
+
+function cmpDraw() {
+  var svg = document.getElementById('cmpFig');
+  var box = pnBoxes(svg, [1], 200, 0)[0];
+  var s = pnGraph(svg, box, 'Typical error', 2.5, 7.4, 0, 3.2, [3, 4, 5, 6, 7], [0, 1, 2, 3], 'milliseconds per frame');
+  var time = [2.9, 3.3, 6.7, 3.5];
+  var error = [2.8, 2.2, 1.9, 1.7];
+  var names = ['one texel', 'longest side', 'anisotropic, 8 ×', 'spread along the patch'];
+  var colors = ['var(--red)', 'var(--orange)', 'var(--blue)', 'var(--green)'];
+  var i;
+  for (i = 0; i < 4; i++) {
+    fgLine(svg, s.x(time[i]), s.y(0), s.x(time[i]), s.y(error[i]), colors[i], 1.4, { dash: '4 3' });
+    fgCircle(svg, s.x(time[i]), s.y(error[i]), 7.5, { fill: colors[i] });
+    pnNote(svg, s, time[i], error[i], i === 2 ? 0 : 14, i === 2 ? -15 : 5, names[i], colors[i], i === 2 ? 'middle' : 'start', 14.5);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 15: the sky in one pixel
+
+function skyDraw() {
+  var svg = document.getElementById('skyFig');
+  var W = pnFree(svg, 262);
+  var area = [1.7, 11, 40, 191, 4700];
+  var names = ['25°', '20°', '17°', '14.5°', '13.7°'];
+  var p = 3;
+  var base = 214;
+  var center = [50, 160, 278, 412, W - 122];
+  var i;
+  for (i = 0; i < 5; i++) {
+    var side = Math.sqrt(area[i]) * p;
+    var x = center[i] - side / 2;
+    pnRect(svg, x, base - side, side, side, 'var(--blue)', 0.45);
+    pnFrame(svg, x, base - side, side, side, 'var(--blue)', 1.2);
+    pnRect(svg, x, base - p, p, p, 'var(--orange)', 1);
+    pnSay(svg, center[i], base + 22, names[i], 'var(--ink)', 'middle', 14);
+    pnSay(svg, i === 4 ? center[i] : center[i], i === 4 ? base - side / 2 + 5 : base - side - 10, String(area[i]), i === 4 ? 'var(--ink)' : 'var(--blue)', 'middle', 15.5);
+  }
+  pnHint(svg, 0, base + 44, 'the angle α between the ray and the direction to the hole', 'start');
+}
+
 function init() {
+  fgOnResize(document.getElementById('epsBox'), epsDraw);
+  fgOnResize(document.getElementById('mipBox'), mipDraw);
+  fgOnResize(document.getElementById('whlBox'), whlDraw);
+  fgOnResize(document.getElementById('difBox'), difDraw);
+  fgOnResize(document.getElementById('brkBox'), brkDraw);
+  fgOnResize(document.getElementById('staBox'), staDraw);
+  fgOnResize(document.getElementById('sldBox'), sldDraw);
+  fgOnResize(document.getElementById('patBox'), patDraw);
+  fgOnResize(document.getElementById('sprBox'), sprDraw);
+  fgOnResize(document.getElementById('cmpBox'), cmpDraw);
+  fgOnResize(document.getElementById('skyBox'), skyDraw);
   fgRange('stN', stFmt, stDraw);
   fgRange('stS', stFmt, stDraw);
   fgOnResize(document.getElementById('stBox'), stDraw);

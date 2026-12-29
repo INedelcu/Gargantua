@@ -58,14 +58,32 @@
 </ul>
 <p>And at 0.25? The suggestions are $+1\cdot0.25 = 0.25$ and $-1\cdot(-0.75) = 0.75$. Now 0 is closer, so its suggestion counts more. The weight of the other neighbor is $6t^5 - 15t^4 + 10t^3$, where $t$ is the distance from 0. This curve starts at 0, ends at 1, and is flat at both ends, so the noise has no kinks. At $t = 0.25$ it is 0.10. So the value is $0.90\cdot0.25 + 0.10\cdot0.75 = 0.30$.</p>
 <p>If both slopes were $+1$, the suggestions at 0.5 would be $+0.5$ and $-0.5$, and the value would be 0: the curve goes up, comes back through zero, and goes down. So random slopes make random hills and valleys, each about as wide as the distance of the whole numbers.</p>
+
+<figure>
+<div class="svgfig" id="perBox"><svg id="perFig" role="img" aria-label="Three graphs between the whole numbers 0 and 1. Left, slopes +1 and -1: the two suggestions are straight lines that meet at 0.5, and the noise between them is a hill through 0.30 at 0.25 and 0.5 at 0.5. Middle: the weight of the neighbor 1, which is 0.10 at 0.25 and one half in the middle. Right, both slopes +1: the suggestions are 0.5 and -0.5 in the middle, and the noise goes up, back through zero and down."></svg></div>
+<figcaption>Figure 1. The examples of the text. The dashed lines are the two suggestions, blue from 0 and green from 1. The orange curve is the noise. Left: slopes $+1$ and $-1$. At 0.25, the noise is close to the blue line, because 0 is nearer. Middle: the weight of the green suggestion. Right: both slopes $+1$.</figcaption>
+</figure>
+
 <p>In 3D it works in the same way. There are the 8 corners of a cube instead of 2 neighbors, and little arrows (gradients) instead of slopes.</p>
 
 <h3>Worley noise: distance to the nearest point</h3>
 <p>Steven Worley's idea (1996) is even simpler. Scatter points at random, one in each cell. The value is the distance to the nearest point. Turn it around, $1 - \text{distance}$, and there is a round bump at every point. Where two bumps meet, there is a sharp crease. It looks like cauliflower, and also like the top of a summer cloud.</p>
 <p>An example: the points lie at 0.3, 1.8 and 2.4. At the place 1, the distances are 0.7, 0.8 and 1.4. The nearest is 0.7 away, so the value is $1 - 0.7 = 0.3$. At the place 0.3 it is 1, the top of a bump.</p>
 
+<figure>
+<div class="svgfig" id="worBox"><svg id="worFig" role="img" aria-label="Three points at 0.3, 1.8 and 2.4 on a line, and over each of them a bump of the height 1 with straight sides. The highest one counts. At the place 1, the distances are 0.7, 0.8 and 1.4, and the value is 0.3."></svg></div>
+<figcaption>Figure 2. Worley noise on a line. Over every point there is a bump, and the highest one counts (orange). At the place 1, the nearest point is 0.7 away, so the value is 0.3. The green arrows are the three distances. In 2D and 3D, the straight sides become round.</figcaption>
+</figure>
+
+
 <h3>Several sizes at once</h3>
 <p>Real clouds have large lumps, with smaller ones on them, and even smaller ones on those. So we add the same noise again with half the size and half the height, and again. This sum is called <b>fBm</b> (fractional Brownian motion). If the three noises have the values 0.4, 0.2 and $-0.4$ at some place, the sum is $0.4 + \frac12\cdot0.2 + \frac14\cdot(-0.4) = 0.4$.</p>
+
+<figure>
+<div class="svgfig" id="fbmBox"><svg id="fbmFig" role="img" aria-label="Four curves below each other. The first noise has large lumps, the second is half as wide and half as high, the third a quarter. At the marked place they are 0.4, 0.1 and -0.1. The sum below is 0.4 there, a large lump with smaller ones on it."></svg></div>
+<figcaption>Figure 3. The same noise in three sizes, and the sum. At the marked place, the second noise has the value 0.2, but it counts only half, and the third has $-0.4$ and counts a quarter. The large lumps come from the first noise, the rough surface from the other two.</figcaption>
+</figure>
+
 
 <h2 id="2">2. From noise to clouds</h2>
 
@@ -77,13 +95,19 @@
 </ol>
 
 <figure>
+<div class="svgfig" id="lifBox"><svg id="lifFig" role="img" aria-label="A bar from 0 to 1. The Worley noise fills it up to 0.6. Of the 0.4 that are missing, the Perlin noise 0.5 fills one half, so the result is 0.8."></svg></div>
+<figcaption>Figure 4. Step 1 with the numbers. The Worley noise fills 0.6 of the bar, so 0.4 is still empty. The Perlin noise says which part of the empty rest to fill. Here it is one half.</figcaption>
+</figure>
+
+
+<figure>
 <canvas id="nzCanvas" class="c7canvas" width="1000" height="300" role="img" aria-label="Four slices of the 3D noise side by side: Perlin fBm, Worley fBm, Perlin-Worley, and the eroded billow noise."></canvas>
 <div class="ctl">
   <label>slice through the texture, z <input id="nzZ" type="range" min="0" max="63" step="1" value="20"> <b id="nzZOut"></b></label>
   <label><input id="nzT" type="checkbox"> show 2 × 2 tiles</label>
 </div>
 <div class="panel" id="nzRead"></div>
-<figcaption>Figure 1. The steps of the recipe, on one slice through the 3D noise: Perlin, Worley, the mix, and the final result with eaten edges. This page has just calculated it. Move through the slices, and switch on "2 × 2 tiles": four copies lie next to each other, and you cannot see where they meet.</figcaption>
+<figcaption>Figure 5. The steps of the recipe, on one slice through the 3D noise: Perlin, Worley, the mix, and the final result with eaten edges. This page has just calculated it. Move through the slices, and switch on "2 × 2 tiles": four copies lie next to each other, and you cannot see where they meet.</figcaption>
 </figure>
 
 <details class="worked"><summary>The formula for step 2</summary>
@@ -91,12 +115,24 @@
 $$n = \text{saturate}\!\left(\frac{m - w + 1}{2 - w}\right).$$
 <p>Read it like this: take the range from $w - 1$ to 1, and stretch it so that it goes from 0 to 1. The width of this range is $1 - (w - 1) = 2 - w$, and $m$ lies $m - (w - 1) = m - w + 1$ above its lower end.</p>
 <p>For $m = 0.8$ and $w = 0.5$ it is $1.3/1.5 = 0.87$. With $w = 1$ it would be $m$ itself, and with $w = 0$ it would be higher, $(m + 1)/2$. So $n$ is lower where the fine noise is strong. There it eats small round dents into the big puffs.</p>
+
+<figure>
+<div class="svgfig" id="strBox"><svg id="strFig" role="img" aria-label="Three times the same mix 0.8. The range from w - 1 to 1 is stretched to the range from 0 to 1. With w = 1 the range is 0 to 1 already, and 0.8 stays 0.8. With w = 0.5 it is -0.5 to 1, and the result is 0.87. With w = 0 it is -1 to 1, and the result is 0.9."></svg></div>
+<figcaption>Figure 6. The stretching for three values of the fine noise $w$. Top line: the range from $w - 1$ to 1, and $m = 0.8$ in it. Bottom line: the same range, stretched to 0 to 1. The smaller $w$ is, the closer 0.8 is to the right end of its range.</figcaption>
+</figure>
+
 </details>
 
 <h2 id="3">3. Baking it into a texture</h2>
 
 <p>To calculate this for every step of every ray would be far too slow. One value needs dozens of random numbers. So we calculate it only once, for $128\times128\times128$ points, and save it as a 3D texture. With one byte per point it takes 2 MB. The GPU can read it very quickly, and it even blends neighboring points for free.</p>
 <p>The texture must repeat without a seam. The trick is easy: the random slopes and points themselves repeat. If the texture has 4 cells, cell number 4 gets the same random numbers as cell number 0. Then the right edge fits the left edge.</p>
+
+<figure>
+<div class="svgfig" id="tilBox"><svg id="tilFig" role="img" aria-label="Perlin noise on a line with four random slopes at 0, 1, 2 and 3. At 4 the slopes start again from the beginning, so the second copy of the curve joins the first without a jump or a kink."></svg></div>
+<figcaption>Figure 7. The trick on a line. The short blue lines are the random slopes. Number 4 gets the slope of number 0, number 5 that of number 1, and so on. So the curve starts again at 4, and there is no jump and no kink. The gray area is one copy of the texture.</figcaption>
+</figure>
+
 <p>In Unity, a small editor script makes the texture. Make a folder <code>Assets/Textures</code> first, then run the script once from the menu:</p>
 
 <details class="worked"><summary>The editor script (C#)</summary>
@@ -286,6 +322,12 @@ public static class BillowNoiseGenerator
 <li><b>up</b>: $y/1.7$. One copy is 1.7 high, much higher than the disk. So the noise hardly changes with the height, and a bump goes through the whole disk like a column.</li>
 </ul>
 <p>Why 6 and not 6.3? Because $u$ jumps from 1 to 0 at one place. With a whole number, the texture coordinate jumps from 6 to 0, and there the texture has the same value. With 6.3 you would see a cut through the disk.</p>
+
+<figure>
+<div class="svgfig" id="wrpBox"><svg id="wrpFig" role="img" aria-label="The disk from above with a pattern of noise that repeats around it. With 6 copies the pattern fits together at the seam. With 6.3 copies there is a visible cut at the seam on the left."></svg></div>
+<figcaption>Figure 8. The disk from above, with the noise as light and dark gas. Left: 6 copies. At the seam, the last copy has just ended and the first one begins. Right: 6.3 copies. At the seam, a piece of copy number 7 is cut off, and the gas does not fit.</figcaption>
+</figure>
+
 <p>$u$ contains the rotation of the disk, so the clouds move with the gas.</p>
 
 <h2 id="5">5. Hills and valleys</h2>
@@ -300,6 +342,12 @@ $$\rho = \text{saturate}\Big(4\cdot\big(1 - |y|/H + 1.6\cdot(n - 0.63)\big)\Big)
 <tr><th>Noise $n$</th><td class="num">0.2</td><td class="num">0.4</td><td class="num">0.63</td><td class="num">0.8</td><td class="num">1.0</td></tr>
 <tr><th>The surface is at (in units of $H$)</th><td class="num">0.31</td><td class="num">0.63</td><td class="num">1.00</td><td class="num">1.27</td><td class="num">1.59</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="hilBox"><svg id="hilFig" role="img" aria-label="Five columns of gas for the noise values 0.2, 0.4, 0.63, 0.8 and 1.0. They reach up and down to 0.31, 0.63, 1, 1.27 and 1.59 times the half thickness. The dashed lines show the old flat surface at 1."></svg></div>
+<figcaption>Figure 9. The table as pieces of the disk, from the lower to the upper surface. Dashed: the old surface at $\pm H$. The gas of the last quarter below the surface is soft, as in lesson C6. The dotted lines are the thicker layer that the ray march has to search now.</figcaption>
+</figure>
+
 <p>Two things follow from the table:</p>
 <ul>
 <li>The highest hill reaches 1.6 $H$. So the ray march has to search in a <b>thicker</b> layer than before: up to $1.6\cdot0.18 = 0.29$ from the middle.</li>
@@ -321,12 +369,18 @@ $$\rho = \text{saturate}\Big(4\cdot\big(1 - |y|/H + 1.6\cdot(n - 0.63)\big)\Big)
   <span><i class="swatch" style="border-color:var(--orange)"></i> gas density, 0 to 1</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> nominal surface $\pm H$ and mid plane</span>
 </div>
-<figcaption>Figure 2. A cut through the disk from top to bottom, along a part of its circumference. The dashed lines are the old surface and the middle. Set the amplitude to 0: the smooth disk of lesson C6. Then raise it slowly and watch the hills grow. Now move the radius to 3 and the amplitude to 4: holes open where the noise is low.</figcaption>
+<figcaption>Figure 10. A cut through the disk from top to bottom, along a part of its circumference. The dashed lines are the old surface and the middle. Set the amplitude to 0: the smooth disk of lesson C6. Then raise it slowly and watch the hills grow. Now move the radius to 3 and the amplitude to 4: holes open where the noise is low.</figcaption>
 </figure>
 
 <h3>Small puffs on the big ones</h3>
 <p>To get finer details, we read the same texture a second time, 5 times as fine, and mix in 35% of it. That would double the work. But often we know the answer after the first read. If we are far above every possible hill, there is no gas, whatever the fine noise says. If we are deep inside, it is full. In both cases we can skip the second read. This is so for about half of all points, and the picture does not change at all.</p>
 <p>An example. The first read gives $n = 0.3$. The mix is $0.65\cdot0.3 = 0.195$ plus 35% of the second read. The second read is between 0 and 1, so the mix is between 0.195 and 0.545. We are at $|y| = 1.2\,H$. Even with the highest mix, the depth is $1 - 1.2 + 1.6\,(0.545 - 0.63) = -0.34$. That is negative, so there is no gas, and we do not need the second read. In the code, <code>lowest</code> and <code>highest</code> are the depths for these two extremes.</p>
+
+<figure>
+<div class="svgfig" id="skpBox"><svg id="skpFig" role="img" aria-label="Left: the mix. The first read gives 0.195 for sure, and the second read can add between 0 and 0.35, so the mix is at most 0.545. Right: the surface can be anywhere between 0.30 and 0.86 times H. Our point is at 1.2, above every possible surface, so the second read is not needed."></svg></div>
+<figcaption>Figure 11. Left: what we know about the mix after the first read. Right: where the surface can be. Our point (orange) is above the highest possible surface, so there is no gas. Close to the middle, below $0.05\,H$, the gas would be full in any case. Only in the blue part do we need the second read.</figcaption>
+</figure>
+
 
 <pre class="language-hlsl"><code class="language-hlsl">Texture3D&lt;float&gt; g_BillowTex;        // the baked noise, wrap mode Repeat, trilinear
 SamplerState sampler_g_BillowTex;
@@ -403,7 +457,7 @@ if (density &gt; 0.0)
   <button id="lvP" type="button">play rotation</button>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 3. Live: drag to fly, scroll to move closer, double-click to reset. Compare "smooth" and "billows" with the camera "close". Then look from above with 3 tiles around the disk: you can see the pattern repeat. With 6 tiles it is less obvious, with 12 the clouds become small.</figcaption>
+<figcaption>Figure 12. Live: drag to fly, scroll to move closer, double-click to reset. Compare "smooth" and "billows" with the camera "close". Then look from above with 3 tiles around the disk: you can see the pattern repeat. With 6 tiles it is less obvious, with 12 the clouds become small.</figcaption>
 </figure>
 
 <h2 id="6">6. Check yourself</h2>
@@ -465,6 +519,7 @@ $$1.6\cdot(0.75 - 0.63) = 1.6\cdot0.12 = 0.19.$$
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/gpu3d.js"></script>
 <script src="assets/bhrender.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
@@ -512,7 +567,7 @@ function c7Sample(arr, qx, qy, qz) {
   return c0 + fz * (c1 - c0);
 }
 
-// ---------------------------------------------------------------- Figure 1: noise stages
+// ---------------------------------------------------------------- Figure 5: noise stages
 
 function nzDraw() {
   var raw = bhNoiseData().raw;
@@ -585,7 +640,7 @@ function c7Int(v) {
   return String(v);
 }
 
-// ---------------------------------------------------------------- Figure 2: billow cross-section
+// ---------------------------------------------------------------- Figure 10: billow cross-section
 
 var BS_MEAN_PAGE = 0.625;
 
@@ -708,7 +763,7 @@ function c7Rs(v) {
   return fgFmt(v, 1) + ' rₛ';
 }
 
-// ---------------------------------------------------------------- Figure 3: live
+// ---------------------------------------------------------------- Figure 12: live
 
 var LV_CAMS = [
   { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
@@ -786,7 +841,368 @@ function lvInit() {
   document.getElementById('lvP').addEventListener('click', lvPlay);
 }
 
+// ---------------------------------------------------------------- Figure 1: Perlin noise between 0 and 1
+
+function perFade(t) {
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
+
+function perHill(t) {
+  return (1 - perFade(t)) * t + perFade(t) * (1 - t);
+}
+
+function perWave(t) {
+  return (1 - perFade(t)) * t + perFade(t) * (t - 1);
+}
+
+function perGuide(svg, s, x, y0, y1, color) {
+  fgLine(svg, s.x(x), s.y(y0), s.x(x), s.y(y1), color, 1.5, { dash: '4 3' });
+}
+
+function perDraw() {
+  var svg = document.getElementById('perFig');
+  var boxes = pnBoxes(svg, [1, 1, 1], 200, 14);
+  var s = pnGraph(svg, boxes[0], 'Slopes +1 and −1', 0, 1, 0, 1, [0, 0.25, 0.5, 0.75, 1], [0, 0.25, 0.5, 0.75, 1], '');
+  fgLine(svg, s.x(0), s.y(0), s.x(1), s.y(1), 'var(--blue)', 1.8, { dash: '6 4' });
+  fgLine(svg, s.x(0), s.y(1), s.x(1), s.y(0), 'var(--green)', 1.8, { dash: '6 4' });
+  fgPath(svg, pnCurve(s, perHill, 0, 1), { stroke: 'var(--orange)', width: 3.2 });
+  perGuide(svg, s, 0.25, 0, 0.75, 'var(--muted)');
+  fgCircle(svg, s.x(0.25), s.y(0.25), 5, { fill: 'var(--blue)' });
+  fgCircle(svg, s.x(0.25), s.y(0.75), 5, { fill: 'var(--green)' });
+  fgCircle(svg, s.x(0.25), s.y(perHill(0.25)), 5.5, { fill: 'var(--orange)' });
+  fgCircle(svg, s.x(0.5), s.y(0.5), 6, { fill: 'var(--orange)' });
+  pnNote(svg, s, 0.25, 0.25, 9, 15, '0.25', 'var(--blue)', 'start', 13.5);
+  pnNote(svg, s, 0.25, 0.75, 9, -2, '0.75', 'var(--green)', 'start', 13.5);
+  pnNote(svg, s, 0.25, perHill(0.25), -7, -7, '0.30', 'var(--orange)', 'end', 14.5);
+  pnNote(svg, s, 0.5, 0.5, 0, -12, '0.5', 'var(--orange)', 'middle', 14.5);
+  s = pnGraph(svg, boxes[1], 'Weight of the neighbor 1', 0, 1, 0, 1, [0, 0.25, 0.5, 0.75, 1], [0, 0.25, 0.5, 0.75, 1], 'place');
+  fgPath(svg, pnCurve(s, perFade, 0, 1), { stroke: 'var(--green)', width: 3 });
+  perGuide(svg, s, 0.25, 0, perFade(0.25), 'var(--muted)');
+  fgCircle(svg, s.x(0.25), s.y(perFade(0.25)), 6, { fill: 'var(--green)' });
+  pnNote(svg, s, 0.25, perFade(0.25), -6, -9, '0.10', 'var(--green)', 'end', 14.5);
+  fgCircle(svg, s.x(0.5), s.y(0.5), 6, { fill: 'var(--green)' });
+  pnNote(svg, s, 0.5, 0.5, 11, 5, '0.5', 'var(--green)', 'start', 14.5);
+  s = pnGraph(svg, boxes[2], 'Both slopes +1', 0, 1, -0.75, 0.75, [0, 0.25, 0.5, 0.75, 1], [-0.5, 0, 0.5], '');
+  fgLine(svg, s.x(0), s.y(0), s.x(1), s.y(0), 'var(--axis)', 1.4);
+  fgLine(svg, s.x(0), s.y(0), s.x(0.75), s.y(0.75), 'var(--blue)', 1.8, { dash: '6 4' });
+  fgLine(svg, s.x(0.25), s.y(-0.75), s.x(1), s.y(0), 'var(--green)', 1.8, { dash: '6 4' });
+  fgPath(svg, pnCurve(s, perWave, 0, 1), { stroke: 'var(--orange)', width: 3.2 });
+  perGuide(svg, s, 0.5, -0.5, 0.5, 'var(--muted)');
+  fgCircle(svg, s.x(0.5), s.y(0.5), 5, { fill: 'var(--blue)' });
+  fgCircle(svg, s.x(0.5), s.y(-0.5), 5, { fill: 'var(--green)' });
+  fgCircle(svg, s.x(0.5), s.y(0), 6, { fill: 'var(--orange)' });
+  pnNote(svg, s, 0.5, 0.5, -9, -3, '0.5', 'var(--blue)', 'end', 14);
+  pnNote(svg, s, 0.5, -0.5, 10, 13, '−0.5', 'var(--green)', 'start', 14);
+  pnNote(svg, s, 0.5, 0, 9, -8, '0', 'var(--orange)', 'start', 14.5);
+}
+
+// ---------------------------------------------------------------- Figure 2: Worley noise on a line
+
+var WOR_POINTS = [0.3, 1.8, 2.4];
+
+function worValue(x) {
+  var best = 9;
+  var i;
+  for (i = 0; i < 3; i++) {
+    best = Math.min(best, Math.abs(x - WOR_POINTS[i]));
+  }
+  return 1 - best;
+}
+
+function worDraw() {
+  var svg = document.getElementById('worFig');
+  var W = pnFree(svg, 300);
+  var box = { left: 0, x: 40, y: 34, w: W - 56, h: 160 };
+  var s = pnGraph(svg, box, '1 − distance', 0, 3, 0, 1, [0, 1, 2, 3], [0, 0.3, 0.5, 1], '');
+  var i;
+  for (i = 0; i < 3; i++) {
+    var p = WOR_POINTS[i];
+    var a = Math.max(0, p - 1);
+    var b = Math.min(3, p + 1);
+    fgPath(svg, [[s.x(a), s.y(1 - (p - a))], [s.x(p), s.y(1)], [s.x(b), s.y(1 - (b - p))]], { stroke: 'var(--muted)', width: 1.6, dash: '5 4' });
+  }
+  fgPath(svg, pnCurve(s, worValue, 0, 3), { stroke: 'var(--orange)', width: 3.2 });
+  for (i = 0; i < 3; i++) {
+    fgCircle(svg, s.x(WOR_POINTS[i]), s.y(0), 6.5, { fill: 'var(--blue)' });
+    pnNote(svg, s, WOR_POINTS[i], 0, 10, -8, String(WOR_POINTS[i]), 'var(--blue)', 'start', 14);
+  }
+  fgLine(svg, s.x(1), s.y(0) + 88, s.x(1), s.y(0.3), 'var(--green)', 1.6, { dash: '4 3' });
+  fgCircle(svg, s.x(1), s.y(0.3), 6.5, { fill: 'var(--orange)' });
+  pnNote(svg, s, 1, 0.3, 0, -13, '0.3', 'var(--orange)', 'middle', 15.5);
+  var texts = ['0.7: the nearest', '0.8', '1.4'];
+  for (i = 0; i < 3; i++) {
+    var y = s.y(0) + 38 + i * 24;
+    var x = s.x(WOR_POINTS[i]);
+    fgArrow(svg, s.x(1), y, x, y, 'var(--green)', i === 0 ? 3 : 1.8, 10);
+    pnSay(svg, i === 0 ? s.x(1) + 10 : x + 8, y + 5, texts[i], 'var(--green)', 'start', 14).setAttribute('opacity', i === 0 ? 1 : 0.85);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: three sizes and their sum
+
+var FBM_PLACE = 1.3;
+var FBM_SLOPES = [
+  [-1.1, 1.2, -0.8646, 1.4, 0.7],
+  [0.9, -1.2, 0.5, -0.3837, 1.5, -0.8, 1.1, -1.3, 0.6],
+  [1.2, -0.9, 1.4, -1.5, 0.8, -1.8, 1.313, -0.7, 1.6, -1.1, 0.5, 1.3, -1.4, 0.9, -1.2, 1, -0.6]
+];
+
+function fbmLine(x, slopes) {
+  var i = Math.min(slopes.length - 2, Math.floor(x));
+  var t = x - i;
+  return (1 - perFade(t)) * slopes[i] * t + perFade(t) * slopes[i + 1] * (t - 1);
+}
+
+function fbmOne(x) {
+  return fbmLine(x, FBM_SLOPES[0]);
+}
+
+function fbmTwo(x) {
+  return 0.5 * fbmLine(2 * x, FBM_SLOPES[1]);
+}
+
+function fbmThree(x) {
+  return 0.25 * fbmLine(4 * x, FBM_SLOPES[2]);
+}
+
+function fbmSum(x) {
+  return fbmOne(x) + fbmTwo(x) + fbmThree(x);
+}
+
+function fbmDraw() {
+  var svg = document.getElementById('fbmFig');
+  var W = pnFree(svg, 398);
+  var x0 = 196;
+  var x1 = W - 12;
+  var k = 72;
+  var rows = [62, 156, 230, 336];
+  var parts = [fbmOne, fbmTwo, fbmThree, fbmSum];
+  var names = ['the noise', 'half the size,', 'a quarter,', 'the sum'];
+  var more = ['', 'half the height', 'and a quarter', ''];
+  var texts = ['0.4', '½ · 0.2 = 0.1', '¼ · (−0.4) = −0.1', '0.4 + 0.1 − 0.1 = 0.4'];
+  var colors = ['var(--blue)', 'var(--blue)', 'var(--blue)', 'var(--orange)'];
+  var x = x0 + FBM_PLACE / 4 * (x1 - x0);
+  var i;
+  fgLine(svg, x, 12, x, 372, 'var(--green)', 1.6, { dash: '4 3' });
+  for (i = 0; i < 4; i++) {
+    var s = { x: fgScale(0, 4, x0, x1), y: fgScale(0, 1, rows[i], rows[i] - k) };
+    fgLine(svg, x0, rows[i], x1, rows[i], 'var(--axis)', 1.2);
+    if (i === 3) {
+      fgPath(svg, pnCurve(s, fbmOne, 0, 4), { stroke: 'var(--blue)', width: 1.6, dash: '5 4' });
+    }
+    fgPath(svg, pnCurve(s, parts[i], 0, 4), { stroke: colors[i], width: 2.8 });
+    fgCircle(svg, x, s.y(parts[i](FBM_PLACE)), 6, { fill: 'var(--green)' });
+    pnSay(svg, 0, rows[i] + (more[i] ? -4 : 5), names[i], colors[i], 'start');
+    if (more[i]) {
+      pnSay(svg, 0, rows[i] + 14, more[i], colors[i], 'start');
+    }
+    pnSay(svg, x + 10, s.y(parts[i](FBM_PLACE)) + [-13, -9, 21, -19][i], texts[i], 'var(--green)', 'start', 14.5);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 4: lifting the Worley noise
+
+function lifDraw() {
+  var svg = document.getElementById('lifFig');
+  var W = pnFree(svg, 118);
+  var x = 12;
+  var k = W - 24;
+  pnRect(svg, x, 32, 0.6 * k, 40, 'var(--blue)', 0.6);
+  pnRect(svg, x + 0.6 * k, 32, 0.2 * k, 40, 'var(--orange)', 0.8);
+  pnFrame(svg, x, 32, k, 40, 'var(--ink)', 1.6);
+  pnOn(svg, x + 0.3 * k, 57, 'worley: 0.6', '#1b1b1b', 'middle', 15);
+  pnOn(svg, x + 0.7 * k, 57, '0.5 · 0.4 = 0.2', '#1b1b1b', 'middle', 15);
+  pnSpan(svg, x + 0.6 * k + 1, 20, x + k, 20, 'var(--ink)', 1.8);
+  pnSay(svg, x + 0.8 * k, 14, 'empty: 0.4', 'var(--ink)', 'middle', 14);
+  pnHint(svg, x, 92, '0', 'middle');
+  pnHint(svg, x + 0.6 * k, 92, '0.6', 'middle');
+  pnSay(svg, x + 0.8 * k, 95, '0.8', 'var(--orange)', 'middle', 16);
+  pnHint(svg, x + k - 2, 92, '1', 'middle');
+}
+
+// ---------------------------------------------------------------- Figure 6: stretching the range
+
+function strPanel(svg, left, w, title, low, result, color) {
+  var width = 226;
+  var top = fgScale(-1, 1, left + 8, left + 8 + width);
+  var bottom = fgScale(0, 1, left + 8, left + 8 + width);
+  var n = (0.8 - w + 1) / (2 - w);
+  pnTitle(svg, { left: left }, title, 'var(--ink)');
+  fgPath(svg, [[top(w - 1), 74], [top(1), 74], [bottom(1), 156], [bottom(0), 156]], { close: true, fill: color, fillOpacity: 0.13, stroke: 'none', width: 0 });
+  fgLine(svg, top(-1), 74, top(1), 74, 'var(--faint)', 2);
+  fgLine(svg, top(w - 1), 74, top(1), 74, color, 5);
+  fgLine(svg, bottom(0), 156, bottom(1), 156, color, 5);
+  fgLine(svg, top(0.8), 74, bottom(n), 156, 'var(--orange)', 2, { dash: '5 3' });
+  fgCircle(svg, top(0.8), 74, 6, { fill: 'var(--orange)' });
+  fgCircle(svg, bottom(n), 156, 6, { fill: 'var(--orange)' });
+  pnSay(svg, top(0.8), 60, '0.8', 'var(--orange)', 'middle', 14.5);
+  pnSay(svg, top(w - 1), 60, low, color, 'middle', 14.5);
+  pnSay(svg, top(1) + 6, 90, '1', color, 'middle', 14.5);
+  pnSay(svg, bottom(0), 178, '0', color, 'middle', 14.5);
+  pnSay(svg, bottom(n), 180, result, 'var(--orange)', 'middle', 16);
+}
+
+function strDraw() {
+  var svg = document.getElementById('strFig');
+  var W = pnFree(svg, 192);
+  var gap = (W - 254) / 2;
+  strPanel(svg, 0, 1, '*w* = 1:  0.8 / 1 = 0.8', '0', '0.8', 'var(--blue)');
+  strPanel(svg, gap, 0.5, '*w* = 0.5:  1.3 / 1.5 = 0.87', '−0.5', '0.87', 'var(--blue)');
+  strPanel(svg, 2 * gap, 0, '*w* = 0:  1.8 / 2 = 0.9', '−1', '0.9', 'var(--blue)');
+}
+
+// ---------------------------------------------------------------- Figure 7: noise that repeats
+
+var TIL_SLOPES = [1.5, -1.1, -0.9, 1.3, 1.5, -1.1, -0.9, 1.3, 1.5];
+
+function tilNoise(x) {
+  return fbmLine(x, TIL_SLOPES);
+}
+
+function tilDraw() {
+  var svg = document.getElementById('tilFig');
+  var W = pnFree(svg, 196);
+  var x0 = 24;
+  var x1 = W - 24;
+  var s = { x: fgScale(0, 8, x0, x1), y: fgScale(0, 1, 92, 92 - 118) };
+  var i;
+  pnRect(svg, s.x(0), 18, s.x(4) - s.x(0), 142, 'var(--muted)', 0.16);
+  fgLine(svg, x0, 92, x1, 92, 'var(--axis)', 1.4);
+  fgPath(svg, pnCurve(s, tilNoise, 0, 8), { stroke: 'var(--orange)', width: 3 });
+  for (i = 0; i <= 8; i++) {
+    var d = 24;
+    var slope = TIL_SLOPES[i] * 118 / (s.x(1) - s.x(0));
+    var len = Math.hypot(1, slope);
+    fgLine(svg, s.x(i) - d / len, 92 + d * slope / len, s.x(i) + d / len, 92 - d * slope / len, 'var(--blue)', 4);
+    fgCircle(svg, s.x(i), 92, 4.5, { fill: 'var(--blue)' });
+    pnSay(svg, s.x(i), 178, String(i), i % 4 === 0 ? 'var(--red)' : 'var(--ink)', 'middle', 14);
+  }
+  pnSay(svg, s.x(4) + 10, 152, '4 is like 0', 'var(--red)', 'start', 14);
+  fgLine(svg, s.x(4), 18, s.x(4), 160, 'var(--red)', 1.6, { dash: '4 3' });
+  pnSay(svg, s.x(0) + 8, 152, 'one copy', 'var(--ink)', 'start', 14);
+}
+
+// ---------------------------------------------------------------- Figure 8: whole numbers around the disk
+
+function wrpRing(svg, cx, cy, copies, title, left) {
+  var n = 288;
+  var i;
+  var c;
+  var radii = [110, 84, 60];
+  pnTitle(svg, { left: left }, title, 'var(--ink)');
+  for (c = 0; c < 2; c++) {
+    for (i = 0; i < n; i++) {
+      var u = i / n;
+      var q = (u + 0.5 / n) * copies * 4 + 0.5 + 2 * c;
+      var share = Math.round(50 + 75 * tilNoise(q % 4));
+      var a0 = Math.PI - 2 * Math.PI * u;
+      var a1 = a0 - 2 * Math.PI * 1.25 / n;
+      var r0 = radii[c];
+      var r1 = radii[c + 1];
+      fgPath(svg, [[cx + r0 * Math.cos(a0), cy - r0 * Math.sin(a0)], [cx + r0 * Math.cos(a1), cy - r0 * Math.sin(a1)], [cx + r1 * Math.cos(a1), cy - r1 * Math.sin(a1)], [cx + r1 * Math.cos(a0), cy - r1 * Math.sin(a0)]], { close: true, fill: 'color-mix(in srgb, var(--gold) ' + Math.max(4, Math.min(100, share)) + '%, var(--card))', stroke: 'none', width: 0 });
+    }
+  }
+  fgArrow(svg, cx - 146, cy, cx - 113, cy, 'var(--red)', 2.2, 10);
+  pnSay(svg, cx - 152, cy + 5, 'seam', 'var(--red)', 'end', 14);
+  fgCircle(svg, cx, cy, 24, { fill: '#000', stroke: 'var(--muted)', width: 1 });
+}
+
+function wrpDraw() {
+  var svg = document.getElementById('wrpFig');
+  var W = pnFree(svg, 262);
+  wrpRing(svg, 196, 142, 6, '6 copies: fits', 0);
+  wrpRing(svg, W / 2 + 206, 142, 6.3, '6.3 copies: a cut', W / 2 + 10);
+}
+
+// ---------------------------------------------------------------- Figure 9: hills and valleys
+
+function hilDraw() {
+  var svg = document.getElementById('hilFig');
+  var W = pnFree(svg, 304);
+  var x0 = 74;
+  var w = (W - x0 - 8) / 5;
+  var y0 = 146;
+  var k = 78;
+  var noise = ['0.2', '0.4', '0.63', '0.8', '1.0'];
+  var tops = [0.31, 0.63, 1, 1.27, 1.59];
+  var texts = ['0.31', '0.63', '1.00', '1.27', '1.59'];
+  var i;
+  var j;
+  for (i = 0; i < 5; i++) {
+    var x = x0 + i * w;
+    var full = tops[i] - 0.25;
+    pnRect(svg, x, y0 - full * k, w, 2 * full * k, 'var(--gold)', 0.9);
+    for (j = 0; j < 5; j++) {
+      var h = 0.05 * k;
+      pnRect(svg, x, y0 - (full + (j + 1) * 0.05) * k, w, h, 'var(--gold)', 0.9 * (0.9 - 0.2 * j));
+      pnRect(svg, x, y0 + (full + j * 0.05) * k, w, h, 'var(--gold)', 0.9 * (0.9 - 0.2 * j));
+    }
+    pnSay(svg, x + w / 2, y0 - tops[i] * k - 8, texts[i], 'var(--ink)', 'middle', 15);
+    pnSay(svg, x + w / 2, 298, '*n* = ' + noise[i], 'var(--ink)', 'middle', 14.5);
+  }
+  fgLine(svg, x0 - 8, y0 - k, W, y0 - k, 'var(--blue)', 1.8, { dash: '6 4' });
+  fgLine(svg, x0 - 8, y0 + k, W, y0 + k, 'var(--blue)', 1.8, { dash: '6 4' });
+  fgLine(svg, x0 - 8, y0, W, y0, 'var(--ink)', 1.2);
+  fgLine(svg, x0 - 8, y0 - 1.6 * k, W, y0 - 1.6 * k, 'var(--green)', 2, { dash: '2 5' });
+  fgLine(svg, x0 - 8, y0 + 1.6 * k, W, y0 + 1.6 * k, 'var(--green)', 2, { dash: '2 5' });
+  pnSay(svg, x0 - 14, y0 - 1.6 * k + 5, '1.6 *H*', 'var(--green)', 'end', 14);
+  pnSay(svg, x0 - 14, y0 - k + 5, '*H*', 'var(--blue)', 'end', 14);
+  pnSay(svg, x0 - 14, y0 + 5, 'middle', 'var(--ink)', 'end', 14);
+  pnSay(svg, x0 - 14, y0 + k + 5, '−*H*', 'var(--blue)', 'end', 14);
+  pnSay(svg, x0 - 14, y0 + 1.6 * k + 5, '−1.6 *H*', 'var(--green)', 'end', 14);
+}
+
+// ---------------------------------------------------------------- Figure 11: when one read is enough
+
+function skpDraw() {
+  var svg = document.getElementById('skpFig');
+  var W = pnFree(svg, 268);
+  var x = 20;
+  var k = 330;
+  pnTitle(svg, { left: 0 }, 'The mix', 'var(--ink)');
+  pnRect(svg, x, 70, 0.195 * k, 36, 'var(--orange)', 0.8);
+  pnRect(svg, x + 0.195 * k, 70, 0.35 * k, 36, 'var(--blue)', 0.35);
+  pnFrame(svg, x, 70, k, 36, 'var(--muted)', 1.4);
+  pnSay(svg, x + 0.0975 * k, 58, 'first read', 'var(--orange)', 'middle', 13.5);
+  pnSay(svg, x + 0.37 * k, 58, 'second read', 'var(--blue)', 'middle', 13.5);
+  pnOn(svg, x + 0.37 * k, 93, '0 to 0.35', 'var(--ink)', 'middle', 13.5);
+  pnHint(svg, x, 126, '0', 'middle');
+  pnHint(svg, x + k, 126, '1', 'middle');
+  pnSay(svg, x + 0.195 * k, 128, '0.195', 'var(--orange)', 'middle', 14.5);
+  pnSay(svg, x + 0.545 * k, 128, '0.545', 'var(--blue)', 'middle', 14.5);
+  pnHint(svg, x, 168, 'lowest: 1 + 1.6 (0.195 − 0.63) = 0.30', 'start', 'var(--orange)');
+  pnHint(svg, x, 190, 'highest: 1 + 1.6 (0.545 − 0.63) = 0.86', 'start', 'var(--blue)');
+  // right: where the surface can be
+  var y0 = 250;
+  var h = 148;
+  var xa = 484;
+  var xb = 644;
+  pnTitle(svg, { left: 434 }, 'The upper half of the disk', 'var(--ink)');
+  pnRect(svg, xa, y0 - 0.054 * h, xb - xa, 0.054 * h, 'var(--gold)', 0.95);
+  pnRect(svg, xa, y0 - 0.86 * h, xb - xa, (0.86 - 0.054) * h, 'var(--blue)', 0.22);
+  fgLine(svg, xa, y0 - 0.86 * h, xb, y0 - 0.86 * h, 'var(--blue)', 2.2, { dash: '6 4' });
+  fgLine(svg, xa, y0 - 0.3 * h, xb, y0 - 0.3 * h, 'var(--orange)', 2.2, { dash: '6 4' });
+  fgLine(svg, xa, y0, xb, y0, 'var(--ink)', 1.6);
+  fgCircle(svg, (xa + xb) / 2, y0 - 1.2 * h, 7, { fill: 'var(--orange)' });
+  pnSay(svg, (xa + xb) / 2 + 14, y0 - 1.2 * h + 5, 'we: 1.2 *H*', 'var(--orange)', 'start', 14.5);
+  pnSay(svg, xb + 10, y0 - 0.86 * h + 5, 'highest: 0.86 *H*', 'var(--blue)', 'start', 13.5);
+  pnSay(svg, xb + 10, y0 - 0.3 * h + 5, 'lowest: 0.30 *H*', 'var(--orange)', 'start', 13.5);
+  pnSay(svg, xb + 10, y0 + 3, 'always full', 'var(--gold)', 'start', 13.5);
+  pnHint(svg, xa - 8, y0 + 4, 'middle', 'end');
+  pnSpan(svg, xa - 12, y0 - 1.2 * h, xa - 12, y0 - 0.86 * h, 'var(--green)', 2);
+  pnSay(svg, xa - 20, y0 - 1.03 * h + 5, '0.34', 'var(--green)', 'end', 14);
+}
+
 function c7Init() {
+  fgOnResize(document.getElementById('perBox'), perDraw);
+  fgOnResize(document.getElementById('worBox'), worDraw);
+  fgOnResize(document.getElementById('fbmBox'), fbmDraw);
+  fgOnResize(document.getElementById('lifBox'), lifDraw);
+  fgOnResize(document.getElementById('strBox'), strDraw);
+  fgOnResize(document.getElementById('tilBox'), tilDraw);
+  fgOnResize(document.getElementById('wrpBox'), wrpDraw);
+  fgOnResize(document.getElementById('hilBox'), hilDraw);
+  fgOnResize(document.getElementById('skpBox'), skpDraw);
   fgRange('nzZ', c7Int, nzDraw);
   document.getElementById('nzZOut').textContent = c7Int(fgValue('nzZ'));
   document.getElementById('nzT').addEventListener('change', nzDraw);

@@ -56,10 +56,16 @@
 <tr><td>Straight down</td><td class="num">0.9 ms</td><td class="num"></td></tr>
 </table></div>
 <p>(A millisecond, ms, is a thousandth of a second.) Per pixel, 3.6 ms are tiny. There are two million pixels, so each one has less than two billionths of a second! This only works because the GPU does thousands of pixels at the same time.</p>
+
+<figure>
+<div class="svgfig" id="budBox"><svg id="budFig" role="img" aria-label="Bars on one time scale. One picture may take 16.7 milliseconds at 60 pictures per second and 8.3 at 120. Our renderer needs 3.6 for the usual view, of which 1.9 are without the disk, then 2.3 close to the disk, 1.6 over the disk and 0.9 straight down."></svg></div>
+<figcaption>Figure 1. The table and the time that we have, on the same scale. Blue: the work without the disk, where it was measured. Orange: what the disk costs on top. Close to the disk, this is nothing. The rest of the time is free for the other parts of a game.</figcaption>
+</figure>
+
 <p>Two things in the table are surprising:</p>
 <ul>
 <li><b>Close to the disk, the disk costs nothing.</b> The gas is so dense that the rays stop in it very early. What the gas costs, it saves again.</li>
-<li><b>The usual camera is the slowest.</b> It looks through the thin outer gas at a flat angle. This gas is never dense enough to stop the ray, so a pixel of the disk needs 114 samples of the gas on average. (The readout of figure 1 shows about 64. It is the average over all pixels, also those without any gas.)</li>
+<li><b>The usual camera is the slowest.</b> It looks through the thin outer gas at a flat angle. This gas is never dense enough to stop the ray, so a pixel of the disk needs 114 samples of the gas on average. (The readout of figure 2 shows about 64. It is the average over all pixels, also those without any gas.)</li>
 </ul>
 
 <h3>How to measure</h3>
@@ -90,7 +96,7 @@
   <button id="pfT" type="button">time it</button>
 </div>
 <div class="panel" id="pfRead"></div>
-<figcaption>Figure 1. Live: choose "RK4 steps" or "gas samples". Bright pixels need more work. Then switch the shortcuts off, one by one. The picture stays the same, but the numbers grow. "Time it" measures with your own graphics card, in this small picture.</figcaption>
+<figcaption>Figure 2. Live: choose "RK4 steps" or "gas samples". Bright pixels need more work. Then switch the shortcuts off, one by one. The picture stays the same, but the numbers grow. "Time it" measures with your own graphics card, in this small picture.</figcaption>
 </figure>
 
 <h2 id="2">2. Shortcuts that change nothing</h2>
@@ -104,6 +110,12 @@
 <tr><td>Skip the second noise read</td><td>It is already certain: no gas, or full gas.</td><td>C7</td></tr>
 </table></div>
 <p>The last one works for about half of the samples. The last three together took the usual view from 4.0 to 3.6 ms, and the view straight down from 1.6 to 0.9 ms.</p>
+
+<figure>
+<div class="svgfig" id="shoBox"><svg id="shoFig" role="img" aria-label="Two pairs of bars. The usual view went from 4.0 to 3.6 milliseconds, one tenth less. The view straight down went from 1.6 to 0.9 milliseconds, almost half."></svg></div>
+<figcaption>Figure 3. What the last three shortcuts save (dashed). From the usual camera it is a tenth. Straight down it is almost half, because there the rays stop in the dense gas after a few steps.</figcaption>
+</figure>
+
 
 <h3>Prove it</h3>
 <p>"The picture looks the same" is not a proof. The eye does not notice small differences, and tone mapping and bloom hide them. So compare the raw numbers. Render the same view once with and once without the shortcut into two textures with floats, read both back, and search for the largest difference:</p>
@@ -147,6 +159,12 @@ static Texture2D ReadBack(RenderTexture source)
 <li>Behind it there is the inner edge of the disk, which glows with <b>28</b>.</li>
 <li>Of this, $28\cdot0.005 = 0.14$ would have arrived. In a dark part of the picture, 0.14 is clearly visible.</li>
 </ol>
+
+<figure>
+<div class="svgfig" id="misBox"><svg id="misFig" role="img" aria-label="A ray leaves the camera and goes through thin gas in front of the black hole. Behind it, 0.005 of the light gets through. The inner edge of the disk behind glows with 28, so 0.14 would arrive at the camera. With the limit 0.005 the ray stops before, and the pixel is black."></svg></div>
+<figcaption>Figure 4. What happened to the missing piece. The ray goes from left to right, and the green band is what still gets through, from 1 down to 0.005. (Drawn to scale, it would be thinner than a hair at the end.) Right: the pixel, once with the ray stopped at the red line and once with the light from the inner edge.</figcaption>
+</figure>
+
 <p>So the question is not only how much gets through. It is also <b>how bright the thing behind can be</b>:</p>
 <div class="eqbox">
 lost light &le; transmittance &times; brightest possible light
@@ -158,6 +176,12 @@ lost light &le; transmittance &times; brightest possible light
 <tr><td class="num">0.0001</td><td class="num">0.0028</td><td class="num">4, in a few pixels</td></tr>
 </table></div>
 <p>In dark tones, one step on the screen is about 0.003 of light. So 0.0001 is just right. It costs 2 to 7% more time, and it is worth it.</p>
+
+<figure>
+<div class="svgfig" id="losBox"><svg id="losFig" role="img" aria-label="Bars for the light that can be lost: 0.14 for the limit 0.005, 0.028 for 0.001 and 0.0028 for 0.0001. The last one is as small as one step on the screen, 0.003."></svg></div>
+<figcaption>Figure 5. The table, to scale. The dashed line is one step on the screen in dark tones. Only the last bar stays below it.</figcaption>
+</figure>
+
 
 <figure>
 <div id="lv10b" role="img" aria-label="A live render with selectable transmittance cutoffs, and below it the difference from a render with no cutoffs, amplified."></div>
@@ -175,7 +199,7 @@ lost light &le; transmittance &times; brightest possible light
   <button id="dfC1" type="button">edge-on</button>
 </div>
 <div class="panel" id="dfRead"></div>
-<figcaption>Figure 2. Live. Top: the picture. Bottom: the difference to a picture without any limit, made four times brighter. Black means no error. Choose 0.005 for the ray: a piece of the lower ring is missing. Then go to 0.0001.</figcaption>
+<figcaption>Figure 6. Live. Top: the picture. Bottom: the difference to a picture without any limit, made four times brighter. Black means no error. Choose 0.005 for the ray: a piece of the lower ring is missing. Then go to 0.0001.</figcaption>
 </figure>
 
 <h2 id="4">4. What is still wrong</h2>
@@ -190,7 +214,7 @@ lost light &le; transmittance &times; brightest possible light
   <label>sub-pixel shift <input id="alS" type="range" min="0" max="1" step="0.01" value="0"> <b id="alSOut"></b></label>
 </div>
 <div class="panel" id="alRead"></div>
-<figcaption>Figure 3. A thin piece of the ring on a grid of pixels. Top: how it should be. Middle: one ray per pixel. Bottom: 3 × 3 rays per pixel. Move the slider "sub-pixel shift" slowly, and watch the middle row.</figcaption>
+<figcaption>Figure 7. A thin piece of the ring on a grid of pixels. Top: how it should be. Middle: one ray per pixel. Bottom: 3 × 3 rays per pixel. Move the slider "sub-pixel shift" slowly, and watch the middle row.</figcaption>
 </figure>
 
 <p>The remedy is to send more rays, for example 9 per pixel, and to take the average. For all pixels this would be far too expensive. But we know which pixels need it. The ring is where the impact parameter is close to 2.6 (lesson C4). If only these pixels get 9 rays, it is affordable. Lesson <a href="C_13_smooth_edges.html#band">C13</a> builds it and measures the time.</p>
@@ -266,6 +290,7 @@ $$6\cdot114 = 684\ \text{more reads per pixel}.$$
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/gpu3d.js"></script>
 <script src="assets/bhrender.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
@@ -282,7 +307,7 @@ function c10Row(label, value) {
 
 var C10_SCENE = { integrator: 2, earlyExit: 1, diskMode: 3, maxSteps: 500, escapeR: 50, tonemap: 3, bloom: 0.6, opaqueT: 1e-4, frameCutoff: 1e-4 };
 
-// ---------------------------------------------------------------- Figure 1: profiler
+// ---------------------------------------------------------------- Figure 2: profiler
 
 var PF_CAMS = [
   { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
@@ -343,7 +368,7 @@ function pfInit() {
   document.getElementById('pfT').addEventListener('click', pfTime);
 }
 
-// ---------------------------------------------------------------- Figure 2: cutoff difference
+// ---------------------------------------------------------------- Figure 6: cutoff difference
 
 var DF_FRAME = [0.005, 0.001, 1e-4];
 var DF_MARCH = [0.005, 1e-4];
@@ -456,7 +481,7 @@ function dfOnCamera() {
   df.timer = setTimeout(dfCompare, 250);
 }
 
-// ---------------------------------------------------------------- Figure 3: photon ring aliasing
+// ---------------------------------------------------------------- Figure 7: photon ring aliasing
 
 var AL_COLS = 64;
 var AL_ROWS = 6;
@@ -547,7 +572,120 @@ function c10F2(v) {
   return fgFmt(v, 2);
 }
 
+// ---------------------------------------------------------------- Figure 1: the time we have
+
+function budDraw() {
+  var svg = document.getElementById('budFig');
+  var W = pnFree(svg, 268);
+  var x = 170;
+  var k = (W - x - 82) / 16.7;
+  var names = ['60 per second', '120 per second', 'usual camera', 'close to the disk', 'over the disk', 'straight down'];
+  var all = [16.7, 8.3, 3.6, 2.3, 1.6, 0.9];
+  var plain = [0, 0, 1.9, 2.3, 0, 0];
+  var i;
+  for (i = 0; i < 6; i++) {
+    var y = 8 + 36 * i + (i > 1 ? 18 : 0);
+    var free = i < 2;
+    pnSay(svg, x - 12, y + 18, names[i], 'var(--ink)', 'end', 14);
+    if (free) {
+      pnRect(svg, x, y, all[i] * k, 25, 'var(--green)', 0.3);
+    } else if (plain[i] > 0) {
+      pnRect(svg, x, y, plain[i] * k, 25, 'var(--blue)', 0.75);
+      pnRect(svg, x + plain[i] * k, y, (all[i] - plain[i]) * k, 25, 'var(--orange)', 0.85);
+      pnOn(svg, x + plain[i] * k / 2, y + 18, fgFmt(plain[i], 1), '#fff', 'middle', 13.5);
+    } else {
+      pnRect(svg, x, y, all[i] * k, 25, 'var(--muted)', 0.6);
+    }
+    pnSay(svg, x + all[i] * k + 9, y + 18, fgFmt(all[i], 1) + ' ms', free ? 'var(--green)' : 'var(--ink)', 'start', 14.5);
+  }
+  fgLine(svg, x, 4, x, 264, 'var(--muted)', 1.4);
+}
+
+// ---------------------------------------------------------------- Figure 3: what the shortcuts save
+
+function shoDraw() {
+  var svg = document.getElementById('shoFig');
+  var W = pnFree(svg, 96);
+  var x = 170;
+  var k = (W - x - 60) / 4.4;
+  var names = ['usual camera', 'straight down'];
+  var before = [4, 1.6];
+  var after = [3.6, 0.9];
+  var i;
+  for (i = 0; i < 2; i++) {
+    var y = 8 + 44 * i;
+    pnSay(svg, x - 12, y + 21, names[i], 'var(--ink)', 'end', 14);
+    pnRect(svg, x, y, after[i] * k, 30, 'var(--blue)', 0.75);
+    fgEl('rect', { x: x + after[i] * k, y: y, width: (before[i] - after[i]) * k, height: 30, fill: 'none', stroke: 'var(--red)', 'stroke-width': 1.8, 'stroke-dasharray': '5 3' }, svg);
+    pnOn(svg, x + after[i] * k - 10, y + 21, 'now ' + fgFmt(after[i], 1) + ' ms', '#fff', 'end', 14);
+    pnSay(svg, x + before[i] * k + 9, y + 21, 'before: ' + fgFmt(before[i], 1), 'var(--red)', 'start', 14);
+  }
+  fgLine(svg, x, 2, x, 92, 'var(--muted)', 1.4);
+}
+
+// ---------------------------------------------------------------- Figure 4: the missing piece of the ring
+
+function misDraw() {
+  var svg = document.getElementById('misFig');
+  var W = pnFree(svg, 226);
+  var y = 96;
+  var i;
+  var x0 = 58;
+  var x1 = 150;
+  var x2 = 340;
+  var x3 = 500;
+  fgPath(svg, [[x0, y - 30], [x1, y - 30], [x2, y - 1.6], [x3, y - 1.6], [x3, y + 1.6], [x2, y + 1.6], [x1, y + 30], [x0, y + 30]], { close: true, fill: 'var(--green)', fillOpacity: 0.55, stroke: 'none', width: 0 });
+  pnRect(svg, x1, 30, x2 - x1, 132, 'var(--gold)', 0.4);
+  pnRect(svg, x3, 30, 34, 132, 'var(--orange)', 0.95);
+  fgLine(svg, x0, y, x3, y, 'var(--ink)', 1.4, { dash: '5 4' });
+  fgCircle(svg, x0, y, 6, { fill: 'var(--ink)' });
+  pnSay(svg, x0 - 10, y + 26, 'camera', 'var(--ink)', 'middle', 13.5);
+  pnSay(svg, (x1 + x2) / 2, 20, 'thin gas in front', 'var(--gold)', 'middle', 14);
+  pnSay(svg, x3 + 17, 20, 'inner edge: 28', 'var(--orange)', 'middle', 14);
+  pnSay(svg, (x0 + x1) / 2 + 4, y + 5, '1', 'var(--ink)', 'middle', 15);
+  pnSay(svg, (x2 + x3) / 2 + 12, y - 12, '0.005', 'var(--green)', 'middle', 15);
+  fgLine(svg, x2 + 12, 44, x2 + 12, 148, 'var(--red)', 3);
+  pnSay(svg, x2 + 12, 182, 'limit 0.005: stop', 'var(--red)', 'middle', 14);
+  pnSay(svg, (x0 + x2) / 2 - 40, 212, '28 · 0.005 = 0.14 would arrive', 'var(--orange)', 'middle', 14.5);
+  // right: the pixel
+  var xp = W - 188;
+  pnSay(svg, xp + 45, 20, 'the pixel', 'var(--ink)', 'middle', 14);
+  pnRect(svg, xp, 30, 90, 62, '#000', 1);
+  pnFrame(svg, xp, 30, 90, 62, 'var(--muted)', 1.4);
+  pnRect(svg, xp, 100, 90, 62, 'rgb(105,97,94)', 1);
+  pnFrame(svg, xp, 100, 90, 62, 'var(--muted)', 1.4);
+  pnSay(svg, xp + 100, 66, 'stopped', 'var(--red)', 'start', 13.5);
+  pnSay(svg, xp + 100, 136, 'light 0.14', 'var(--orange)', 'start', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 5: how much light can be lost
+
+function losDraw() {
+  var svg = document.getElementById('losFig');
+  var W = pnFree(svg, 150);
+  var x = 130;
+  var k = (W - x - 70) / 0.14;
+  var names = ['limit 0.005', 'limit 0.001', 'limit 0.0001'];
+  var lost = [0.14, 0.028, 0.0028];
+  var texts = ['0.14', '0.028', '0.0028'];
+  var colors = ['var(--red)', 'var(--red)', 'var(--green)'];
+  var i;
+  for (i = 0; i < 3; i++) {
+    var y = 6 + 38 * i;
+    pnSay(svg, x - 12, y + 19, names[i], 'var(--ink)', 'end', 14);
+    pnRect(svg, x, y, lost[i] * k, 27, colors[i], 0.75);
+    pnSay(svg, x + lost[i] * k + 10, y + 19, texts[i], colors[i], 'start', 15);
+  }
+  fgLine(svg, x, 0, x, 122, 'var(--muted)', 1.4);
+  fgLine(svg, x + 0.003 * k, 0, x + 0.003 * k, 126, 'var(--ink)', 1.8, { dash: '5 3' });
+  pnSay(svg, x + 0.003 * k, 143, 'one step on the screen: 0.003', 'var(--ink)', 'start', 13.5);
+}
+
 function c10Init() {
+  fgOnResize(document.getElementById('budBox'), budDraw);
+  fgOnResize(document.getElementById('shoBox'), shoDraw);
+  fgOnResize(document.getElementById('misBox'), misDraw);
+  fgOnResize(document.getElementById('losBox'), losDraw);
   pfInit();
   dfInit();
   fgRange('alW', c10Px, alDraw);

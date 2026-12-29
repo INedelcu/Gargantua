@@ -160,3 +160,123 @@ function pnArea(svg, s, f, a, b, color, opacity) {
 function pnNote(svg, s, x, y, dx, dy, str, color, anchor, size) {
   fgText(svg, s.x(x) + dx, s.y(y) + dy, str, { fill: color, size: size || 14, weight: 700, anchor: anchor, halo: true });
 }
+
+// ---------------------------------------------------------------- free drawings: everything in pixels
+
+// Clears the svg and gives it the height h. Returns its width.
+function pnFree(svg, h) {
+  var W = Math.max(200, svg.parentNode.clientWidth || 600);
+  fgSetup(svg, W / h);
+  return W;
+}
+
+// A bold label.
+function pnSay(svg, x, y, str, color, anchor, size) {
+  return fgText(svg, x, y, str, { fill: color, size: size || 14, weight: 700, anchor: anchor, halo: true });
+}
+
+// A plain remark.
+function pnHint(svg, x, y, str, anchor, color) {
+  return fgText(svg, x, y, str, { fill: color || 'var(--muted)', size: 13, anchor: anchor, halo: true });
+}
+
+// A label on a dark or colored area, without the light edge around the letters.
+function pnOn(svg, x, y, str, color, anchor, size) {
+  return fgText(svg, x, y, str, { fill: color || '#fff', size: size || 14, weight: 700, anchor: anchor });
+}
+
+function pnRect(svg, x, y, w, h, color, opacity) {
+  return fgEl('rect', { x: x, y: y, width: Math.max(0, w), height: Math.max(0, h), fill: color, opacity: opacity }, svg);
+}
+
+// A rectangle with an edge and without a filling.
+function pnFrame(svg, x, y, w, h, color, width) {
+  return fgEl('rect', { x: x, y: y, width: w, height: h, fill: 'none', stroke: color, 'stroke-width': width || 1.4 }, svg);
+}
+
+// A length: a line from (x1, y1) to (x2, y2) with small marks across its ends.
+function pnSpan(svg, x1, y1, x2, y2, color, width) {
+  var L = Math.hypot(x2 - x1, y2 - y1) || 1;
+  var nx = -(y2 - y1) / L * 5;
+  var ny = (x2 - x1) / L * 5;
+  fgLine(svg, x1, y1, x2, y2, color, width || 2);
+  fgLine(svg, x1 - nx, y1 - ny, x1 + nx, y1 + ny, color, width || 2);
+  fgLine(svg, x2 - nx, y2 - ny, x2 + nx, y2 + ny, color, width || 2);
+}
+
+// A group that shows only what lies inside the rectangle.
+function pnClip(svg, id, x, y, w, h) {
+  var clip = fgEl('clipPath', { id: id }, fgEl('defs', {}, svg));
+  fgEl('rect', { x: x, y: y, width: w, height: h }, clip);
+  return fgEl('g', { 'clip-path': 'url(#' + id + ')' }, svg);
+}
+
+// A panel with a scale of its own: unit pixels per length, the origin at the pixel (ox, oy).
+function pnOwn(ox, oy, unit) {
+  return { unit: unit, ox: ox, oy: oy };
+}
+
+// ---------------------------------------------------------------- black holes, with r_s = 1
+
+function pnHole(svg, v, radius) {
+  return fgCircle(svg, pnX(v, 0), pnY(v, 0), (radius || 1) * v.unit, { fill: '#000', stroke: 'var(--muted)', width: 1.4 });
+}
+
+// A ray of light in its plane. It starts at the distance r0 from the hole, at the angle alpha from the direction to the hole,
+// and goes up. side: -1 if it starts to the left of the hole, 1 to the right. It ends at the horizon or at the distance far.
+// RK4 for u'' = 1.5 u^2 - u. Returns the points and the values at the end.
+function pnLight(r0, alpha, far, side) {
+  var u = 1 / r0;
+  var w = Math.cos(alpha) / (r0 * Math.sin(alpha));
+  var phi = 0;
+  var d = 0.004;
+  var pts = [[side * r0, 0]];
+  while (u < 1 && u * far >= 1 && phi < 40) {
+    var k1 = 1.5 * u * u - u;
+    var u2 = u + d / 2 * w;
+    var w2 = w + d / 2 * k1;
+    var k2 = 1.5 * u2 * u2 - u2;
+    var u3 = u + d / 2 * w2;
+    var w3 = w + d / 2 * k2;
+    var k3 = 1.5 * u3 * u3 - u3;
+    var u4 = u + d * w3;
+    var w4 = w + d * k3;
+    var k4 = 1.5 * u4 * u4 - u4;
+    u += d / 6 * (w + 2 * w2 + 2 * w3 + w4);
+    w += d / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
+    phi += d;
+    if (u > 0) {
+      pts.push([side * Math.cos(phi) / u, Math.sin(phi) / u]);
+    }
+  }
+  return { pts: pts, fell: u >= 1, phi: phi };
+}
+
+// Draws the ray with an arrow head at its end, or with a dot if it fell in. up: -1 turns the picture upside down.
+// If the panel has edges (x0 to y1), the ray ends where it leaves the panel.
+function pnBeam(svg, v, ray, up, color, width, dash) {
+  var pts = [];
+  var i;
+  for (i = 0; i < ray.pts.length; i++) {
+    var x = ray.pts[i][0];
+    var y = up * ray.pts[i][1];
+    if (v.x0 !== undefined && (x < v.x0 || x > v.x1 || y < v.y0 || y > v.y1)) {
+      break;
+    }
+    pts.push([pnX(v, x), pnY(v, y)]);
+  }
+  var end = pts[pts.length - 1];
+  if (ray.fell && pts.length === ray.pts.length) {
+    fgPath(svg, pts, { stroke: color, width: width, dash: dash });
+    fgCircle(svg, end[0], end[1], width + 2, { fill: color });
+    return end;
+  }
+  // the head replaces the last pixels of the line
+  i = pts.length - 1;
+  while (i > 0 && Math.hypot(pts[i][0] - end[0], pts[i][1] - end[1]) < 12) {
+    i--;
+  }
+  fgPath(svg, pts.slice(0, i + 1), { stroke: color, width: width, dash: dash });
+  fgArrow(svg, pts[i][0], pts[i][1], end[0], end[1], color, width, 11);
+  return end;
+}

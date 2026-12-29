@@ -176,6 +176,12 @@ public class BlackHoleRenderer : MonoBehaviour
 <p>How many groups do we need? For 1920 pixels, $1920/8 = 240$. For 1366 pixels, $1366/8 = 170.75$, and we have to round up to 171. In the last tiles, some threads then have no pixel. They must stop at once, and that is the first thing the shader checks. In integer arithmetic, rounding up is <code>(width + 7) / 8</code>.</p>
 
 <figure>
+<div class="svgfig" id="grpBox"><svg id="grpFig" role="img" aria-label="One row of pixels, cut into groups of 8. 1920 pixels make exactly 240 groups. 1366 pixels make 170 full groups, and the last group, number 171, has 6 pixels and 2 threads without a pixel."></svg></div>
+<figcaption>Figure 1. One row of pixels, cut into groups of 8. Each small square is a thread. 1920 can be divided by 8, so the last group ends exactly at the edge of the picture (thick line). With 1366 pixels, 6 are left after 170 groups. They need a group of their own, and two of its threads (orange) have no pixel. The code gives the same: $(1366 + 7)/8$ is 171.6, and integer arithmetic cuts off the rest.</figcaption>
+</figure>
+
+
+<figure>
 <div class="svgfig" id="tgBox"><svg id="tgFig" role="img" aria-label="An image divided into tiles of 8 by 8 pixels, one thread group per tile; groups at the right and bottom edges that stick out past the image are highlighted."></svg></div>
 <div class="ctl">
   <span class="small">resolution</span>
@@ -185,7 +191,7 @@ public class BlackHoleRenderer : MonoBehaviour
   <button id="tgR3" type="button">100 × 60</button>
 </div>
 <div class="panel" id="tgRead"></div>
-<figcaption>Figure 1. The corner of the picture at the bottom right, with its last thread groups. Choose 1366 × 768: the last tiles stick out over the edge (black line), and the orange threads have nothing to do.</figcaption>
+<figcaption>Figure 2. The corner of the picture at the bottom right, with its last thread groups. Choose 1366 × 768: the last tiles stick out over the edge (black line), and the orange threads have nothing to do.</figcaption>
 </figure>
 
 <p>Why $8\times8$? The GPU runs 32 or 64 threads in lockstep. If they belong to one compact tile, their rays do nearly the same, and nobody has to wait for long (lesson C10).</p>
@@ -197,8 +203,20 @@ public class BlackHoleRenderer : MonoBehaviour
 <p><b>Step 1: from pixel numbers to the range $-1$ to $1$.</b> The center of the pixel is at $(12.5,\ 6.5)$. Divide by the size of the picture. That gives a number from 0 to 1. Multiply it by 2 and subtract 1, and it goes from $-1$ to $1$:</p>
 $$x = 2\cdot\frac{12.5}{16} - 1 = 0.5625, \qquad y = 2\cdot\frac{6.5}{9} - 1 = 0.444.$$
 <p>$(0, 0)$ is the center of the picture, $(1, 1)$ the upper right corner.</p>
+
+<figure>
+<div class="svgfig" id="ndcBox"><svg id="ndcFig" role="img" aria-label="A picture of 16 by 9 pixels with the pixel in column 12, row 6. Three rulers below it show the same place as 12.5 pixels, as 0.78 between 0 and 1, and as 0.5625 between minus 1 and 1. Three rulers on the right show 6.5, 0.72 and 0.444."></svg></div>
+<figcaption>Figure 3. Step 1 for our pixel. The three rulers below the picture belong to the same place, only the numbers on them change: first pixels, then from 0 to 1, then from $-1$ to $1$. On the right you see the same for the height.</figcaption>
+</figure>
+
 <p><b>Step 2: to a point on the window.</b> How high is the window? With a field of view of $60°$, the camera looks $30°$ up and $30°$ down, and at the distance 1 this is a height of $\tan30° = 0.577$ on each side. The window is wider than high, by the aspect ratio $a = 16/9$. So its right edge is at $\frac{16}{9}\cdot0.577 = 1.026$. Our pixel is at 0.5625 of the way from the middle to the right edge, and at 0.444 of the way to the top edge. So the point is</p>
 $$\left(0.5625\cdot\tfrac{16}{9}\cdot0.577,\ \ 0.444\cdot0.577,\ \ 1\right) = (0.577,\ 0.257,\ 1).$$
+
+<figure>
+<div class="svgfig" id="winBox"><svg id="winFig" role="img" aria-label="Left, from the side: the window at distance 1 reaches 0.577 up and down, and the ray goes through it at the height 0.257. Right, from above: the window reaches 1.026 to each side, and the ray goes through it 0.577 to the right."></svg></div>
+<figcaption>Figure 4. Step 2, to scale. Left: the camera from the side. It looks $30°$ up and down, so the window is $0.577$ high on each side. Our ray (orange) passes at $0.444$ of this. Right: the same from above. The window is wider, $1.026$ on each side, and the ray passes at $0.5625$ of this.</figcaption>
+</figure>
+
 <p><b>Step 3: turn it into the world.</b> This vector is measured from the camera: right, up, forward. Multiply it by the matrix of the camera, and normalize it. That is the direction of the ray. It starts at the position of the camera.</p>
 <div class="eqbox">
 $$\text{direction} = \text{normalize}\Big(\text{camera matrix}\cdot\left(x\,a\tan\tfrac{\text{fov}}2,\ \ y\tan\tfrac{\text{fov}}2,\ \ 1\right)\Big).$$
@@ -212,11 +230,17 @@ $$\text{direction} = \text{normalize}\Big(\text{camera matrix}\cdot\left(x\,a\ta
   <label>row <input id="crJ" type="range" min="0" max="8" step="1" value="6"> <b id="crJOut"></b></label>
 </div>
 <div class="panel" id="crRead"></div>
-<figcaption>Figure 2. The example, in 3D (drag to rotate). The window stands at the distance 1, and the orange ray goes through the center of the chosen pixel. The readout shows the three steps. Change the field of view: the window becomes larger or smaller, but it stays at the distance 1.</figcaption>
+<figcaption>Figure 5. The example, in 3D (drag to rotate). The window stands at the distance 1, and the orange ray goes through the center of the chosen pixel. The readout shows the three steps. Change the field of view: the window becomes larger or smaller, but it stays at the distance 1.</figcaption>
 </figure>
 
 <details class="worked"><summary>Worked example: the corner pixel at 1920 × 1080</summary>
 <p>The pixel at the top right is $(1919, 1079)$. Step 1 gives $x = 0.9995$ and $y = 0.9991$, nearly 1. Step 2 gives the point $(1.026,\ 0.577,\ 1)$, with the length 1.545. Normalized this is $(0.664,\ 0.373,\ 0.647)$. The center of the picture is the direction $(0, 0, 1)$. The dot product of the two is $0.647$, and this is the cosine of the angle between them (lesson A1). So the angle is $\arccos0.647 = 49.7°$. From left to right the camera sees $2\arctan(\frac{16}{9}\cdot0.577) = 91.5°$.</p>
+
+<figure>
+<div class="svgfig" id="corBox"><svg id="corFig" role="img" aria-label="Left: the corner of the window is 1.026 to the right and 0.577 up, so 1.177 away from its middle. Middle: a cut through this corner. The ray is 1.545 long and makes an angle of 49.7 degrees with the forward direction. Right: from above, the whole window covers 91.5 degrees."></svg></div>
+<figcaption>Figure 6. The corner pixel, to scale. Left: the upper right quarter of the window. By Pythagoras, the corner is $1.177$ away from the middle. Middle: a cut from the camera to this corner. If we shorten the ray from $1.545$ to the length 1, its forward part shrinks from 1 to $\frac{1}{1.545} = 0.647$, and this is the cosine. Right: from above, from edge to edge.</figcaption>
+</figure>
+
 </details>
 
 <h2 id="6">6. The first shader</h2>
@@ -291,7 +315,7 @@ float3 GridSky(float3 dir)
   <label><input id="lvB" type="checkbox" checked> a black ball of radius $r_s$, no gravity</label>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 3. Live: the shader from above, in your browser. Drag to fly around the origin, and scroll to move closer. The black ball has the radius $r_s$, but it does not bend any light yet. This is how a black hole would look if light went straight. In lesson C2, the black disk will grow to two and a half times this size.</figcaption>
+<figcaption>Figure 7. Live: the shader from above, in your browser. Drag to fly around the origin, and scroll to move closer. The black ball has the radius $r_s$, but it does not bend any light yet. This is how a black hole would look if light went straight. In lesson C2, the black disk will grow to two and a half times this size.</figcaption>
 </figure>
 
 <h2 id="7">7. If it does not work</h2>
@@ -366,6 +390,7 @@ $$\left(\frac{1}{1.414},\ 0,\ \frac{1}{1.414}\right) = (0.707,\ 0,\ 0.707).$$
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/gpu3d.js"></script>
 <script src="assets/bhrender.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
@@ -380,7 +405,7 @@ function c1Row(label, value) {
   return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
 }
 
-// ---------------------------------------------------------------- Figure 1: thread groups
+// ---------------------------------------------------------------- Figure 2: thread groups
 
 var TG_RES = [[1920, 1080], [1366, 768], [1000, 563], [100, 60]];
 var tg = { k: 0 };
@@ -446,7 +471,7 @@ function tgSet(k) {
   tgDraw();
 }
 
-// ---------------------------------------------------------------- Figure 2: a ray through a pixel
+// ---------------------------------------------------------------- Figure 5: a ray through a pixel
 
 var CR_W = 16;
 var CR_H = 9;
@@ -557,7 +582,7 @@ function c1Int(v) {
   return String(v);
 }
 
-// ---------------------------------------------------------------- Figure 3: live render
+// ---------------------------------------------------------------- Figure 7: live render
 
 var lv = { r: null };
 
@@ -593,7 +618,199 @@ function lvInit() {
   lvRead(lv.r.cam);
 }
 
+// ---------------------------------------------------------------- Figure 1: thread groups in one row of pixels
+
+function grpRow(svg, y, title, last, pixels, sum, result) {
+  var c = 17;
+  var starts = [4, 4 + 8 * c, 344, 344 + 8 * c];
+  var names = ['1', '2', String(last - 1), String(last)];
+  var g;
+  var i;
+  pnSay(svg, 4, y - 12, title, 'var(--ink)', 'start', 14.5);
+  for (g = 0; g < 4; g++) {
+    for (i = 0; i < 8; i++) {
+      var used = g < 3 || i < pixels;
+      pnRect(svg, starts[g] + i * c + 1, y + 1, c - 2, c - 2, used ? 'var(--blue)' : 'var(--orange)', used ? 0.45 : 0.9);
+    }
+    pnFrame(svg, starts[g], y, 8 * c, c, 'var(--ink)', 1.6);
+    pnHint(svg, starts[g] + 4 * c, y + c + 17, 'group ' + names[g], 'middle');
+  }
+  pnSay(svg, 310, y + 14, '…', 'var(--muted)', 'middle', 18);
+  var edge = starts[3] + pixels * c;
+  fgLine(svg, edge, y - 14, edge, y + c + 6, 'var(--ink)', 4);
+  pnSay(svg, starts[3] + 8 * c + 18, y + 6, sum, 'var(--ink)', 'start');
+  pnSay(svg, starts[3] + 8 * c + 18, y + 25, result, pixels === 8 ? 'var(--blue)' : 'var(--orange)', 'start');
+}
+
+function grpDraw() {
+  var svg = document.getElementById('grpFig');
+  pnFree(svg, 158);
+  grpRow(svg, 32, '1920 pixels', 240, 8, '1920 / 8 = 240', '240 groups');
+  grpRow(svg, 114, '1366 pixels', 171, 6, '1366 / 8 = 170.75', '171 groups');
+}
+
+// ---------------------------------------------------------------- Figure 3: from pixel numbers to the range -1 to 1
+
+function ndcAcross(svg, x0, x1, y, ticks, at, value, text) {
+  var s = fgScale(ticks[0], ticks[ticks.length - 1], x0, x1);
+  var i;
+  fgLine(svg, x0, y, x1, y, 'var(--axis)', 1.6);
+  for (i = 0; i < ticks.length; i++) {
+    fgLine(svg, s(ticks[i]), y - 4, s(ticks[i]), y + 4, 'var(--axis)', 1.6);
+    pnHint(svg, s(ticks[i]), y + 18, pnMinus(ticks[i]), 'middle');
+  }
+  fgCircle(svg, s(at), y, 5, { fill: 'var(--orange)' });
+  pnSay(svg, s(at) + 9, y - 7, value, 'var(--orange)', 'start');
+  pnSay(svg, x1 + 20, y + 5, text, 'var(--ink)', 'start', 13.5);
+}
+
+function ndcUp(svg, y0, y1, x, ticks, at, value, text) {
+  var s = fgScale(ticks[0], ticks[ticks.length - 1], y0, y1);
+  var i;
+  fgLine(svg, x, y0, x, y1, 'var(--axis)', 1.6);
+  for (i = 0; i < ticks.length; i++) {
+    fgLine(svg, x - 4, s(ticks[i]), x + 4, s(ticks[i]), 'var(--axis)', 1.6);
+    pnHint(svg, x - 9, s(ticks[i]) + 5, pnMinus(ticks[i]), 'end');
+  }
+  fgCircle(svg, x, s(at), 5, { fill: 'var(--orange)' });
+  pnSay(svg, x + 8, s(at) - 9, value, 'var(--orange)', 'start');
+  pnSay(svg, x, y1 - 13, text, 'var(--ink)', 'middle', 13.5);
+}
+
+function ndcDraw() {
+  var svg = document.getElementById('ndcFig');
+  pnFree(svg, 408);
+  var c = 27;
+  var x0 = 8;
+  var y0 = 28;
+  var x1 = x0 + 16 * c;
+  var y1 = y0 + 9 * c;
+  var px = x0 + 12.5 * c;
+  var py = y1 - 6.5 * c;
+  var i;
+  pnTitle(svg, { left: 8 }, '16 × 9 pixels', 'var(--ink)');
+  pnRect(svg, x0, y0, 16 * c, 9 * c, 'var(--blue)', 0.12);
+  pnRect(svg, x0 + 12 * c, y1 - 7 * c, c, c, 'var(--orange)', 0.55);
+  for (i = 0; i <= 16; i++) {
+    fgLine(svg, x0 + i * c, y0, x0 + i * c, y1, 'var(--faint)', 1);
+  }
+  for (i = 0; i <= 9; i++) {
+    fgLine(svg, x0, y0 + i * c, x1, y0 + i * c, 'var(--faint)', 1);
+  }
+  fgLine(svg, x0 + 8 * c, y0, x0 + 8 * c, y1, 'var(--muted)', 1.6);
+  fgLine(svg, x0, y0 + 4.5 * c, x1, y0 + 4.5 * c, 'var(--muted)', 1.6);
+  pnHint(svg, x0 + 8 * c - 7, y0 + 4.5 * c + 17, 'center', 'end', 'var(--ink)');
+  fgLine(svg, px, py, px, y1 + 114, 'var(--orange)', 1.6, { dash: '4 4' });
+  fgLine(svg, px, py, x1 + 226, py, 'var(--orange)', 1.6, { dash: '4 4' });
+  fgCircle(svg, px, py, 4.5, { fill: 'var(--orange)' });
+  ndcAcross(svg, x0, x1, y1 + 30, [0, 4, 8, 12, 16], 12.5, '12.5', 'pixels');
+  ndcAcross(svg, x0, x1, y1 + 72, [0, 0.5, 1], 12.5 / 16, '0.78', '÷ 16:  from 0 to 1');
+  ndcAcross(svg, x0, x1, y1 + 114, [-1, 0, 1], 0.5625, '0.5625', '× 2, − 1:  from −1 to 1');
+  ndcUp(svg, y1, y0, x1 + 46, [0, 3, 6, 9], 6.5, '6.5', 'pixels');
+  ndcUp(svg, y1, y0, x1 + 136, [0, 0.5, 1], 6.5 / 9, '0.72', '÷ 9');
+  ndcUp(svg, y1, y0, x1 + 226, [-1, 0, 1], 4 / 9, '0.444', '× 2, − 1');
+}
+
+// ---------------------------------------------------------------- Figure 4: the point on the window
+
+function winDraw() {
+  var svg = document.getElementById('winFig');
+  var W = pnFree(svg, 306);
+  var k = (W - 24) / 3.9;
+  var t = Math.tan(Math.PI / 6);
+  var a = 16 / 9 * t;
+  var v = pnOwn(12, 166, k);
+  pnTitle(svg, { left: 0 }, 'From the side', 'var(--ink)');
+  pnLine(svg, v, 0, 0, 1.25, 0, 'var(--muted)', 1.3, { dash: '5 4' });
+  pnLine(svg, v, 0, 0, 1, t, 'var(--muted)', 1.6);
+  pnLine(svg, v, 0, 0, 1, -t, 'var(--muted)', 1.6);
+  pnLine(svg, v, 1, -t, 1, t, 'var(--blue)', 4);
+  fgPath(svg, pnArc(v, 0.3, 0, -Math.PI / 6), { stroke: 'var(--muted)', width: 1.4 });
+  pnLabel(svg, v, 0.33, -0.09, 0, 5, '30°', 'var(--ink)', 13.5, 'start', 700);
+  pnArrow(svg, v, 0, 0, 1.16, 1.16 * 0.4444 * t, 'var(--orange)', 2.8, 12);
+  pnSpan(svg, pnX(v, 1.27), pnY(v, 0), pnX(v, 1.27), pnY(v, t), 'var(--blue)', 2);
+  pnLabel(svg, v, 1.27, t, 9, 14, '0.577', 'var(--blue)', 14.5, 'start', 700);
+  pnDot(svg, v, 1, 0.4444 * t, 5.5, 'var(--orange)');
+  pnLabel(svg, v, 1.27, 0.4444 * t, 9, -4, '0.257', 'var(--orange)', 14.5, 'start', 700);
+  pnLabel(svg, v, 1.27, 0.4444 * t, 9, 14, '= 0.444 of it', 'var(--orange)', 13, 'start', 700);
+  pnLine(svg, v, 1, 0.4444 * t, 1.27, 0.4444 * t, 'var(--orange)', 1.4, { dash: '3 3' });
+  pnSpan(svg, pnX(v, 0), pnY(v, -t) + 14, pnX(v, 1), pnY(v, -t) + 14, 'var(--muted)', 1.6);
+  pnLabel(svg, v, 0.4, -t, 0, 8, '1', 'var(--ink)', 14, 'middle', 700);
+  pnDot(svg, v, 0, 0, 5.5, 'var(--ink)');
+  pnLabel(svg, v, 0, 0, -4, -13, 'camera', 'var(--ink)', 13, 'start');
+  // from above: forward is up
+  var left = 12 + 1.72 * k;
+  v = pnOwn(left + 1.09 * k, 284, k);
+  pnTitle(svg, { left: left }, 'From above', 'var(--ink)');
+  pnLine(svg, v, 0, 0, 0, 1.14, 'var(--muted)', 1.3, { dash: '5 4' });
+  pnLine(svg, v, 0, 0, a, 1, 'var(--muted)', 1.6);
+  pnLine(svg, v, 0, 0, -a, 1, 'var(--muted)', 1.6);
+  pnLine(svg, v, -a, 1, a, 1, 'var(--blue)', 4);
+  pnArrow(svg, v, 0, 0, 1.1 * 0.5625 * a, 1.1, 'var(--orange)', 2.8, 12);
+  pnDot(svg, v, 0.5625 * a, 1, 5.5, 'var(--orange)');
+  pnSpan(svg, pnX(v, 0), pnY(v, 1) - 16, pnX(v, 0.5625 * a), pnY(v, 1) - 16, 'var(--orange)', 2);
+  pnLabel(svg, v, 0, 1, -8, -11, '0.577 = 0.5625 of it', 'var(--orange)', 14.5, 'end', 700);
+  pnSpan(svg, pnX(v, 0), pnY(v, 1) - 40, pnX(v, a), pnY(v, 1) - 40, 'var(--blue)', 2);
+  pnLabel(svg, v, 0, 1, -8, -35, '1.026', 'var(--blue)', 14.5, 'end', 700);
+  pnDot(svg, v, 0, 0, 5.5, 'var(--ink)');
+  pnLabel(svg, v, 0, 0, 12, 5, 'camera', 'var(--ink)', 13, 'start');
+  pnLabel(svg, v, 0, 0.45, -8, 0, '1', 'var(--ink)', 14, 'end', 700);
+}
+
+// ---------------------------------------------------------------- Figure 6: the ray through the corner
+
+function corDraw() {
+  var svg = document.getElementById('corFig');
+  var v = pnViews(svg, [[-0.05, 1.32], [-0.06, 1.36], [-1.08, 1.08]], -0.13, 1.24, 24);
+  var t = Math.tan(Math.PI / 6);
+  var a = 16 / 9 * t;
+  var d = Math.hypot(a, t);
+  var len = Math.hypot(d, 1);
+  // the window from the front
+  pnTitle(svg, v[0], 'The window', 'var(--ink)');
+  pnRect(svg, pnX(v[0], 0), pnY(v[0], t), a * v[0].unit, t * v[0].unit, 'var(--blue)', 0.13);
+  pnLine(svg, v[0], 0, 0, a, 0, 'var(--ink)', 2.4);
+  pnLine(svg, v[0], a, 0, a, t, 'var(--ink)', 2.4);
+  pnLine(svg, v[0], 0, 0, a, t, 'var(--blue)', 3);
+  pnDot(svg, v[0], a, t, 5.5, 'var(--orange)');
+  pnLabel(svg, v[0], a / 2, 0, 0, 18, '1.026', 'var(--ink)', 14, 'middle', 700);
+  pnLabel(svg, v[0], a, t / 2, 8, 5, '0.577', 'var(--ink)', 14, 'start', 700);
+  pnLabel(svg, v[0], a * 0.45, t * 0.45, -8, -8, '1.177', 'var(--blue)', 14, 'end', 700);
+  pnLabel(svg, v[0], a, t, 4, -11, 'corner', 'var(--orange)', 13.5, 'end', 700);
+  // the cut through the corner
+  pnTitle(svg, v[1], 'Camera and corner', 'var(--ink)');
+  pnLine(svg, v[1], 0, 0, 1, 0, 'var(--ink)', 2.4);
+  pnLine(svg, v[1], 1, 0, 1, d, 'var(--blue)', 3);
+  pnLine(svg, v[1], 0, 0, 1, d, 'var(--muted)', 2.4);
+  pnArrow(svg, v[1], 0, 0, 1 / len, d / len, 'var(--orange)', 3.2, 13);
+  pnLine(svg, v[1], 1 / len, d / len, 1 / len, 0, 'var(--orange)', 1.6, { dash: '4 3' });
+  pnSpan(svg, pnX(v[1], 0), pnY(v[1], 0) + 9, pnX(v[1], 1 / len), pnY(v[1], 0) + 9, 'var(--orange)', 2);
+  pnLabel(svg, v[1], 1 / len, 0, 9, 18, '0.647', 'var(--orange)', 14, 'start', 700);
+  fgPath(svg, pnArc(v[1], 0.27, 0, Math.acos(1 / len)), { stroke: 'var(--ink)', width: 1.6 });
+  pnLabel(svg, v[1], 0.3, 0.1, 0, 4, '49.7°', 'var(--ink)', 13.5, 'start', 700);
+  pnDot(svg, v[1], 1, d, 5.5, 'var(--orange)');
+  pnLabel(svg, v[1], 0.8, 0.8 * d, -8, -4, '1.545', 'var(--ink)', 14, 'end', 700);
+  pnLabel(svg, v[1], 1, d / 2, 8, 5, '1.177', 'var(--blue)', 14, 'start', 700);
+  pnLabel(svg, v[1], 0.4 / len, 0.4 * d / len, -8, -5, '1', 'var(--orange)', 14, 'end', 700);
+  // from above
+  pnTitle(svg, v[2], 'From above', 'var(--ink)');
+  pnLine(svg, v[2], 0, 0, 0, 1.1, 'var(--muted)', 1.3, { dash: '5 4' });
+  pnLine(svg, v[2], 0, 0, a, 1, 'var(--muted)', 2);
+  pnLine(svg, v[2], 0, 0, -a, 1, 'var(--muted)', 2);
+  pnLine(svg, v[2], -a, 1, a, 1, 'var(--blue)', 4);
+  fgPath(svg, pnArc(v[2], 0.36, Math.atan2(1, a), Math.PI - Math.atan2(1, a)), { stroke: 'var(--ink)', width: 1.8 });
+  pnLabel(svg, v[2], 0, 0.36, 0, -9, '91.5°', 'var(--ink)', 15, 'middle', 700);
+  pnLabel(svg, v[2], a / 2, 1, 0, -9, '1.026', 'var(--blue)', 14, 'middle', 700);
+  pnLabel(svg, v[2], -a / 2, 1, 0, -9, '1.026', 'var(--blue)', 14, 'middle', 700);
+  pnDot(svg, v[2], 0, 0, 5.5, 'var(--ink)');
+  pnLabel(svg, v[2], 0, 0, 12, 5, 'camera', 'var(--ink)', 13, 'start');
+}
+
 function c1Init() {
+  fgOnResize(document.getElementById('grpBox'), grpDraw);
+  fgOnResize(document.getElementById('ndcBox'), ndcDraw);
+  fgOnResize(document.getElementById('winBox'), winDraw);
+  fgOnResize(document.getElementById('corBox'), corDraw);
   fgOnResize(document.getElementById('tgBox'), tgDraw);
   fgButtons(['tgR0', 'tgR1', 'tgR2', 'tgR3'], tgSet, 0);
   crInit();

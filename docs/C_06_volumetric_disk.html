@@ -52,6 +52,12 @@
 $$\rho = \text{saturate}\!\left(4\cdot\left(1 - \frac{|y|}{H}\right)\right).$$
 <p>(<code>saturate</code> cuts a number to the range from 0 to 1.) At half the height, $4\cdot0.5 = 2$, cut off at 1: full. At 90% of the height, $4\cdot0.1 = 0.4$. So only the last quarter is soft. In addition, the gas gets thinner toward the outer edge, with the opacity ramp of lesson C5.</p>
 
+<figure>
+<div class="svgfig" id="thkBox"><svg id="thkFig" role="img" aria-label="Left: a cut through one half of the disk. Its half thickness grows from 0.05 at the inner edge to 0.18 at the outer edge. Right: the density over the height. It is 1 up to three quarters of the half thickness and then falls to 0. At half the height the formula gives 2, which is cut to 1. At 90 percent it gives 0.4."></svg></div>
+<figcaption>Figure 1. Left: a cut through one side of the disk, once in its true shape and once with the height 6 times larger. The gas is full in the middle and soft at the surface. Right: the density at each height, from the lower surface ($-1$) to the upper one ($1$). Dashed is the formula before it is cut off at 1.</figcaption>
+</figure>
+
+
 <h2 id="2">2. Light in fog</h2>
 
 <p>You stand in fog. One meter of it lets through 80% of the light. How much do two meters let through? Not 60%, but 80% of 80%, which is 64%. Three meters: 51%. Every meter takes the same <i>fraction</i> of what is left. This is the law of <b>Beer and Lambert</b>, and as a formula it is an exponential function:</p>
@@ -64,6 +70,12 @@ $$T = e^{-\kappa\,\rho\,\Delta s}.$$
 <li>$\rho$ is the density, and $\kappa$ (kappa) says how much the gas absorbs. We use $\kappa = 100$. So at full density, a way of 0.01 lets through $e^{-1} = 37\%$.</li>
 </ul>
 <p>Why an exponential function? Because it turns "add the lengths" into "multiply the parts": $e^{-a}\cdot e^{-b} = e^{-(a + b)}$. That is exactly what fog does. For the fog above, $e^{-0.223} = 0.8$ for one meter, and $e^{-0.446} = 0.64$ for two.</p>
+
+<figure>
+<div class="svgfig" id="fogBox"><svg id="fogFig" role="img" aria-label="Left: a beam of light goes through three meters of fog. After each meter 80 percent of it is left: 0.8, 0.64 and 0.51. Right: these three points lie on the falling curve of the exponential function, above the straight line that takes away 0.2 each time."></svg></div>
+<figcaption>Figure 2. Left: a beam of light in the fog, to scale. Every meter takes a fifth of what is still there, so each piece that is lost is smaller than the one before. Right: the same numbers on the curve $e^{-0.223\,s}$. The dashed line would take away 20% of the first value each time. This is wrong. After five meters nothing would be left, and after six it would be less than nothing.</figcaption>
+</figure>
+
 <p>Our fog also glows. And here is a nice fact: gas that lets nothing through shows its full glow, and gas that lets everything through shows none. In between, a piece adds its glow times $1 - T$.</p>
 <p>Now walk through four pieces of gas, each 0.01 long, with a glow of 10. Use the mixing rule of lesson C5, with $\alpha = 1 - T$. For the first piece, the exponent is $100\cdot0.25\cdot0.01 = 0.25$, so $T = e^{-0.25} = 0.78$, and it adds $1 - 0.78 = 0.22$ of the glow:</p>
 <div class="tablewrap"><table>
@@ -74,6 +86,12 @@ $$T = e^{-\kappa\,\rho\,\Delta s}.$$
 <tr><td class="num">4</td><td class="num">1</td><td class="num">0.37</td><td class="num">$10\cdot0.63\cdot0.17 = 1.1$</td><td class="num">9.4</td><td class="num">0.06</td></tr>
 </table></div>
 <p>The color gets closer and closer to 10, the glow of the gas, and what lies behind disappears. That is all there is to ray marching. The rest of the lesson is about doing it well.</p>
+
+<figure>
+<div class="svgfig" id="pcsBox"><svg id="pcsFig" role="img" aria-label="Four pieces of gas with the densities 0.25, 0.5, 1 and 1. The color grows by 2.2, 3.1, 3.0 and 1.1 to 9.4, just below the line at 10. The part of the light that still gets through falls to 0.78, 0.47, 0.17 and 0.06."></svg></div>
+<figcaption>Figure 3. The table as a picture. The ray flies from left to right through the four pieces. Middle: the color so far. The dark part of each bar is what this piece added. Bottom: how much still gets through. Piece 4 is just as dense as piece 3, but it adds much less, because it is behind the others.</figcaption>
+</figure>
+
 
 <div class="callout">
 <b>Dark gas is not transparent gas.</b> A streak that glows weakly still absorbs as much as a bright one. So you see it as a dark cloud in front of bright gas, and not as a hole. This gives the disk its depth.
@@ -99,7 +117,7 @@ $$T = e^{-\kappa\,\rho\,\Delta s}.$$
   <span><i class="swatch" style="border-color:var(--blue)"></i> transmittance, ray march</span>
   <span><i class="swatch" style="border-color:var(--orange)"></i> light collected</span>
 </div>
-<figcaption>Figure 1. One ray through the disk. The points are the places where we look at the gas. Move the slider "sample phase": the points slide along the ray, and the result changes a little. This change is what you will see as stripes or noise in the picture. Now make the steps smaller, and the change disappears.</figcaption>
+<figcaption>Figure 4. One ray through the disk. The points are the places where we look at the gas. Move the slider "sample phase": the points slide along the ray, and the result changes a little. This change is what you will see as stripes or noise in the picture. Now make the steps smaller, and the change disappears.</figcaption>
 </figure>
 
 <h2 id="3">3. How long should the steps be?</h2>
@@ -108,6 +126,12 @@ $$T = e^{-\kappa\,\rho\,\Delta s}.$$
 <p>The gas becomes full within a quarter of $H$. At the inner edge this is only $0.05/4 = 0.0125$. If our steps are 0.02, we can miss this layer completely in one pixel and hit it in the next. In the picture, this is noise in a zigzag shape. So the steps have to follow the thickness:</p>
 $$\Delta s = 0.1\,H, \qquad\text{but not below 0.008 and not above 0.02}.$$
 <p>That is 0.008 at the inner edge, 0.012 in the middle and 0.018 outside. We only pay for small steps where the disk is thin.</p>
+
+<figure>
+<div class="svgfig" id="layBox"><svg id="layFig" role="img" aria-label="Left: the surface of the gas at the inner edge, with a soft layer 0.0125 thick. With steps of 0.02, one ray has a point in this layer, and its neighbor has none. With steps of 0.008, both rays have points in it. Right: the step over the distance. It is 0.008 up to 3.85 and then grows to 0.018 at the outer edge."></svg></div>
+<figcaption>Figure 5. Left: the surface at the inner edge, enlarged, and four rays that come from above. With steps of 0.02, one ray hits the soft layer (orange), and the next one jumps over it. With steps of 0.008, every ray has at least one point in the layer. Right: the step for each distance. Dashed is a tenth of $H$ before it is limited.</figcaption>
+</figure>
+
 <p>Two more rules save work and avoid errors:</p>
 <ul>
 <li><b>Skip what is not near the disk.</b> If a whole RK4 step is above the disk, below it, inside the hole or outside the rim, there is nothing to do. This is the case for most steps.</li>
@@ -181,6 +205,12 @@ void SampleVolumetricDisk(float3 a, float3 b,
 
 <p>Suppose that every pixel takes its first look at the gas after exactly 0.02, the second after 0.04, and so on. Then all these points lie on spheres around the camera, like the layers of an onion. Where such a layer cuts the surface of the disk, one pixel hits it and its neighbor just misses it. In the picture you see rings that have nothing to do with the gas.</p>
 <p>The remedy is simple. Let each pixel start at a different, random distance between 0 and one step. The error does not go away, but it is now different in each pixel. The rings become noise.</p>
+
+<figure>
+<div class="svgfig" id="oniBox"><svg id="oniFig" role="img" aria-label="Two pictures of a camera that looks down at a thin layer. Left: all rays start with the same distance, so their points lie on circles around the camera, and the pixels that hit the layer come in groups. Right: every ray starts at another distance, and hits and misses are mixed."></svg></div>
+<figcaption>Figure 6. Rays from a camera (top left) into a thin layer of gas (gold). Big orange points are inside of the layer. The row of squares below shows what the pixels see: orange if their ray has a point in the layer. Left: all rays start with the same distance, and the pixels come in stripes. Right: random starts. The number of orange squares is about the same, but there are no stripes.</figcaption>
+</figure>
+
 <p>And not all noise is the same. With ordinary random numbers, some neighbors get similar values, and you see clumps. <b>Blue noise</b> is a texture in which neighbors are always very different. This noise is so fine that the eye hardly sees it, and the bloom of lesson C9 smooths the rest.</p>
 <p>In Unity, use a small blue noise texture and repeat it over the screen: <code>float offset = blueNoise * kDiskMaxStep;</code> before the loop. Christoph Peters offers free ones. (The live picture below uses a formula with a similar effect.) Why this works, and what can spoil it, is the topic of lesson <a href="C_15_blue_noise.html">C15</a>.</p>
 
@@ -188,6 +218,12 @@ void SampleVolumetricDisk(float3 a, float3 b,
 
 <p>Seen from above, the inner disk lets through only 0.001% of the light. After a few steps there is nothing left to see. So we stop, both the small steps and the whole ray. But at which value?</p>
 <p>It is tempting to stop at 1%. But our gas is very bright. Near the inner edge, it glows with 28, where 1 is white. If such gas lies behind, 1% of it is 0.28, and you would see that it is missing. So we stop only at <b>0.0001</b>, where at most 0.003 can be lost. (Lesson C10 shows what happened when this number was too large.)</p>
+
+<figure>
+<div class="svgfig" id="cutBox"><svg id="cutFig" role="img" aria-label="Top: a bar for the glow 28 next to a small bar for white, which is 1. Bottom, 28 times larger: white, 0.28 for a stop at 1 percent, and 0.0028 for a stop at 0.0001, which is hardly visible."></svg></div>
+<figcaption>Figure 7. What is lost if gas with the glow 28 is behind the point where we stop. Top: the glow next to white. Bottom: the two losses, on a scale that is 28 times larger. 0.28 is more than a quarter of white. 0.0028 is only a thin line.</figcaption>
+</figure>
+
 
 <figure>
 <div id="lv6" role="img" aria-label="A live render of the black hole with a volumetric accretion disk, with controls for the march step, the jitter, the extinction and the sharpness of the surface."></div>
@@ -213,11 +249,17 @@ void SampleVolumetricDisk(float3 a, float3 b,
   <button id="lvC2" type="button">close</button>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 2. Live: drag to fly, scroll to move closer, double-click to reset. Look at the disk edge-on, and switch between "thin" and "volumetric". Then choose the march step × 5 and switch the jitter off: rings and zigzags appear in the thin inner disk. Switch the jitter on again. "Samples per pixel" shows where the work is.</figcaption>
+<figcaption>Figure 8. Live: drag to fly, scroll to move closer, double-click to reset. Look at the disk edge-on, and switch between "thin" and "volumetric". Then choose the march step × 5 and switch the jitter off: rings and zigzags appear in the thin inner disk. Switch the jitter on again. "Samples per pixel" shows where the work is.</figcaption>
 </figure>
 
 <details class="worked"><summary>How much light gets through the disk?</summary>
 <p>For a ray straight down, the exponent is $\kappa\cdot\alpha\cdot2H\cdot0.875$. Here $\alpha$ is the opacity ramp, and $2H$ is the thickness. The factor 0.875 is the average density: three quarters of the way are full, and in the last quarter the density falls from 1 to 0, so it is $\frac12$ on average. Together $0.75\cdot1 + 0.25\cdot0.5 = 0.875$.</p>
+
+<figure>
+<div class="svgfig" id="trpBox"><svg id="trpFig" role="img" aria-label="Left: the density along a way straight down through the disk: 0 at the surface, 1 after an eighth of the way, and back to 0 at the end. The average is 0.875. Right: the light that gets through at each distance: almost nothing up to 6, then 35 percent at 8 and 91 percent at 9."></svg></div>
+<figcaption>Figure 9. Left: the density on the way straight down through the disk, and its average. The two triangles that are missing at the corners are $\frac18$ of the whole area. Right: how much light gets through at each distance. The dots are the rows of the table below.</figcaption>
+</figure>
+
 <table>
 <tr><th>$r$</th><th>$\alpha$</th><th>$H$</th><th>Exponent</th><th>Gets through</th><th>Step</th></tr>
 <tr><td>2.2</td><td>0.71</td><td>0.053</td><td>6.6</td><td>0.13%</td><td>0.008</td></tr>
@@ -228,6 +270,12 @@ void SampleVolumetricDisk(float3 a, float3 b,
 <tr><td>9</td><td>0.003</td><td>0.164</td><td>0.09</td><td>91%</td><td>0.016</td></tr>
 </table>
 <p>The inner disk is opaque, and the outer one is like thin fog. If you look at it from a flat angle, your way through the gas is much longer. At 2° it is $1/\sin2° = 29$ times as long, and then even the gas at $r = 8$ is opaque.</p>
+
+<figure>
+<div class="svgfig" id="flaBox"><svg id="flaFig" role="img" aria-label="A layer of gas with the thickness 1, to scale. Straight down, the way through it is 1. At an angle of 2 degrees, it is 28.65, almost the whole width of the picture."></svg></div>
+<figcaption>Figure 10. The layer of gas and both ways, to scale. The flat ray really is this flat: $2°$. For the gas at $r = 8$, the exponent grows from 1.05 to $1.05\cdot28.65 = 30$.</figcaption>
+</figure>
+
 </details>
 
 <details class="worked"><summary>Where the formula with $1 - T$ comes from</summary>
@@ -313,6 +361,7 @@ $$\rho = \text{saturate}\!\left(4\cdot\left(1 - \frac{|y|}{H}\right)\right).$$
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/gpu3d.js"></script>
 <script src="assets/bhrender.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
@@ -326,7 +375,7 @@ function c6Row(label, value) {
   return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
 }
 
-// ---------------------------------------------------------------- Figure 1: one ray through the slab
+// ---------------------------------------------------------------- Figure 4: one ray through the slab
 
 var BL_SHARP = 4;
 var BL_BG = 0.25;
@@ -485,7 +534,7 @@ function c6F1(v) {
   return fgFmt(v, 1);
 }
 
-// ---------------------------------------------------------------- Figure 2: live
+// ---------------------------------------------------------------- Figure 8: live
 
 var LV_CAMS = [
   { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
@@ -553,7 +602,355 @@ function lvInit() {
   document.getElementById('lvJ').addEventListener('change', lvApply);
 }
 
+// ---------------------------------------------------------------- Figure 1: the thickness and the soft edge
+
+function thkHalf(r) {
+  return 0.05 + 0.13 * (r - 2) / 8;
+}
+
+function thkBand(svg, x, y, k, tall, f0, f1, opacity) {
+  var a = thkHalf(2) * k * tall;
+  var b = thkHalf(10) * k * tall;
+  fgPath(svg, [[x, y - f0 * a], [x + 8 * k, y - f0 * b], [x + 8 * k, y - f1 * b], [x, y - f1 * a]], { close: true, fill: 'var(--gold)', fillOpacity: opacity, stroke: 'none', width: 0 });
+}
+
+function thkShape(svg, x, y, k, tall) {
+  var i;
+  var sign;
+  for (sign = -1; sign <= 1; sign += 2) {
+    thkBand(svg, x, y, k, tall, 0, sign * 0.75, 0.95);
+    for (i = 0; i < 4; i++) {
+      thkBand(svg, x, y, k, tall, sign * (0.75 + i / 16), sign * (0.75 + (i + 1) / 16), 0.95 * (0.875 - i / 4));
+    }
+  }
+}
+
+function thkDraw() {
+  var svg = document.getElementById('thkFig');
+  var W = pnFree(svg, 290);
+  var k = 43;
+  var x = 62;
+  var y = 166;
+  var texts = ['0.05', '0.083', '0.115', '0.148', '0.18'];
+  var i;
+  pnTitle(svg, { left: 0 }, 'A cut through the disk', 'var(--ink)');
+  fgCircle(svg, x - 2 * k, 58, k, { fill: '#000', stroke: 'var(--muted)', width: 1 }).setAttribute('clip-path', 'inset(0 0 0 50%)');
+  thkShape(svg, x, 58, k, 1);
+  pnHint(svg, x + 8 * k, 84, 'the true shape', 'end');
+  thkShape(svg, x, y, k, 6);
+  for (i = 0; i < 5; i++) {
+    var r = 2 + 2 * i;
+    var h = thkHalf(r) * k * 6;
+    var xr = x + (r - 2) * k;
+    pnSpan(svg, xr, y - h, xr, y, 'var(--ink)', 1.8);
+    pnSay(svg, xr, y - h - 9, texts[i], 'var(--ink)', 'middle', 13.5);
+    fgLine(svg, xr, 226, xr, 232, 'var(--muted)', 1.4);
+    pnHint(svg, xr, 249, String(r), 'middle');
+  }
+  fgLine(svg, x, 226, x + 8 * k, 226, 'var(--muted)', 1.4);
+  pnHint(svg, x + 4 * k, 272, 'height 6 times larger', 'middle');
+  pnHint(svg, x + 8 * k + 8, 230, '*r*', 'start');
+  // right: density over the height
+  var box = { x: 528, y: 40, w: W - 540, h: 200 };
+  var s = { x: fgScale(0, 2.2, box.x, box.x + box.w), y: fgScale(-1.05, 1.05, box.y + box.h, box.y) };
+  pnTitle(svg, { left: 470 }, 'Density at each height', 'var(--ink)');
+  fgAxes(svg, box, s.x, s.y, { xTicks: [0, 0.5, 1, 1.5, 2], yTicks: [-1, -0.5, 0, 0.5, 1], xFmt: String, yFmt: pnMinus, xLabel: 'density', yLabel: '*y* / *H*' });
+  fgPath(svg, [[s.x(0), s.y(1)], [s.x(1), s.y(0.75)], [s.x(1), s.y(-0.75)], [s.x(0), s.y(-1)]], { close: true, fill: 'var(--gold)', fillOpacity: 0.4, stroke: 'none', width: 0 });
+  fgLine(svg, s.x(1), s.y(0.75), s.x(2.2), s.y(0.45), 'var(--muted)', 1.8, { dash: '5 4' });
+  fgLine(svg, s.x(1), s.y(-0.75), s.x(2.2), s.y(-0.45), 'var(--muted)', 1.8, { dash: '5 4' });
+  fgPath(svg, [[s.x(0), s.y(1)], [s.x(1), s.y(0.75)], [s.x(1), s.y(-0.75)], [s.x(0), s.y(-1)]], { stroke: 'var(--gold)', width: 3 });
+  fgCircle(svg, s.x(2), s.y(0.5), 5, { fill: 'var(--muted)' });
+  fgArrow(svg, s.x(2) - 8, s.y(0.5), s.x(1) + 8, s.y(0.5), 'var(--orange)', 2.2, 10);
+  fgCircle(svg, s.x(1), s.y(0.5), 6, { fill: 'var(--orange)' });
+  pnNote(svg, s, 1.5, 0.5, 0, 20, '2 is cut to 1', 'var(--orange)', 'middle', 13.5);
+  fgCircle(svg, s.x(0.4), s.y(0.9), 6, { fill: 'var(--green)' });
+  pnNote(svg, s, 0.4, 0.9, 12, -1, 'at 0.9: 0.4', 'var(--green)', 'start', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 2: three meters of fog
+
+function fogCurve(x) {
+  return Math.exp(-0.223 * x);
+}
+
+function fogDraw() {
+  var svg = document.getElementById('fogFig');
+  var W = pnFree(svg, 262);
+  var x = 34;
+  var w = 106;
+  var y = 136;
+  var k = 150;
+  var amounts = [1, 0.8, 0.64, 0.51];
+  var texts = ['1', '0.8', '0.64', '0.51'];
+  var i;
+  pnTitle(svg, { left: 0 }, 'A beam of light in the fog', 'var(--ink)');
+  for (i = 0; i < 3; i++) {
+    pnRect(svg, x + 20 + i * w, 36, w - 3, 200, 'var(--muted)', 0.2);
+    pnHint(svg, x + 20 + (i + 0.5) * w, 252, 'meter ' + (i + 1), 'middle');
+  }
+  pnRect(svg, x - 26, y - k / 2, 46, k, 'var(--orange)', 0.75);
+  for (i = 0; i < 3; i++) {
+    var a = amounts[i] * k / 2;
+    var b = amounts[i + 1] * k / 2;
+    var x0 = x + 20 + i * w;
+    fgPath(svg, [[x0, y - a], [x0 + w, y - b], [x0 + w, y + b], [x0, y + a]], { close: true, fill: 'var(--orange)', fillOpacity: 0.75, stroke: 'none', width: 0 });
+  }
+  pnRect(svg, x + 20 + 3 * w, y - 0.51 * k / 2, 44, 0.51 * k, 'var(--orange)', 0.75);
+  for (i = 0; i < 4; i++) {
+    var xt = x + 20 + i * w + [-23, 0, 0, 22][i];
+    pnOn(svg, xt, y + 5, texts[i], '#1b1b1b', 'middle', 15);
+  }
+  // right: the curve
+  var box = { left: 456, x: 494, y: 34, w: W - 506, h: 188 };
+  var s = pnGraph(svg, box, 'What is left', 0, 6, 0, 1.05, [0, 1, 2, 3, 4, 5, 6], [0, 0.2, 0.4, 0.6, 0.8, 1], 'meters');
+  fgLine(svg, s.x(0), s.y(1), s.x(5), s.y(0), 'var(--red)', 1.8, { dash: '6 4' });
+  fgPath(svg, pnCurve(s, fogCurve, 0, 6), { stroke: 'var(--orange)', width: 3 });
+  for (i = 1; i < 4; i++) {
+    fgCircle(svg, s.x(i), s.y(amounts[i]), 6, { fill: 'var(--orange)' });
+    pnNote(svg, s, i, amounts[i], 8, -7, texts[i], 'var(--orange)', 'start');
+  }
+  pnNote(svg, s, 2.9, 0.28, -8, 8, 'wrong', 'var(--red)', 'end', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 3: four pieces of gas
+
+function pcsDraw() {
+  var svg = document.getElementById('pcsFig');
+  var W = pnFree(svg, 380);
+  var x = 150;
+  var w = (W - x - 14) / 4;
+  var density = [0.25, 0.5, 1, 1];
+  var before = [0, 2.2, 5.3, 8.3];
+  var color = [2.2, 5.3, 8.3, 9.4];
+  var adds = ['+ 2.2', '+ 3.1', '+ 3.0', '+ 1.1'];
+  var left = [0.78, 0.47, 0.17, 0.06];
+  var base = 258;
+  var k = 14.4;
+  var low = 362;
+  var i;
+  pnSay(svg, 0, 48, 'the gas', 'var(--ink)', 'start');
+  pnSay(svg, 0, 150, 'color so far', 'var(--ink)', 'start');
+  pnSay(svg, 0, 332, 'gets through', 'var(--green)', 'start');
+  pnSay(svg, 0, 349, 'so far', 'var(--green)', 'start');
+  fgLine(svg, x - 8, base - 10 * k, W - 2, base - 10 * k, 'var(--gold)', 2, { dash: '6 4' });
+  pnSay(svg, x - 14, base - 10 * k + 5, 'glow: 10', 'var(--gold)', 'end', 13.5);
+  for (i = 0; i < 4; i++) {
+    var x0 = x + i * w;
+    pnRect(svg, x0, 20, w - 3, 46, 'var(--gold)', 0.12 + 0.75 * density[i]);
+    pnOn(svg, x0 + w / 2, 15, 'piece ' + (i + 1), 'var(--ink)', 'middle', 13.5);
+    pnHint(svg, x0 + w / 2 - 1.5, 83, 'density ' + density[i], 'middle', 'var(--ink)');
+    pnRect(svg, x0 + 20, base - before[i] * k, w - 43, before[i] * k, 'var(--orange)', 0.3);
+    pnRect(svg, x0 + 20, base - color[i] * k, w - 43, (color[i] - before[i]) * k, 'var(--orange)', 0.9);
+    if (i < 3) {
+      pnOn(svg, x0 + w / 2 - 1.5, base - (color[i] + before[i]) / 2 * k + 5, adds[i], '#1b1b1b', 'middle', 14.5);
+    } else {
+      pnOn(svg, x0 + w / 2 - 1.5, base - 9.4 * k + 13, adds[i], '#1b1b1b', 'middle', 13.5);
+    }
+    pnSay(svg, x0 + w / 2 - 1.5, base + 19, fgFmt(color[i], 1), 'var(--orange)', 'middle', 15);
+    pnRect(svg, x0 + 20, low - left[i] * 64, w - 43, left[i] * 64, 'var(--green)', 0.6);
+    pnSay(svg, x0 + w / 2 - 1.5, low - left[i] * 64 - 6, fgFmt(left[i], 2), 'var(--green)', 'middle', 14.5);
+  }
+  fgArrow(svg, x - 60, 43, W - 4, 43, 'var(--ink)', 1.8, 10);
+  fgLine(svg, x, base, W - 14, base, 'var(--muted)', 1.4);
+  fgLine(svg, x, low, W - 14, low, 'var(--muted)', 1.4);
+}
+
+// ---------------------------------------------------------------- Figure 5: steps and the soft layer
+
+function layStep(r) {
+  return Math.min(0.02, Math.max(0.008, 0.1 * thkHalf(r)));
+}
+
+function layTenth(r) {
+  return 0.1 * thkHalf(r);
+}
+
+function layDraw() {
+  var svg = document.getElementById('layFig');
+  var W = pnFree(svg, 306);
+  var k = 4600;
+  var top = 112;
+  var soft = 0.0125 * k;
+  var starts = [0.0115, 0.0025, 0.0058, 0.0012];
+  var steps = [0.02, 0.02, 0.008, 0.008];
+  var i;
+  var j;
+  pnTitle(svg, { left: 0 }, 'The surface at the inner edge', 'var(--ink)');
+  for (j = 0; j < 10; j++) {
+    pnRect(svg, 0, top + j * soft / 10, 330, soft / 10 + 0.4, 'var(--gold)', 0.05 + 0.055 * j);
+  }
+  pnRect(svg, 0, top + soft, 330, 268 - top - soft, 'var(--gold)', 0.62);
+  for (i = 0; i < 4; i++) {
+    var x = [46, 118, 212, 284][i];
+    fgLine(svg, x, 30, x, 268, 'var(--ink)', 1.6);
+    for (j = 0; j < 9; j++) {
+      var y = 32 + (starts[i] + j * steps[i]) * k;
+      if (y > 266) {
+        break;
+      }
+      var hit = y > top && y < top + soft;
+      fgCircle(svg, x, y, hit ? 6.5 : 4.5, { fill: hit ? 'var(--orange)' : 'var(--ink)' });
+    }
+  }
+  pnSay(svg, 82, 286, 'steps of 0.02', 'var(--ink)', 'middle', 13.5);
+  pnSay(svg, 248, 286, 'steps of 0.008', 'var(--ink)', 'middle', 13.5);
+  pnSpan(svg, 340, top, 340, top + soft, 'var(--orange)', 2.2);
+  pnSay(svg, 349, top + soft / 2 - 3, 'soft layer:', 'var(--orange)', 'start', 13.5);
+  pnSay(svg, 349, top + soft / 2 + 14, '0.0125', 'var(--orange)', 'start', 13.5);
+  pnHint(svg, 349, 72, 'no gas', 'start');
+  pnHint(svg, 349, 232, 'full', 'start');
+  // right: the rule
+  var box = { left: 456, x: 508, y: 40, w: W - 520, h: 214 };
+  var s = pnGraph(svg, box, 'The step', 2, 10, 0, 0.02, [2, 4, 6, 8, 10], [0, 0.004, 0.008, 0.012, 0.016, 0.02], '*r*');
+  fgPath(svg, pnCurve(s, layTenth, 2, 10), { stroke: 'var(--muted)', width: 1.8, dash: '5 4' });
+  fgPath(svg, pnCurve(s, layStep, 2, 10), { stroke: 'var(--blue)', width: 3 });
+  fgCircle(svg, s.x(2), s.y(0.008), 6, { fill: 'var(--blue)' });
+  fgCircle(svg, s.x(6), s.y(0.0115), 6, { fill: 'var(--blue)' });
+  fgCircle(svg, s.x(10), s.y(0.018), 6, { fill: 'var(--blue)' });
+  pnNote(svg, s, 2, 0.008, 8, -10, '0.008', 'var(--blue)', 'start');
+  pnNote(svg, s, 6, 0.0115, -8, -9, '0.012', 'var(--blue)', 'end');
+  pnNote(svg, s, 10, 0.018, -9, -8, '0.018', 'var(--blue)', 'end');
+}
+
+// ---------------------------------------------------------------- Figure 6: the same start or random starts
+
+function oniPanel(svg, left, title, starts) {
+  var ox = left + 18;
+  var oy = 44;
+  var step = 38;
+  var top = 176;
+  var soft = 13;
+  var i;
+  var n;
+  pnTitle(svg, { left: left }, title, 'var(--ink)');
+  pnRect(svg, left, top, 380, soft, 'var(--gold)', 0.55);
+  pnRect(svg, left, top + soft, 380, 26, 'var(--gold)', 0.9);
+  for (i = 0; i < 34; i++) {
+    var xEnd = 34 + i * 10;
+    var len = Math.hypot(xEnd, top + soft - oy);
+    var dx = xEnd / len;
+    var dy = (top + soft - oy) / len;
+    var hit = false;
+    fgLine(svg, ox, oy, ox + dx * len, oy + dy * len, 'var(--faint)', 0.8);
+    for (n = 0; n < 12; n++) {
+      var d = (n + starts[i]) * step;
+      if (d > len) {
+        break;
+      }
+      var inside = oy + dy * d > top;
+      fgCircle(svg, ox + dx * d, oy + dy * d, inside ? 4.6 : 2, { fill: inside ? 'var(--orange)' : 'var(--muted)' });
+      hit = hit || inside;
+    }
+    fgEl('rect', { x: ox + xEnd - 4.5, y: 226, width: 9, height: 16, fill: hit ? 'var(--orange)' : 'var(--card)', stroke: 'var(--muted)', 'stroke-width': 0.8 }, svg);
+  }
+  fgCircle(svg, ox, oy, 5.5, { fill: 'var(--ink)' });
+}
+
+function oniDraw() {
+  var svg = document.getElementById('oniFig');
+  var W = pnFree(svg, 250);
+  var same = [];
+  var mixed = [];
+  var i;
+  for (i = 0; i < 34; i++) {
+    same.push(0.999);
+    mixed.push(((i + 1) * 0.6180339887) % 1);
+  }
+  oniPanel(svg, 0, 'The same start for all', same);
+  oniPanel(svg, W - 380, 'Random starts', mixed);
+}
+
+// ---------------------------------------------------------------- Figure 7: when to stop
+
+function cutDraw() {
+  var svg = document.getElementById('cutFig');
+  var W = pnFree(svg, 250);
+  var x = 118;
+  var k = (W - x - 8) / 28;
+  var big = W - x - 8;
+  pnSay(svg, x - 12, 34, 'glow', 'var(--orange)', 'end');
+  pnRect(svg, x, 16, 28 * k, 26, 'var(--orange)', 0.8);
+  pnOn(svg, x + 28 * k - 12, 35, '28', '#1b1b1b', 'end', 16);
+  pnSay(svg, x - 12, 72, 'white', 'var(--ink)', 'end');
+  pnRect(svg, x, 54, k, 26, 'var(--muted)', 0.7);
+  pnSay(svg, x + k + 9, 73, '1', 'var(--ink)', 'start', 16);
+  fgLine(svg, x, 84, x, 122, 'var(--faint)', 1.4, { dash: '4 4' });
+  fgLine(svg, x + k, 84, x + big, 122, 'var(--faint)', 1.4, { dash: '4 4' });
+  pnHint(svg, x + big / 2 + 40, 100, '28 times larger', 'start');
+  pnSay(svg, x - 12, 143, 'white', 'var(--ink)', 'end');
+  pnRect(svg, x, 125, big, 26, 'var(--muted)', 0.7);
+  pnOn(svg, x + big - 12, 144, '1', 'var(--ink)', 'end', 16);
+  pnSay(svg, x - 12, 181, 'stop at 1%', 'var(--red)', 'end');
+  pnRect(svg, x, 163, 0.28 * big, 26, 'var(--red)', 0.7);
+  pnSay(svg, x + 0.28 * big + 10, 182, '28 · 0.01 = 0.28 is missing', 'var(--red)', 'start');
+  pnSay(svg, x - 12, 219, 'stop at 0.0001', 'var(--green)', 'end');
+  pnRect(svg, x, 201, 0.0028 * big, 26, 'var(--green)', 1);
+  pnSay(svg, x + 0.0028 * big + 10, 220, '28 · 0.0001 = 0.0028 is missing', 'var(--green)', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 9: the average density, and what gets through
+
+function trpThrough(r) {
+  var v = (r - 2) / 8;
+  return 100 * Math.exp(-100 * blSmoothRamp(v) * 2 * thkHalf(r) * 0.875);
+}
+
+function blSmoothRamp(v) {
+  return (1 - Math.exp(-50 * v)) * (1 - blSmooth(0, 1, v)) * (1 - blSmooth(0.25, 1, v));
+}
+
+function trpDraw() {
+  var svg = document.getElementById('trpFig');
+  var boxes = pnBoxes(svg, [1, 1], 196, 28);
+  var s = pnGraph(svg, boxes[0], 'Density on the way down', 0, 1, 0, 1.12, [0, 0.125, 0.875, 1], [0, 0.25, 0.5, 0.75, 1], 'part of the way');
+  var pts = [[s.x(0), s.y(0)], [s.x(0.125), s.y(1)], [s.x(0.875), s.y(1)], [s.x(1), s.y(0)]];
+  fgPath(svg, pts, { close: true, fill: 'var(--gold)', fillOpacity: 0.4, stroke: 'none', width: 0 });
+  fgPath(svg, pts, { stroke: 'var(--gold)', width: 3 });
+  fgPath(svg, [[s.x(0), s.y(0)], [s.x(0), s.y(1)], [s.x(0.125), s.y(1)]], { close: true, fill: 'var(--red)', fillOpacity: 0.25, stroke: 'none', width: 0 });
+  fgPath(svg, [[s.x(1), s.y(0)], [s.x(1), s.y(1)], [s.x(0.875), s.y(1)]], { close: true, fill: 'var(--red)', fillOpacity: 0.25, stroke: 'none', width: 0 });
+  fgLine(svg, s.x(0), s.y(0.875), s.x(1), s.y(0.875), 'var(--orange)', 2.2, { dash: '6 4' });
+  pnNote(svg, s, 0.5, 0.875, 0, 20, 'average: 0.875', 'var(--orange)', 'middle');
+  s = pnGraph(svg, boxes[1], 'Gets through, in percent', 2, 10, 0, 105, [2, 4, 6, 8, 10], [0, 20, 40, 60, 80, 100], '*r*');
+  fgPath(svg, pnCurve(s, trpThrough, 2.2, 10), { stroke: 'var(--blue)', width: 3 });
+  var rs = [2.2, 3, 4, 6, 8, 9];
+  var texts = ['', '', '', '0.06%', '35%', '91%'];
+  var i;
+  for (i = 0; i < 6; i++) {
+    fgCircle(svg, s.x(rs[i]), s.y(trpThrough(rs[i])), 5.5, { fill: 'var(--orange)' });
+    pnNote(svg, s, rs[i], trpThrough(rs[i]), i > 3 ? -10 : 0, i > 3 ? 2 : -11, texts[i], 'var(--orange)', i > 3 ? 'end' : 'middle');
+  }
+  pnNote(svg, s, 3.1, 0, 0, -11, 'almost nothing', 'var(--orange)', 'middle');
+}
+
+// ---------------------------------------------------------------- Figure 10: the long way at a flat angle
+
+function flaDraw() {
+  var svg = document.getElementById('flaFig');
+  var W = pnFree(svg, 118);
+  var h = 25;
+  var top = 46;
+  var way = h / Math.tan(2 / 180 * Math.PI);
+  var x = 48;
+  pnRect(svg, 0, top, W, h, 'var(--gold)', 0.45);
+  fgArrow(svg, 22, 12, 22, 110, 'var(--blue)', 2.6, 11);
+  pnSpan(svg, 22, top, 22, top + h, 'var(--blue)', 2.6);
+  pnSay(svg, 32, 18, '1', 'var(--blue)', 'start', 15);
+  fgLine(svg, x - 40, top - 40 * h / way, x + way + 34, top + h + 34 * h / way, 'var(--orange)', 2.6);
+  fgCircle(svg, x, top, 5, { fill: 'var(--orange)' });
+  fgCircle(svg, x + way, top + h, 5, { fill: 'var(--orange)' });
+  pnSay(svg, x + way / 2, top - 12, '1 / sin 2° = 28.65', 'var(--orange)', 'middle', 15);
+  pnHint(svg, W - 4, 108, 'a layer of gas with the thickness 1', 'end');
+}
+
 function c6Init() {
+  fgOnResize(document.getElementById('thkBox'), thkDraw);
+  fgOnResize(document.getElementById('fogBox'), fogDraw);
+  fgOnResize(document.getElementById('pcsBox'), pcsDraw);
+  fgOnResize(document.getElementById('layBox'), layDraw);
+  fgOnResize(document.getElementById('oniBox'), oniDraw);
+  fgOnResize(document.getElementById('cutBox'), cutDraw);
+  fgOnResize(document.getElementById('trpBox'), trpDraw);
+  fgOnResize(document.getElementById('flaBox'), flaDraw);
   fgOnResize(document.getElementById('blBox'), blDraw);
   fgRange('blR', c6F2, blDraw);
   fgRange('blA', c6Deg, blDraw);

@@ -52,11 +52,23 @@
 <li>From the closest point, go back until you are at the surface. By Pythagoras: $\sqrt{1^2 - 0.6^2} = 0.8$.</li>
 <li>So the line enters the sphere at $3 - 0.8 = 2.2$. This is between 0 and 5, so it lies on our step. <b>A hit</b>, at $(2.2, 0)$.</li>
 </ul>
+
+<figure>
+<div class="svgfig" id="sphBox"><svg id="sphFig" role="img" aria-label="The step goes from (0, 0) to (5, 0). The sphere with the radius 1 has its center at (3, 0.6). The closest point of the line is (3, 0), 0.6 below the center. From there it is 0.8 back to the surface, so the line enters the sphere at (2.2, 0)."></svg></div>
+<figcaption>Figure 1. The example, to scale. The green triangle has a right angle at the closest point. Its long side is the radius 1, one short side is 0.6, so the other one is 0.8. This is the way back from the closest point to the place where the line enters the sphere.</figcaption>
+</figure>
+
 <p>The formula does exactly the same, for any direction. Let $\vect o = \vect a - \vect c$ be the way from the center to the start, and $\uvec d$ the direction of the step with the length 1. We also need two helper numbers, $\beta$ (beta) and $\gamma$ (gamma). $-\beta$ is the distance from the start to the closest point:</p>
 <div class="eqbox">
 $$\beta = \vect o\cdot\uvec d, \qquad \gamma = |\vect o|^2 - R^2, \qquad t = -\beta - \sqrt{\beta^2 - \gamma}.$$
 </div>
 <p>In the example: $\vect o = (-3, -0.6)$ and $\uvec d = (1, 0)$. So $\beta = -3\cdot1 - 0.6\cdot0 = -3$, $\gamma = 9 + 0.36 - 1 = 8.36$, and $t = 3 - \sqrt{9 - 8.36} = 3 - 0.8 = 2.2$.</p>
+
+<figure>
+<div class="svgfig" id="vecBox"><svg id="vecFig" role="img" aria-label="The same step and sphere, with the names of the formula. The arrow o goes from the center to the start. Minus beta is the distance 3 from the start to the closest point. The root is 0.8. So t is 3 - 0.8 = 2.2."></svg></div>
+<figcaption>Figure 2. The same picture with the names of the formula. $\vect o$ goes from the center of the sphere to the start, and $\uvec d$ is one long. The three numbers below are distances from the start, or parts of them: $t$ is what remains when you take the root from $-\beta$.</figcaption>
+</figure>
+
 <ul>
 <li>If the number under the root is negative, the line misses the sphere.</li>
 <li>If $t$ is negative or longer than the step, the sphere is hit somewhere else on the line, but not on this step.</li>
@@ -72,6 +84,12 @@ $$|\vect o|^2 + 2t\,\vect o\cdot\uvec d + t^2\,|\uvec d|^2 = R^2.$$
 
 <p>A normal ray tracer does this test once per ray. Our ray is bent, but it consists of short straight steps. So we do the test after each RK4 step. Near the planet a step is about 0.44 long, and the true path is only 0.0001 away from the straight line. The planet has a radius of 0.1, so this is fine.</p>
 <p>Most steps are far away from the planet. For them, a cheaper test comes first: if the end of the step is farther from the center than the radius plus the length of the step, a hit is impossible.</p>
+
+<figure>
+<div class="svgfig" id="farBox"><svg id="farFig" role="img" aria-label="The planet with the radius 0.1, and around it a circle with the radius 0.54, which is the radius plus the length of a step. One step ends outside of the circle, so it cannot touch the planet. Another one ends inside, so the full test is needed."></svg></div>
+<figcaption>Figure 3. The cheap test, to scale. A step is 0.44 long. If it ends outside of the dashed circle, even a step that comes straight from the planet cannot reach it (gray). Only a step that ends inside needs the full test (orange).</figcaption>
+</figure>
+
 
 <pre class="language-hlsl"><code class="language-hlsl">float3 g_PlanetPos;                      // set from the planet's Transform every frame
 Texture2D&lt;float3&gt; g_PlanetTex;           // equirectangular albedo, wrap mode Repeat in u
@@ -131,6 +149,12 @@ void ShadePlanet(float3 p, inout float3 color, inout float transmittance)
 <li>Add the color of the planet, and set the transmittance to 0. Nothing behind it can be seen, and the ray ends.</li>
 </ol>
 
+<figure>
+<div class="svgfig" id="ordBox"><svg id="ordFig" role="img" aria-label="A step goes from a to b through a cloud of gas and hits the planet in the middle. The part of the gas between a and the planet is visible. The gas behind the planet is not."></svg></div>
+<figcaption>Figure 4. One step from $\vect a$ to $\vect b$. The gas on the first part (orange) is in front of the planet, so we see it. The rest of the step (gray, dashed) lies behind the surface of the planet. We never go there.</figcaption>
+</figure>
+
+
 <pre class="language-hlsl"><code class="language-hlsl">// in the RK4 loop, after the step from previous to pos:
 float planetT = IntersectPlanet(previous, pos);
 float3 segmentEnd = planetT &gt;= 0.0 ? lerp(previous, pos, planetT) : pos;
@@ -151,6 +175,12 @@ if (transmittance &lt; kTransmittanceCutoff)
 <p><b>Color.</b> Take the vector from the center of the planet to the hit point, with the length 1. It tells where on the planet we are, like longitude and latitude on a globe. <code>atan2</code> gives the longitude, <code>asin</code> the latitude. The usual maps of planets, like a map of the world in an atlas, use exactly these two as their $x$ and $y$.</p>
 <p><b>Light.</b> The planet gets its light from the hot gas. To do this right, we would have to follow the light from all parts of the disk to the planet, on bent paths. We cheat: all light comes from the direction of the black hole, and it is orange. The dot product of the direction to the black hole and the direction from the center of the planet to our point says how much this point faces the light: 1 if it looks straight at it, 0 at the edge between day and night. (In the code, <i>albedo</i> is the color of the surface itself, without any light.) The side of the planet that faces the black hole is bright, the other one nearly dark. For a small planet nobody notices.</p>
 
+<figure>
+<div class="svgfig" id="lgtBox"><svg id="lgtFig" role="img" aria-label="The planet, with the black hole far to the left. At the point that faces the black hole, the light is 1. Where the surface is turned by 60 degrees it is one half, and at 90 degrees, at the edge between day and night, it is 0. The other half is dark."></svg></div>
+<figcaption>Figure 5. The planet, with the light from the left. The green arrows stand straight on the surface. The number is the dot product of this arrow and the direction to the black hole: $1$ when both point the same way, $0.5$ at $60°$, and 0 at the edge between day and night.</figcaption>
+</figure>
+
+
 <h2 id="5">5. Why there are two planets</h2>
 
 <p>Now let the planet move behind the black hole, and look at the scene from above:</p>
@@ -168,18 +198,24 @@ if (transmittance &lt; kTransmittanceCutoff)
   <span><i class="swatch" style="border-color:var(--purple)"></i> later images</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> the planet's orbit, $r = 8.88$</span>
 </div>
-<figcaption>Figure 1. Seen from above. The camera on the left sends out 12,000 rays. The thick ones reach the planet. The thin gray ones are a few of the others. Move the planet along its orbit: 180° is directly behind the black hole. The orange rays pass on the side of the planet, the teal ones on the other side.</figcaption>
+<figcaption>Figure 6. Seen from above. The camera on the left sends out 12,000 rays. The thick ones reach the planet. The thin gray ones are a few of the others. Move the planet along its orbit: 180° is directly behind the black hole. The orange rays pass on the side of the planet, the teal ones on the other side.</figcaption>
 </figure>
 
 <p>There are two ways from the planet to the camera. One passes the black hole on the left, and one on the right. Your eye does not know that light can be bent. It sees a planet in each of the two directions.</p>
 <p>Here is how large and where these two images are, for the camera at 10.98. The edge of the shadow is at 13.65°:</p>
 <div class="tablewrap"><table>
 <tr><th>Planet at</th><th>Without a black hole</th><th>First image</th><th>Second image, on the other side</th></tr>
-<tr><td>90° (to the side)</td><td>at 39.0°</td><td>at 45.2°, 0.78° wide</td><td>at 14.9°, only 0.02° wide</td></tr>
+<tr><td>90° (to the side)</td><td>at 39.0°</td><td>at 45.2°, 0.78° wide</td><td>at 14.9°, only 0.03° wide</td></tr>
 <tr><td>150°</td><td>at 13.4°</td><td>at 27.5°, 0.38° wide</td><td>at 17.8°, 0.12° wide</td></tr>
-<tr><td>170°</td><td>at 4.5°</td><td>at 23.1°, 0.27° wide</td><td>at 20.0°, 0.18° wide</td></tr>
-<tr><td>180° (exactly behind)</td><td>at 0°</td><td>at 21.4°, 0.22° wide</td><td>at 21.4°, 0.22° wide</td></tr>
+<tr><td>170°</td><td>at 4.5°</td><td>at 23.1°, 0.28° wide</td><td>at 20.0°, 0.19° wide</td></tr>
+<tr><td>180° (exactly behind)</td><td>at 0°</td><td>at 21.4°, 0.23° wide</td><td>at 21.4°, 0.23° wide</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="twoBox"><svg id="twoFig" role="img" aria-label="Left: where the two images are, for the four positions of the planet. The first image moves from 45.2 degrees to 21.4 degrees on one side, the second one from 14.9 to 21.4 degrees on the other side, next to the shadow. Hollow circles show where the planet would be without a black hole. Right: the widths of both images as bars."></svg></div>
+<figcaption>Figure 7. The table as a picture. Left: the direction in which you see each image, with the shadow in the middle. The hollow circles are the planet without a black hole. Right: how wide the images are. The second one (green) starts as a thin line and grows until both are equal.</figcaption>
+</figure>
+
 <ul>
 <li><b>The first image</b> (in the figure: primary image) is on the side where the planet really is, but pushed outward.</li>
 <li><b>The second image</b> (secondary image) is on the other side, close to the shadow. It is always there, even when the planet is far to the side. It is then just very thin, less than a pixel.</li>
@@ -204,7 +240,7 @@ if (transmittance &lt; kTransmittanceCutoff)
   <button id="lvC2" type="button">from above</button>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 2. Live: the planet in the scene, four times larger than in figure 1, so that you can see it well. Drag to fly, scroll to move closer, double-click to reset. Press "play orbit" and watch both images. Near 180° they stretch into long arcs.</figcaption>
+<figcaption>Figure 8. Live: the planet in the scene, four times larger than in figure 6, so that you can see it well. Drag to fly, scroll to move closer, double-click to reset. Press "play orbit" and watch both images. Near 180° they stretch into long arcs.</figcaption>
 </figure>
 
 <h2 id="6">6. Check yourself</h2>
@@ -282,6 +318,7 @@ $$\beta^2 - \gamma = \beta^2 - |\vect o|^2 + R^2 = R^2 - \left(|\vect o|^2 - \be
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/gpu3d.js"></script>
 <script src="assets/bhrender.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
@@ -401,38 +438,63 @@ function plPlanetPos(phiDeg) {
   return [-C8_ORBIT * Math.cos(phi), C8_ORBIT * Math.sin(phi)];
 }
 
+// Where the step from a to b enters the planet: the distance from a, or -1.
+function plEnter(ax, ay, bx, by, P, R) {
+  var sx = bx - ax;
+  var sy = by - ay;
+  var len = Math.sqrt(sx * sx + sy * sy);
+  var ex = bx - P[0];
+  var ey = by - P[1];
+  if (ex * ex + ey * ey > (R + len) * (R + len)) {
+    return -1;
+  }
+  var ox = ax - P[0];
+  var oy = ay - P[1];
+  var b = (ox * sx + oy * sy) / len;
+  var disc = b * b - (ox * ox + oy * oy - R * R);
+  if (disc < 0) {
+    return -1;
+  }
+  var t = -b - Math.sqrt(disc);
+  return t >= 0 && t <= len ? t : -1;
+}
+
 // Turned angle of ray i where it first enters the planet, or null.
 function plHit(i, P, R) {
   var s = pl.segs;
   var k;
   for (k = pl.start[i]; k < pl.start[i + 1]; k++) {
     var o = k * 5;
-    var ax = s[o];
-    var ay = s[o + 1];
-    var sx = s[o + 2] - ax;
-    var sy = s[o + 3] - ay;
-    var len = Math.sqrt(sx * sx + sy * sy);
-    var ex = s[o + 2] - P[0];
-    var ey = s[o + 3] - P[1];
-    if (ex * ex + ey * ey > (R + len) * (R + len)) {
-      continue;
-    }
-    var dx = sx / len;
-    var dy = sy / len;
-    var ox = ax - P[0];
-    var oy = ay - P[1];
-    var b = ox * dx + oy * dy;
-    var c = ox * ox + oy * oy - R * R;
-    var disc = b * b - c;
-    if (disc < 0) {
-      continue;
-    }
-    var t = -b - Math.sqrt(disc);
-    if (t >= 0 && t <= len) {
+    if (plEnter(s[o], s[o + 1], s[o + 2], s[o + 3], P, R) >= 0) {
       return s[o + 4];
     }
   }
   return null;
+}
+
+// Does the ray with this angle hit the planet?
+function plTouches(ang, P, R) {
+  var touches = false;
+  function look(ax, ay, bx, by) {
+    touches = plEnter(ax, ay, bx, by, P, R) >= 0;
+    return touches;
+  }
+  plTrace(ang, look);
+  return touches;
+}
+
+// The edge of an image, between the angle of a ray that misses the planet and the angle of one that hits it.
+function plEdge(miss, hit, P, R) {
+  var i;
+  for (i = 0; i < 12; i++) {
+    var half = 0.5 * (miss + hit);
+    if (plTouches(half, P, R)) {
+      hit = half;
+    } else {
+      miss = half;
+    }
+  }
+  return 0.5 * (miss + hit) * C8_DEG;
 }
 
 function plImages(P, R) {
@@ -469,21 +531,11 @@ var PL_COLS = ['var(--orange)', 'var(--teal)', 'var(--purple)'];
 function plPathOf(i, px, upTo) {
   var pts = [px([-C8_RC, 0])];
   function collect(ax, ay, bx, by) {
-    if (upTo) {
-      var sx = bx - ax;
-      var sy = by - ay;
-      var len = Math.sqrt(sx * sx + sy * sy);
-      var ox = ax - upTo[0];
-      var oy = ay - upTo[1];
-      var b = (ox * sx + oy * sy) / len;
-      var disc = b * b - (ox * ox + oy * oy - upTo[2] * upTo[2]);
-      if (disc >= 0) {
-        var t = -b - Math.sqrt(disc);
-        if (t >= 0 && t <= len) {
-          pts.push(px([ax + sx * t / len, ay + sy * t / len]));
-          return true;
-        }
-      }
+    var t = upTo ? plEnter(ax, ay, bx, by, upTo, upTo[2]) : -1;
+    if (t >= 0) {
+      var f = t / Math.hypot(bx - ax, by - ay);
+      pts.push(px([ax + (bx - ax) * f, ay + (by - ay) * f]));
+      return true;
     }
     pts.push(px([bx, by]));
     return false;
@@ -546,10 +598,10 @@ function plDraw() {
   var html = c8Row('without the black hole', fgFmt(Math.abs(straight), 2) + '° ' + (straight >= 0 ? 'left' : 'right') + ' of the center, ' + fgFmt(2 * Math.asin(Math.min(1, R / dist)) * C8_DEG, 3) + '° wide');
   var names = ['primary', 'secondary', 'third', 'fourth'];
   for (k = 0; k < imgs.length; k++) {
-    var a0 = plAngle(imgs[k].i0) * C8_DEG;
-    var a1 = plAngle(imgs[k].i1) * C8_DEG;
+    var a0 = plEdge(plAngle(imgs[k].i0 - 1), plAngle(imgs[k].i0), P, R);
+    var a1 = plEdge(plAngle(imgs[k].i1 + 1), plAngle(imgs[k].i1), P, R);
     var mid = 0.5 * (a0 + a1);
-    var wide = a1 - a0 + 2 * PL_SPAN / PL_N;
+    var wide = a1 - a0;
     html += c8Row(names[Math.min(k, 3)] + ' image', fgFmt(Math.abs(mid), 2) + '° ' + (mid >= 0 ? 'left' : 'right') + ', ' + fgFmt(wide, 3) + '° wide, light turned by ' + fgFmt(imgs[k].turned * C8_DEG, 0) + '°');
   }
   if (imgs.length === 0) {
@@ -566,7 +618,7 @@ function c8R(v) {
   return fgFmt(v, 2) + ' rₛ';
 }
 
-// ---------------------------------------------------------------- Figure 2: live
+// ---------------------------------------------------------------- Figure 8: live
 
 var LV_CAMS = [
   { yaw: 0.012, pitch: 0.0368, dist: 10.98 },
@@ -575,7 +627,7 @@ var LV_CAMS = [
 ];
 var lv = { r: null, disk: 0, playing: false, t0: 0, phi0: 0 };
 
-// The orbit angle as in figure 1: 0 between the camera and the black hole, 180 behind it, positive to the camera's left.
+// The orbit angle as in figure 6: 0 between the camera and the black hole, 180 behind it, positive to the camera's left.
 function lvPlanet(phiDeg) {
   var phi = phiDeg / C8_DEG;
   return { planetX: -C8_ORBIT * Math.sin(phi), planetY: 0.308, planetZ: C8_ORBIT * Math.cos(phi) };
@@ -648,7 +700,210 @@ function lvInit() {
   document.getElementById('lvO').addEventListener('click', lvPlay);
 }
 
+// ---------------------------------------------------------------- Figures 1 and 2: a line and a sphere
+
+function sphScene(svg, v) {
+  fgCircle(svg, pnX(v, 3), pnY(v, 0.6), v.unit, { fill: 'var(--blue)', fillOpacity: 0.2, stroke: 'var(--blue)', width: 2.4 });
+  pnArrow(svg, v, 0, 0, 5, 0, 'var(--orange)', 3, 13);
+  pnDot(svg, v, 0, 0, 6, 'var(--orange)');
+}
+
+function sphDraw() {
+  var svg = document.getElementById('sphFig');
+  var W = pnFree(svg, 306);
+  var v = pnOwn(66, 214, 118);
+  sphScene(svg, v);
+  fgPath(svg, [[pnX(v, 2.2), pnY(v, 0)], [pnX(v, 3), pnY(v, 0)], [pnX(v, 3), pnY(v, 0.6)]], { close: true, fill: 'var(--green)', fillOpacity: 0.2, stroke: 'none', width: 0 });
+  pnLine(svg, v, 3, 0, 3, 0.6, 'var(--green)', 2.8);
+  pnLine(svg, v, 2.2, 0, 3, 0.6, 'var(--green)', 2.8);
+  pnLine(svg, v, 2.2, 0, 3, 0, 'var(--green)', 4);
+  fgPath(svg, [[pnX(v, 3) - 11, pnY(v, 0)], [pnX(v, 3) - 11, pnY(v, 0) - 11], [pnX(v, 3), pnY(v, 0) - 11]], { stroke: 'var(--green)', width: 1.5 });
+  pnDot(svg, v, 3, 0.6, 5.5, 'var(--blue)');
+  pnDot(svg, v, 2.2, 0, 7, 'var(--red)');
+  pnDot(svg, v, 3.8, 0, 4.5, 'var(--muted)');
+  pnLabel(svg, v, 3, 0.6, 10, -8, '*c* = (3, 0.6)', 'var(--blue)', 14.5, 'start', 700);
+  pnLabel(svg, v, 0, 0, 0, 24, '*a* = (0, 0)', 'var(--orange)', 14.5, 'middle', 700);
+  pnLabel(svg, v, 5, 0, 0, 24, '*b* = (5, 0)', 'var(--orange)', 14.5, 'middle', 700);
+  pnLabel(svg, v, 3, 0.3, 9, 5, '0.6', 'var(--green)', 15, 'start', 700);
+  pnLabel(svg, v, 2.62, 0.32, -10, -6, '1', 'var(--green)', 15, 'end', 700);
+  pnLabel(svg, v, 2.62, 0, 0, 22, '0.8', 'var(--green)', 15, 'middle', 700);
+  pnLabel(svg, v, 2.2, 0, -8, -11, '2.2', 'var(--red)', 16, 'end', 700);
+  pnLabel(svg, v, 3, 0, 4, 22, '3', 'var(--ink)', 14.5, 'middle', 700);
+}
+
+function vecDraw() {
+  var svg = document.getElementById('vecFig');
+  var W = pnFree(svg, 338);
+  var v = pnOwn(66, 194, 118);
+  var below = [258, 288, 318];
+  var spans = [[0, 3], [2.2, 3], [0, 2.2]];
+  var names = ['−*β* = 3', 'root: 0.8', '*t* = 3 − 0.8 = 2.2'];
+  var colors = ['var(--ink)', 'var(--green)', 'var(--red)'];
+  var i;
+  sphScene(svg, v);
+  pnArrow(svg, v, 3, 0.6, 0, 0, 'var(--purple)', 2.6, 12);
+  pnArrow(svg, v, 0, 0, 1, 0, 'var(--green)', 4.4, 14);
+  pnDot(svg, v, 3, 0.6, 5.5, 'var(--blue)');
+  pnDot(svg, v, 0, 0, 6, 'var(--orange)');
+  pnLabel(svg, v, 1.5, 0.3, -4, -10, '*o* = (−3, −0.6)', 'var(--purple)', 15, 'end', 700);
+  pnLabel(svg, v, 0.62, 0, 0, 21, '*d*', 'var(--green)', 15.5, 'middle', 700);
+  for (i = 0; i < 3; i++) {
+    pnSpan(svg, pnX(v, spans[i][0]), below[i], pnX(v, spans[i][1]), below[i], colors[i], 2.2);
+    pnSay(svg, pnX(v, spans[i][1]) + 12, below[i] + 5, names[i], colors[i], 'start', 15);
+  }
+  pnLine(svg, v, 3, 0.6, 3, -0.82, 'var(--muted)', 1.4, { dash: '4 3' });
+  pnLine(svg, v, 2.2, 0, 2.2, -1.08, 'var(--muted)', 1.4, { dash: '4 3' });
+  pnDot(svg, v, 2.2, 0, 6.5, 'var(--red)');
+  pnDot(svg, v, 3, 0, 5, 'var(--ink)');
+}
+
+// ---------------------------------------------------------------- Figure 3: the cheap test
+
+function farDraw() {
+  var svg = document.getElementById('farFig');
+  var W = pnFree(svg, 292);
+  var v = pnOwn(330, 146, 250);
+  fgCircle(svg, v.ox, v.oy, 0.54 * v.unit, { fill: 'var(--blue)', fillOpacity: 0.08, stroke: 'var(--blue)', width: 2, dash: '6 4' });
+  fgCircle(svg, v.ox, v.oy, 0.1 * v.unit, { fill: 'var(--blue)', fillOpacity: 0.55, stroke: 'var(--blue)', width: 1.6 });
+  pnLine(svg, v, 0, 0, 0, 0.54, 'var(--ink)', 2);
+  pnLabel(svg, v, 0, 0.34, 9, -1, '0.1 + 0.44', 'var(--ink)', 14.5, 'start', 700);
+  pnLabel(svg, v, 0, 0.34, 9, 18, '= 0.54', 'var(--ink)', 14.5, 'start', 700);
+  pnLabel(svg, v, 0, -0.1, 0, 19, 'planet: radius 0.1', 'var(--blue)', 13.5, 'middle', 700);
+  pnArrow(svg, v, -1.12, 0.44, -0.69, 0.35, 'var(--muted)', 3, 13);
+  pnDot(svg, v, -1.12, 0.44, 5, 'var(--muted)');
+  pnLabel(svg, v, -1.12, 0.44, 0, 48, 'ends outside: skip', 'var(--muted)', 14, 'start', 700);
+  pnArrow(svg, v, -0.678, -0.02, -0.25, 0.08, 'var(--orange)', 3, 13);
+  pnDot(svg, v, -0.678, -0.02, 5, 'var(--orange)');
+  pnLabel(svg, v, -0.678, -0.02, -10, 5, 'ends inside: full test', 'var(--orange)', 14, 'end', 700);
+  pnArrow(svg, v, 0.1, 0, 0.54, 0, 'var(--green)', 2.4, 11);
+  pnLabel(svg, v, 0.54, 0, 12, -2, 'a step of 0.44, straight', 'var(--green)', 13.5, 'start', 700);
+  pnLabel(svg, v, 0.54, 0, 12, 15, 'away from the planet', 'var(--green)', 13.5, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 4: gas in front, gas behind
+
+function ordDraw() {
+  var svg = document.getElementById('ordFig');
+  var W = pnFree(svg, 196);
+  var y = 100;
+  var puffs = [[170, 106, 50], [230, 82, 54], [300, 112, 58], [372, 84, 56], [450, 108, 60], [530, 82, 54], [596, 112, 50]];
+  var i;
+  var g = fgEl('g', { opacity: 0.42 }, svg);
+  for (i = 0; i < puffs.length; i++) {
+    fgCircle(g, puffs[i][0], puffs[i][1], puffs[i][2], { fill: 'var(--gold)' });
+  }
+  fgLine(svg, 366, y, 730, y, 'var(--muted)', 2.4, { dash: '6 5' });
+  fgCircle(svg, 430, y, 64, { fill: 'var(--blue)' });
+  fgLine(svg, 74, y, 366, y, 'var(--orange)', 4);
+  fgCircle(svg, 74, y, 6, { fill: 'var(--orange)' });
+  fgCircle(svg, 730, y, 6, { fill: 'var(--muted)' });
+  fgCircle(svg, 366, y, 7, { fill: 'var(--red)' });
+  pnSay(svg, 74, y - 14, '*a*', 'var(--orange)', 'middle', 16);
+  pnSay(svg, 730, y - 14, '*b*', 'var(--muted)', 'middle', 16);
+  pnOn(svg, 434, y + 5, 'planet', '#fff', 'middle', 15);
+  pnSay(svg, 232, y - 14, 'this gas is visible', 'var(--ink)', 'middle', 14.5);
+  pnSay(svg, 574, y - 14, 'this gas is not', 'var(--muted)', 'middle', 14.5);
+  pnSay(svg, 366, 190, 'hit', 'var(--red)', 'middle', 14.5);
+  fgLine(svg, 366, y + 9, 366, 175, 'var(--red)', 1.5, { dash: '4 3' });
+}
+
+// ---------------------------------------------------------------- Figure 5: day and night
+
+function lgtDraw() {
+  var svg = document.getElementById('lgtFig');
+  var W = pnFree(svg, 296);
+  var v = pnOwn(500, 150, 104);
+  var i;
+  var j;
+  fgCircle(svg, 58, 150, 30, { fill: '#000', stroke: 'var(--muted)', width: 1 });
+  pnHint(svg, 58, 204, 'black hole', 'middle');
+  pnHint(svg, 58, 221, '(far away)', 'middle');
+  for (i = -2; i <= 2; i++) {
+    fgArrow(svg, 122, 150 + 50 * i, 318, 150 + 50 * i, 'var(--orange)', 2, 11);
+  }
+  pnSay(svg, 220, 90, 'light', 'var(--orange)', 'middle', 14.5);
+  fgCircle(svg, v.ox, v.oy, v.unit, { fill: '#26180d' });
+  for (j = 0; j < 45; j++) {
+    var a0 = Math.PI / 2 * j / 45;
+    var pts = [];
+    for (i = 0; i <= 40; i++) {
+      var y = -1 + 2 * i / 40;
+      var c = Math.sqrt(1 - y * y);
+      pts.push([pnX(v, -c * Math.cos(a0)), pnY(v, y)]);
+    }
+    for (i = 40; i >= 0; i--) {
+      var y1 = -1 + 2 * i / 40;
+      pts.push([pnX(v, 0.5 / v.unit), pnY(v, y1)]);
+    }
+    fgPath(svg, pts, { close: true, fill: 'color-mix(in srgb, #ffa64d ' + Math.round(100 * Math.sin(Math.PI / 2 * (j + 0.5) / 45)) + '%, #26180d)', stroke: 'none', width: 0 });
+  }
+  fgCircle(svg, v.ox, v.oy, v.unit, { fill: 'none', stroke: 'var(--muted)', width: 1.4 });
+  var angles = [0, 60, 90];
+  var texts = ['1', '60°: 0.5', '90°: 0'];
+  for (i = 0; i < 3; i++) {
+    var a = Math.PI - angles[i] / 180 * Math.PI;
+    var x0 = Math.cos(a);
+    var y0 = Math.sin(a);
+    pnArrow(svg, v, x0, y0, 1.42 * x0, 1.42 * y0, 'var(--green)', 3, 12);
+    pnDot(svg, v, x0, y0, 5, 'var(--green)');
+  }
+  pnLabel(svg, v, -1.42, 0, 4, -13, texts[0], 'var(--green)', 16, 'middle', 700);
+  pnLabel(svg, v, 1.42 * Math.cos(2 * Math.PI / 3), 1.42 * Math.sin(2 * Math.PI / 3), -12, 8, texts[1], 'var(--green)', 15, 'end', 700);
+  pnLabel(svg, v, 0, 1.42, 12, 12, texts[2], 'var(--green)', 15, 'start', 700);
+  pnOn(svg, v.ox - 46, v.oy + 5, 'day', '#1b1b1b', 'middle', 15);
+  pnOn(svg, v.ox + 50, v.oy + 5, 'night', '#d8c9b8', 'middle', 15);
+}
+
+// ---------------------------------------------------------------- Figure 7: both images of the planet
+
+function twoDraw() {
+  var svg = document.getElementById('twoFig');
+  var W = pnFree(svg, 312);
+  var rows = ['90°', '150°', '170°', '180°'];
+  var first = [45.2, 27.48, 23.14, 21.42];
+  var second = [14.92, 17.84, 19.98, 21.42];
+  var plain = [39, 13.4, 4.5, 0];
+  var wide = [[0.78, 0.03], [0.38, 0.12], [0.28, 0.19], [0.23, 0.23]];
+  var s = fgScale(-26, 48, 72, 540);
+  var i;
+  pnTitle(svg, { left: 0 }, 'Where you see the images', 'var(--ink)');
+  pnRect(svg, s(-13.65), 34, s(13.65) - s(-13.65), 236, '#000', 1);
+  fgEl('rect', { x: s(-13.65), y: 34, width: s(13.65) - s(-13.65), height: 236, fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1 }, svg);
+  for (i = 0; i < 4; i++) {
+    var y = 66 + 58 * i;
+    fgLine(svg, s(-26), y, s(48), y, 'var(--faint)', 1.2);
+    pnSay(svg, 0, y + 5, rows[i], 'var(--ink)', 'start', 15);
+    fgCircle(svg, s(plain[i]), y, 6.5, { fill: 'none', stroke: '#9a9a9a', width: 2.4 });
+    fgCircle(svg, s(first[i]), y, 6.5, { fill: 'var(--orange)' });
+    fgCircle(svg, s(-second[i]), y, 6.5, { fill: 'var(--green)' });
+    pnSay(svg, s(first[i]), y - 13, fgFmt(first[i], 1) + '°', 'var(--orange)', 'middle', 14);
+    pnSay(svg, s(-second[i]) - 2, y - 13, fgFmt(second[i], 1) + '°', 'var(--green)', 'end', 14);
+  }
+  pnOn(svg, s(0), 262, 'the shadow', '#fff', 'middle', 13);
+  for (i = -20; i <= 40; i += 10) {
+    fgLine(svg, s(i), 274, s(i), 280, 'var(--muted)', 1.4);
+    pnHint(svg, s(i), 298, Math.abs(i) + '°', 'middle');
+  }
+  // right: the widths
+  var x = 582;
+  var k = 170;
+  pnTitle(svg, { left: x }, 'How wide they are', 'var(--ink)');
+  for (i = 0; i < 4; i++) {
+    var yb = 46 + 58 * i;
+    pnRect(svg, x, yb, wide[i][0] * k, 17, 'var(--orange)', 0.8);
+    pnRect(svg, x, yb + 21, wide[i][1] * k, 17, 'var(--green)', 0.85);
+    pnSay(svg, x + wide[i][0] * k + 8, yb + 14, fgFmt(wide[i][0], 2) + '°', 'var(--orange)', 'start', 14);
+    pnSay(svg, x + wide[i][1] * k + 8, yb + 35, fgFmt(wide[i][1], 2) + '°', 'var(--green)', 'start', 14);
+  }
+}
+
 function c8Init() {
+  fgOnResize(document.getElementById('sphBox'), sphDraw);
+  fgOnResize(document.getElementById('vecBox'), vecDraw);
+  fgOnResize(document.getElementById('farBox'), farDraw);
+  fgOnResize(document.getElementById('ordBox'), ordDraw);
+  fgOnResize(document.getElementById('lgtBox'), lgtDraw);
+  fgOnResize(document.getElementById('twoBox'), twoDraw);
   fgRange('plP', c8Deg, plDraw);
   fgRange('plR', c8R, plDraw);
   document.getElementById('plPOut').textContent = c8Deg(fgValue('plP'));

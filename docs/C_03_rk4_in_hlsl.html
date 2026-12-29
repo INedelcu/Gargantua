@@ -58,9 +58,21 @@
 <p>One value by hand, for $r = 4$. The first zone goes from 1.5 to 10, so it is 8.5 wide. At 4 we have done 2.5 of it, and $2.5/8.5 = 0.29$. The step grows from 0.02 to 0.5, by 0.48. So it is $0.02 + 0.29\cdot0.48 = 0.16$. (In the code, <code>saturate</code> cuts the 0.29 to the range 0 to 1, and <code>lerp</code> does the last line.)</p>
 <p>The old step, 0.1, was right only at $r = 3$. Closer in it was too large, and farther out it was too small.</p>
 
+<figure>
+<div class="svgfig" id="rulBox"><svg id="rulFig" role="img" aria-label="The step against the distance. It is 0.02 at 1.5, grows evenly to 0.5 at 10, stays there until 15 and then jumps to 3. At the distance 4, which is 2.5 of the 8.5 between 1.5 and 10, it is 0.16. The old constant step 0.1 crosses this line near 3. Below, marks show the steps of a ray that flies straight outward: dense near 1.5, far apart outside."></svg></div>
+<figcaption>Figure 1. The rule as a graph, with the example $r = 4$ in orange. The red line is the step of lesson C2, which is always 0.1. Below: a ray that flies straight outward from the photon sphere, on the same scale. Each mark is one step. Near 1.5 they are so close together that you see only a solid block.</figcaption>
+</figure>
+
+
 <h3>One small trick: use $\max(r, h)$</h3>
 <p>Look at a ray with $h = 2.7$, which just misses the black hole. Its closest point is at about $r = 1.8$. By the rule it gets steps of 0.04 there, and it stays there for a while, because it circles. These are the most expensive rays of the picture.</p>
 <p>But a ray that escapes does not need such tiny steps. So we do not use $r$ in the rule, but the larger one of $r$ and $h$. Then the step of this ray never goes below 0.09. For rays that pass far away nothing changes, because for them $r$ is always larger than $h$ or nearly the same. For a ray with $b = 2.60$, which circles the hole, the number of steps drops from 383 to 212, and its final direction is still right to less than half a pixel.</p>
+
+<figure>
+<div class="svgfig" id="maxBox"><svg id="maxFig" role="img" aria-label="A piece of the ray with h equal to 2.7 near its closest point at 1.8, twice. Left, with only r in the rule, the points are 0.04 apart. Right, with the larger one of r and h, they are 0.09 apart."></svg></div>
+<figcaption>Figure 2. The ray with $h = 2.7$ at its closest point, enlarged. Each dot is one step. Left: only $r$ in the rule. Right: the larger one of $r$ and $h$. Fewer than half as many steps are needed here, and the path is the same. The dashed circle is the photon sphere, and the black area on the left is the black hole.</figcaption>
+</figure>
+
 
 <h3 id="limit">A limit for the trick: at most $1.5\,r$</h3>
 <p>For a few rays, the trick goes too far. Take the ray with $b = 2.60$ again. For our camera, it has $h = 2.59$. It comes as close as $r = 1.53$, where the path bends very strongly. But the rule only looks at the 2.59, and takes a step of 0.082, as if the ray were much farther out.</p>
@@ -70,6 +82,12 @@ $$r_\text{eff} = \min\big(\max(r, h),\ 1.5\,r\big).$$
 </div>
 <p>At $r = 1.53$, the limit is $1.5\cdot1.53 = 2.30$. That is less than 2.59, so 2.30 goes into the rule, and the step is $0.02 + \frac{2.30 - 1.5}{8.5}\cdot0.48 = 0.065$. The whole ray now needs 223 steps instead of 212. That is 5% more, and the error of the steps drops from 0.35 to 0.19 pixels.</p>
 <p>Which rays notice the limit? Only those that come closer than $r = 1.8$. Farther out, $h$ is never larger than $1.5\,r$, so nothing changes there. The rays that fall in take smaller steps, too. A ray with $h = 2.5$ would take steps of 0.076 close to the horizon, at $r = 1.2$. With the limit they are 0.037.</p>
+
+<figure>
+<div class="svgfig" id="limBox"><svg id="limFig" role="img" aria-label="The step against the distance that goes into the rule, twice. Left, for the ray that is at 1.53: with h it would be 2.59 and the step 0.082, with the limit it is 2.30 and 0.065. Right, for the ray that falls in and is at 1.2: with h it would be 2.5 and 0.076, with the limit 1.8 and 0.037."></svg></div>
+<figcaption>Figure 3. Which distance goes into the rule? The gray line is the rule itself, near the photon sphere. Blue: with $h$, as if the ray were far out. Orange: with the limit $1.5\,r$. Gray dot: the real distance, which would give much smaller steps than needed. Left: the ray with $b = 2.60$ at its closest point. Right: the ray that falls in.</figcaption>
+</figure>
+
 <p>Do not expect to see a difference in the picture. The errors above were calculated with 64-bit numbers, so they come only from the steps. The shader has 32-bit numbers, and each operation rounds a little (lesson <a href="A_17_floating_point.html">A17</a>). We ran the shader in Unity for 512 rays with $b = 2.60$. The typical error was 0.66 pixels with the limit, and 0.71 without it. So here the rounding is worse than the steps. The limit is a cheap precaution: on average, a ray takes 86.2 steps instead of 85.9.</p>
 <details class="worked"><summary>Why does the limit do nothing outside of 1.8?</summary>
 <p>Lesson <a href="B_08_light_around_black_hole.html#1">B8</a> has this equation for every ray (with $r_s = 1$ and $u = \frac1r$):</p>
@@ -77,6 +95,12 @@ $$\left(\frac{\dd u}{\dd\phi}\right)^2 = \frac1{b^2} - u^2(1 - u).$$
 <p>The left side is a square, so it is never negative. Then the right side is not negative either, and $\frac1{b^2}$ is at least $u^2(1 - u)$. Put $u = \frac1r$ back in, and turn both sides upside down. "At least" becomes "at most":</p>
 $$b^2 \le \frac{r^2}{1 - \frac1r}, \qquad\text{so}\qquad \frac br \le \frac{1}{\sqrt{1 - \frac1r}}.$$
 <p>So a ray that passes through a place at the distance $r$ cannot have any $b$ it likes. At $r = 1.8$: $\frac1{1.8} = 0.556$, and $1 - 0.556 = 0.444$. The root of that is 0.667, and $\frac1{0.667} = 1.5$. There, $b$ is at most $1.5\,r$. At $r = 2$ the same calculation gives $1.41\,r$, and farther out it is even less.</p>
+
+<figure>
+<div class="svgfig" id="capBox"><svg id="capFig" role="img" aria-label="The largest possible b divided by r against r. The curve falls from large values near r equal to 1. It is 1.5 at r equal to 1.8 and 1.41 at r equal to 2, and goes toward 1 far outside. Only to the left of 1.8 is it above 1.5."></svg></div>
+<figcaption>Figure 4. The curve is the largest $\frac br$ that a ray can have at the distance $r$. Above it there are no rays. The limit cuts at 1.5 (orange). Only to the left of $r = 1.8$ are there rays above the orange line, and only they notice the limit.</figcaption>
+</figure>
+
 <p>And $h$ is never larger than $b$. You can see it in the formula of lesson <a href="B_09_acceleration_3d.html#6">B9</a>, $b^2 = \frac{h^2r^3}{r^3 - h^2}$ for a ray that starts with the speed 1: the number below is smaller than $r^3$, so the fraction is larger than $h^2$. Therefore, outside of 1.8, $h$ is below $1.5\,r$, and the limit does nothing.</p>
 </details>
 
@@ -120,7 +144,7 @@ float GetStepSize(float3 pos, float h)
   <span><i class="swatch" style="border-color:var(--orange)"></i> selected ray, a dot per step</span>
   <span><i class="swatch dash" style="border-color:var(--green)"></i> its exact path</span>
 </div>
-<figcaption>Figure 1. Rays from the camera at $r = 10.98$. The points on the orange ray are its steps: far apart outside, close together near the photon sphere. Compare the rules, and look at the number of steps and the error below the figure. To see what the limit does, put the angle to 13.67°.</figcaption>
+<figcaption>Figure 5. Rays from the camera at $r = 10.98$. The points on the orange ray are its steps: far apart outside, close together near the photon sphere. Compare the rules, and look at the number of steps and the error below the figure. To see what the limit does, put the angle to 13.67°.</figcaption>
 </figure>
 
 <p>This rule is not derived from a theorem. It was found by trying and measuring. There are methods that choose the step by themselves (lesson A16). They need no tuning, but every step costs more, and on a GPU neighboring rays then do different things and have to wait for each other.</p>
@@ -135,6 +159,12 @@ float GetStepSize(float3 pos, float h)
 <tr><th>Error with RK4</th><td class="num">0.0012°</td><td class="num">0.00009°</td><td class="num">0.00001°</td><td class="num">0.000001°</td></tr>
 </table></div>
 <p>With half the step, Verlet's error is divided by 4, and RK4's by about 10. (In theory it is 16. Such small errors are never quite regular.) Two steps of RK4 calculate the acceleration 8 times and are ten times better than sixteen steps of Verlet, which calculate it 16 times.</p>
+
+<figure>
+<div class="svgfig" id="cstBox"><svg id="cstFig" role="img" aria-label="The error against the number of accelerations, both on scales with factors. Verlet: 0.78, 0.19, 0.047 and 0.012 degrees for 2, 4, 8 and 16 accelerations. RK4: 0.0012, 0.00009, 0.00001 and 0.000001 degrees for 8, 16, 32 and 64."></svg></div>
+<figcaption>Figure 6. The table, drawn against the work: how often the acceleration is calculated for the whole stretch of 2. Each line of the vertical scale is 10 times smaller than the one above it. The small numbers are the steps. RK4 with 8 accelerations is already ten times better than Verlet with 16, and with more work the distance grows.</figcaption>
+</figure>
+
 
 <pre class="language-hlsl"><code class="language-hlsl">// One classical RK4 step of the ray's state (pos, vel); h2 is the ray's constant |pos x vel|^2.
 void RK4Step(inout float3 pos, inout float3 vel, float h2, float stepSize)
@@ -167,6 +197,12 @@ void RK4Step(inout float3 pos, inout float3 vel, float h2, float stepSize)
 <p>For example, look 2 is at $4 + 0.08\cdot(-0.6) = 3.952$, and its velocity is $-0.6 + 0.08\cdot(-0.0600) = -0.6048$.</p>
 <p>Now add the four with the weights 1, 2, 2, 1, and multiply by $0.16/6$. For $z$, the velocities give $-0.6 - 1.2096 - 1.2100 - 0.6101 = -3.6297$, and $-3.6297\cdot0.16/6 = -0.0968$. So the new $z$ is $4 - 0.0968 = 3.9032$. The other three numbers work in the same way. After the step:</p>
 $$\vect r = (0.1280,\ 0,\ 3.9032), \qquad \vect v = (0.7998,\ 0,\ -0.6101).$$
+
+<figure>
+<div class="svgfig" id="fouBox"><svg id="fouFig" role="img" aria-label="Left: the four places of the step. Look 1 is at the start, looks 2 and 3 are almost at the same place in the middle, look 4 is at the end. Right: the downward speeds 0.6000, 0.6048, 0.6050 and 0.6101 as columns with the widths 1, 2, 2 and 1. Their average is 0.6050."></svg></div>
+<figcaption>Figure 7. Left: where the four looks are, seen from above, enlarged. Looks 2 and 3 are only 0.0004 apart. Right: the average. The width of each column is its weight, and its height is the speed downward, $-v_z$. (The scale begins at 0.598, so that you can see the small differences.) The dashed line is the average, $\frac{3.6297}{6} = 0.6050$. Times the step 0.16, this is the way of 0.0968.</figcaption>
+</figure>
+
 </details>
 
 <h2 id="3">3. The new loop</h2>
@@ -232,6 +268,12 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 <p>A fair comparison of the cost must count accelerations, because one step of RK4 needs four of them. On average a ray takes 86 steps, so 344 accelerations, against 572 with Verlet. That is 40% less work, for a much better picture.</p>
 
 <figure>
+<div class="svgfig" id="cntBox"><svg id="cntFig" role="img" aria-label="Two bars. Verlet: 572 steps with one acceleration each. RK4: 86 steps with four accelerations each, together 344, which is 40 percent less."></svg></div>
+<figcaption>Figure 8. The work for an average ray, to scale. In the lower bar, each block is one step of RK4 with its four accelerations.</figcaption>
+</figure>
+
+
+<figure>
 <div class="svgfig" id="cmBox"><svg id="cmFig" role="img" aria-label="Two plots against the impact parameter minus the critical one: left, the error in the final direction for Verlet with a fixed step and RK4 with the adaptive step; right, the number of steps per ray for both."></svg></div>
 <div class="ctl">
   <label>impact parameter $b - b_c$ <input id="cmX" type="range" min="-4" max="0.9" step="0.01" value="-1"> <b id="cmXOut"></b></label>
@@ -243,7 +285,7 @@ void CSMain(uint3 id : SV_DispatchThreadID)
   <span><i class="swatch dash" style="border-color:var(--teal)"></i> RK4, adaptive, only r in the rule</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> one pixel (60° over 1080 pixels)</span>
 </div>
-<figcaption>Figure 2. Left: the error of the direction, right: the number of steps, both against how close $b$ is to the critical value (small on the left). Each step on the horizontal axis is a factor of 10. The step count grows slowly toward the left: each further half turn around the black hole needs an aim that is 23 times better, and costs about 44 more steps.</figcaption>
+<figcaption>Figure 9. Left: the error of the direction, right: the number of steps, both against how close $b$ is to the critical value (small on the left). Each step on the horizontal axis is a factor of 10. The step count grows slowly toward the left: each further half turn around the black hole needs an aim that is 23 times better, and costs about 44 more steps.</figcaption>
 </figure>
 
 <h2 id="4">4. The step limit</h2>
@@ -275,7 +317,7 @@ void CSMain(uint3 id : SV_DispatchThreadID)
   <button id="lvT" type="button">time both on this GPU</button>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 3. Live: the shader of section 3, and the one of lesson C2 to compare. Drag to fly, scroll to move closer, double-click to reset. In "steps per pixel", dark means 0 steps and white 250 (or 1000 for Verlet). Verlet needs up to 700 steps per ray, so its button also raises the step budget to 1000. "Time both" measures the two versions on your graphics card.</figcaption>
+<figcaption>Figure 10. Live: the shader of section 3, and the one of lesson C2 to compare. Drag to fly, scroll to move closer, double-click to reset. In "steps per pixel", dark means 0 steps and white 250 (or 1000 for Verlet). Verlet needs up to 700 steps per ray, so its button also raises the step budget to 1000. "Time both" measures the two versions on your graphics card.</figcaption>
 </figure>
 
 <h2 id="5">5. Is it right?</h2>
@@ -373,6 +415,7 @@ $$\left(\frac12\right)^4 = \frac12\cdot\frac12\cdot\frac12\cdot\frac12 = \frac{1
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/gpu3d.js"></script>
 <script src="assets/bhrender.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
@@ -509,7 +552,7 @@ function c3DegFmt(v) {
   return fgFmt(v, 2) + '°';
 }
 
-// ---------------------------------------------------------------- Figure 1: steps along the rays
+// ---------------------------------------------------------------- Figure 5: steps along the rays
 
 var sz = { k: 0 };
 
@@ -605,7 +648,7 @@ function c3Fmt3(v) {
   return fgFmt(v, 3);
 }
 
-// ---------------------------------------------------------------- Figure 2: accuracy and cost against b
+// ---------------------------------------------------------------- Figure 9: accuracy and cost against b
 
 var cm = { table: null };
 
@@ -703,7 +746,7 @@ function cmXFmt(v) {
   return (b < 0.01 ? fgSci(b, 1) : fgFmt(b, 2)) + ' rₛ';
 }
 
-// ---------------------------------------------------------------- Figure 3: live render
+// ---------------------------------------------------------------- Figure 10: live render
 
 var lv = { r: null, integ: 1, view: 0, timing: null };
 
@@ -785,7 +828,241 @@ function c3Int(v) {
   return String(v);
 }
 
+// ---------------------------------------------------------------- Figure 1: the step rule
+
+function rulStep(r) {
+  if (r > 15) {
+    return 3;
+  }
+  return 0.02 + 0.48 * Math.min(1, Math.max(0, (r - 1.5) / 8.5));
+}
+
+function rulDraw() {
+  var svg = document.getElementById('rulFig');
+  var W = pnFree(svg, 312);
+  var box = { x: 40, y: 34, w: W - 52, h: 186 };
+  var s = { x: fgScale(0, 21, box.x, box.x + box.w), y: fgScale(0, 0.6, box.y + box.h, box.y) };
+  pnTitle(svg, { left: 0 }, 'The step at the distance *r*', 'var(--ink)');
+  fgAxes(svg, box, s.x, s.y, { xTicks: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20], yTicks: [0, 0.1, 0.2, 0.3, 0.4, 0.5], xFmt: String, yFmt: String, xLabel: '' });
+  fgLine(svg, s.x(0), s.y(0.1), s.x(21), s.y(0.1), 'var(--red)', 1.8, { dash: '6 4' });
+  pnNote(svg, s, 10.6, 0.1, 0, -7, 'lesson C2: always 0.1', 'var(--red)', 'start', 13.5);
+  fgPath(svg, [[s.x(1.5), s.y(0.02)], [s.x(10), s.y(0.5)], [s.x(15), s.y(0.5)], [s.x(15), s.y(0.6)]], { stroke: 'var(--blue)', width: 3 });
+  fgArrow(svg, s.x(15), s.y(0.55), s.x(15), s.y(0.6) - 4, 'var(--blue)', 3, 12);
+  pnNote(svg, s, 15, 0.55, 12, 2, 'from here on: 3', 'var(--blue)', 'start');
+  pnNote(svg, s, 12.5, 0.5, 0, -9, '0.5', 'var(--blue)', 'middle');
+  pnNote(svg, s, 1.5, 0.02, -4, -8, '0.02', 'var(--blue)', 'end', 13.5);
+  pnSpan(svg, s.x(1.5), s.y(0.47), s.x(10), s.y(0.47), 'var(--muted)', 1.8);
+  pnNote(svg, s, 6.6, 0.47, 0, -7, '8.5', 'var(--muted)', 'middle');
+  pnSpan(svg, s.x(1.5), s.y(0.33), s.x(4), s.y(0.33), 'var(--orange)', 2.2);
+  pnNote(svg, s, 2.75, 0.33, 0, -8, '2.5', 'var(--orange)', 'middle');
+  fgLine(svg, s.x(4), s.y(0), s.x(4), s.y(0.33), 'var(--orange)', 1.6, { dash: '4 3' });
+  fgLine(svg, s.x(0), s.y(0.161), s.x(4), s.y(0.161), 'var(--orange)', 1.6, { dash: '4 3' });
+  fgCircle(svg, s.x(4), s.y(0.161), 5.5, { fill: 'var(--orange)' });
+  pnNote(svg, s, 4, 0.161, 11, 5, '0.16', 'var(--orange)', 'start', 15);
+  var y = box.y + box.h + 56;
+  var r = 1.5;
+  fgLine(svg, s.x(1.5), y, s.x(21), y, 'var(--faint)', 1.4);
+  fgCircle(svg, s.x(0), y, s.x(1) - s.x(0), { fill: '#000', stroke: 'var(--muted)', width: 1 }).setAttribute('clip-path', 'inset(0 0 0 50%)');
+  while (r < 21) {
+    fgLine(svg, s.x(r), y - 9, s.x(r), y + 9, 'var(--blue)', 1.3, { cap: 'butt' });
+    r += rulStep(r);
+  }
+  pnHint(svg, s.x(1.5), y + 28, 'each mark is one step', 'start', 'var(--blue)');
+}
+
+// ---------------------------------------------------------------- Figure 2: larger steps at the closest point
+
+function maxPanel(svg, left, id, rule, title, text, color) {
+  var k = 262;
+  var v = pnOwn(left - 0.8 * k, 28 + 1.24 * k, k);
+  var g = pnClip(svg, id, left, 28, 1.44 * k, 1.06 * k);
+  var pts = c3Trace(Math.asin(2.7 / C3_RC), rule, 50, 1000, true).pts;
+  var i;
+  pnTitle(svg, { left: left }, title, 'var(--ink)');
+  pnHole(g, v);
+  fgCircle(g, pnX(v, 0), pnY(v, 0), 1.5 * k, { fill: 'none', stroke: 'var(--purple)', width: 1.5, dash: '6 5' });
+  pnPath(g, v, pts, { stroke: 'var(--muted)', width: 1.6 });
+  for (i = 0; i < pts.length; i++) {
+    if (Math.hypot(pts[i][0] - 1.5, pts[i][1] - 0.7) < 1.5) {
+      pnDot(g, v, pts[i][0], pts[i][1], 4, color);
+    }
+  }
+  pnSay(svg, left + 52, 28 + 0.5 * k, 'steps', color, 'middle', 15);
+  pnSay(svg, left + 52, 28 + 0.5 * k + 19, text, color, 'middle', 15);
+}
+
+function maxDraw() {
+  var svg = document.getElementById('maxFig');
+  var W = pnFree(svg, 310);
+  maxPanel(svg, 0, 'maxClipA', { kind: 'rk4', useH: false, cap: false, min: 0.02 }, 'only *r* in the rule', 'of 0.04', 'var(--blue)');
+  maxPanel(svg, W - 1.44 * 262, 'maxClipB', { kind: 'rk4', useH: true, cap: false, min: 0.02 }, 'the larger one of *r* and *h*', 'of 0.09', 'var(--orange)');
+}
+
+// ---------------------------------------------------------------- Figure 3: the limit of 1.5 r
+
+function limPanel(svg, box, title, r, h, strs) {
+  var s = pnGraph(svg, box, title, 1, 3, 0, 0.11, [1, 1.5, 2, 2.5, 3], [0, 0.02, 0.04, 0.06, 0.08, 0.1], 'distance that goes into the rule');
+  var at = [r, 1.5 * r, h];
+  var colors = ['var(--muted)', 'var(--orange)', 'var(--blue)'];
+  var names = ['*r* = ' + strs[0], '1.5 *r* = ' + strs[1], '*h* = ' + strs[2]];
+  var i;
+  fgPath(svg, [[s.x(1), s.y(0.02)], [s.x(1.5), s.y(0.02)], [s.x(3), s.y(rulStep(3))]], { stroke: 'var(--faint)', width: 3 });
+  for (i = 0; i < 3; i++) {
+    var y = rulStep(at[i]);
+    fgLine(svg, s.x(at[i]), s.y(0), s.x(at[i]), s.y(y), colors[i], 1.6, { dash: '4 3' });
+    fgCircle(svg, s.x(at[i]), s.y(y), 5.5, { fill: colors[i] });
+    pnNote(svg, s, at[i], y, -8, i === 0 ? -24 : -8, names[i], colors[i], i === 0 ? 'middle' : 'end', 13.5);
+    pnNote(svg, s, at[i], y, i === 0 ? 8 : 10, i === 0 ? -7 : 8, strs[3 + i], colors[i], 'start', 15);
+  }
+}
+
+function limDraw() {
+  var svg = document.getElementById('limFig');
+  var boxes = pnBoxes(svg, [1, 1], 210, 22);
+  limPanel(svg, boxes[0], 'The ray with *b* = 2.60', 1.53, 2.59, ['1.53', '2.30', '2.59', '0.022', '0.065', '0.082']);
+  limPanel(svg, boxes[1], 'A ray that falls in', 1.2, 2.5, ['1.2', '1.8', '2.5', '0.02', '0.037', '0.076']);
+}
+
+// ---------------------------------------------------------------- Figure 4: the largest b at a place
+
+function capMost(r) {
+  return 1 / Math.sqrt(1 - 1 / r);
+}
+
+function capDraw() {
+  var svg = document.getElementById('capFig');
+  var box = pnBoxes(svg, [1], 210, 0)[0];
+  var s = pnGraph(svg, box, 'The largest *b* / *r*', 1, 6, 1, 2.2, [1, 1.5, 2, 3, 4, 5, 6], [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2], '*r*');
+  var from = 1 / (1 - 1 / (2.2 * 2.2));
+  var curve = pnCurve(s, capMost, from, 6);
+  var above = curve.slice();
+  above.push([s.x(6), box.y]);
+  fgPath(svg, above, { close: true, fill: 'var(--red)', fillOpacity: 0.1, stroke: 'none', width: 0 });
+  pnRect(svg, s.x(1), box.y, s.x(1.8) - s.x(1), box.h, 'var(--orange)', 0.13);
+  fgPath(svg, curve, { stroke: 'var(--ink)', width: 3 });
+  fgLine(svg, s.x(1), s.y(1.5), s.x(6), s.y(1.5), 'var(--orange)', 2.2, { dash: '6 4' });
+  pnNote(svg, s, 5.95, 1.5, 0, -8, 'the limit: 1.5', 'var(--orange)', 'end');
+  pnNote(svg, s, 3.6, 1.9, 0, 0, 'no ray can be here', 'var(--red)', 'middle');
+  fgLine(svg, s.x(1.8), s.y(1), s.x(1.8), s.y(1.5), 'var(--orange)', 1.6, { dash: '4 3' });
+  fgCircle(svg, s.x(1.8), s.y(1.5), 6, { fill: 'var(--orange)' });
+  pnNote(svg, s, 1.8, 1, 7, -9, '*r* = 1.8', 'var(--orange)', 'start');
+  fgCircle(svg, s.x(2), s.y(capMost(2)), 6, { fill: 'var(--ink)' });
+  pnNote(svg, s, 2, capMost(2), 3, 38, 'at 2: 1.41', 'var(--ink)', 'start');
+  pnNote(svg, s, 1, 2.2, 7, 18, 'the limit', 'var(--orange)', 'start', 13.5);
+  pnNote(svg, s, 1, 2.2, 7, 35, 'acts here', 'var(--orange)', 'start', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 6: error against work
+
+function cstTick(e) {
+  return ['1°', '0.1°', '0.01°', '0.001°', '0.0001°', '0.00001°', '0.000001°'][-e];
+}
+
+function cstWork(k) {
+  return String(Math.pow(2, k));
+}
+
+function cstDraw() {
+  var svg = document.getElementById('cstFig');
+  var W = pnFree(svg, 300);
+  var box = { x: 74, y: 32, w: W - 86, h: 220 };
+  var s = { x: fgScale(0.3, 6.7, box.x, box.x + box.w), y: fgScale(-6.7, 0.3, box.y + box.h, box.y) };
+  var errors = [[0.78, 0.19, 0.047, 0.012], [0.0012, 0.00009, 0.00001, 0.000001]];
+  var names = [['0.78°', '0.19°', '0.047°', '0.012°'], ['0.0012°', '0.00009°', '0.00001°', '0.000001°']];
+  var colors = ['var(--blue)', 'var(--orange)'];
+  var steps = ['step 1', '0.5', '0.25', '0.125'];
+  var m;
+  var i;
+  pnTitle(svg, { left: 0 }, 'Error of the direction', 'var(--ink)');
+  fgAxes(svg, box, s.x, s.y, { xTicks: [1, 2, 3, 4, 5, 6], yTicks: [0, -1, -2, -3, -4, -5, -6], xFmt: cstWork, yFmt: cstTick, xLabel: 'number of accelerations' });
+  for (m = 0; m < 2; m++) {
+    var pts = [];
+    for (i = 0; i < 4; i++) {
+      pts.push([s.x(1 + 2 * m + i), s.y(Math.log10(errors[m][i]))]);
+    }
+    fgPath(svg, pts, { stroke: colors[m], width: 2.4 });
+    for (i = 0; i < 4; i++) {
+      fgCircle(svg, pts[i][0], pts[i][1], 6, { fill: colors[m] });
+      pnSay(svg, pts[i][0] + 11, pts[i][1] - 4, names[m][i], colors[m], 'start');
+      pnHint(svg, pts[i][0] - 10, pts[i][1] + 16, steps[i], 'end');
+    }
+  }
+  pnSay(svg, s.x(1) + 74, s.y(-0.1) - 1, 'Verlet', colors[0], 'start', 15.5);
+  pnSay(svg, s.x(6) + 2, s.y(-5) + 10, 'RK4', colors[1], 'start', 15.5);
+}
+
+// ---------------------------------------------------------------- Figure 7: the four looks of RK4
+
+function fouDraw() {
+  var svg = document.getElementById('fouFig');
+  var W = pnFree(svg, 286);
+  var k = 1500;
+  var x0 = 60;
+  var y0 = 58;
+  var places = [[0, 4], [0.064, 3.952], [0.128, 3.9032]];
+  var names = ['1', '2 and 3', '4'];
+  var where = ['(0, 4)', '(0.064, 3.952)', '(0.128, 3.9032)'];
+  var pull = [0.06, 0.063, 0.066];
+  var i;
+  pnTitle(svg, { left: 0 }, 'The places', 'var(--ink)');
+  fgLine(svg, x0, y0, x0 + 0.128 * k, y0 + 0.0968 * k, 'var(--orange)', 2.6);
+  for (i = 0; i < 3; i++) {
+    var x = x0 + places[i][0] * k;
+    var y = y0 + (4 - places[i][1]) * k;
+    fgArrow(svg, x, y, x, y + pull[i] * 800, 'var(--red)', 2.4, 10);
+    fgCircle(svg, x, y, 6, { fill: i === 1 ? 'var(--blue)' : 'var(--ink)' });
+    pnSay(svg, x + 11, y - 5, names[i], i === 1 ? 'var(--blue)' : 'var(--ink)', 'start', 15);
+    pnHint(svg, x + [24, 71, 24][i], y - 5, where[i], 'start');
+  }
+  pnHint(svg, x0 - 6, y0 + 66, 'acceleration', 'start', 'var(--red)').setAttribute('text-anchor', 'middle');
+  // right: the average with the weights 1, 2, 2, 1
+  var box = { x: 436, y: 36, w: W - 446, h: 190 };
+  var s = { x: fgScale(0, 6, box.x, box.x + box.w), y: fgScale(0.598, 0.6115, box.y + box.h, box.y) };
+  var speeds = [0.6, 0.6048, 0.605, 0.6101];
+  var labels = ['0.6000', '0.6048', '0.6050', '0.6101'];
+  var weights = [1, 2, 2, 1];
+  var at = 0;
+  pnTitle(svg, { left: 390 }, 'The speed downward', 'var(--ink)');
+  fgAxes(svg, box, s.x, s.y, { yTicks: [0.598, 0.6, 0.602, 0.604, 0.606, 0.608, 0.61], yFmt: String });
+  for (i = 0; i < 4; i++) {
+    var mid = i === 1 || i === 2;
+    pnRect(svg, s.x(at) + 1, s.y(speeds[i]), s.x(weights[i]) - s.x(0) - 2, box.y + box.h - s.y(speeds[i]), mid ? 'var(--blue)' : 'var(--muted)', 0.5);
+    pnSay(svg, s.x(at + weights[i] / 2), s.y(speeds[i]) - 8, labels[i], mid ? 'var(--blue)' : 'var(--ink)', 'middle', 13.5);
+    pnSay(svg, s.x(at + weights[i] / 2), box.y + box.h + 18, 'look ' + (i + 1), mid ? 'var(--blue)' : 'var(--ink)', 'middle', 13.5);
+    pnHint(svg, s.x(at + weights[i] / 2), box.y + box.h + 36, 'weight ' + weights[i], 'middle');
+    at += weights[i];
+  }
+  fgLine(svg, box.x, s.y(0.60495), box.x + box.w, s.y(0.60495), 'var(--orange)', 2.2, { dash: '6 4' });
+  pnSay(svg, box.x + 4, s.y(0.60495) - 8, '0.6050', 'var(--orange)', 'start', 14.5);
+}
+
+// ---------------------------------------------------------------- Figure 8: the work of an average ray
+
+function cntDraw() {
+  var svg = document.getElementById('cntFig');
+  var W = pnFree(svg, 148);
+  var k = (W - 100) / 572;
+  var i;
+  pnSay(svg, 0, 18, 'Verlet: 572 steps, one acceleration each', 'var(--blue)', 'start');
+  pnRect(svg, 0, 28, 572 * k, 30, 'var(--blue)', 0.55);
+  pnSay(svg, 572 * k + 12, 49, '572', 'var(--blue)', 'start', 16);
+  pnSay(svg, 0, 88, 'RK4: 86 steps, four accelerations each', 'var(--orange)', 'start');
+  for (i = 0; i < 86; i++) {
+    pnRect(svg, i * 4 * k, 98, 4 * k - 1, 30, 'var(--orange)', 0.75);
+  }
+  pnSay(svg, 344 * k + 12, 119, '344', 'var(--orange)', 'start', 16);
+  pnSpan(svg, 344 * k + 56, 113, 572 * k, 113, 'var(--green)', 2);
+  pnSay(svg, (344 * k + 56 + 572 * k) / 2, 104, '40% less', 'var(--green)', 'middle');
+}
+
 function c3Init() {
+  fgOnResize(document.getElementById('rulBox'), rulDraw);
+  fgOnResize(document.getElementById('maxBox'), maxDraw);
+  fgOnResize(document.getElementById('limBox'), limDraw);
+  fgOnResize(document.getElementById('capBox'), capDraw);
+  fgOnResize(document.getElementById('cstBox'), cstDraw);
+  fgOnResize(document.getElementById('fouBox'), fouDraw);
+  fgOnResize(document.getElementById('cntBox'), cntDraw);
   fgOnResize(document.getElementById('szBox'), szDraw);
   fgButtons(['szM0', 'szM1', 'szM2', 'szM3'], szSet, 0);
   fgRange('szP', c3Deg2, szDraw);

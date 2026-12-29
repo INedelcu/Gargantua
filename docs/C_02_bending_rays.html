@@ -56,6 +56,12 @@ So $h = 3.2$ and $h^2 = 10.24$. This number stays the same for the whole ray.</l
 <li><b>Bend the velocity</b> with the average of the two accelerations. In $z$ the average is $-\frac{0.06 + 0.0637}{2} = -0.0618$, and a step of 0.1 changes the velocity by a tenth of that. The new velocity is $\vect v + 0.1\cdot\frac{\vect a + \vect a_\text{new}}{2} = (0.7999, 0, -0.6062)$.</li>
 </ol>
 <p>The direction has turned by about 0.3 degrees. Do this a few hundred times, and the ray has found its way around the black hole. That is the entire renderer.</p>
+
+<figure>
+<div class="svgfig" id="hndBox"><svg id="hndFig" role="img" aria-label="Left: the camera is 4 above the black hole, and the line along the velocity passes the hole at the distance 3.2, which is h. Middle: the step goes 0.08 to the right and 0.0603 down, and the acceleration grows from 0.0600 to 0.0637. Right: the velocity before and after the step."></svg></div>
+<figcaption>Figure 1. The step on paper, seen from above ($x$ to the right, $z$ up). Left: step 1. The velocity has the length 1, so $h = 3.2$ is the distance at which the straight line would pass the center. Middle: steps 2 to 4, enlarged. The red arrows are the acceleration at both ends, on a scale of their own. They point to the black hole. Right: step 5. The turn of $0.3°$ is drawn 10 times larger here.</figcaption>
+</figure>
+
 <p>These are the three lines of Verlet from lesson A14:</p>
 <div class="eqbox">
 $$\begin{aligned}
@@ -76,6 +82,12 @@ $$\begin{aligned}
 </ul>
 <p>While you develop, paint the rays of the last kind in <b>magenta</b>. Then you see at once if the limit is too low. In the finished shader, take the sky along the current direction instead.</p>
 <p>Is 1000 enough? The longest way of a normal ray is from the camera at 11 to the radius 50, passing the black hole on the way: a distance of about 61. With steps of 0.1 this makes 610 steps.</p>
+
+<figure>
+<div class="svgfig" id="wayBox"><svg id="wayFig" role="img" aria-label="Left, to scale: the camera at 11, the small black hole in the middle, and a ray that passes it and ends at the escape radius 50 on the other side, a way of about 61. Right: the skipped bending of 0.004 degrees next to a pixel of 0.056 degrees."></svg></div>
+<figcaption>Figure 2. Left: the longest way of a normal ray, to scale. The black hole is only the small dot. Right: the bending that we skip when we stop at $r = 50$, compared with the angle of one pixel. It is at most a fourteenth of it.</figcaption>
+</figure>
+
 
 <figure>
 <div class="svgfig" id="vlBox"><svg id="vlFig" role="img" aria-label="Rays from a camera on the left traced with Verlet steps past a black hole at the center; rays that escape are blue, rays that fall in are dark and rays that run out of steps are magenta. One selected ray shows a dot at every step and its exact path for comparison."></svg></div>
@@ -100,7 +112,7 @@ $$\begin{aligned}
   <span><i class="swatch" style="border-color:var(--orange)"></i> selected ray, a dot per step</span>
   <span><i class="swatch dash" style="border-color:var(--green)"></i> its exact path</span>
 </div>
-<figcaption>Figure 1. The loop for a few rays, seen from above (camera at $r = 10.98$). The orange ray shows a point for each step, the green dashed line is its exact path. Begin with a step of 1: the orange ray flies past the black hole on a wrong path. With 0.1 it fits. Lower the step budget, and the first rays turn magenta.</figcaption>
+<figcaption>Figure 3. The loop for a few rays, seen from above (camera at $r = 10.98$). The orange ray shows a point for each step, the green dashed line is its exact path. Begin with a step of 1: the orange ray flies past the black hole on a wrong path. With 0.1 it fits. Lower the step budget, and the first rays turn magenta.</figcaption>
 </figure>
 
 <h2 id="3">3. The shader</h2>
@@ -198,7 +210,7 @@ void CSMain(uint3 id : SV_DispatchThreadID)
   <label><input id="lvC" type="checkbox" checked> predicted shadow edge</label>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 2. Live: the shader of section 3. Drag to fly around the black hole, scroll to move closer, double-click to reset. The green circle shows where the edge of the shadow must be, by lesson B8. "Steps per pixel" shows how much work each ray needs. Try the step 1: the shadow gets smaller, and its edge frays.</figcaption>
+<figcaption>Figure 4. Live: the shader of section 3. Drag to fly around the black hole, scroll to move closer, double-click to reset. The green circle shows where the edge of the shadow must be, by lesson B8. "Steps per pixel" shows how much work each ray needs. Try the step 1: the shadow gets smaller, and its edge frays.</figcaption>
 </figure>
 
 <p>The grid of lesson C1 helps to understand the picture. Start in the center and go outward (with the camera at 10.98):</p>
@@ -210,6 +222,12 @@ void CSMain(uint3 id : SV_DispatchThreadID)
 <tr><td class="num">29.4°</td><td class="num">5.46</td><td class="num">29.4°</td><td>the point <b>exactly behind</b> the black hole, as a ring</td></tr>
 <tr><td class="num">further out</td><td class="num">larger</td><td class="num">less</td><td>the normal sky, slightly shifted</td></tr>
 </table></div>
+
+<figure>
+<div class="svgfig" id="zonBox"><svg id="zonFig" role="img" aria-label="Left: four rays from the camera. At 13 degrees the ray falls in. At 14.0 degrees it turns by 191 degrees and comes back behind the camera. At 16.2 degrees it turns by 91 degrees to the side. At 29.4 degrees it ends parallel to the line through the center. Right: the same angles as circles in the picture."></svg></div>
+<figcaption>Figure 5. The rows of the table. Left: one ray for each row, seen from above, with the camera on the left. The ray at $29.4°$ (green) is bent by just as much as it started to the side, so in the end it flies straight away from you. Right: where these rays are in the picture. Each angle is a circle around the center. Between the edge of the shadow and the $14.0°$ circle there are only 6 pixels.</figcaption>
+</figure>
+
 <ul>
 <li><b>The ring at 29.4°</b> is the Einstein ring of lesson B8. A star exactly behind the black hole would be spread over the whole ring. (Lesson <a href="B_11_brightness_and_magnification.html">B11</a> calculates how much brighter such a star gets.) Here it is so large that it nearly touches the top and the bottom of the picture.</li>
 <li><b>Inside this ring, everything is mirrored.</b> You see the sky from behind the black hole, turned inside out.</li>
@@ -246,11 +264,17 @@ void CSMain(uint3 id : SV_DispatchThreadID)
   <span><i class="swatch" style="border-color:var(--green)"></i> Δλ = 0.05</span>
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> one pixel (60° over 1080 pixels)</span>
 </div>
-<figcaption>Figure 3. The error of the direction at the end, against how close $b$ is to the critical value. Each step on the axes is a factor of 10, and small $b$ is on the left. Each color is a step size, and half the step gives a curve that is lower by a factor of four. The dashed line is one pixel.</figcaption>
+<figcaption>Figure 6. The error of the direction at the end, against how close $b$ is to the critical value. Each step on the axes is a factor of 10, and small $b$ is on the left. Each color is a step size, and half the step gives a curve that is lower by a factor of four. The dashed line is one pixel.</figcaption>
 </figure>
 
 <details class="worked"><summary>What a large step does to the shadow</summary>
-<p>The true edge of the shadow is at 13.65° from this camera. With a step of 1, the edge in the picture is 57 pixels further in, with 0.5 it is 42 pixels, with 0.2 it is 1.7, with 0.1 it is 0.4, and with 0.05 it is 0.1. Large steps make the shadow smaller. They jump over the strongly bent part of the path near the photon sphere, and a ray that should fall in flies past.</p>
+<p>The true edge of the shadow is at 13.65° from this camera. With a step of 1, the edge in the picture is 104 pixels further in, with 0.5 it is 42 pixels, with 0.2 it is 1.7, with 0.1 it is 0.4, and with 0.05 it is 0.1. Large steps make the shadow smaller. They jump over the strongly bent part of the path near the photon sphere, and a ray that should fall in flies past.</p>
+
+<figure>
+<div class="svgfig" id="bigBox"><svg id="bigFig" role="img" aria-label="Left: the shadow for the steps 1, 0.5 and 0.1 as black disks inside the correct green circle: the first is 104 pixels too small, the second 42, the third fits. Right: a ray at 12 degrees should fall in, but with steps of 1 it jumps past the black hole and flies away."></svg></div>
+<figcaption>Figure 7. Left: the shadow for three step sizes. The green circle is the correct edge. Right: the reason, for a ray at $12°$. The exact path (green, dashed) falls in. With steps of 1, there are only four points in the strongly bent part, and the ray flies on.</figcaption>
+</figure>
+
 </details>
 
 <p>In lesson C3 we repair both problems with one idea: small steps near the photon sphere, large steps far away.</p>
@@ -320,6 +344,7 @@ $$\vect r\times\vect v = (0\cdot(-1) - 4\cdot0,\ \ 4\cdot0 - 0\cdot(-1),\ \ 0\cd
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/gpu3d.js"></script>
 <script src="assets/bhrender.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
@@ -458,7 +483,7 @@ function c2DegFmt(v) {
   return fgFmt(v, 2) + '°';
 }
 
-// ---------------------------------------------------------------- Figure 1: the loop, ray by ray
+// ---------------------------------------------------------------- Figure 3: the loop, ray by ray
 
 var vl = { k: 3 };
 
@@ -557,7 +582,7 @@ function c2Rs(v) {
   return v + ' rₛ';
 }
 
-// ---------------------------------------------------------------- Figure 2: live render
+// ---------------------------------------------------------------- Figure 4: live render
 
 var lv = { r: null, k: 3, view: 0 };
 
@@ -624,7 +649,7 @@ function lvInit() {
   lvApply();
 }
 
-// ---------------------------------------------------------------- Figure 3: error against b
+// ---------------------------------------------------------------- Figure 6: error against b
 
 var er = { table: null, dts: [0.4, 0.2, 0.1, 0.05], cols: ['var(--red)', 'var(--orange)', 'var(--blue)', 'var(--green)'] };
 
@@ -703,7 +728,174 @@ function erXFmt(v) {
   return fgFmt(Math.pow(10, v), Math.pow(10, v) < 0.1 ? 3 : 2) + ' rₛ';
 }
 
+// ---------------------------------------------------------------- Figure 1: one step by hand
+
+function hndDraw() {
+  var svg = document.getElementById('hndFig');
+  pnFree(svg, 300);
+  // left: h is the distance of the straight line from the center
+  var v = pnOwn(62, 238, 47);
+  pnTitle(svg, { left: 0 }, 'The start', 'var(--ink)');
+  pnLine(svg, v, 0, 4, 3.6, 1.3, 'var(--orange)', 1.6, { dash: '5 4' });
+  pnLine(svg, v, 0, 0, 0, 4, 'var(--ink)', 2);
+  pnLine(svg, v, 0, 0, 1.92, 2.56, 'var(--purple)', 2.6);
+  pnPath(svg, v, [[1.8, 2.4], [1.96, 2.28], [2.08, 2.44]], { stroke: 'var(--purple)', width: 1.5 });
+  pnArrow(svg, v, 0, 4, 0.8, 3.4, 'var(--orange)', 3.2, 12);
+  pnHole(svg, v);
+  pnDot(svg, v, 0, 4, 5.5, 'var(--ink)');
+  pnLabel(svg, v, 0, 2.4, -9, 5, '4', 'var(--ink)', 15, 'end', 700);
+  pnLabel(svg, v, 1.2, 1.6, 9, 12, '*h* = 3.2', 'var(--purple)', 15, 'start', 700);
+  pnLabel(svg, v, 0.5, 3.7, 10, -8, '*v* = (0.8, −0.6)', 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, v, 0, 4, -9, 5, 'camera', 'var(--ink)', 13, 'end');
+  // middle: the step
+  var k = 1850;
+  var x0 = 330;
+  var y0 = 74;
+  var x1 = x0 + 0.08 * k;
+  var y1 = y0 + 0.0603 * k;
+  pnTitle(svg, { left: 286 }, 'The step, enlarged', 'var(--ink)');
+  fgLine(svg, x0, y0, x1, y0, 'var(--muted)', 1.5, { dash: '4 4' });
+  fgLine(svg, x1, y0, x1, y1, 'var(--muted)', 1.5, { dash: '4 4' });
+  fgArrow(svg, x0, y0, x0, y0 + 90, 'var(--red)', 3, 12);
+  fgArrow(svg, x1, y1, x1 - 1.9, y1 + 95.5, 'var(--red)', 3, 12);
+  fgArrow(svg, x0, y0, x1, y1, 'var(--orange)', 3.2, 13);
+  fgCircle(svg, x0, y0, 5.5, { fill: 'var(--ink)' });
+  fgCircle(svg, x1, y1, 5.5, { fill: 'var(--orange)' });
+  pnSay(svg, (x0 + x1) / 2, y0 - 8, '0.08', 'var(--ink)', 'middle');
+  pnSay(svg, x1 + 9, (y0 + y1) / 2 + 5, '0.0603', 'var(--ink)', 'start');
+  pnSay(svg, x0 - 9, y0 + 5, '(0, 4)', 'var(--ink)', 'end', 13.5);
+  pnSay(svg, x1 + 10, y1 + 6, '(0.08, 3.9397)', 'var(--orange)', 'start', 13.5);
+  pnSay(svg, x0 - 5, y0 + 110, '0.0600', 'var(--red)', 'middle');
+  pnSay(svg, x1 + 8, y1 + 92, '0.0637', 'var(--red)', 'start');
+  // right: the velocity turns
+  var ox = 612;
+  var oy = 84;
+  var a0 = Math.atan2(0.6, 0.8);
+  var a1 = a0 + 10 * (Math.atan2(0.6062, 0.7999) - a0);
+  pnTitle(svg, { left: 596 }, 'The velocity', 'var(--ink)');
+  fgArrow(svg, ox, oy, ox + 172 * Math.cos(a0), oy + 172 * Math.sin(a0), 'var(--muted)', 2.6, 12);
+  fgArrow(svg, ox, oy, ox + 172 * Math.cos(a1), oy + 172 * Math.sin(a1), 'var(--orange)', 3, 12);
+  fgCircle(svg, ox, oy, 5, { fill: 'var(--ink)' });
+  pnSay(svg, ox + 72, oy + 18, 'before:', 'var(--muted)', 'start', 13.5);
+  pnSay(svg, ox + 72, oy + 35, '(0.8, −0.6)', 'var(--muted)', 'start', 13.5);
+  pnSay(svg, ox + 84, oy + 116, 'after:', 'var(--orange)', 'end', 13.5);
+  pnSay(svg, ox + 84, oy + 133, '(0.7999, −0.6062)', 'var(--orange)', 'end', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 2: the longest way
+
+function wayDraw() {
+  var svg = document.getElementById('wayFig');
+  pnFree(svg, 196);
+  var v = { unit: 5.15, ox: 270, oy: 106, x0: -52, x1: 60, y0: -14, y1: 14 };
+  var ray = pnLight(10.98, 29.4 / 180 * Math.PI, 50, -1);
+  pnTitle(svg, { left: 0 }, 'To scale', 'var(--ink)');
+  fgPath(svg, pnArc(v, 50, -0.26, 0.26), { stroke: 'var(--green)', width: 2, dash: '6 4' });
+  fgPath(svg, pnArc(v, 50, Math.PI - 0.26, Math.PI + 0.26), { stroke: 'var(--green)', width: 2, dash: '6 4' });
+  pnHint(svg, 18, 180, '*r* = 50', 'start', 'var(--green)');
+  pnHint(svg, pnX(v, 50) + 8, 180, '*r* = 50', 'middle', 'var(--green)');
+  pnBeam(svg, v, ray, 1, 'var(--orange)', 2.6);
+  pnHole(svg, v);
+  pnDot(svg, v, -10.98, 0, 4.5, 'var(--ink)');
+  pnLabel(svg, v, -10.98, 0, -10, 5, 'camera', 'var(--ink)', 13, 'end');
+  pnSpan(svg, pnX(v, -10.98), pnY(v, 0) + 24, pnX(v, 0) - 1, pnY(v, 0) + 24, 'var(--ink)', 2);
+  pnSpan(svg, pnX(v, 0) + 1, pnY(v, 0) + 24, pnX(v, 50), pnY(v, 0) + 24, 'var(--ink)', 2);
+  pnSay(svg, pnX(v, -5.5), pnY(v, 0) + 43, '11', 'var(--ink)', 'middle');
+  pnSay(svg, pnX(v, 25), pnY(v, 0) + 43, '50', 'var(--ink)', 'middle');
+  pnSay(svg, pnX(v, 25), pnY(v, 6) - 12, 'about 61, so 610 steps of 0.1', 'var(--orange)', 'middle');
+  // right: what we skip
+  var x = 600;
+  var k = 3300;
+  pnTitle(svg, { left: x }, 'Angles', 'var(--ink)');
+  pnRect(svg, x, 52, 0.0556 * k, 30, 'var(--blue)', 0.6);
+  pnSay(svg, x, 100, 'one pixel: 0.056°', 'var(--blue)', 'start');
+  pnRect(svg, x, 124, 0.004 * k, 30, 'var(--red)', 0.8);
+  pnSay(svg, x + 0.004 * k + 9, 144, 'skipped: below 0.004°', 'var(--red)', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 5: four rays, and where they are in the picture
+
+function zonDraw() {
+  var svg = document.getElementById('zonFig');
+  var W = pnFree(svg, 336);
+  var v = { unit: 18.6, ox: 224, oy: 192, x0: -12, x1: 13.4, y0: -7.6, y1: 8.6 };
+  var angles = [13, 14, 16.2, 29.4];
+  var colors = ['var(--muted)', 'var(--purple)', 'var(--blue)', 'var(--green)'];
+  var i;
+  pnTitle(svg, { left: 0 }, 'From above', 'var(--ink)');
+  pnLine(svg, v, -10.98, 0, 13, 0, 'var(--faint)', 1.4, { dash: '5 4' });
+  pnHole(svg, v);
+  for (i = 0; i < 4; i++) {
+    pnBeam(svg, v, pnLight(10.98, angles[i] / 180 * Math.PI, 50, -1), 1, colors[i], 2.5);
+  }
+  pnDot(svg, v, -10.98, 0, 5.5, 'var(--ink)');
+  pnLabel(svg, v, -10.98, 0, -2, 24, 'camera', 'var(--ink)', 13, 'start');
+  pnLabel(svg, v, 3, 5.6, 0, -8, '29.4°: bent by 29.4°', 'var(--green)', 13.5, 'start', 700);
+  pnLabel(svg, v, 4.7, -5.2, 0, 0, '16.2°: 91°, to your side', 'var(--blue)', 13.5, 'start', 700);
+  pnLabel(svg, v, -11.8, -4, 0, 6, '14.0°: 191°, behind you', 'var(--purple)', 13.5, 'start', 700);
+  pnLabel(svg, v, -1, 0, -2, 37, 'below 13.65°: falls in', 'var(--muted)', 13.5, 'end', 700);
+  // right: the same angles in the picture, 1080 pixels high
+  var k = 300 / 1080;
+  var cx = (484 + W) / 2;
+  var cy = 180;
+  var f = 540 / Math.tan(Math.PI / 6);
+  var scene = pnClip(svg, 'zonClip', 484, 30, W - 484, 300);
+  pnTitle(svg, { left: 484 }, 'In the picture', 'var(--ink)');
+  pnRect(svg, 484, 30, W - 484, 300, 'var(--blue)', 0.1);
+  fgCircle(scene, cx, cy, k * f * Math.tan(29.4 / 180 * Math.PI), { fill: 'none', stroke: 'var(--green)', width: 2.6 });
+  fgCircle(scene, cx, cy, k * f * Math.tan(16.2 / 180 * Math.PI), { fill: 'none', stroke: 'var(--blue)', width: 2.6 });
+  fgCircle(scene, cx, cy, k * f * Math.tan(13.65 / 180 * Math.PI), { fill: '#000' });
+  fgCircle(scene, cx, cy, k * f * Math.tan(14 / 180 * Math.PI) + 0.6, { fill: 'none', stroke: 'var(--purple)', width: 1.8 });
+  pnOn(svg, cx, cy - 3, 'the shadow', '#fff', 'middle', 13.5);
+  pnOn(svg, cx, cy + 14, 'up to 13.65°', '#fff', 'middle', 13.5);
+  pnSay(svg, cx + 58, cy - 62, '16.2°', 'var(--blue)', 'start', 13.5);
+  pnSay(svg, cx + 84, cy - 94, '29.4°', 'var(--green)', 'end', 13.5);
+  pnSay(svg, cx - 78, cy + 76, '14.0°', 'var(--purple)', 'end', 13.5);
+  fgLine(svg, cx - 76, cy + 70, cx - 50, cy + 43, 'var(--purple)', 1.4);
+}
+
+// ---------------------------------------------------------------- Figure 7: large steps make the shadow smaller
+
+function bigDraw() {
+  var svg = document.getElementById('bigFig');
+  pnFree(svg, 280);
+  var steps = ['step 1', 'step 0.5', 'step 0.1'];
+  var radii = [123.5, 185.6, 226.8];
+  var texts = ['104 pixels too small', '42 pixels too small', '0.4 pixels'];
+  var k = 62 / 227.2;
+  var i;
+  pnTitle(svg, { left: 0 }, 'The shadow', 'var(--ink)');
+  for (i = 0; i < 3; i++) {
+    var cx = 70 + i * 154;
+    fgCircle(svg, cx, 134, radii[i] * k, { fill: '#000', stroke: 'var(--muted)', width: 1 });
+    fgCircle(svg, cx, 134, 227.2 * k + 0.8, { fill: 'none', stroke: 'var(--green)', width: 2 });
+    pnSay(svg, cx, 58, steps[i], 'var(--ink)', 'middle');
+    pnSay(svg, cx, 222, texts[i], i === 2 ? 'var(--green)' : 'var(--red)', 'middle', 13.5);
+  }
+  pnHint(svg, 70, 246, 'green: the correct edge, 227 pixels from the center', 'start');
+  // right: a ray at 12 degrees
+  var v = { unit: 51, ox: 662, oy: 160, x0: -3.35, x1: 2.75, y0: -2.2, y1: 2.45 };
+  var psi = 12 / 180 * Math.PI;
+  var pts = c2Verlet(psi, 1, 50, 30, true).pts;
+  pnTitle(svg, { left: 490 }, 'A ray at 12°', 'var(--ink)');
+  fgCircle(svg, v.ox, v.oy, 1.5 * v.unit, { fill: 'none', stroke: 'var(--purple)', width: 1.4, dash: '5 4' });
+  pnHole(svg, v);
+  var scene = pnClip(svg, 'bigClip', 490, 26, 317, 250);
+  var exact = pnLight(10.98, psi, 50, -1).pts;
+  pnPath(scene, v, exact, { stroke: 'var(--green)', width: 2.4, dash: '6 4' });
+  pnPath(scene, v, pts, { stroke: 'var(--orange)', width: 2.6 });
+  for (i = 0; i < pts.length; i++) {
+    pnDot(scene, v, pts[i][0], pts[i][1], 5, 'var(--orange)');
+  }
+  pnLabel(svg, v, 0.75, 2.1, 0, -10, 'steps of 1', 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, v, -3.25, 1.05, 0, 6, 'exact: falls in', 'var(--green)', 14, 'start', 700);
+}
+
 function c2Init() {
+  fgOnResize(document.getElementById('hndBox'), hndDraw);
+  fgOnResize(document.getElementById('wayBox'), wayDraw);
+  fgOnResize(document.getElementById('zonBox'), zonDraw);
+  fgOnResize(document.getElementById('bigBox'), bigDraw);
   fgOnResize(document.getElementById('vlBox'), vlDraw);
   fgButtons(['vlD0', 'vlD1', 'vlD2', 'vlD3', 'vlD4'], vlSetStep, 3);
   fgRange('vlN', c2Int, vlDraw);

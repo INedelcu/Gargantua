@@ -47,10 +47,16 @@
 <ol>
 <li>The velocity has the length 1. So $h = r\sin(13.6°) = 10.98\cdot0.2351 = 2.581$, and $h^2 = 6.663$.</li>
 <li>$r^3 = 1323$.</li>
-<li>Left side: $4\cdot6.663\cdot1323 = 35{,}250$.</li>
+<li>Left side: $4\cdot6.663\cdot1323 = 35{,}260$.</li>
 <li>Right side: $27\cdot(1323 - 6.7) = 35{,}540$.</li>
 </ol>
 <p>The left side is smaller. The ray falls in. We did not take a single step to find out.</p>
+
+<figure>
+<div class="svgfig" id="tstBox"><svg id="tstFig" role="img" aria-label="Left, to scale: the camera at 10.98, the black hole, and the ray at 13.6 degrees. The straight line passes the hole at the distance h = 2.581. The real path bends around the hole and falls in. Right: the two sides of the test as bars, 35,260 and 35,540."></svg></div>
+<figcaption>Figure 1. Left: the example, seen from above. The dashed line is where the ray would go without gravity. It passes the center at the distance $h$, and this number is all that the test needs. Orange is the real path, which we did not have to follow. Right: the two sides of the test. The bars begin at 35,000, because the ray is close to the edge and the two numbers are nearly the same.</figcaption>
+</figure>
+
 <p>Where do these two sides come from? Lesson B9 has the condition $b^2 \lt \frac{27}{4}r_s^2$, with $b^2 = \frac{h^2r^3}{|\vect v|^2r^3 - r_sh^2}$. Multiply both sides by 4 and by the denominator, which is always positive. Now there is no division and no square root in it:</p>
 <div class="eqbox">
 $$4\,h^2\,r^3 \lt 27\,r_s^2\left(|\vect v|^2\,r^3 - r_s\,h^2\right).$$
@@ -106,7 +112,7 @@ bool IsCaptured(float3 pos, float3 vel, float h2)
   <span><i class="swatch dash" style="border-color:var(--muted)"></i> captured, steps skipped</span>
   <span><i class="swatch dash" style="border-color:var(--orange)"></i> exit radius</span>
 </div>
-<figcaption>Figure 1. Rays from the camera, seen from above. Dashed parts are steps that we do not need to take. Compare the three buttons. Then move the camera closer: more and more rays fall in, and the saving grows. Closer than 1.5, even rays that start outward can turn back and fall in.</figcaption>
+<figcaption>Figure 2. Rays from the camera, seen from above. Dashed parts are steps that we do not need to take. Compare the three buttons. Then move the camera closer: more and more rays fall in, and the saving grows. Closer than 1.5, even rays that start outward can turn back and fall in.</figcaption>
 </figure>
 
 <p>In the shader this costs almost nothing. The loop already tests whether the ray is inside the horizon, $r^2 \lt 1$. We only replace the 1 by a radius that we choose once per ray, before the loop:</p>
@@ -153,6 +159,12 @@ bool IsCaptured(float3 pos, float3 vel, float h2)
 <tr><td class="num">3</td><td class="num">100%</td><td class="num">61.7</td><td class="num">17.8 (−71%)</td><td class="num">0</td></tr>
 </table></div>
 <p>From far away it is a small gain. Close up, it is a large one, and close up is where we need it most.</p>
+
+<figure>
+<div class="svgfig" id="avgBox"><svg id="avgFig" role="img" aria-label="Four pictures with the shadow to scale, for the camera at 10.98, 6, 4 and 3. The black part grows from 8 to 29.5, 69 and 100 percent. Below each one, three bars show the average steps per pixel without early exit, with a stop at r = 2, and with a stop at once."></svg></div>
+<figcaption>Figure 3. The table as pictures. Top: how much of the picture is black. Below: the average number of steps per pixel, in gray without an early exit, in blue with a stop at $r = 2$, and in green with a stop at once.</figcaption>
+</figure>
+
 <p>Does the GPU really save this time? It runs pixels in groups, and a group is finished only when its last pixel is finished. The shadow is one compact black area, so most groups lie completely inside it and finish early. Only the groups at the edge gain nothing, because they contain the rays that circle the longest.</p>
 <p>In a finished renderer with a thick disk (lesson C6), at 1920 × 1080 on a desktop card, it saved 0.03 ms from the default view, and 0.4 of 2.2 ms when the shadow filled 69% of the picture. The picture was identical, bit for bit.</p>
 
@@ -176,7 +188,7 @@ bool IsCaptured(float3 pos, float3 vel, float h2)
   <button id="lvT" type="button">time the three on this GPU</button>
 </div>
 <div class="panel" id="lvRead"></div>
-<figcaption>Figure 2. Live: switch between the three modes and look at "steps per pixel". The picture itself does not change. In "outcome", dark blue rays crossed the horizon, teal rays were stopped early, and gray rays escaped. Choose the camera at $r = 4$ to see the difference best.</figcaption>
+<figcaption>Figure 4. Live: switch between the three modes and look at "steps per pixel". The picture itself does not change. In "outcome", dark blue rays crossed the horizon, teal rays were stopped early, and gray rays escaped. Choose the camera at $r = 4$ to see the difference best.</figcaption>
 </figure>
 
 <h2 id="4">4. What to be careful about</h2>
@@ -245,6 +257,7 @@ $$b^2 = \frac{h^2\,r^3}{r^3 - h^2} = \frac{6.25\cdot64}{57.75} = 6.93, \qquad b 
 
 <script src="assets/learn.js"></script>
 <script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
 <script src="assets/gpu3d.js"></script>
 <script src="assets/bhrender.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
@@ -343,7 +356,7 @@ function c4Clip(svg, id, box) {
   return fgEl('g', { 'clip-path': 'url(#' + id + ')' }, svg);
 }
 
-// ---------------------------------------------------------------- Figure 1
+// ---------------------------------------------------------------- Figure 2
 
 var ex = { k: 1 };
 
@@ -437,7 +450,7 @@ function c4Rs(v) {
   return fgFmt(v, 2) + ' rₛ';
 }
 
-// ---------------------------------------------------------------- Figure 2: live
+// ---------------------------------------------------------------- Figure 4: live
 
 var LV_DISTS = [10.98, 6, 4];
 var LV_MODES = ['at the horizon', 'at r = 2', 'at once'];
@@ -539,7 +552,81 @@ function lvInit() {
   lvApply();
 }
 
+// ---------------------------------------------------------------- Figure 1: the test with numbers
+
+function tstDraw() {
+  var svg = document.getElementById('tstFig');
+  var W = pnFree(svg, 268);
+  var v = { unit: 32, ox: 366, oy: 176, x0: -11.4, x1: 4.6, y0: -2.7, y1: 4.4 };
+  var a = 13.6 / 180 * Math.PI;
+  var h = 10.98 * Math.sin(a);
+  pnTitle(svg, { left: 0 }, 'The ray at 13.6°', 'var(--ink)');
+  pnLine(svg, v, -10.98, 0, 0, 0, 'var(--muted)', 1.5);
+  pnLine(svg, v, -10.98, 0, -10.98 + 14.6 * Math.cos(a), 14.6 * Math.sin(a), 'var(--muted)', 1.6, { dash: '5 4' });
+  pnBeam(svg, v, pnLight(10.98, a, 50, -1), 1, 'var(--orange)', 2.6);
+  pnLine(svg, v, 0, 0, -h * Math.sin(a), h * Math.cos(a), 'var(--purple)', 2.8);
+  pnHole(svg, v);
+  pnDot(svg, v, -10.98, 0, 5.5, 'var(--ink)');
+  pnLabel(svg, v, -10.98, 0, -4, 23, 'camera', 'var(--ink)', 13, 'start');
+  pnLabel(svg, v, -5.6, 0, 0, 20, '10.98', 'var(--ink)', 14, 'middle', 700);
+  pnLabel(svg, v, -h * Math.sin(a), h * Math.cos(a), -3, -12, '*h* = 2.581', 'var(--purple)', 14.5, 'end', 700);
+  pnLabel(svg, v, -8.3, 0.22, 0, 4, '13.6°', 'var(--ink)', 13.5, 'start', 700);
+  pnLabel(svg, v, 1.2, -2.2, 14, 10, 'falls in', 'var(--orange)', 14, 'start', 700);
+  // right: the two sides, on a scale that begins at 35,000
+  var x = 560;
+  var s = fgScale(35000, 35600, x, W - 8);
+  var i;
+  pnTitle(svg, { left: x }, 'The two sides', 'var(--ink)');
+  for (i = 0; i <= 3; i++) {
+    fgLine(svg, s(35000 + 200 * i), 44, s(35000 + 200 * i), 196, 'var(--grid)', 1.2);
+  }
+  pnHint(svg, s(35000), 214, '35,000', 'start');
+  pnHint(svg, s(35600), 214, '35,600', 'end');
+  pnRect(svg, x, 72, s(35260) - x, 32, 'var(--orange)', 0.75);
+  pnRect(svg, x, 140, s(35540) - x, 32, 'var(--blue)', 0.6);
+  pnSay(svg, x, 64, 'left: 35,260', 'var(--orange)', 'start');
+  pnSay(svg, x, 132, 'right: 35,540', 'var(--blue)', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 3: what the early exit saves
+
+function avgDraw() {
+  var svg = document.getElementById('avgFig');
+  var W = pnFree(svg, 262);
+  var gap = 16;
+  var w = (W - 3 * gap) / 4;
+  var names = ['camera at 10.98', 'at 6', 'at 4', 'at 3'];
+  var shares = ['8% black', '29.5%', '69%', '100%'];
+  var radii = [227.2, 440.9, 734.8, 1145.5];
+  var steps = [[86.2, 83, 79.3], [102, 89.8, 79.2], [91.3, 62, 43.6], [61.7, 17.8, 0]];
+  var colors = ['var(--muted)', 'var(--blue)', 'var(--green)'];
+  var k = (w - 40) / 102;
+  var i;
+  var j;
+  for (i = 0; i < 4; i++) {
+    var x = i * (w + gap);
+    var h = w * 9 / 16;
+    var g = pnClip(svg, 'avgClip' + i, x, 26, w, h);
+    pnSay(svg, x, 16, names[i], 'var(--ink)', 'start');
+    pnRect(g, x, 26, w, h, 'var(--blue)', 0.22);
+    fgCircle(g, x + w / 2, 26 + h / 2, radii[i] / 1080 * h, { fill: '#000' });
+    pnFrame(svg, x, 26, w, h, 'var(--muted)', 1.2);
+    if (i === 0) {
+      pnSay(svg, x + w - 6, 26 + h - 8, shares[i], 'var(--ink)', 'end', 13);
+    } else {
+      pnOn(svg, x + w / 2, 26 + h / 2 + 5, shares[i], '#fff', 'middle', 14);
+    }
+    for (j = 0; j < 3; j++) {
+      var y = 26 + h + 16 + 34 * j;
+      pnRect(svg, x, y, Math.max(1.5, steps[i][j] * k), 24, colors[j], 0.65);
+      pnSay(svg, x + steps[i][j] * k + 7, y + 17, fgFmt(steps[i][j], steps[i][j] === 0 ? 0 : 1), colors[j], 'start', 13.5);
+    }
+  }
+}
+
 function c4Init() {
+  fgOnResize(document.getElementById('tstBox'), tstDraw);
+  fgOnResize(document.getElementById('avgBox'), avgDraw);
   fgOnResize(document.getElementById('exBox'), exDraw);
   fgButtons(['exM0', 'exM1', 'exM2'], exSet, 1);
   fgRange('exR', c4Rs, exDraw);
