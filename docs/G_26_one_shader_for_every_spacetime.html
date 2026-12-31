@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G26 — One shader for every spacetime — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="G_25_rooms_without_walls.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> G25 — Rooms without walls</a>
+  <a class="toc" href="index.html#ch-G">Table of contents</a>
+  <a class="next" href="G_27_one_function_many_black_holes.html" rel="next">G27 — One function, many black holes <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>One shader for every spacetime</h1>
+<p class="sub">So far, each new spacetime needed its own shader and a page of derivatives. In this lesson you write one that takes any formula you type in. The derivatives come along by themselves, because the numbers learn to know their own slope.</p>
+
+<p class="lead">A ray tracer needs two things about a spacetime: its functions and their slopes. The functions are usually short. The slopes are long, and it is easy to make a mistake. (Look at lesson <a href="D_10_hamiltonian_tracer.html#4">D10</a> again, where they fill a whole box.) Here we get rid of them. We use a trick that is almost too simple: a number with a little tail. And we describe a spacetime with a picture that you already know, a river with a swimmer in it.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Slopes and the gradient</b> (<a href="A_01_vectors_and_derivatives.html#5">A1</a>): $\pd fx$ says how fast $f$ grows if only $x$ grows. The three slopes together are the arrow $\nabla f$.</li>
+<li><b>The river</b> (<a href="B_06_horizon_and_infall.html#3">B6</a>): we can say that space flows into a black hole with the speed $\sqrt{r_s/r}$. Light swims in it with the speed 1.</li>
+<li><b>Hamilton's equations</b> (<a href="A_12_hamiltonian_mechanics.html">A12</a>): write the energy as a function of the position and the momentum. Its slopes are the motion.</li>
+<li><b>Backward in time</b> (<a href="D_11_time_reversal.html">D11</a>): we follow the light from the eye to its source. For this, everything that flows has to flow the other way.</li>
+<li><b>RK4</b> (<a href="A_15_runge_kutta.html">A15</a>): one step with four looks at the slopes.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> If each number carries its slope along, then every formula gives its own derivatives, exactly and for free; and if we describe a spacetime by a river $\vect V$ and the speed $w$ with which light swims in it, then the energy $E = w\,|\vect p| + \vect V\cdot\vect p$ gives the path of the light, and one short shader can draw them all.
+</div>
+
+<h2 id="1">1. A number with a tail</h2>
+
+<p>We want to know the slope of $x^2$ at $x = 3$. Go a tiny bit to the right, by $\varepsilon$ (epsilon). Then the square is</p>
+$$(3 + \varepsilon)^2 = 9 + 6\,\varepsilon + \varepsilon^2.$$
+<p>If $\varepsilon$ is tiny, then $\varepsilon^2$ is much tinier. For $\varepsilon = 0.001$ it is a millionth. So we make a rule: <b>$\varepsilon^2$ is zero. We throw it away.</b> What is left is $9 + 6\,\varepsilon$. The 9 is the value of $x^2$, and the 6 is its slope.</p>
+
+<figure>
+<div class="svgfig" id="sqBox"><svg id="sqFig" role="img" aria-label="A square with the side 3. On two sides a thin strip is added, each with the area 3 epsilon. In the corner is a tiny square, epsilon squared, which is thrown away."></svg></div>
+<figcaption>Figure 1. The square with the side $3 + \varepsilon$. The two strips are the slope, $2\cdot3 = 6$. The small red corner is $\varepsilon^2$.</figcaption>
+</figure>
+
+<p>Now take this seriously. From now on, a number is a pair: <b>value and slope</b>, written as $a + a'\varepsilon$. We can calculate with such numbers as usual, and $\varepsilon^2$ always disappears. Such numbers are called <b>dual numbers</b>. William Clifford invented them in 1873. Three examples:</p>
+<ul>
+<li><b>Times:</b> $(2 + 5\varepsilon)\,(4 + 3\varepsilon) = 8 + 6\varepsilon + 20\varepsilon = 8 + 26\,\varepsilon$.</li>
+<li><b>One divided by:</b> $\frac{1}{4 + \varepsilon} = \frac14 - \frac{1}{16}\,\varepsilon$. Check: $(4 + \varepsilon)\left(\frac14 - \frac{1}{16}\varepsilon\right) = 1 + \frac14\varepsilon - \frac{4}{16}\varepsilon = 1$.</li>
+<li><b>Root:</b> $\sqrt{\frac14 - \frac1{16}\,\varepsilon} = \frac12 - \frac{1}{16}\,\varepsilon$. Check: $\left(\frac12 - \frac1{16}\varepsilon\right)^2 = \frac14 - \frac{1}{16}\,\varepsilon$.</li>
+</ul>
+<p>The last two have calculated something useful. The river of a black hole flows with $\sqrt{r_s/r}$. For $r_s = 1$, put in $r = 4 + \varepsilon$, which means "at 4, and we ask what happens if $r$ grows". The result is $\frac12 - \frac1{16}\varepsilon$. So at $r = 4$ the river flows with 0.5, and with each step outward it gets slower by 0.0625.</p>
+
+<figure>
+<div class="svgfig" id="chBox"><svg id="chFig" role="img" aria-label="Three boxes in a row. The number 4 with the slope 1 goes in. After one divided by it is 0.25 with the slope minus 0.0625. After the root it is 0.5 with the slope minus 0.0625."></svg></div>
+<figcaption>Figure 2. The number goes through the formula, and its slope goes along. Nobody has to know the derivative of the whole formula. Each box only knows its own rule.</figcaption>
+</figure>
+
+<p>Compare with calculus: the derivative of $r^{-1/2}$ is $-\frac12r^{-3/2} = -\frac12\cdot\frac18 = -0.0625$. It is the same. For each operation there is one rule, and they are the rules that you know:</p>
+<div class="eqbox">
+$$(a + a'\varepsilon)(b + b'\varepsilon) = ab + (a'b + ab')\,\varepsilon,\qquad F(a + a'\varepsilon) = F(a) + F'(a)\,a'\,\varepsilon.$$
+</div>
+<p>The left one is the product rule, and the right one is the chain rule.</p>
+<p><b>Three slopes at once.</b> In space we need the slopes in $x$, $y$ and $z$. So a number gets three tails. That makes four numbers, and this is a <code>float4</code>! We put the value into <code>w</code> and the slopes into <code>xyz</code>. Then plus and minus need no code at all, because the graphics card adds a <code>float4</code> in one go.</p>
+
+<h2 id="2">2. Why not just look next door?</h2>
+
+<p>There is a simpler idea. Calculate the river at $r = 4 + h$ and at $r = 4 - h$, take the difference, and divide by $2h$. Many programs do it like this. How small should $h$ be? We try it with <code>float</code> numbers. The true slope is $-0.0625$:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>$h$</th><td>1</td><td>0.1</td><td>0.01</td><td>0.001</td><td>0.0001</td><td>0.00001</td></tr></thead>
+<tbody><tr><th>error</th><td>4%</td><td>0.04%</td><td>0.001%</td><td>0.02%</td><td>0.1%</td><td>2%</td></tr></tbody></table></div>
+<p>First the error gets smaller, as one hopes. Then it gets larger again. The two values are then almost equal, and their difference consists of rounding errors. (This is the cancellation of lesson <a href="A_17_floating_point.html#3">A17</a>.) And the best $h$ is different at each place.</p>
+
+<figure>
+<div class="svgfig" id="fdBox"><svg id="fdFig" role="img" aria-label="Error of the slope against the step h, both axes in powers of ten. The curve goes down, turns around near 0.01, and goes up again with a lot of jitter. A flat line far below shows the number with a tail."></svg></div>
+<figcaption>Figure 3. The error of the slope at $r = 4$, for all steps $h$. Each line of the grid is a factor of 10. Calculated in your browser with 32-bit numbers. Green: the number with a tail does not need any $h$.</figcaption>
+</figure>
+
+<p>The number with a tail has no $h$. Its error is only the last digit of the <code>float</code>. And it is cheaper: for three slopes, looking next door needs the formula six times.</p>
+
+<h2 id="3">3. A swimmer in a river</h2>
+
+<p>Now the spacetime. We want a description with as few functions as possible, that still covers many spacetimes. Here it is:</p>
+<div class="eqbox">
+$$\dd s^2 = -A^2\,\dd t^2 + m^2\,\left|\dd\vect x - \vect V\,\dd t\right|^2.$$
+</div>
+<p>Read it slowly. $\vect V$ is the river. In the time $\dd t$ it carries everything along by $\vect V\,\dd t$. Only what is left of the step, $\dd\vect x - \vect V\,\dd t$, is a real motion. $m$ is the ruler: one unit on the map is $m$ real units. And $A$ is the clock: somebody who drifts with the river ages by $A\,\dd t$. All three may be different at each place.</p>
+<p>For light, $\dd s^2 = 0$. So $m\,|\dd\vect x - \vect V\,\dd t| = A\,\dd t$. Light swims through the water with the speed</p>
+$$w = \frac Am.$$
+<p>So <b>for the path of light, only two things matter: the river $\vect V$, and the swimming speed $w$ on the map.</b> You already know some of them:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>spacetime</th><th>river</th><th>swimming speed</th></tr></thead>
+<tbody>
+<tr><td>empty</td><td>0</td><td>1</td></tr>
+<tr><td>black hole (<a href="B_06_horizon_and_infall.html#3">B6</a>)</td><td>$\sqrt{r_s/r}$, inward</td><td>1</td></tr>
+<tr><td>weak gravity, for example a galaxy (<a href="A_07_calculus_of_variations.html#6">A7</a>)</td><td>0</td><td>$1 - r_s/r$</td></tr>
+<tr><td>wormhole (<a href="F_01_wormhole.html">F1</a>), on another map</td><td>0</td><td>$1\big/\left(1 + \frac{b_0^2}{4r^2}\right)$</td></tr>
+<tr><td>growing universe (<a href="G_21_the_growing_universe.html#3">G21</a>)</td><td>0</td><td>$1/a(t)$</td></tr>
+</tbody></table></div>
+
+<figure>
+<div class="svgfig" id="flBox"><svg id="flFig" role="img" aria-label="Three flashes of light after one unit of time. In empty space a circle with the radius 1. In the river of a black hole the same circle, moved by a half toward the hole. In a wormhole a smaller circle, with the radius one half."></svg></div>
+<figcaption>Figure 4. A flash of light, a moment later. The orange dot is where it was sent. The river moves the circle, and the swimming speed sets its size.</figcaption>
+</figure>
+
+<details class="worked"><summary>Where does the wormhole's swimming speed come from?</summary>
+<p>In lesson <a href="F_01_wormhole.html">F1</a> the metric of space was $\dd l^2 + (l^2 + b_0^2)\,\dd\Omega^2$. We look for a map with a new radius $r$ on which the ruler $m$ is the same in all directions. So we need $m\,\dd r = \dd l$ and $m\,r = \sqrt{l^2 + b_0^2}$. Try $l = r - \frac{b_0^2}{4r}$. Then</p>
+$$\frac{\dd l}{\dd r} = 1 + \frac{b_0^2}{4r^2} = m, \qquad l^2 + b_0^2 = r^2 - \frac{b_0^2}2 + \frac{b_0^4}{16r^2} + b_0^2 = \left(r + \frac{b_0^2}{4r}\right)^2 = (m\,r)^2.$$
+<p>Both are fulfilled. All clocks run at the same rate, $A = 1$, so $w = \frac1m$. The throat ($l = 0$) is at $r = \frac{b_0}2$. Everything inside this circle, down to $r = 0$, is the other universe. The whole infinite universe fits into it, because there the ruler $m$ becomes huge.</p>
+</details>
+
+<h2 id="4">4. The two rules</h2>
+
+<p>We need the motion of the light. Lesson <a href="A_12_hamiltonian_mechanics.html">A12</a> tells us how to get it: write down the energy, with the momentum $\vect p$. Here it is very short.</p>
+<div class="eqbox">
+$$E = w\,|\vect p| + \vect V\cdot\vect p.$$
+</div>
+<p>In still water, the energy of light is its speed times its momentum. The river adds the second part. Its slopes are the motion:</p>
+<div class="eqbox">
+$$\frac{\dd\vect x}{\dd t} = w\,\frac{\vect p}{|\vect p|} + \vect V, \qquad \frac{\dd\vect p}{\dd t} = -|\vect p|\,\nabla w - \left(p_x\nabla V_x + p_y\nabla V_y + p_z\nabla V_z\right).$$
+</div>
+<p>The first rule only says what we expect: the light swims with $w$ in the direction of $\vect p$, and the river carries it along. The second rule turns the ray. It needs the slopes of $w$ and of the three parts of the river, and these are exactly the tails of our numbers.</p>
+
+<details class="worked"><summary>Where does the energy come from?</summary>
+<p>For light, half the squared speed is zero, $\frac12g^{\mu\nu}p_\mu p_\nu = 0$ (lesson <a href="A_12_hamiltonian_mechanics.html#3">A12</a>). First take a place without a river. The metric is diagonal, $-A^2$ and $m^2$, so its inverse is $-\frac{1}{A^2}$ and $\frac{1}{m^2}$. With $p_t = -E$:</p>
+$$-\frac{E^2}{A^2} + \frac{|\vect p|^2}{m^2} = 0 \quad\Rightarrow\quad E = \frac Am\,|\vect p| = w\,|\vect p|.$$
+<p>Now the river. Use coordinates that drift along, $\vect y = \vect x - \vect V\,t$. Light with the momentum $\vect p$ is a wave whose phase is $\vect p\cdot\vect x - E\,t$. In the drifting coordinates it is $\vect p\cdot(\vect y + \vect V\,t) - E\,t = \vect p\cdot\vect y - (E - \vect V\cdot\vect p)\,t$. So there the energy is $E - \vect V\cdot\vect p$, and there the water is still. So $E - \vect V\cdot\vect p = w\,|\vect p|$.</p>
+<p>(It is allowed to use $E$ itself as the Hamiltonian, with $t$ as the parameter. Hamilton's equations for $\frac12g^{\mu\nu}p_\mu p_\nu$ and for $E$ give the same curves, because both describe the same set of allowed momenta. They only count along the curve in a different way.)</p>
+</details>
+
+<p><b>One step by hand.</b> A black hole with $r_s = 1$. The light is at $(4, 0)$ and has the momentum $(0, 1)$. The river there is $\vect V = (-0.5,\ 0)$, and $w = 1$ everywhere, so it has no slope.</p>
+<ul>
+<li><b>First rule:</b> $(0, 1) + (-0.5, 0) = (-0.5,\ 1)$. The light swims up, and it is carried to the left.</li>
+<li><b>Slopes of the river.</b> One step to the right, and the river is slower by 0.0625, as we know from section 1. So $\nabla V_x = (0.0625,\ 0)$. One step up, and the river still points to the center, so it now has a small part downward: $\frac14$ of 0.5. So $\nabla V_y = (0,\ -0.125)$.</li>
+<li><b>Second rule:</b> $-\left(0\cdot\nabla V_x + 1\cdot\nabla V_y\right) = (0,\ 0.125)$.</li>
+</ul>
+<p>After a step of 0.1, the light is at $(3.95,\ 0.1)$, and its momentum is $(0,\ 1.0125)$. Does the energy stay the same? At the start it was $1 + 0 = 1$. Now the river at the new place is $(-0.5029,\ -0.0127)$, so $E = 1.0125 - 0.0127\cdot1.0125 = 0.9996$. Good. The rest is the error of this large step.</p>
+
+<figure>
+<div class="svgfig" id="stBox"><svg id="stFig" role="img" aria-label="Left: the light at (4, 0) with the arrow of its momentum up, the river to the left and the sum of both. Right: the whole ray around the black hole, from the two rules, and dots from the orbit equation on the same curve."></svg></div>
+<figcaption>Figure 5. Left: the first rule. Right: the whole ray, with small steps. The dots come from the orbit equation of lesson <a href="C_12_orbital_plane.html">C12</a>. After one unit of time the ray is at $r = 3.60634$, and both agree in all these digits.</figcaption>
+</figure>
+
+<h2 id="5">5. Backward, and standing still</h2>
+
+<p>Two small things are missing before we can draw pictures.</p>
+<p><b>Backward.</b> We start at the eye and go back in time. As in lesson <a href="D_11_time_reversal.html">D11</a>, this is the same as going forward in a river that flows the other way. So the shader uses $-\vect V$. The river of the black hole then flows <b>outward</b>, and our ray has to fight against it. It never gets to the horizon. It gets stuck just above it, and its momentum grows and grows. This tells us when to stop: <b>if $|\vect p|$ has become 200 times as large, the pixel is black.</b> The light would have to start just above the horizon, and it would lose all of its energy on the way to us.</p>
+<p><b>Standing still.</b> Our rules know how the light moves relative to the water. So the direction in the shader is the one that somebody sees who <b>drifts</b> with the river. But our camera holds still on the map, so it swims against the river, with the speed $|\vect V|/w$. It sees the directions shifted toward its motion, by the formula of lesson <a href="G_02_what_a_fast_object_looks_like.html#3">G2</a>. At $r = 4$ the camera swims with half the speed of light, only to stay where it is!</p>
+
+<h2 id="6">6. Type in a spacetime</h2>
+
+<figure>
+<div id="anHost" role="img" aria-label="A live view of the sky and a painted ring in the spacetime that belongs to the three formulas below."></div>
+<div class="ctl">
+  <button id="anA" type="button">empty</button>
+  <button id="anB" type="button">black hole</button>
+  <button id="anC" type="button">it turns slowly</button>
+  <button id="anD" type="button">galaxy</button>
+  <button id="anE" type="button">wormhole</button>
+  <button id="anF" type="button">whirlpool</button>
+</div>
+<div class="ctl" style="display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center">
+  <label for="anW">swimming speed</label><input id="anW" type="text" spellcheck="false" autocomplete="off" class="formula">
+  <label for="anO">river outward</label><input id="anO" type="text" spellcheck="false" autocomplete="off" class="formula">
+  <label for="anT">river around the axis</label><input id="anT" type="text" spellcheck="false" autocomplete="off" class="formula">
+</div>
+<div class="ctl">
+  <button id="anGo" type="button">draw my formulas</button>
+  <button id="anRing" type="button">ring on or off</button>
+  <button id="anMid" type="button">in the middle: darkness</button>
+</div>
+<div class="panel" id="anRead"></div>
+<figcaption>Figure 6. Live. Your formulas become a part of the shader. You can use <code>x y z r s</code> ($r$: distance from the center, $s$: distance from the axis), the signs <code>+ - * / ^ ( )</code>, and <code>sqrt exp log sin cos tanh abs</code>. The ring is painted with squares and reaches from 3 to 5.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Start with the black hole. Then change its river to <code>-sqrt(1/r)*0.5</code>. Where is the horizon now? (It is where the river is as fast as the light: $\frac12\sqrt{1/r} = 1$, so at $r = 0.25$.)</li>
+<li>Choose "it turns slowly". The river also goes around now. The black disk moves to one side, as in lesson <a href="D_08_kerr_shadow.html">D8</a>. (This is a good description only for a slow turn. The exact one needs more, see <a href="#8">section 8</a>.)</li>
+<li>In the wormhole, everything inside $r = 1$ is another universe. Its sky is orange and green. Look at the ring: it hangs in ours, and its picture is bent around the mouth.</li>
+<li>The whirlpool is only a play. There is no matter that makes it. But the shader does not care, and light would really move like this.</li>
+<li>Invent something. For example, two balls of glass: <code>1/(1 + 0.3/((x-2)^2+y^2+z^2+0.1) + 0.3/((x+2)^2+y^2+z^2+0.1))</code>, without a river.</li>
+</ol>
+
+<h2 id="7">7. The code</h2>
+
+<p>This is the whole tracer. Only the function <code>Spacetime</code> knows where we are. All the rest never changes.</p>
+<div class="codefile">RiverTracer.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">static const float kTooDark = 200.0;
+static const float kFar = 60.0;
+static const int   kMaxSteps = 400;
+
+// A number with its slopes: w = the value, xyz = the slopes in x, y, z. Plus and minus are free.
+float4 Mul(float4 a, float4 b)
+{
+    return float4(a.xyz * b.w + b.xyz * a.w, a.w * b.w);
+}
+
+float4 Power(float4 a, float n)     // for a &gt; 0
+{
+    float f = pow(abs(a.w), n);
+    return float4(a.xyz * n * f / a.w, f);
+}
+
+// The swimming speed w and the three parts of the river, each with its slopes.
+struct River
+{
+    float4 w;
+    float4 x;
+    float4 y;
+    float4 z;
+};
+
+// The only function to change. A black hole with r_s = 1: the river is -sqrt(1/r) * (x, y, z) / r.
+River Spacetime(float4 x, float4 y, float4 z)
+{
+    float4 r2 = Mul(x, x) + Mul(y, y) + Mul(z, z);
+    float4 q = -Power(r2, -0.75);
+
+    River s;
+    s.w = float4(0.0, 0.0, 0.0, 1.0);
+    s.x = Mul(q, x);
+    s.y = Mul(q, y);
+    s.z = Mul(q, z);
+    return s;
+}
+
+River SpacetimeAt(float3 pos)
+{
+    return Spacetime(float4(1, 0, 0, pos.x), float4(0, 1, 0, pos.y), float4(0, 0, 1, pos.z));
+}
+
+// The two rules. The river flows backward, because we follow the light back to its source.
+void Rates(float3 pos, float3 p, out float3 dPos, out float3 dP)
+{
+    River s = SpacetimeAt(pos);
+    float size = length(p);
+    dPos = s.w.w * p / size - float3(s.x.w, s.y.w, s.z.w);
+    dP = p.x * s.x.xyz + p.y * s.y.xyz + p.z * s.z.xyz - size * s.w.xyz;
+}
+
+// From a camera that stands still on the map (way = 1) to somebody who drifts, or back (way = -1).
+float3 ChangeObserver(float3 n, River s, float way)
+{
+    float3 v = -way * float3(s.x.w, s.y.w, s.z.w) / s.w.w;
+    float  speed = min(length(v), 0.999);
+    float3 e = v / max(length(v), 1e-6);
+    float  c = dot(n, e);
+    return normalize((n - c * e) * sqrt(1.0 - speed * speed) + (c - speed) * e);
+}
+
+// Returns the direction in which the ray leaves, or 0 if it stays dark.
+float3 TraceRiver(float3 pos, float3 n)
+{
+    float3 p = ChangeObserver(n, SpacetimeAt(pos), 1.0);
+    for (int i = 0; i &lt; kMaxSteps; i++)
+    {
+        float3 x1, x2, x3, x4, p1, p2, p3, p4;
+        Rates(pos, p, x1, p1);
+        // Move by at most 6% of the distance to the center, and turn by at most 0.15 radians.
+        float h = min(0.06 * length(pos) / length(x1), 0.15 * length(p) / max(length(p1), 1e-9));
+        Rates(pos + 0.5 * h * x1, p + 0.5 * h * p1, x2, p2);
+        Rates(pos + 0.5 * h * x2, p + 0.5 * h * p2, x3, p3);
+        Rates(pos + h * x3, p + h * p3, x4, p4);
+        pos += (h / 6.0) * (x1 + 2.0 * x2 + 2.0 * x3 + x4);
+        p += (h / 6.0) * (p1 + 2.0 * p2 + 2.0 * p3 + p4);
+        if (length(p) &gt; kTooDark)
+        {
+            return 0.0;
+        }
+        if (length(pos) &gt; kFar &amp;&amp; dot(pos, x1) &gt; 0.0)
+        {
+            return ChangeObserver(normalize(p), SpacetimeAt(pos), -1.0);
+        }
+    }
+    return 0.0;
+}
+</code></pre>
+<p>For the wormhole, <code>Spacetime</code> has two lines: <code>s.w = Power(One + Power(r2, -1.0), -1.0)</code> with <code>One = float4(0, 0, 0, 1)</code>, and the river is zero. For your own spacetime, write the formula with <code>Mul</code> and <code>Power</code>, and you are done. (Sine, exponential function and so on are one line each: value, and slope times <code>a.xyz</code>.)</p>
+<p><b>What does it cost?</b> The freedom has a price. We measured the black hole of figure 6 (1400 × 788 pixels, one ray per pixel) on an NVIDIA RTX 5070. The tracer above needs 5.1 ms for a picture. The special equation of lesson <a href="C_12_orbital_plane.html">C12</a> draws the same picture in 0.45 ms, 11 times faster. It works in a plane, it has only one short formula, and it needs far fewer steps. So use this tracer to try things out, and write a special one if you want to keep a spacetime.</p>
+
+<h2 id="8">8. What does not fit?</h2>
+
+<p>We have assumed that the ruler $m$ is the same in all directions. This is not always possible. In a gravitational wave (lesson <a href="G_16_a_ripple_in_the_metric.html">G16</a>), space is stretched in one direction and squeezed in the other. And for a hole that turns quickly, nobody knows a river with such a simple ruler.</p>
+<p>Then one needs the full table, the ten numbers of the inverse metric $g^{\mu\nu}$, and the general rule $H = \frac12g^{\mu\nu}p_\mu p_\nu$ of lesson <a href="A_12_hamiltonian_mechanics.html#3">A12</a>. But the trick stays the same: write the ten functions with numbers that have tails, and the slopes are there. This is what modern research programs do. <i>FANTASY</i>, <i>Mahakala</i> and <i>Gradus.jl</i> take a metric as input and find all the derivatives by themselves. In languages like C++ or Julia, one can teach the signs <code>+</code> and <code>*</code> to work with the new numbers, and then the formula looks completely normal.</p>
+<p>The same trick is also behind the learning of neural networks. There it is called automatic differentiation.</p>
+
+<h2 id="9">9. Check yourself</h2>
+
+<details class="worked"><summary>What is $(5 + \varepsilon)^2$, and what does it tell you?</summary>
+<p><b>Answer:</b> $25 + 10\,\varepsilon$. The value of $x^2$ at 5 is 25, and its slope is 10.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): multiply as usual and throw $\varepsilon^2$ away.</p>
+</details>
+
+<details class="worked"><summary>Find the slope of $x\sqrt x$ at $x = 4$ with numbers that have a tail. ($\sqrt{4 + \varepsilon} = 2 + \frac14\varepsilon$)</summary>
+<p><b>Answer:</b> 3.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): $(4 + \varepsilon)(2 + \frac14\varepsilon) = 8 + (1 + 2)\,\varepsilon$.</p>
+</details>
+
+<details class="worked"><summary>At some place the river flows inward with 0.5, and light swims with $w = 1$. How fast does light move outward on the map, and how fast inward?</summary>
+<p><b>Answer:</b> outward 0.5, inward 1.5.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): the river is added to the swimming speed.</p>
+</details>
+
+<details class="worked"><summary>Somebody types in: swimming speed 0.5, river outward <code>-sqrt(1/r)</code>. Where is the horizon?</summary>
+<p><b>Answer:</b> at $r = 4$.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): the horizon is where the river is as fast as the light, $\sqrt{1/r} = 0.5$.</p>
+</details>
+
+<details class="worked"><summary>Light has the momentum $(0, 3)$. The river is $(0, -0.5)$ and $w = 1$. What is its energy?</summary>
+<p><b>Answer:</b> 1.5.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>): $E = w\,|\vect p| + \vect V\cdot\vect p = 3 - 1.5$. The light swims against the river. Somebody who drifts along measures 3, but far away in still water only 1.5 are left.</p>
+</details>
+
+<h2 id="10">10. Takeaways</h2>
+<ul>
+<li>A dual number $a + a'\varepsilon$ with $\varepsilon^2 = 0$ carries a value and its slope. Every formula then gives its own derivative, without a step size and without cancellation.</li>
+<li>With three slopes, such a number is a <code>float4</code>. Plus is free, and times is one line.</li>
+<li>Many spacetimes are a river $\vect V$ with a swimming speed $w$. For light, nothing else matters.</li>
+<li>$E = w\,|\vect p| + \vect V\cdot\vect p$. Its slopes give two short rules for the ray.</li>
+<li>To trace backward, let the river flow backward. A pixel is black if the momentum grows without limit.</li>
+<li>The tracer never changes. Only <code>Spacetime</code> is different.</li>
+</ul>
+<p>In the next lessons we use this freedom. We put charge on a black hole, we put two holes next to each other, and we build a warp drive. Each of them is a few lines.</p>
+
+<p class="small">References: W. K. Clifford, "Preliminary sketch of biquaternions", <i>Proceedings of the London Mathematical Society</i> 4, 381 (1873). A. J. S. Hamilton and J. P. Lisle, "The river model of black holes", <i>American Journal of Physics</i> 76, 519 (2008), <a href="https://arxiv.org/abs/gr-qc/0411060">arXiv:gr-qc/0411060</a>. P. Christian and C. Chan, "FANTASY: User-friendly symplectic geodesic integrator for arbitrary metrics with automatic differentiation", <i>The Astrophysical Journal</i> 909, 67 (2021), <a href="https://arxiv.org/abs/2010.02237">arXiv:2010.02237</a>. A. Sharma, L. Medeiros, C. Chan and others, "Mahakala: a Python-based modular ray-tracing and radiative transfer algorithm for curved space-times", <a href="https://arxiv.org/abs/2304.03804">arXiv:2304.03804</a> (2023). F. J. E. Baker and A. J. Young, "Gradus.jl: spacetime-agnostic general relativistic ray-tracing for X-ray spectral modelling", <a href="https://arxiv.org/abs/2510.15049">arXiv:2510.15049</a> (2025).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="G_25_rooms_without_walls.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> G25 — Rooms without walls</a>
+  <a class="toc" href="index.html#ch-G">Table of contents</a>
+  <a class="next" href="G_27_one_function_many_black_holes.html" rel="next">G27 — One function, many black holes <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/river.js"></script>
+<script>
+function g26Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+// ---------------------------------------------------------------- Figure 1: the square with the side 3 + epsilon
+
+function sqDraw() {
+  var svg = document.getElementById('sqFig');
+  var W = pnFree(svg, 268);
+  var a = 186;
+  var e = 22;
+  var x = W * 0.3 - a / 2;
+  var y = 234 - a;
+  var i;
+  pnRect(svg, x, y, a, a, 'var(--blue)', 0.22);
+  for (i = 1; i < 3; i++) {
+    fgLine(svg, x + i * a / 3, y, x + i * a / 3, y + a, 'var(--blue)', 1, { opacity: 0.45 });
+    fgLine(svg, x, y + i * a / 3, x + a, y + i * a / 3, 'var(--blue)', 1, { opacity: 0.45 });
+  }
+  pnFrame(svg, x, y, a, a, 'var(--blue)', 2.2);
+  pnRect(svg, x + a, y, e, a, 'var(--orange)', 0.6);
+  pnRect(svg, x, y - e, a, e, 'var(--orange)', 0.6);
+  pnRect(svg, x + a, y - e, e, e, 'var(--red)', 0.9);
+  pnSay(svg, x + a / 2, y + a / 2 + 6, '9', 'var(--blue)', 'middle', 22);
+  pnSay(svg, x + a / 2, 256, '3', 'var(--ink)', 'middle', 14.5);
+  pnSay(svg, x + a + e / 2, 256, '*ε*', 'var(--ink)', 'middle', 14.5);
+  pnSay(svg, x - 12, y + a / 2 + 5, '3', 'var(--ink)', 'end', 14.5);
+  pnSay(svg, x - 12, y - e / 2 + 5, '*ε*', 'var(--ink)', 'end', 14.5);
+  var tx = x + a + e + 60;
+  pnSay(svg, tx, y - e / 2 + 5, '*ε*^{2}: thrown away', 'var(--red)', 'start', 14.5);
+  fgLine(svg, tx - 8, y - e / 2, x + a + e + 5, y - e / 2, 'var(--red)', 1.4);
+  pnSay(svg, tx, y + 62, 'two strips: 3*ε* + 3*ε* = 6*ε*', 'var(--orange)', 'start', 14.5);
+  fgLine(svg, tx - 8, y + 57, x + a + e + 5, y + 57, 'var(--orange)', 1.4);
+  pnSay(svg, tx, y + 122, '(3 + *ε*)^{2} = 9 + 6*ε*', 'var(--ink)', 'start', 17);
+}
+
+// ---------------------------------------------------------------- Figure 2: a number goes through a formula
+
+function chDraw() {
+  var svg = document.getElementById('chFig');
+  var W = pnFree(svg, 172);
+  var names = ['*r*', '1 / *r*', '√'];
+  var vals = ['4', '0.25', '0.5'];
+  var tails = ['+ 1 *ε*', '− 0.0625 *ε*', '− 0.0625 *ε*'];
+  var hints = ['one step outward', 'slope of 1/*r*: −1/16', 'slope of √: 1/(2 · 0.5) = 1'];
+  var w = Math.min(190, W * 0.24);
+  var i;
+  for (i = 0; i < 3; i++) {
+    var x = W * (i + 0.5) / 3;
+    pnRect(svg, x - w / 2, 34, w, 78, i === 0 ? 'var(--muted)' : 'var(--teal)', 0.14);
+    pnFrame(svg, x - w / 2, 34, w, 78, i === 0 ? 'var(--muted)' : 'var(--teal)', 1.6);
+    pnSay(svg, x, 22, names[i], i === 0 ? 'var(--ink)' : 'var(--teal)', 'middle', 15.5);
+    pnSay(svg, x, 68, vals[i], 'var(--blue)', 'middle', 20);
+    pnSay(svg, x, 97, tails[i], 'var(--orange)', 'middle', 15.5);
+    pnHint(svg, x, 136, hints[i], 'middle');
+    if (i < 2) {
+      fgArrow(svg, x + w / 2 + 8, 73, x + W / 3 - w / 2 - 8, 73, 'var(--muted)', 2, 10);
+    }
+  }
+  fgText(svg, W / 2, 162, 'blue: the value, orange: its slope', { anchor: 'middle', fill: 'var(--muted)', size: 13 });
+}
+
+// ---------------------------------------------------------------- Figure 3: looking next door
+
+function fdRoot(r) {
+  return Math.fround(Math.sqrt(Math.fround(1 / r)));
+}
+
+function fdError(h) {
+  var a = Math.fround(4 + Math.fround(h));
+  var b = Math.fround(4 - Math.fround(h));
+  var s = Math.fround(Math.fround(fdRoot(a) - fdRoot(b)) / Math.fround(a - b));
+  return Math.abs(s / -0.0625 - 1);
+}
+
+function fdTick(v) {
+  return ['0.000001', '0.00001', '0.0001', '0.001', '0.01', '0.1', '1'][v + 6];
+}
+
+function fdPart(v) {
+  return ['0.00001%', '0.0001%', '0.001%', '0.01%', '0.1%', '1%', '10%'][v + 7];
+}
+
+function fdDraw() {
+  var svg = document.getElementById('fdFig');
+  var W = pnFree(svg, 330);
+  var box = { x: 74, y: 34, w: W - 94, h: 240, left: 4 };
+  var s = { x: fgScale(-6, 0, box.x, box.x + box.w), y: fgScale(-7.4, -0.8, box.y + box.h, box.y) };
+  pnTitle(svg, box, 'error of the slope', 'var(--ink)');
+  fgAxes(svg, box, s.x, s.y, { xTicks: [-6, -5, -4, -3, -2, -1, 0], yTicks: [-7, -6, -5, -4, -3, -2, -1], xFmt: fdTick, yFmt: fdPart, xLabel: 'step *h*' });
+  var g = pnClip(svg, 'fdClip', box.x, box.y, box.w, box.h);
+  var pts = [];
+  var i;
+  for (i = 0; i <= 420; i++) {
+    var q = -6 + 6 * i / 420;
+    // the largest error of a few neighbors, so that lucky hits do not hide the trend
+    var worst = 0;
+    var j;
+    for (j = 0; j < 6; j++) {
+      worst = Math.max(worst, fdError(Math.pow(10, q + j * 0.0021)));
+    }
+    pts.push([s.x(q), s.y(Math.log10(worst))]);
+  }
+  fgPath(g, pts, { stroke: 'var(--orange)', width: 2.4 });
+  fgLine(svg, box.x, s.y(-7), box.x + box.w, s.y(-7), 'var(--green)', 3);
+  pnSay(svg, s.x(-3), s.y(-7) - 10, 'the number with a tail', 'var(--green)', 'middle', 14);
+  pnSay(svg, s.x(-5.05), s.y(-3.2) + 6, 'rounding errors', 'var(--orange)', 'start', 14);
+  pnSay(svg, s.x(-1.05), s.y(-4.2), 'step too large', 'var(--orange)', 'start', 14);
+}
+
+// ---------------------------------------------------------------- Figure 4: flashes of light
+
+function flDraw() {
+  var svg = document.getElementById('flFig');
+  var W = pnFree(svg, 272);
+  var u = 88;
+  var y = 142;
+  var names = ['empty space', 'black hole, at *r* = 4', 'wormhole, at the throat'];
+  var sizes = [1, 1, 0.5];
+  var moves = [0, -0.5, 0];
+  var texts = ['*w* = 1, no river', '*w* = 1, river 0.5', '*w* = 0.5, no river'];
+  var i;
+  for (i = 0; i < 3; i++) {
+    var x = W * (i + 0.5) / 3 + (i === 1 ? 20 : 0);
+    var cx = x + moves[i] * u;
+    pnSay(svg, W * (i + 0.5) / 3, 18, names[i], 'var(--ink)', 'middle', 14.5);
+    if (i !== 0) {
+      fgCircle(svg, x, y, u, { fill: 'none', stroke: 'var(--faint)', width: 1.4, dash: '4 5' });
+    }
+    fgCircle(svg, cx, y, u * sizes[i], { fill: 'var(--gold)', fillOpacity: 0.16, stroke: 'var(--gold)', width: 3 });
+    if (moves[i] !== 0) {
+      fgArrow(svg, x, y, cx, y, 'var(--blue)', 3.4, 11);
+      pnSay(svg, cx - 6, y - 12, 'river', 'var(--blue)', 'middle', 13.5);
+    }
+    fgLine(svg, cx, y, cx + u * sizes[i] * 0.6, y + u * sizes[i] * 0.8, 'var(--gold)', 1.8);
+    pnSay(svg, cx + u * sizes[i] * 0.3 + 8, y + u * sizes[i] * 0.4 + 2, '*w*', 'var(--gold)', 'start', 14.5);
+    fgCircle(svg, x, y, 5.5, { fill: 'var(--orange)' });
+    pnHint(svg, W * (i + 0.5) / 3, 262, texts[i], 'middle');
+  }
+}
+
+// ---------------------------------------------------------------- Figure 5: one step, and the whole ray
+
+// The two rules for a black hole with r_s = 1, in a plane.
+function stRates(s) {
+  var r = Math.hypot(s[0], s[1]);
+  var q = Math.pow(r, -1.5);
+  var d = -1.5 * Math.pow(r, -3.5);
+  var P = Math.hypot(s[2], s[3]);
+  return [s[2] / P - s[0] * q, s[3] / P - s[1] * q,
+    s[2] * (q + s[0] * s[0] * d) + s[3] * s[0] * s[1] * d,
+    s[2] * s[0] * s[1] * d + s[3] * (q + s[1] * s[1] * d)];
+}
+
+function stMix(a, h, b) {
+  return [a[0] + h * b[0], a[1] + h * b[1], a[2] + h * b[2], a[3] + h * b[3]];
+}
+
+function stStep(s, h) {
+  var a = stRates(s);
+  var b = stRates(stMix(s, h / 2, a));
+  var c = stRates(stMix(s, h / 2, b));
+  var d = stRates(stMix(s, h, c));
+  return stMix(stMix(stMix(stMix(s, h / 6, a), h / 3, b), h / 3, c), h / 6, d);
+}
+
+function stDraw() {
+  var svg = document.getElementById('stFig');
+  var W = pnFree(svg, 330);
+  // left: the arrows
+  var L = pnOwn(W * 0.25, 252, 150);
+  pnSay(svg, W * 0.02, 18, 'the first rule at *r* = 4', 'var(--ink)', 'start', 14.5);
+  pnArrow(svg, L, 0, 0, 0, 1, 'var(--gold)', 3.4, 13);
+  pnArrow(svg, L, 0, 1, -0.5, 1, 'var(--blue)', 3.4, 12);
+  pnArrow(svg, L, 0, 0, -0.5, 1, 'var(--orange)', 3.8, 14);
+  fgCircle(svg, L.ox, L.oy, 6, { fill: 'var(--ink)' });
+  pnSay(svg, L.ox + 12, L.oy - 74, 'swims (0, 1)', 'var(--gold)', 'start', 14);
+  pnSay(svg, L.ox - 38, L.oy - 162, 'river (−0.5, 0)', 'var(--blue)', 'middle', 14);
+  pnSay(svg, L.ox - 52, L.oy - 62, 'moves (−0.5, 1)', 'var(--orange)', 'end', 14);
+  fgArrow(svg, L.ox - 60, L.oy + 34, L.ox - 140, L.oy + 34, 'var(--muted)', 2, 9);
+  pnHint(svg, L.ox - 52, L.oy + 39, 'to the black hole', 'start');
+  // right: the ray
+  var x0 = W * 0.56;
+  var R = pnOwn(x0 + (W - x0) * 0.4, 224, 46);
+  var g = pnClip(svg, 'stClip', x0, 28, W - x0, 296);
+  var y;
+  pnSay(svg, x0, 18, 'the whole ray', 'var(--ink)', 'start', 14.5);
+  pnHole(g, R, 1);
+  var parts = [1, -1];
+  var k;
+  for (k = 0; k < 2; k++) {
+    // forward in time, and backward
+    var s = [4, 0, 0, 1];
+    var pts = [[4, 0]];
+    var i;
+    for (i = 0; i < 3000 && Math.hypot(s[0], s[1]) > 1.001 && Math.hypot(s[0], s[1]) < 9; i++) {
+      s = stStep(s, parts[k] * 0.01);
+      pts.push([s[0], s[1]]);
+    }
+    pnPath(g, R, pts, { stroke: 'var(--orange)', width: 3 });
+  }
+  // the orbit equation, with the direction (-0.5, 1): b = 4, and it goes inward
+  for (k = 0; k < 2; k++) {
+    var u = 0.25;
+    var w = Math.sqrt(1 / 16 - u * u + u * u * u) * parts[k];
+    var phi = 0;
+    for (i = 0; i < 4000 && u > 0.11 && u < 1; i++) {
+      var h = 0.002;
+      var k1 = 1.5 * u * u - u;
+      var um = u + h / 2 * w + h * h / 8 * k1;
+      var k2 = 1.5 * um * um - um;
+      var ue = u + h * w + h * h / 2 * k2;
+      var k3 = 1.5 * ue * ue - ue;
+      u += h * w + h * h / 6 * (k1 + 2 * k2);
+      w += h / 6 * (k1 + 4 * k2 + k3);
+      phi += h;
+      if (i % 90 === 45) {
+        pnDot(g, R, Math.cos(phi) / u, parts[k] * Math.sin(phi) / u, 4.4, 'var(--ink)');
+      }
+    }
+  }
+  pnDot(g, R, 4, 0, 6.5, 'var(--red)');
+  y = pnY(R, 0);
+  pnSay(svg, pnX(R, 4) - 12, y - 10, 'start', 'var(--red)', 'end', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 6: type in a spacetime
+
+var AN_KINDS = [
+  { w: '1', o: '0', t: '0', other: 0, text: 'nothing is bent' },
+  { w: '1', o: '-sqrt(1/r)', t: '0', other: 0, text: 'horizon at r = 1' },
+  { w: '1', o: '-sqrt(1/r)', t: '0.45*s/r^3', other: 0, text: 'horizon at r = 1, and the river turns' },
+  { w: '1/(1 + 0.5/sqrt(r^2 + 0.5))', o: '0', t: '0', other: 0, text: 'a soft ball of matter that light can cross' },
+  { w: '1/(1 + 1/r^2)', o: '0', t: '0', other: 1, text: 'the throat is at r = 1' },
+  { w: '1', o: '0', t: '0.8*s/(0.3 + s^2)*exp(-y^2/4)', other: 0, text: 'only a play' }
+];
+
+var an = { v: null, other: 0, ring: 1, note: '' };
+
+var AN_SHADE = [
+  'fn skyOf(d: vec3f, other: bool) -> vec3f {',
+  '  if (other) {',
+  '    return skyNebula(d, vec3f(0.34, 0.15, 0.03), vec3f(0.05, 0.26, 0.12), 5.0) + skyStars(d, 130.0) + skyGrid(d, vec3f(0.5, 0.3, 0.1), vec3f(0.5, 0.45, 0.1), vec3f(1.0, 0.5, 0.2));',
+  '  }',
+  '  return skyDefault(d, 1.0);',
+  '}',
+  '',
+  'fn ringColor(x: vec3f) -> vec3f {',
+  '  let r = length(x.xz);',
+  '  let a = atan2(x.z, x.x) / (2.0 * PI);',
+  '  let k = floor(a * 24.0) + floor((r - 3.0) * 1.5);',
+  '  let base = mix(vec3f(0.95, 0.42, 0.10), vec3f(0.95, 0.80, 0.45), fract(a + 0.5));',
+  '  return base * select(0.20, 0.85, fract(k * 0.5) > 0.25);',
+  '}',
+  '',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let o = vec2f(fract(u.frame * 0.7549) - 0.5, fract(u.frame * 0.5698) - 0.5) * 2.0 / vec2f(u.resX, u.resY);',
+  '  let e = ndc + select(o, vec2f(0.0), u.frame < 0.5);',
+  '  let n = normalize(u.camFwd + u.tanHalf * (e.x * u.aspect * u.camRight + e.y * u.camUp));',
+  '  var ray = Ray(u.camPos, 0.0, holdStill(n, riverAt(u.camPos)), 0.0);',
+  '  for (var i = 0; i < 400; i++) {',
+  '    let old = ray.x;',
+  '    let next = riverStep(ray, length(ray.x), 0.06, 0.15);',
+  '    let size = length(next.p);',
+  '    let r = length(next.x);',
+  '    if (!(size < 1e9) || !(r < 1e9)) {',
+  '      return vec3f(0.0);',
+  '    }',
+  '    if (u.ring > 0.5 && old.y * next.x.y < 0.0) {',
+  '      let hit = mix(old, next.x, old.y / (old.y - next.x.y));',
+  '      let rr = length(hit.xz);',
+  '      if (rr > 3.0 && rr < 5.0) {',
+  '        return ringColor(hit);',
+  '      }',
+  '    }',
+  '    ray = next;',
+  '    if (u.other > 0.5 && r < 0.03) {',
+  '      // the other side: turn the map inside out',
+  '      let e = ray.x / r;',
+  '      let d = normalize(ray.p);',
+  '      return skyOf(2.0 * dot(d, e) * e - d, true);',
+  '    }',
+  '    if (u.other < 0.5 && size > 200.0) {',
+  '      return vec3f(0.0);',
+  '    }',
+  '    if (r > 60.0 && dot(ray.x, ray.x - old) > 0.0) {',
+  '      return skyOf(letDrift(normalize(ray.p), riverAt(ray.x)), false);',
+  '    }',
+  '  }',
+  '  return vec3f(0.0);',
+  '}'
+].join('\n');
+
+function anCode() {
+  return RV_CODE + '\n' + rvSpacetime(document.getElementById('anW').value, document.getElementById('anO').value, document.getElementById('anT').value) + '\n' + AN_SHADE;
+}
+
+function anShow(message, bad) {
+  document.getElementById('anRead').innerHTML = g26Row(bad ? 'this does not work' : 'this spacetime', bad ? '<span style="color:var(--red)">' + message + '</span>' : message) +
+    g26Row('you stand at', 'r = ' + an.v.cam.dist.toFixed(1));
+}
+
+function anBuild() {
+  var code;
+  try {
+    code = anCode();
+  } catch (e) {
+    anShow(e.message.replace(/</g, '&lt;'), true);
+    return;
+  }
+  rvRebuild(an.v, code);
+  anShow(an.note, false);
+}
+
+function anMine() {
+  an.note = 'your own';
+  anBuild();
+}
+
+function anKind(k) {
+  var K = AN_KINDS[k];
+  document.getElementById('anW').value = K.w;
+  document.getElementById('anO').value = K.o;
+  document.getElementById('anT').value = K.t;
+  an.note = K.text;
+  an.other = K.other;
+  anMiddle();
+  anBuild();
+}
+
+function anMiddle() {
+  document.getElementById('anMid').textContent = 'in the middle: ' + (an.other ? 'another sky' : 'darkness');
+  an.v.set({ other: an.other });
+}
+
+function anToggleMid() {
+  an.other = 1 - an.other;
+  anMiddle();
+}
+
+function anToggleRing() {
+  an.ring = 1 - an.ring;
+  an.v.set({ ring: an.ring });
+}
+
+function anKey(e) {
+  if (e.key === 'Enter') {
+    anMine();
+  }
+}
+
+function anCamera() {
+  document.querySelectorAll('#anRead .row b')[1].textContent = 'r = ' + an.v.cam.dist.toFixed(1);
+}
+
+function init() {
+  fgOnResize(document.getElementById('sqBox'), sqDraw);
+  fgOnResize(document.getElementById('chBox'), chDraw);
+  fgOnResize(document.getElementById('fdBox'), fdDraw);
+  fgOnResize(document.getElementById('flBox'), flDraw);
+  fgOnResize(document.getElementById('stBox'), stDraw);
+  var K = AN_KINDS[1];
+  an.v = new FragView(document.getElementById('anHost'), {
+    code: RV_CODE + '\n' + rvSpacetime(K.w, K.o, K.t) + '\n' + AN_SHADE, aspect: 16 / 9, accumulate: 8,
+    camera: { fov: 60, yaw: 0.4, pitch: 0.24, dist: 10, minDist: 2, maxDist: 30 },
+    uniforms: ['ring', 'other'], values: { ring: 1, other: 0 }
+  });
+  an.v.onCamera = anCamera;
+  fgButtons(['anA', 'anB', 'anC', 'anD', 'anE', 'anF'], anKind, 1);
+  anKind(1);
+  document.getElementById('anGo').addEventListener('click', anMine);
+  document.getElementById('anRing').addEventListener('click', anToggleRing);
+  document.getElementById('anMid').addEventListener('click', anToggleMid);
+  document.getElementById('anW').addEventListener('keydown', anKey);
+  document.getElementById('anO').addEventListener('keydown', anKey);
+  document.getElementById('anT').addEventListener('keydown', anKey);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

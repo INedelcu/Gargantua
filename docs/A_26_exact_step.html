@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A26 — The step without an error — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_25_taylor_steps.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A25 — Taylor steps: as many orders as you like</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_27_integrator_race.html" rel="next">A27 — The race: which method for light? <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>The step without an error</h1>
+<p class="sub">Draw a line through two points of a curve, find the third point, and mirror it. This is a complete step of a light ray, and it is exact, no matter how large it is.</p>
+
+<p class="lead">Euler, Verlet, RK4, Taylor: each method in this chapter makes an error in every step, and the art was to keep it small. For most problems in physics there is nothing better. But the path of light around a black hole without rotation is a special problem. It is so well-behaved that there is a step with <b>no error at all</b>. You can do it with a ruler. And you have used the same trick today without knowing it: your browser does it with huge numbers to open a safe connection to a website.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Light in its plane</b> (<a href="A_22_runge_kutta_nystrom.html#5">A22</a>): $u = r_s/r$ and $u'' = \tfrac32u^2 - u$. The angle $\phi$ plays the part of time.</li>
+<li><b>The law of the ray</b> (<a href="B_08_light_around_black_hole.html#1">B8</a>): $(u')^2 = \frac1{b^2} - u^2 + u^3$. Here $b$ is the impact parameter in units of $r_s$. It stays the same along the ray.</li>
+<li><b>Verlet with two places</b> (<a href="A_24_numerov.html#1">A24</a>): $u_{\text{new}} = 2u - u_{\text{old}} + \Delta\phi^2\,u''$.</li>
+<li><b>Rounding</b> (<a href="A_17_floating_point.html">A17</a>): the difference of two nearly equal 32 bit numbers has few good digits.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The pairs $(u, u')$ of a ray lie on a cubic curve, and a step of a fixed angle is a ruler construction on it: a line through the ray's point and a fixed point meets the curve in a third point, and its mirror image is the ray after the step, exactly; with the right formula this is also the fastest method on the graphics card, but only for black holes that do not rotate.
+</div>
+
+<h2 id="1">1. The curve of a ray</h2>
+
+<p>We write $w$ for $u'$. The law of the ray says</p>
+$$w^2 = u^3 - u^2 + \frac{1}{b^2}.$$
+<p>Take $b = 3$, so $\frac1{b^2} = \frac19$. Which pairs $(u, w)$ are allowed?</p>
+<ul>
+<li>$u = 0$: $w^2 = \frac19$, so $w = \frac13$ or $-\frac13$. The ray is infinitely far away. With $+\frac13$ it is on the way in, with $-\frac13$ on the way out.</li>
+<li>$u = 1$: $w^2 = 1 - 1 + \frac19$, so again $w = \pm\frac13$. This is on the horizon.</li>
+</ul>
+<p>If we mark all the allowed pairs, we get a curve. Because of the square, it looks the same above and below: for every point $(u, w)$ there is a mirror point $(u, -w)$. The ray wanders along this curve. It starts on the left at $(0, \frac13)$, goes around the bend, where it is closest to the hole, and leaves at $(0, -\frac13)$.</p>
+
+<figure>
+<div class="svgfig" id="curBox"><svg id="curFig" role="img" aria-label="Left: the curve w squared equals u cubed minus u squared plus one ninth, with a closed bend on the left and a branch on the right. Right: the ray in the plane."></svg></div>
+<figcaption>Figure 1. Left: the curve for $b = 3$. The ray uses the bend on the left (gold). The branch on the right belongs to paths close to the hole, below $r = 1.19$. Our ray never gets there. Right: the same ray in its plane. The three marked points are the same in both pictures.</figcaption>
+</figure>
+
+<h2 id="2">2. A step with the ruler</h2>
+
+<p>Now the construction. Put a pin into the curve on the right branch, at a point $(U, W)$. We take $(1, -\frac13)$, where the numbers are easy. The pin stays there for the whole ray.</p>
+<ol>
+<li><b>The line.</b> The ray is at $(u, w) = (0, \frac13)$. Draw a straight line through this point and the pin. Its slope is
+$$m = \frac{W - w}{U - u} = \frac{-\frac13 - \frac13}{1 - 0} = -\frac23.$$</li>
+<li><b>The third point.</b> The line meets the curve in one more point. Its $u$ is
+$$u_{\text{new}} = m^2 + 1 - u - U = \tfrac49 + 1 - 0 - 1 = \mathbf{\tfrac49}.$$
+On the line, $w$ is there $\frac13 - \frac23\cdot\frac49 = \frac{9}{27} - \frac{8}{27} = \frac1{27}$.</li>
+<li><b>The mirror.</b> Change the sign: $w_{\text{new}} = \mathbf{-\frac1{27}}$.</li>
+</ol>
+<p>Is the new point on the curve? $\left(\frac49\right)^3 - \left(\frac49\right)^2 + \frac19 = \frac{64 - 144 + 81}{729} = \frac1{729}$, and this is $\left(\frac1{27}\right)^2$. Yes!</p>
+<p>So the ray came from infinitely far away, and after this one step it is at $u = \frac49$, that is, at $r = \frac94 = 2.25$. It has just passed its closest point. The angle of this step is 153.68°. We come to this number in section 4. <b>There is no error in this. Not a small one, none.</b> All the numbers are plain fractions.</p>
+
+<div class="eqbox">
+$$m = \frac{W - w}{U - u},\qquad u_{\text{new}} = m^2 + 1 - u - U,\qquad w_{\text{new}} = -\left(w + m\,(u_{\text{new}} - u)\right).$$
+</div>
+
+<figure>
+<div class="svgfig" id="rulBox"><svg id="rulFig" role="img" aria-label="Left: the curve with the point of the ray, the pin, the line through both, the third point and its mirror image. Right: the ray in the plane before and after the step."></svg></div>
+<div class="ctl">
+  <label>where the ray is <input id="rulA" type="range" min="0" max="100" step="0.5" value="0"> <b id="rulAOut"></b></label>
+  <label>step <input id="rulD" type="range" min="125" max="165" step="0.01" value="153.68"> <b id="rulDOut"></b></label>
+  <label>$b/r_s$ <input id="rulB" type="range" min="2.65" max="5" step="0.01" value="3"> <b id="rulBOut"></b></label>
+</div>
+<div class="panel" id="rulRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--gold)"></i> the ray before the step</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> the pin</span>
+  <span><i class="swatch" style="border-color:var(--teal)"></i> after the step</span>
+</div>
+<figcaption>Figure 2. The step from the text. Left: the line goes from the ray through the third point (open circle) to the pin, and the mirror gives the new point. Right: the same step in the plane of the ray.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Move "where the ray is". The left point walks around the bend. The pin does not move, and the angle between the two points on the right stays the same.</li>
+<li>Change the step. Now the pin moves. A small step needs a pin far out to the right.</li>
+<li>Change $b$. Both the curve and the pin change.</li>
+</ol>
+
+<details class="worked"><summary>Why is the third point at $m^2 + 1 - u - U$?</summary>
+<p><b>Step 1.</b> On the line, $w$ is a simple function of the place $x$: $w + m\,(x - u)$. On the curve, the square of it is $x^3 - x^2 + \frac1{b^2}$. Where both are true, we have</p>
+$$x^3 - x^2 + \tfrac1{b^2} = \left(w + m\,(x - u)\right)^2.$$
+<p><b>Step 2.</b> Bring everything to the left. The square on the right side contains $m^2x^2$ as its only part with $x^2$. So we get $x^3 - (1 + m^2)\,x^2 + \dots = 0$. The dots are terms with $x$ and numbers. We do not need them.</p>
+<p><b>Step 3.</b> An equation with $x^3$ has three solutions $x_1, x_2, x_3$, and can be written as $(x - x_1)(x - x_2)(x - x_3) = 0$. Multiply this out. The part with $x^2$ is $-(x_1 + x_2 + x_3)\,x^2$.</p>
+<p><b>Step 4.</b> Compare: $x_1 + x_2 + x_3 = 1 + m^2$. Two of the solutions are known, because the line goes through the ray's point and the pin: $u$ and $U$. So the third one is $1 + m^2 - u - U$.</p>
+</details>
+
+<h2 id="3">3. Why does this move the ray?</h2>
+
+<p>It is clear that the new point is <b>on the curve</b>. But why is it always the same angle ahead? This is the real wonder. Here is the idea; the proof is in the box.</p>
+<p>Let the ray run, and construct the new point at each moment. We get a second point that runs along the curve. We can calculate how fast it runs. The result: its $u$ changes exactly at the rate $w_{\text{new}}$. But this is the law of the ray! So the second point does not just move on the curve. It moves like the ray itself. It is <b>the same ray, only later</b>. And two people who walk the same way with the same rules at every place always stay the same time apart.</p>
+
+<details class="worked"><summary>The proof, with derivatives</summary>
+<p>We write $g(u) = u^3 - u^2 + \frac1{b^2}$. So $w^2 = g(u)$, and $W^2 = g(U)$ for the pin. The ray has $u' = w$ and $w' = \frac32u^2 - u$. We call the new point $v = m^2 + 1 - u - U$ and want to show that $v' = -\left(w + m\,(v - u)\right)$.</p>
+<p><b>Step 1. How fast does the slope change?</b> The pin does not move. With the quotient rule on $m = \frac{W - w}{U - u}$:</p>
+$$m' = \frac{-w'\,(U - u) + (W - w)\,w}{(U - u)^2} = \frac{m\,w - w'}{U - u}.$$
+<p><b>Step 2. How fast does $v$ change?</b> $v' = 2m\,m' - u' = 2m\,m' - w$. We want this to be $-w - m\,(v - u)$. So we have to show that $2m' = u - v$. With step 1 and $v$ put in, this is</p>
+$$2mw - 2w' = (U - u)\left(2u + U - 1 - m^2\right).\qquad(*)$$
+<p><b>Step 3. Use that both points are on the curve.</b> The line goes through the pin: $W = w + m\,(U - u)$. Square it:</p>
+$$W^2 - w^2 = 2mw\,(U - u) + m^2\,(U - u)^2.$$
+<p>On the other hand, $W^2 - w^2 = g(U) - g(u) = (U^3 - u^3) - (U^2 - u^2) = (U - u)\left(U^2 + Uu + u^2 - U - u\right)$. Divide both by $U - u$:</p>
+$$2mw = U^2 + Uu + u^2 - U - u - m^2\,(U - u).$$
+<p><b>Step 4. Subtract $2w' = 3u^2 - 2u$:</b></p>
+$$2mw - 2w' = U^2 + Uu - 2u^2 - (U - u) - m^2\,(U - u).$$
+<p>The first three terms are $(U - u)(U + 2u)$. (Multiply it out to check.) So $U - u$ can be pulled out of everything: $(U - u)\left(U + 2u - 1 - m^2\right)$. This is the right side of $(*)$.</p>
+<p><b>Step 5. What follows?</b> The point $(v, v')$ is the mirrored third point. So it lies on the curve: $(v')^2 = g(v)$. This is the law of the ray with the same $b$. So $v$ moves like the ray, a fixed angle ahead.</p>
+</details>
+
+<h2 id="4">4. Where does the pin go?</h2>
+
+<p>We want steps of a certain angle $d$. Which pin belongs to it?</p>
+<p>Think of the moment when the first point is infinitely far out on the right branch, at $u = \infty$. This is a path that comes out of the center of the black hole. No real light does this, but the formula does not mind. The line through a point infinitely far away and the pin meets the curve at the pin's mirror image, and its mirror is the pin itself. So the pin is where the center goes in one step:</p>
+<p style="text-align:center"><b>The pin is the place of a path that left the center of the black hole, after the angle $d$.</b></p>
+<p>We can find this place with a series, as in lesson A25. Only now the path starts at $u = \infty$. Close to the center, $u$ is huge, and in $u'' = \frac32u^2 - u$ only the square matters. Try $u = \frac{4}{d^2}$: its second derivative is $\frac{24}{d^4}$, and $\frac32\cdot\frac{16}{d^4}$ is also $\frac{24}{d^4}$. It fits. The next terms follow one by one:</p>
+<div class="eqbox">
+$$U = \frac{4}{d^2} + \frac13 + \frac{d^2}{60} + \frac{2 - 27/b^2}{1512}\,d^4 + \dots,\qquad W = -\frac{8}{d^3} + \frac{d}{30} + \dots$$
+</div>
+<p>$W$ is the derivative of $U$. For a step of 60° we have $d = 1.0472$ and $d^2 = 1.0966$. With $b = 3.75$:</p>
+$$U = 3.6476 + 0.3333 + 0.0183 + 0.0001 = 3.9993.$$
+<p>The impact parameter comes in only at the fourth term. So the pin is nearly the same for all rays. In the code we use two more terms. Then the pin is exact to 32 bit for all steps up to 60°. We need this series <b>once</b> per ray, not once per step.</p>
+
+<details class="worked"><summary>How do we find $\frac13$ and $\frac1{60}$?</summary>
+<p><b>Step 1.</b> Put $u = \frac4{d^2} + k$ into the law. The square is $\frac{16}{d^4} + \frac{8k}{d^2} + k^2$. Compare the terms with $\frac1{d^2}$: on the left there are none. On the right there are $\frac32\cdot8k$ and $-4$. So $12k - 4 = 0$ and $k = \frac13$.</p>
+<p><b>Step 2.</b> Add $c\,d^2$. Its second derivative is $2c$. Compare the terms without $d$: left $2c$, right $\frac32\left(\frac19 + 8c\right) - \frac13 = 12c - \frac16$. So $10c = \frac16$ and $c = \frac1{60}$.</p>
+<p><b>Step 3.</b> Add $e\,d^4$. Its second derivative is $12e\,d^2$. Compare the terms with $d^2$: left $12e$, right $\frac32\left(8e + \frac{2}{3\cdot60}\right) - \frac1{60} = 12e$. Both sides are the same for <b>every</b> $e$. The law does not tell us this number! It is free, and this is where the impact parameter comes in. If we put the series into $w^2 = u^3 - u^2 + \frac1{b^2}$, we get $e = \frac{2 - 27/b^2}{1512}$.</p>
+</details>
+
+<h2 id="5">5. Around the black hole in four steps</h2>
+
+<p>We take a ray with $b = 3.75$ from infinity, so $w = \frac1{3.75} = 0.266667$. For the pin we take $U = 4$. Then $W^2 = 64 - 16 + 0.071111$ and $W = -6.933333$. The step that belongs to it is 59.994°.</p>
+<div class="tablewrap"><table>
+<tr><th>Step</th><th>angle</th><th>slope $m$</th><th>$u$</th><th>$w$</th><th>$r = 1/u$</th></tr>
+<tr><td>start</td><td>0°</td><td></td><td>0</td><td>0.266667</td><td>∞</td></tr>
+<tr><td>1</td><td>60°</td><td>−1.8</td><td>0.24</td><td>0.165333</td><td>4.167</td></tr>
+<tr><td>2</td><td>120°</td><td>−1.887943</td><td>0.324330</td><td>−0.006124</td><td>3.083</td></tr>
+<tr><td>3</td><td>180°</td><td>−1.884611</td><td>0.227430</td><td>−0.176495</td><td>4.397</td></tr>
+<tr><td>4</td><td>240°</td><td>−1.791044</td><td>−0.019591</td><td>−0.265932</td><td>gone</td></tr>
+</table></div>
+<p>Do the first line yourself: $m = \frac{-6.933333 - 0.266667}{4 - 0} = -1.8$, then $u = 3.24 + 1 - 0 - 4 = 0.24$ and $w = -(0.266667 - 1.8\cdot0.24) = 0.165333$.</p>
+<p>After four steps, $u$ is negative. This means that the ray has passed infinity on the other side: it has left.</p>
+
+<figure>
+<div class="svgfig" id="fouBox"><svg id="fouFig" role="img" aria-label="A light ray around a black hole with the points after steps of 60 degrees, for the exact step, RK4 and Verlet."></svg></div>
+<figcaption>Figure 3. The ray in steps of 60°. The points of the exact step (teal) are on the true path (dashed). RK4 (blue) is a bit off, at the third point by $\Delta r = 0.05$. Verlet (green) is lost: it would need much smaller steps.</figcaption>
+</figure>
+
+<h2 id="6">6. The picture</h2>
+
+<p>Now all pixels. We follow every ray from the camera to the disk, and then on to the other side of the disk, and so on, until it leaves or falls in. The steps are never longer than the slider says, and there is always a step that ends exactly on the disk.</p>
+
+<figure>
+<div id="picHost"></div>
+<div class="ctl">
+  <button id="picM0" type="button">Verlet</button>
+  <button id="picM1" type="button">RK4</button>
+  <button id="picM2" type="button">exact step</button>
+  <label>longest step <input id="picD" type="range" min="5" max="60" step="1" value="45"> <b id="picDOut"></b></label>
+</div>
+<div class="ctl">
+  <button id="picV0" type="button">the picture</button>
+  <button id="picV1" type="button">difference to the true picture</button>
+</div>
+<figcaption>Figure 4. A black hole with a thin disk, live on your graphics card. Drag to turn the view. The difference is shown five times enhanced.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Verlet with steps of 45° gives a black hole, but not the right one. Switch back and forth between Verlet and the exact step: the lines of the sky and the rings jump. Make the steps smaller until they stay in place.</li>
+<li>RK4 at 45° looks right at first. Switch to the difference: the stars and the lines are off by a few pixels, nearly everywhere.</li>
+<li>Now the exact step, even with 60°. The difference is black, except for a faint trace of the thin ring at the edge of the shadow. This is the rounding of 32 bit numbers.</li>
+</ol>
+
+<h2 id="7">7. Verlet, made exact</h2>
+
+<p>On the graphics card we have only 32 bit. For small steps, the pin is very far out. With $d = 0.05$, it is at $U = 1600$. Then $m^2$ and $U$ are both about 1600, and in $m^2 + 1 - u - U$ they nearly cancel. Four of the seven digits are lost.</p>
+<p>We can repair this and get something beautiful at the same time. Do one step forward and one step <b>back</b>. Going back is the same construction with $-w$, because of the mirror. Add the two results:</p>
+$$u_{\text{new}} + u_{\text{old}} = \frac{(W - w)^2 + (W + w)^2}{(U - u)^2} + 2\,(1 - u - U).$$
+<p>In the sum of the two squares, the parts with $wW$ cancel. What is left is $2W^2 + 2w^2$, and for both squares we know the law of the ray. So we do not need $w$ any more! After sorting, with $A = \frac1U$, this is</p>
+<div class="eqbox">
+$$u_{\text{new}} - 2u + u_{\text{old}} = 2A\;\frac{u\,(3u - 2) + A\left(\frac{2}{b^2} - u^3\right)}{(1 - Au)^2}.$$
+</div>
+<p>Compare this with Verlet from lesson A24: $\;u_{\text{new}} - 2u + u_{\text{old}} = d^2\left(\frac32u^2 - u\right)$. It has the same form! And for a small step, $A$ is about $\frac{d^2}{4}$. If we leave out everything else with $A$, the right side becomes $\frac{d^2}{2}\,u\,(3u - 2)$. This <b>is</b> Verlet's.</p>
+<p>So Verlet's method is only one small correction away from being perfect. Check it with the table of section 5, where $A = \frac14$. The ray went from 0 to 0.24, and the difference was 0.24:</p>
+<ol>
+<li>$u\,(3u - 2) = 0.24\cdot(-1.28) = -0.3072$.</li>
+<li>$\frac2{b^2} - u^3 = 0.142222 - 0.013824 = 0.128398$, times $A$: $0.032100$.</li>
+<li>$(1 - 0.06)^2 = 0.8836$. So the change is $\frac{0.5\cdot(-0.275100)}{0.8836} = -0.155670$.</li>
+<li>The new difference is $0.24 - 0.155670 = 0.084330$, and $u_{\text{new}} = 0.324330$. This is step 2 of the table.</li>
+</ol>
+<p>Verlet's change would be $1.0964\cdot(-0.1536) = -0.1684$. That is 8% too much.</p>
+
+<figure>
+<div class="svgfig" id="pulBox"><svg id="pulFig" role="img" aria-label="Left: the change of the difference against u, for Verlet and for the exact step, for steps of 60 degrees. Right: the error of the two forms of the exact step in 32 bit against the step size."></svg></div>
+<figcaption>Figure 5. Left: how much the difference changes in a step of 60°, against the place $u$. The small gap between the lines is all that Verlet does wrong. Right: the error of the middle pixel, measured on the graphics card in 32 bit. The form with the ruler (red) loses digits for small steps, and the new form (teal) does not.</figcaption>
+</figure>
+
+<details class="worked"><summary>The sorting, step by step</summary>
+<p><b>Step 1.</b> Subtract $2u$ on both sides and write everything over $(U - u)^2$. The numerator, divided by 2, is $N = W^2 + w^2 + (1 - 2u - U)(U - u)^2$.</p>
+<p><b>Step 2.</b> The laws: $W^2 = U^3 - U^2 + \frac1{b^2}$ and $w^2 = u^3 - u^2 + \frac1{b^2}$.</p>
+<p><b>Step 3.</b> Multiply out: $(1 - 2u - U)(U^2 - 2uU + u^2) = U^2 - 2uU + u^2 + 3u^2U - 2u^3 - U^3$. (The terms with $uU^2$ cancel.)</p>
+<p><b>Step 4.</b> Add: $U^3$, $U^2$ and $u^2$ cancel. Left are $N = \frac2{b^2} - u^3 - 2uU + 3u^2U = U\,u\,(3u - 2) + \frac2{b^2} - u^3$.</p>
+<p><b>Step 5.</b> So the change is $\frac{2N}{(U - u)^2}$. Divide the numerator and the denominator by $U^2$, and write $A$ for $\frac1U$. This gives the formula in the frame.</p>
+</details>
+
+<h2 id="8">8. How fast is it?</h2>
+
+<div class="tablewrap"><table>
+<tr><th>Method</th><th>Step</th><th>Error, middle pixel</th><th>Error, worst 1%</th><th>Time</th></tr>
+<tr><td>Exact step</td><td>0.8 (46°)</td><td>0.0004 pixels</td><td>0.039 pixels</td><td>0.033 ms</td></tr>
+<tr><td>Exact step</td><td>0.4 (23°)</td><td>0.0001 pixels</td><td>0.0011 pixels</td><td>0.044 ms</td></tr>
+<tr><td>Chin (A23)</td><td>0.2</td><td>0.0017 pixels</td><td>0.0043 pixels</td><td>0.073 ms</td></tr>
+<tr><td>RK4 (A15)</td><td>0.1</td><td>0.0009 pixels</td><td>0.0013 pixels</td><td>0.203 ms</td></tr>
+</table></div>
+<p>This is the same test as before: a full HD picture, one ray per pixel, no disk, on an RTX 5070. With 4 to 5 times less time than RK4, it is as exact as 32 bit numbers can be. (The errors that are left are rounding.) Nothing in this chapter is faster.</p>
+<p>But do not expect miracles for a picture with a thick, cloudy disk. There, the steps have to be small anyway, to see the clouds. We measure this in the next lesson.</p>
+
+<h2 id="9">9. The code</h2>
+<div class="codefile">ExactStep.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// The pin (U, W) for steps of the angle d, up to 60 degrees. rayLevel is 1 / b^2, with r_s = 1.
+float2 ExactPin(float rayLevel, float d)
+{
+    float x = d * d;
+    float c2 = 1.0 / 240.0;
+    float c3 = (1.0 / 216.0 - rayLevel / 16.0) / 28.0;
+    float c4 = c2 * c2 / 3.0;
+    float c5 = 3.0 * c2 * c3 / 11.0;
+    float p = 1.0 / x + x * (c2 + x * (c3 + x * (c4 + x * c5)));
+    float q = -2.0 / (x * d) + d * (2.0 * c2 + x * (4.0 * c3 + x * (6.0 * c4 + x * 8.0 * c5)));
+    return float2(4.0 * p + 1.0 / 3.0, 4.0 * q);
+}
+
+// The step with the ruler, for any step size. It adds a small change to u, so no digits get lost.
+void ExactStep(inout float u, inout float w, float rayLevel, float2 pin)
+{
+    float a = 1.0 / pin.x;
+    float slope0 = pin.y * a;                       // the slope of the line from (0, 0) to the pin
+    float k = rayLevel * a * a;
+    float v = 1.0 / (pin.x - u);
+    float slope1 = (slope0 * u - w) * v;            // m = slope0 + slope1
+    float change = 2.0 * v * (u * (u - 1.0 + k) - slope0 * w) + slope1 * slope1 + k;
+    w = -(w + (slope0 + slope1) * change);
+    u += change;
+}
+
+// Verlet, made exact: many equal steps. difference is u - uOld. a = 1 / U of the pin.
+void ExactLeap(inout float u, inout float difference, float rayLevel, float a)
+{
+    float s = 1.0 / (1.0 - a * u);
+    difference += 2.0 * a * (u * (3.0 * u - 2.0) + a * (2.0 * rayLevel - u * u * u)) * s * s;
+    u += difference;
+}
+</code></pre>
+<p>Begin a ray with one <code>ExactStep</code>. It gives the first <code>difference</code>. Then use <code>ExactLeap</code> for the other steps. For a single step of a special size, for example right onto the disk, use <code>ExactStep</code> with its own pin.</p>
+<p>One thing to look out for: a ray that falls in reaches the center at some step, and the formula carries it through to the other side. So stop as soon as $u$ is larger than 1 or, for a ray that has to fall in, as soon as it gets smaller again.</p>
+
+<details class="worked"><summary>Where does <code>change</code> come from?</summary>
+<p><b>Step 1.</b> Split the slope: $m = m_0 + \mu$ with $m_0 = \frac WU$. Then $\mu = \frac{W - w}{U - u} - \frac WU = \frac{UW - Uw - UW + uW}{U\,(U - u)} = \frac{m_0u - w}{U - u}$.</p>
+<p><b>Step 2.</b> Square the first part: $m_0^2 = \frac{W^2}{U^2} = \frac{U^3 - U^2 + 1/b^2}{U^2} = U - 1 + k$ with $k = \frac{1}{b^2U^2}$. The large number $U$ is now visible, and we can cancel it by hand.</p>
+<p><b>Step 3.</b> $u_{\text{new}} - u = m_0^2 + 2m_0\mu + \mu^2 + 1 - 2u - U = k - 2u + 2m_0\mu + \mu^2$.</p>
+<p><b>Step 4.</b> Put $-2u$ and $2m_0\mu$ over the same denominator: $\frac{2\left(m_0^2u - m_0w - uU + u^2\right)}{U - u} = \frac{2\left(u\,(u - 1 + k) - m_0w\right)}{U - u}$. In the last step we used step 2 once more. Now all numbers are small.</p>
+</details>
+
+<h2 id="10">10. Why does this exist, and where not?</h2>
+
+<p>Curves of the form $w^2 = u^3 + \dots$ are called <b>elliptic curves</b>. On them, the ruler and the mirror are a way to "add" two points. Leonhard Euler found the first rules of this kind in the 1750s, and a hundred years later Karl Weierstrass gave them the form that is used today. The path of light is a sum: every step adds the pin to the ray. Gary Gibbons and Mike Vyska worked this out for black holes in 2012.</p>
+<p>In cryptography, the curve is the same kind. There, $u$ and $w$ are not places but whole numbers with about 77 digits, and one adds the same pin to itself a huge number of times. Everyone can do this forward. But nobody knows how to find out from the result <b>how many</b> steps it were. This number is the secret key.</p>
+<p>For a black hole that <b>rotates</b>, our curve is not enough. There, the distance and the angle to the axis swing at the same time, each with its own curve, and the angle around the axis has to be added up separately. There are exact formulas for this, too, but they are long and slow. In that case, RK4 or Dormand–Prince is the better choice. And if there is an electric charge or a wormhole, the curve has a different form again.</p>
+
+<h2 id="11">11. Check yourself</h2>
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>Do a second step from $\left(\frac49, -\frac1{27}\right)$ with the pin $\left(1, -\frac13\right)$ and $b = 3$. What does the result mean?</summary>
+<p><b>Answer:</b> $u = -0.16$. The ray has left.</p>
+<p><b>Step 1.</b> $m = \frac{-\frac13 + \frac1{27}}{1 - \frac49} = \frac{-\frac8{27}}{\frac59} = -\frac{8}{15} = -0.5333$.</p>
+<p><b>Step 2.</b> $u_{\text{new}} = 0.2844 + 1 - 0.4444 - 1 = -0.16$, exactly $-\frac4{25}$.</p>
+<p><b>Step 3.</b> A negative $u$ is beyond infinity. Two steps are 307°, but the ray with $b = 3$ leaves already after 279°.</p>
+</details>
+
+<details class="worked"><summary>The ray is at $(u, w)$. How do you make a step backwards with the same pin?</summary>
+<p><b>Answer:</b> change the sign of $w$, do a normal step, and change the sign again.</p>
+<p>(<a href="#7">Section 7</a>) A ray with $-w$ runs along the same path in the other direction. So a step forward for it is a step back for us.</p>
+</details>
+
+<details class="worked"><summary>About where is the pin for a step of $d = 0.2$?</summary>
+<p><b>Answer:</b> at $U = 100.33$ and $W = -1000$.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>): $U = \frac4{d^2} + \frac13 + \dots$ and $W = -\frac8{d^3} + \dots$</p>
+<p><b>Step 1.</b> $\frac{4}{0.04} + 0.33 = 100.33$. The next term is only 0.0007.</p>
+<p><b>Step 2.</b> $-\frac{8}{0.008} = -1000$.</p>
+<p><b>Check:</b> $U^3 - U^2 = 1009933 - 10066 = 999867$, and its root is 999.9. It fits.</p>
+</details>
+
+<details class="worked"><summary>Why can we not use this for a planet around the Sun, too?</summary>
+<p><b>Answer:</b> we can, but there is no need.</p>
+<p>For Newton's gravity the law is $u'' = -u + \text{a constant}$. This is a spring, and its solution is a cosine. The exact step is then just the formula for $\cos(\phi + d)$. For light around a black hole there is no such simple function. The ruler replaces it.</p>
+</details>
+
+<h2 id="12">12. Takeaways</h2>
+<ul>
+<li>The pairs $(u, u')$ of a ray lie on the curve $w^2 = u^3 - u^2 + \frac1{b^2}$.</li>
+<li>A line through the ray and a fixed pin, the third point, the mirror: this is a step of a fixed angle, <b>without any error</b>.</li>
+<li>The pin is the place of a path that comes from the center, after the angle of the step. A short series gives it, once per ray.</li>
+<li>One step forward plus one step back gives <b>Verlet with a correction</b>. In this form it also works in 32 bit, and it is the fastest method of the chapter.</li>
+<li>It works for black holes without rotation. It is no help where the steps have to be small for another reason, such as a cloudy disk.</li>
+</ul>
+
+<p class="small">References: G. W. Gibbons and M. Vyska, "The application of Weierstrass elliptic functions to Schwarzschild null geodesics", <i>Classical and Quantum Gravity</i> 29, 065016 (2012), arXiv:1110.6508. J. H. Silverman and J. T. Tate, <i>Rational Points on Elliptic Curves</i>, 2nd ed., Springer (2015), chapter I. The times and errors were measured for this lesson.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_25_taylor_steps.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A25 — Taylor steps: as many orders as you like</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_27_integrator_race.html" rel="next">A27 — The race: which method for light? <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/integrators.js"></script>
+<script src="assets/fragview.js"></script>
+<script>
+function crvCube(u, E) {
+  return u * u * u - u * u + E;
+}
+
+// The curve w^2 = u^3 - u^2 + E as two pieces: the bend of the ray, and the branch near the hole.
+function crvPieces(s, E, uMax) {
+  var lo = 0;
+  var hi = 2 / 3;
+  var k;
+  for (k = 0; k < 60; k++) {
+    var m = 0.5 * (lo + hi);
+    if (crvCube(m, E) > 0) {
+      lo = m;
+    } else {
+      hi = m;
+    }
+  }
+  var turn = lo;
+  lo = 2 / 3;
+  hi = 1;
+  for (k = 0; k < 60; k++) {
+    var q = 0.5 * (lo + hi);
+    if (crvCube(q, E) > 0) {
+      hi = q;
+    } else {
+      lo = q;
+    }
+  }
+  var bend = [];
+  var near = [];
+  var i;
+  for (i = -80; i <= 80; i++) {
+    var a = i / 80;
+    var u = -0.12 + (turn + 0.12) * (1 - a * a);
+    bend.push([s.x(u), s.y(Math.sign(-a) * Math.sqrt(Math.max(0, crvCube(u, E))))]);
+    var v = hi + (uMax - hi) * a * a;
+    near.push([s.x(v), s.y(Math.sign(-a) * Math.sqrt(Math.max(0, crvCube(v, E))))]);
+  }
+  return { bend: bend, near: near, turn: turn };
+}
+
+function crvGraph(svg, box, title, E) {
+  var s = pnGraph(svg, box, title, -0.12, 1.32, -0.85, 0.85, [0, 0.5, 1], [-0.5, 0, 0.5], '*u*');
+  fgLine(svg, box.x, s.y(0), box.x + box.w, s.y(0), 'var(--axis)', 1.2);
+  fgLine(svg, s.x(0), box.y, s.x(0), box.y + box.h, 'var(--axis)', 1.2);
+  pnHint(svg, box.x + 4, box.y + 12, '*w*');
+  var g = pnClip(svg, svg.id + 'Clip', box.x, box.y, box.w, box.h);
+  var p = crvPieces(s, E, 1.5);
+  fgPath(g, p.near, { stroke: 'var(--muted)', width: 2 });
+  fgPath(g, p.bend, { stroke: 'var(--gold)', width: 2.8 });
+  s.g = g;
+  return s;
+}
+
+// The ray with the direction to the incoming light on the right, and the panel for it.
+function crvRay(svg, x, y, scale, E) {
+  var v = pnOwn(x, y, scale);
+  var start = { u: 1e-6, w: Math.sqrt(E), E: E };
+  var total = inEnd(start.u, start.w);
+  fgPath(svg, inPixels(v, inFine({ u: 0.02, w: Math.sqrt(crvCube(0.02, E)), E: E }, 0.001), 60), { stroke: 'none' });
+  var pts = [];
+  var i;
+  for (i = 0; i <= 400; i++) {
+    var phi = total * i / 400;
+    var u = inTrue(start, phi).u;
+    if (u > 0.045) {
+      pts.push([pnX(v, Math.cos(phi) / u), pnY(v, Math.sin(phi) / u)]);
+    }
+  }
+  fgPath(svg, pts, { stroke: 'var(--gold)', width: 2.6 });
+  pnHole(svg, v);
+  v.total = total;
+  v.start = start;
+  return v;
+}
+
+function crvPoint(svg, v, phi, color, radius) {
+  var u = inTrue(v.start, phi).u;
+  if (!(u > 0.045)) {
+    return null;
+  }
+  fgLine(svg, pnX(v, 0), pnY(v, 0), pnX(v, Math.cos(phi) / u), pnY(v, Math.sin(phi) / u), color, 1.4, { dash: '4 4' });
+  fgCircle(svg, pnX(v, Math.cos(phi) / u), pnY(v, Math.sin(phi) / u), radius || 6, { fill: color });
+  return u;
+}
+
+// ---------------------------------------------------------------- Figure 1: the curve and the ray
+
+function curDraw() {
+  var svg = document.getElementById('curFig');
+  var W = pnFree(svg, 350);
+  var E = 1 / 9;
+  var box = { x: 44, y: 32, w: W * 0.52 - 60, h: 276, left: 0 };
+  var s = crvGraph(svg, box, 'The allowed pairs for *b* = 3', E);
+  var side = W * 0.55;
+  pnSay(svg, side, 17, 'The ray in its plane', 'var(--ink)', 'start', 14.5);
+  var g = pnClip(svg, 'curPlane', side, 26, W - side, 316);
+  var v = crvRay(g, side + 120, 210, 26, E);
+  var marks = [[0.6, 'A'], [v.total / 2, 'B'], [v.total - 0.6, 'C']];
+  var i;
+  for (i = 0; i < 3; i++) {
+    var p = inTrue(v.start, marks[i][0]);
+    fgCircle(svg, s.x(p.u), s.y(p.w), 5.5, { fill: 'var(--ink)' });
+    pnNote(svg, s, p.u, p.w, i === 1 ? -14 : 10, i === 0 ? -10 : i === 1 ? 5 : 20, marks[i][1], 'var(--ink)', i === 1 ? 'end' : 'start');
+    var x = Math.cos(marks[i][0]) / p.u;
+    var y = Math.sin(marks[i][0]) / p.u;
+    fgCircle(g, pnX(v, x), pnY(v, y), 5.5, { fill: 'var(--ink)' });
+    pnLabel(g, v, x, y, i === 1 ? -10 : 12, i === 0 ? -8 : i === 1 ? -8 : 6, marks[i][1], 'var(--ink)', 15, i === 1 ? 'end' : 'start', 700);
+  }
+  pnNote(svg, s, 0.08, 0.5, 0, 0, 'on the way in', 'var(--gold)');
+  pnNote(svg, s, 0.08, -0.55, 0, 0, 'on the way out', 'var(--gold)');
+  pnNote(svg, s, 1.0, 0, 0, 5, 'close to the hole', 'var(--muted)');
+  pnSay(g, W - 6, 46, 'light comes from here', 'var(--gold)', 'end', 13);
+}
+
+// ---------------------------------------------------------------- Figure 2: the ruler
+
+// The pin for large steps: the pin of half the angle, moved on by one step with itself (the line is then the tangent).
+function rulPin(E, d) {
+  var p = inFar(E, d / 2);
+  var m = (3 * p.U * p.U - 2 * p.U) / (2 * p.W);
+  var u = m * m + 1 - 2 * p.U;
+  return { U: u, W: -(p.W + m * (u - p.U)) };
+}
+
+function rulFmtA(v) {
+  return v + '% of the way';
+}
+
+function rulFmtD(v) {
+  return v.toFixed(2) + '°';
+}
+
+function rulFmtB(v) {
+  return v.toFixed(2);
+}
+
+function rulNum(v) {
+  return pnMinus(v.toFixed(4));
+}
+
+function rulDraw() {
+  var svg = document.getElementById('rulFig');
+  var W = pnFree(svg, 370);
+  var b = fgValue('rulB');
+  var E = 1 / (b * b);
+  var d = fgValue('rulD') * Math.PI / 180;
+  var box = { x: 44, y: 32, w: W * 0.55 - 60, h: 300, left: 0 };
+  var s = crvGraph(svg, box, 'The ruler on the curve', E);
+  var side = W * 0.58;
+  pnSay(svg, side, 17, 'The step in the plane', 'var(--ink)', 'start', 14.5);
+  var g = pnClip(svg, 'rulPlane', side, 26, W - side, 340);
+  var v = crvRay(g, side + 120, 220, 26, E);
+  var phi = v.total * fgValue('rulA') / 100;
+  var p = phi === 0 ? { u: 0, w: Math.sqrt(E) } : inTrue(v.start, phi);
+  var pin = rulPin(E, d);
+  var m = (pin.W - p.w) / (pin.U - p.u);
+  var u = m * m + 1 - p.u - pin.U;
+  var third = p.w + m * (u - p.u);
+  fgLine(s.g, s.x(p.u - 0.4), s.y(p.w - 0.4 * m), s.x(pin.U + 0.4), s.y(pin.W + 0.4 * m), 'var(--blue)', 2);
+  fgLine(s.g, s.x(u), s.y(third), s.x(u), s.y(-third), 'var(--teal)', 2, { dash: '4 4' });
+  fgCircle(s.g, s.x(u), s.y(third), 5.5, { fill: 'var(--card)', stroke: 'var(--teal)', width: 2.2 });
+  fgCircle(s.g, s.x(p.u), s.y(p.w), 6.5, { fill: 'var(--gold)' });
+  fgCircle(s.g, s.x(pin.U), s.y(pin.W), 6.5, { fill: 'var(--red)' });
+  fgCircle(s.g, s.x(u), s.y(-third), 6.5, { fill: 'var(--teal)' });
+  pnNote(svg, s, pin.U, pin.W, 0, 24, 'pin', 'var(--red)', 'middle');
+  if (phi > 0) {
+    crvPoint(g, v, phi, 'var(--gold)', 6.5);
+  }
+  if (u > 0) {
+    crvPoint(g, v, phi + d, 'var(--teal)', 6.5);
+  }
+  document.getElementById('rulRead').innerHTML =
+    inDuelRow('before: *u*, *w*'.replace(/\*/g, ''), rulNum(p.u) + ', ' + rulNum(p.w)) +
+    inDuelRow('pin: U, W', rulNum(pin.U) + ', ' + rulNum(pin.W)) +
+    inDuelRow('slope m of the line', rulNum(m)) +
+    inDuelRow('after: u, w', rulNum(u) + ', ' + rulNum(-third) + (u < 0 ? ' (it has left)' : ''));
+}
+
+// ---------------------------------------------------------------- Figure 3: four steps of 60 degrees
+
+function fouDraw() {
+  var svg = document.getElementById('fouFig');
+  var W = pnFree(svg, 400);
+  var E = 16 / 225;
+  var d = 1.0470872;
+  var v = pnOwn(W * 0.40, 262, 38);
+  var g = pnClip(svg, 'fouClip', 0, 0, W, 400);
+  var k;
+  var i;
+  for (k = 0; k <= 4; k++) {
+    pnLine(g, v, 0, 0, 14 * Math.cos(k * d), 14 * Math.sin(k * d), 'var(--grid)', 1.4);
+  }
+  var start = { u: 1e-7, w: 4 / 15, E: E };
+  var pts = [];
+  for (i = 1; i < 300; i++) {
+    var phi = 4.11 * i / 300;
+    var u = inTrue(start, phi).u;
+    if (u > 0.05) {
+      pts.push([pnX(v, Math.cos(phi) / u), pnY(v, Math.sin(phi) / u)]);
+    }
+  }
+  fgPath(g, pts, { stroke: 'var(--ink)', width: 2, dash: '6 5' });
+  pnHole(g, v);
+  var sets = [['verlet', 'var(--green)', 'Verlet', 5], ['rk4', 'var(--blue)', 'RK4', 6.5], ['exact', 'var(--teal)', 'exact step', 4.5]];
+  for (i = 0; i < 3; i++) {
+    var path = inPath(sets[i][0], { u: 0, w: 4 / 15, E: E }, d, 3);
+    for (k = 1; k <= 3; k++) {
+      fgCircle(g, pnX(v, Math.cos(k * d) / path[k].u), pnY(v, Math.sin(k * d) / path[k].u), sets[i][3], { fill: sets[i][1] });
+    }
+    pnSay(svg, W - 170, 300 + i * 26, sets[i][2], sets[i][1]);
+    fgCircle(svg, W - 184, 295 + i * 26, 5.5, { fill: sets[i][1] });
+  }
+  pnLabel(g, v, 4.167 * Math.cos(d), 4.167 * Math.sin(d), 6, -14, '4.167', 'var(--teal)', 14, 'start', 700);
+  pnLabel(g, v, 3.083 * Math.cos(2 * d), 3.083 * Math.sin(2 * d), -12, -8, '3.083', 'var(--teal)', 14, 'end', 700);
+  pnLabel(g, v, -4.397, 0, -14, -8, '4.397', 'var(--teal)', 14, 'end', 700);
+  pnLabel(g, v, 9 * Math.cos(0), 0, 0, -8, 'the light comes from this side, infinitely far away', 'var(--muted)', 13, 'middle');
+}
+
+// ---------------------------------------------------------------- Figure 4: the picture
+
+var pic = { v: null, how: 2, view: 0 };
+
+var PIC_CODE = IN_LIB + '\n' + IN_PICTURE + '\n' + [
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let c = inPicture(ndc, i32(u.how + 0.5), u.longest);',
+  '  if (u.view < 0.5) { return c; }',
+  '  return 5.0 * abs(c - inPicture(ndc, 2, 0.35));',
+  '}'
+].join('\n');
+
+function picFmt(v) {
+  return v + '°';
+}
+
+function picUpdate() {
+  if (pic.v) {
+    pic.v.set({ how: pic.how, view: pic.view, longest: fgValue('picD') * Math.PI / 180 });
+  }
+}
+
+function picHow(k) {
+  pic.how = k;
+  picUpdate();
+}
+
+function picView(k) {
+  pic.view = k;
+  picUpdate();
+}
+
+// ---------------------------------------------------------------- Figure 5: Verlet and the exact pull, and the digits
+
+var PUL_D2 = 1.0470872 * 1.0470872;
+
+function pulVerlet(u) {
+  return PUL_D2 * inF(u);
+}
+
+function pulExact(u) {
+  var A = 0.25;
+  var E = 16 / 225;
+  return 2 * A * (u * (3 * u - 2) + A * (2 * E - u * u * u)) / ((1 - A * u) * (1 - A * u));
+}
+
+function pulDraw() {
+  var svg = document.getElementById('pulFig');
+  var W = pnFree(svg, 340);
+  var box = { x: 54, y: 36, w: W * 0.5 - 84, h: 250, left: 0 };
+  var s = pnGraph(svg, box, 'The change of the difference', 0, 0.4, -0.2, 0.02, [0, 0.1, 0.2, 0.3, 0.4], [-0.2, -0.1, 0], '*u*');
+  fgPath(svg, pnCurve(s, pulVerlet, 0, 0.4), { stroke: 'var(--green)', width: 2.6 });
+  fgPath(svg, pnCurve(s, pulExact, 0, 0.4), { stroke: 'var(--teal)', width: 2.6 });
+  fgCircle(svg, s.x(0.24), s.y(-0.1684), 5.5, { fill: 'var(--green)' });
+  fgCircle(svg, s.x(0.24), s.y(-0.15567), 5.5, { fill: 'var(--teal)' });
+  pnNote(svg, s, 0.24, -0.1684, -12, 18, 'Verlet: −0.1684', 'var(--green)', 'end');
+  pnNote(svg, s, 0.24, -0.15567, 6, -14, 'exact: −0.1557', 'var(--teal)', 'start');
+  var b2 = { x: W * 0.5 + 56, y: 36, w: W * 0.5 - 76, h: 250 };
+  pnSay(svg, W * 0.5 + 8, 17, '', 'var(--ink)');
+  var g = inLogGraph(svg, b2, {
+    x0: 0.02, x1: 0.5, y0: 5e-5, y1: 3, xTicks: [0.025, 0.05, 0.1, 0.2, 0.4], yTicks: [1e-4, 1e-3, 1e-2, 1e-1, 1],
+    xFmt: String, xLabel: 'step in the angle', yLabel: 'error in pixels, 32 bit'
+  });
+  inLogLine(svg, g, [[0.025, 0.85], [0.05, 0.30], [0.1, 0.056], [0.2, 0.033], [0.4, 2.3e-3]], 'var(--red)', { text: 'ruler', at: 1, dx: 12, dy: -6, anchor: 'start' });
+  inLogLine(svg, g, [[0.025, 2.0e-4], [0.05, 1.2e-4], [0.1, 1.0e-4], [0.2, 9.8e-5], [0.4, 1.0e-4]], 'var(--teal)', { text: 'Verlet, made exact', at: 2, dx: 0, dy: -12, anchor: 'middle' });
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('curBox'), curDraw);
+  fgRange('rulA', rulFmtA, rulDraw);
+  fgRange('rulD', rulFmtD, rulDraw);
+  fgRange('rulB', rulFmtB, rulDraw);
+  fgOnResize(document.getElementById('rulBox'), rulDraw);
+  fgOnResize(document.getElementById('fouBox'), fouDraw);
+  fgOnResize(document.getElementById('pulBox'), pulDraw);
+  pic.v = new FragView(document.getElementById('picHost'), {
+    aspect: 16 / 9, code: PIC_CODE, uniforms: ['how', 'view', 'longest'], values: { how: 2, view: 0, longest: 45 * Math.PI / 180 },
+    camera: { yaw: 0.3, pitch: 0.12, dist: 11, fov: 60, minDist: 4, maxDist: 30 }, accumulate: 24, exposure: 1.0
+  });
+  fgRange('picD', picFmt, picUpdate);
+  fgButtons(['picM0', 'picM1', 'picM2'], picHow, 2);
+  fgButtons(['picV0', 'picV1'], picView, 0);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

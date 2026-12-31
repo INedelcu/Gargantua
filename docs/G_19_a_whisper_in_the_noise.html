@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G19 — A whisper in the noise — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="G_18_the_chirp.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> G18 — The chirp</a>
+  <a class="toc" href="index.html#ch-G">Table of contents</a>
+  <a class="next" href="G_20_how_a_black_hole_rings.html" rel="next">G20 — How a black hole rings <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>A whisper in the noise</h1>
+<p class="sub">The strongest gravitational waves move the mirrors of a detector by a thousandth of a proton. The noise is often louder than this. How can we be sure that we heard something? With a very old trick: if you know what you are waiting for, you can hear it in almost any noise. All you need is to multiply and to add.</p>
+
+<p class="lead">This lesson is about the way from the wave to the news in the paper. First we build the ruler, then we search for the hidden song, and then we ask two and three ears where it came from. The search is a perfect job for a graphics card, so we write it as a compute shader.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Strength</b> (<a href="G_16_a_ripple_in_the_metric.html#5">G16</a>): $\varepsilon$ is about $10^{-21}$ for the strongest waves. A length $L$ changes by up to $\frac12\varepsilon L$.</li>
+<li><b>The chirp</b> (<a href="G_18_the_chirp.html#2">G18</a>): the tone rises faster and faster, and the mass decides how fast. So if we know the mass, we know the whole curve.</li>
+<li><b>Random numbers add up slowly</b>: a sum of $N$ random numbers around 0 grows only like $\sqrt N$. This is the reason why noise in a rendered picture goes down when we use more rays.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Multiply the noisy data with the curve that you expect and add everything up: the signal grows with the number of samples $N$, the noise only with $\sqrt N$, and the difference in the arrival times at several detectors tells you the direction.
+</div>
+
+<h2 id="1">1. A ruler made of light</h2>
+
+<p>A plus wave makes one direction longer and the other one shorter. So we need two rulers at a right angle, and we compare them. This is what LIGO does. It has two arms with a length of 4 km. A laser beam is split in two. One half runs into each arm, comes back from a mirror at the end, and then the two halves are put together again.</p>
+<p>Light is a wave too. Where two waves meet crest on crest, it is bright. Where a crest meets a trough, they cancel, and it is dark. The device is set up so that it is dark at the exit when both ways are equally long. If the ways differ by a part $d$ of a wave, the brightness is $\sin^2(180°\cdot d)$:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>difference of the ways, in waves</th><th>0</th><th>0.1</th><th>0.25</th><th>0.5</th></tr></thead>
+<tbody><tr><td>brightness at the exit</td><td>0</td><td>0.10</td><td>0.5</td><td>1</td></tr></tbody></table></div>
+
+<figure>
+<div class="svgfig" id="ifBox"><svg id="ifFig" role="img" aria-label="Left: a laser, a half-silvered mirror, two arms with mirrors, and the exit. Right: the two waves that meet at the exit and their sum."></svg></div>
+<div class="ctl">
+  <label>one way longer by <input id="ifD" type="range" min="0" max="1" step="0.01" value="0.1"> <b id="ifDOut"></b></label>
+</div>
+<figcaption>Figure 1. Left: the machine, seen from above (called an <b>interferometer</b>). Right: what meets at the exit. Without a difference, the two waves cancel.</figcaption>
+</figure>
+
+<p><b>How much do we have to see?</b> With $\varepsilon = 10^{-21}$ and $L = 4000$ m, one arm becomes longer by $\frac12\cdot10^{-21}\cdot4000 = 2\cdot10^{-18}$ m, and the other one shorter by the same amount. The difference is $4\cdot10^{-18}$ m. The light has a wavelength of about $10^{-6}$ m. So this is 4 millionths of a millionth of a wave.</p>
+<p>Two tricks help. First, extra mirrors let the light run to and fro about 300 times in each arm. This multiplies the difference by 600. We are at 2 billionths of a wave. Second, there is a lot of light: 700 watts hit the splitting mirror. These are $4\cdot10^{21}$ photons in each second. The more photons we count, the better we know the brightness.</p>
+
+<details class="worked"><summary>But if space is stretched, isn't the light stretched too?</summary>
+<p>This is a very good question. The light that is in the arm at this moment is stretched together with the arm. But the laser sends new light all the time, and this new light has its normal wavelength. It must run through an arm that is longer now, so it needs more time and comes back late. The detector compares arrival times. The light is not used as a ruler but as a <b>clock</b>.</p>
+<p>One trip of 4 km and back takes 0.027 ms. 300 trips take 8 ms. The wave needs 10 ms for one swing at 100 Hz, so the light stays in the arm for most of one swing, but not longer. This is why there is no use in even more trips.</p>
+</details>
+
+<h2 id="2">2. Everything shakes</h2>
+
+<p>The mirrors hang on glass threads, in the best vacuum that there is. Still they move. The ground shakes, because of waves in the ocean, trains, and wind. The atoms of the mirror tremble, because it is warm. And light comes in photons, at random moments.</p>
+<p>After a lot of work, what is left is random noise. In the good range of tones, it is about as large as the strongest signals, and much larger than most of them. If you look at the curve, you see nothing. So we need a better way than looking.</p>
+
+<h2 id="3">3. Multiply and add</h2>
+
+<p>We begin with a pattern of eight numbers that we want to find: $+1, -1, +1, +1, -1, +1, -1, -1$. Somebody sends it, but on the way, noise is added. The noise is about twice as strong as the pattern.</p>
+<div class="tablewrap"><table>
+<tbody>
+<tr><td><b>pattern</b></td><td>1</td><td>−1</td><td>1</td><td>1</td><td>−1</td><td>1</td><td>−1</td><td>−1</td><td></td></tr>
+<tr><td>noise</td><td>2</td><td>−1</td><td>−3</td><td>0</td><td>1</td><td>2</td><td>−2</td><td>1</td><td></td></tr>
+<tr><td><b>what we receive</b></td><td>3</td><td>−2</td><td>−2</td><td>1</td><td>0</td><td>3</td><td>−3</td><td>0</td><td></td></tr>
+<tr><td>received · pattern</td><td>3</td><td>2</td><td>−2</td><td>1</td><td>0</td><td>3</td><td>3</td><td>0</td><td><b>sum 10</b></td></tr>
+</tbody></table></div>
+<p>The sum is 10. Now we try a wrong pattern with the same received numbers:</p>
+<div class="tablewrap"><table>
+<tbody>
+<tr><td><b>wrong pattern</b></td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>−1</td><td>−1</td><td>1</td><td></td></tr>
+<tr><td>received · pattern</td><td>3</td><td>−2</td><td>−2</td><td>1</td><td>0</td><td>−3</td><td>3</td><td>0</td><td><b>sum 0</b></td></tr>
+</tbody></table></div>
+
+<figure>
+<div class="svgfig" id="muBox"><svg id="muFig" role="img" aria-label="Bars for the received numbers, for the products with the right pattern, which add up to 10, and for the products with the wrong pattern, which add up to 0."></svg></div>
+<figcaption>Figure 2. The two tables as bars. With the right pattern, most products point up.</figcaption>
+</figure>
+
+<p><b>Why does this work?</b> Without noise, each product is $1\cdot1$ or $(-1)\cdot(-1)$, so always $+1$. The eight products add up to 8. The noise is sometimes multiplied by $+1$ and sometimes by $-1$, so its products have random signs and mostly cancel. A sum of $N$ random numbers of size 2 is typically $2\sqrt N$.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>samples $N$</th><th>signal: $N$</th><th>noise: $2\sqrt N$</th><th>signal : noise</th></tr></thead>
+<tbody>
+<tr><td>8</td><td>8</td><td>5.7</td><td>1.4</td></tr>
+<tr><td>100</td><td>100</td><td>20</td><td>5</td></tr>
+<tr><td>10,000</td><td>10,000</td><td>200</td><td>50</td></tr>
+</tbody></table></div>
+<p>With enough samples, the signal always wins, no matter how weak it is. This method is called a <b>matched filter</b>. It was invented for radar in the 1940s. Your phone uses it too, to find the signals of the GPS satellites, which are far below the noise.</p>
+
+<h2 id="4">4. Find the chirp</h2>
+
+<p>Our pattern is now the chirp of the last lesson. We do not know when it comes. So we put the pattern at every possible place, multiply, add, and write down the result. We divide the sum by the size that pure noise would typically have. Then the numbers have a simple meaning: 1 is normal, 4 is very rare, and 8 never happens by accident.</p>
+
+<figure>
+<div class="svgfig" id="seBox"><svg id="seFig" role="img" aria-label="Above: noisy data with the pattern drawn over it. Below: the sum for each place of the pattern, with a high peak where the hidden chirp ends."></svg></div>
+<div class="ctl">
+  <label>place of the pattern <input id="seP" type="range" min="0.33" max="0.68" step="0.0005" value="0.4"> <b id="sePOut"></b></label>
+  <label>loudness of the hidden chirp <input id="seL" type="range" min="0" max="20" step="0.5" value="9"> <b id="seLOut"></b></label>
+</div>
+<div class="ctl">
+  <button id="seN" type="button">new noise</button>
+  <button id="seB" type="button">go to the best place</button>
+  <button id="seS" type="button">show what is hidden</button>
+</div>
+<div class="panel" id="seRead"></div>
+<figcaption>Figure 3. Gray: the data. Orange: the pattern, two black holes with 30 Suns each. Below: the sum for each place, divided by the typical size of pure noise.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Look at the gray curve and try to see the chirp. Then press "go to the best place" and "show what is hidden".</li>
+<li>Set the loudness to 4 and click "new noise" many times. Now and then, about once in eight times, the highest peak is at a wrong place.</li>
+<li>Set it to 0. There is still a highest peak, but it is only about 3. This is what pure noise does.</li>
+</ol>
+<p>The first signal, in 2015, had a value of 24. It was so loud that you can see it with your own eyes in the cleaned data. Most of the others cannot be seen at all.</p>
+
+<h2 id="5">5. Try all masses</h2>
+
+<p>We don't know the mass either. So we need many patterns, one for each mass. For the first signal, the computers used about 250,000 of them, because two different masses and the spins have to be tried. We take only one number, the mass of each of two equal holes. Then the search has two unknowns, the time and the mass, and the result is a <b>map</b>.</p>
+<p>Each point of the map is one sum with about a thousand products. There are 60,000 points. This is a lot of work for a processor, but every point can be computed alone, without the others. For a compute shader, it takes a blink.</p>
+
+<figure>
+<div id="maHost" role="img" aria-label="A map with time to the right and mass upward. Dark blue noise, and one bright spot where the hidden chirp is."></div>
+<div class="svgfig" id="maBox"><svg id="maFig" role="img" aria-label="Scale of the time below the map."></svg></div>
+<div class="ctl">
+  <button id="maN" type="button">hide a new chirp</button>
+  <button id="maS" type="button">show the answer</button>
+  <label>loudness <input id="maL" type="range" min="0" max="25" step="0.5" value="12"> <b id="maLOut"></b></label>
+</div>
+<div class="panel" id="maRead"></div>
+<figcaption>Figure 4. Live, computed on your graphics card. To the right: the moment when the holes meet. Upward: the mass of each hole, from 10 to 60 Suns. The brighter, the larger the sum.</figcaption>
+</figure>
+<p>Click into the map where you think the chirp is, and then show the answer. The bright spot is not a point but a tilted streak. A pattern that is a little too heavy is a little too short, and it fits best when it comes a little earlier or later. So the time and the mass are not known completely independently.</p>
+
+<details class="worked"><summary>What if the wave begins with a trough and not with a crest?</summary>
+<p>Then the sum would be negative, and for something in between, it could even be 0. So the program uses two patterns for each point: one with $\cos$ and one with $\sin$, which is shifted by a quarter of a wave. The two sums $A$ and $B$ are like the two legs of a right triangle. The length $\sqrt{A^2 + B^2}$ is the same for each start. This is what the map shows.</p>
+</details>
+
+<h2 id="6">6. Two ears against false alarms</h2>
+
+<p>Real noise is not perfect. A truck, a lightning strike or a bird can make a strange bump. Let us say that each detector has one false alarm per hour. That would be 24 "discoveries" per day. The solution is a second detector, far away. LIGO has two, in Hanford in the northwest and in Livingston in the southeast of the United States. A truck does not shake both.</p>
+<p>The straight line between them is 3000 km long. A wave needs at most</p>
+$$\frac{3000\text{ km}}{300\,000\text{ km/s}} = 10\text{ ms}$$
+<p>from one to the other. So a real signal must be in both detectors within 10 ms, before or after. This is a window of 20 ms. The chance that the second detector has a false alarm just in this window is</p>
+$$\frac{0.02\text{ s}}{3600\text{ s}} = \frac{1}{180\,000}.$$
+<p>So instead of one false alarm per hour, we have one in 180,000 hours, and this is <b>20 years</b>.</p>
+
+<figure>
+<div class="svgfig" id="faBox"><svg id="faFig" role="img" aria-label="Two rows with the false alarms of 24 hours. They never fall together. One pair in the middle falls together: this is a signal."></svg></div>
+<figcaption>Figure 5. One day in both detectors. Gray: false alarms, one per hour on average. Orange: an alarm that is in both at the same time.</figcaption>
+</figure>
+<p>The real search asks for more: the same mass must fit in both detectors, and the loudness counts too. For the first signal, the result was less than one false alarm in 200,000 years.</p>
+
+<details class="worked"><summary>How can anybody know what happens once in 200,000 years, after a few weeks of measuring?</summary>
+<p>With a clever trick. Shift the data of one detector by one second. Now no real wave can fit together anymore, so everything that still agrees is an accident. Then shift by two seconds, by three seconds, and so on. 16 days of data, used with many thousand shifts, are like many thousand times 16 days of pure accidents.</p>
+</details>
+
+<h2 id="7">7. Where did it come from?</h2>
+
+<p>The first signal arrived in Livingston, and 6.9 ms later in Hanford. Your two ears do the same thing with sound: the ear that is closer to the source hears it first.</p>
+<p>If the wave came exactly along the line between the two, the delay would be 10 ms. If it came from the side, it would be 0. In general, only the part of the way along the line counts: the delay is $10\text{ ms}\cdot\cos\theta$, where $\theta$ is the angle between the line and the direction to the source. So</p>
+$$\cos\theta = \frac{6.9}{10} = 0.69,\qquad\theta = 46°.$$
+
+<figure>
+<div class="svgfig" id="anBox"><svg id="anFig" role="img" aria-label="Two detectors on a line of 3000 kilometers. The wave fronts come at an angle of 46 degrees. The extra way to the second detector is 2070 kilometers."></svg></div>
+<figcaption>Figure 6. The first signal, to scale. When the wave is in Livingston, it still has 2070 km to go to Hanford.</figcaption>
+</figure>
+
+<p>This is only one angle. All directions with 46° from the line give the same delay, and they form a <b>ring</b> in the sky. We cannot say more with two arrival times. A third detector gives a second and a third ring, and they cross at only two points. Since 2017, there is Virgo in Italy.</p>
+
+<figure>
+<div id="skHost" role="img" aria-label="The Earth inside of a glass globe, the sky. Colored rings on the globe show the directions that fit to the measured delays. They cross at the source."></div>
+<div class="ctl">
+  <button id="skA" type="button">two detectors</button>
+  <button id="skB" type="button">three detectors</button>
+  <label>error of the times <input id="skE" type="range" min="0.05" max="1.5" step="0.05" value="0.5"> <b id="skEOut"></b></label>
+</div>
+<div class="ctl">
+  <label>source: around <input id="skU" type="range" min="-180" max="180" step="1" value="62"> <b id="skUOut"></b></label>
+  <label>up <input id="skV" type="range" min="-80" max="80" step="1" value="24"> <b id="skVOut"></b></label>
+</div>
+<div class="panel" id="skRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:#4d94ff"></i> Hanford and Livingston</span>
+  <span><i class="swatch" style="border-color:#ff9a3d"></i> Hanford and Virgo</span>
+  <span><i class="swatch" style="border-color:#4fd08a"></i> Livingston and Virgo</span>
+</div>
+<figcaption>Figure 7. Live. The globe is the sky, with the Earth in the center (much too large). On the Earth: the three detectors, and a light line where the wave is at the moment. The white mark is the source. The rings show all directions that fit to the measured delays.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>With two detectors, move the source along the blue ring. The delay does not change.</li>
+<li>Take three detectors and make the error small. The rings cross at two places, the source and its mirror image on the other side of the plane through the three detectors. The strengths in the three detectors tell which one is right.</li>
+<li>Look for places in the sky where the crossing is long and thin. There the detectors are bad at telling the direction.</li>
+</ol>
+
+<h2 id="8">8. August 17, 2017</h2>
+
+<p>On this day, everything came together. A chirp of two neutron stars could be heard for about 100 seconds. <b>1.7 seconds</b> after its end, the satellite Fermi saw a flash of gamma rays. LIGO and Virgo together found an area of 28 square degrees in the sky, about as large as 140 full Moons. The strength gave the distance (lesson <a href="G_18_the_chirp.html#6">G18</a>): about 130 million light years. So the astronomers needed to look only at a few dozen galaxies. <b>10.9 hours</b> after the signal, they found a new point of light in one of them, NGC 4993.</p>
+<p>It was the first time that people heard and saw the same event. The light showed that gold and other heavy atoms are made in such collisions.</p>
+
+<figure>
+<div class="svgfig" id="tiBox"><svg id="tiFig" role="img" aria-label="A time line with factors of 10: the chirp from 100 seconds before, gamma rays 1.7 seconds after, the light 10.9 hours after the merger."></svg></div>
+<figcaption>Figure 8. The day in seconds before and after the merger. Each step to the right is a factor of 10.</figcaption>
+</figure>
+
+<p>The 1.7 seconds also answer an old question: is gravity as fast as light? Both were on the way for 130 million years. This is $4\cdot10^{15}$ seconds. After this race, they arrived 1.7 seconds apart:</p>
+$$\frac{1.7}{4\cdot10^{15}} = 4\cdot10^{-16}.$$
+<p>If they started together, the two speeds are equal up to the 15th digit. Of course, the flash may have started a little later than the wave. But even with ten seconds, the result would hardly be worse. Many ideas for a different theory of gravity ended on this day.</p>
+
+<h2 id="9">9. A detector as large as our corner of the galaxy</h2>
+
+<p>The heaviest black holes, with billions of Suns, circle each other so slowly that one wave needs years. For such waves, 4 km are not enough. But nature gives us better clocks: pulsars (lesson <a href="G_13_a_neutron_star_shows_its_back.html">G13</a>). Some of them turn hundreds of times per second, as regular as the best clocks on the Earth. If a very long wave runs over the Earth, the ticks of the pulsars in one direction come a little early, and in another direction a little late.</p>
+<p>In 2023, after 15 years of listening to 67 pulsars, the project NANOGrav found the first strong hints of such a pattern, and other teams did too. It is probably the hum of all the pairs of giant black holes in the universe together.</p>
+
+<h2 id="10">10. The code</h2>
+
+<p>This is the kernel behind the map of figure 4. Each thread computes one point: it runs over the samples, makes the pattern on the fly, multiplies and adds.</p>
+<div class="codefile">MatchedFilter.compute</div>
+<pre class="language-hlsl"><code class="language-hlsl">#pragma kernel Search
+
+static const float kSampleRate = 2048.0;       // samples per second
+static const int   kPatternLength = 1024;      // we use the last half second of each chirp
+static const float kLightTimePerSun = 9.851e-6;    // r_s / c of the Sun, in seconds
+
+StructuredBuffer&lt;float&gt; g_Data;                // the noisy measurement
+RWTexture2D&lt;float&gt; g_Map;                      // x: time of the merger, y: mass
+uint2 g_MapSize;
+uint  g_DataLength;
+
+// cos and sin wave of a chirp, when this time is left. unit: r_s / c of one hole in seconds.
+float2 Chirp(float secondsLeft, float unit)
+{
+    float t = secondsLeft / unit + 2.34;       // stop where the ring begins (lesson G18)
+    float a = sqrt(sqrt(12.8 * t));
+    float angle = -3.2 * t / (a * sqrt(a));
+    float c, s;
+    sincos(angle, s, c);
+    return float2(c, s) / a;
+}
+
+[numthreads(8, 8, 1)]
+void Search(uint3 id : SV_DispatchThreadID)
+{
+    float x = (id.x + 0.5) / g_MapSize.x;
+    float y = (id.y + 0.5) / g_MapSize.y;
+    int   last = int(x * g_DataLength);        // the sample at which the holes meet
+    float unit = kLightTimePerSun * 10.0 * pow(6.0, y);    // 10 to 60 Suns
+
+    float2 sum = 0.0;
+    float  size = 0.0;
+
+    for (int i = 0; i &lt; kPatternLength; i++)
+    {
+        int k = last - i;
+        if (k &lt; 0)
+        {
+            break;
+        }
+        float2 pattern = Chirp(i / kSampleRate, unit);
+        sum  += g_Data[k] * pattern;
+        size += 0.5 * dot(pattern, pattern);
+    }
+
+    // Pure noise of the size 1 gives about 1 here (section 4).
+    g_Map[id.xy] = length(sum) / sqrt(max(size, 1e-6));
+}
+</code></pre>
+<p>In a real search, the noise is not equally strong for all tones. So the data are first divided by the typical noise of each tone. And instead of a sum for each time, one uses the Fourier transform (as in lesson <a href="G_09_photographing_a_shadow.html">G9</a>), which gives the sums for all times at once.</p>
+<p>And this is the function that paints the rings of figure 7:</p>
+<div class="codefile">SkyRing.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// How well the direction dir fits to a measured delay, from 0 to 1.
+// siteA, siteB: places of the detectors in km. delay: time at A minus time at B. Times in ms.
+float SkyRing(float3 dir, float3 siteA, float3 siteB, float delay, float error)
+{
+    const float kLightKmPerMs = 299.8;
+
+    // The detector that is further toward the source hears the wave earlier.
+    float expected = dot(dir, siteB - siteA) / kLightKmPerMs;
+    float miss = (expected - delay) / error;
+    return exp(-0.5 * miss * miss);
+}
+</code></pre>
+<p>For three detectors, multiply the results of the three pairs.</p>
+
+<h2 id="11">11. Check yourself</h2>
+
+<details class="worked"><summary>You receive 2, 1, −3, 0 and look for the pattern 1, 1, −1, −1. What is the sum?</summary>
+<p><b>Answer:</b> 6.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): multiply and add: $2 + 1 + 3 + 0$.</p>
+</details>
+
+<details class="worked"><summary>With 100 samples, the signal is 5 times as large as the noise. How many samples do you need for 10 times?</summary>
+<p><b>Answer:</b> 400.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): the ratio grows with $\sqrt N$, so twice the ratio needs four times the samples.</p>
+</details>
+
+<details class="worked"><summary>A signal reaches both LIGO detectors at exactly the same moment. Where can the source be?</summary>
+<p><b>Answer:</b> on the great circle in the sky that is at a right angle to the line between the detectors.</p>
+<p><b>The rule</b> (<a href="#7">section 7</a>): $\cos\theta = 0$, so $\theta = 90°$.</p>
+</details>
+
+<details class="worked"><summary>Two alarms, 15 ms apart, one in each LIGO detector, with the same mass. Is it a gravitational wave?</summary>
+<p><b>Answer:</b> no.</p>
+<p><b>The rule</b> (<a href="#6">section 6</a>): a wave needs at most 10 ms from one to the other.</p>
+</details>
+
+<details class="worked"><summary>Why does it help the search that we know the theory so well?</summary>
+<p><b>Answer:</b> because the filter works only with the right pattern. A pattern that runs out of step with the signal gives a sum close to 0.</p>
+<p><b>The rule</b> (sections <a href="#3">3</a> and <a href="#5">5</a>).</p>
+</details>
+
+<h2 id="12">12. Takeaways</h2>
+<ul>
+<li>An interferometer compares two arms with light. For $\varepsilon = 10^{-21}$, the difference is $4\cdot10^{-18}$ m, 4 millionths of a millionth of a light wave.</li>
+<li>Matched filter: multiply the data with the expected curve and add. The signal grows like $N$, the noise like $\sqrt N$.</li>
+<li>Unknown time and mass: try all of them. The result is a map, a perfect task for a compute shader.</li>
+<li>Two detectors that must agree within 10 ms turn one false alarm per hour into one in 20 years.</li>
+<li>One delay gives a ring in the sky, three detectors give two points.</li>
+<li>In 2017, gravity and light from the same event arrived 1.7 s apart after 130 million years. They are equally fast.</li>
+</ul>
+
+<p class="small">References: B. P. Abbott et al., "Observation of gravitational waves from a binary black hole merger", <i>Physical Review Letters</i> 116, 061102 (2016). B. P. Abbott et al., "GW170817: Observation of gravitational waves from a binary neutron star inspiral", <i>Physical Review Letters</i> 119, 161101 (2017). B. P. Abbott et al., "Multi-messenger observations of a binary neutron star merger", <i>The Astrophysical Journal Letters</i> 848, L12 (2017), <a href="https://arxiv.org/abs/1710.05833">arXiv:1710.05833</a>. B. P. Abbott et al., "Gravitational waves and gamma-rays from a binary neutron star merger: GW170817 and GRB 170817A", <i>The Astrophysical Journal Letters</i> 848, L13 (2017), <a href="https://arxiv.org/abs/1710.05834">arXiv:1710.05834</a>. G. Agazie et al., "The NANOGrav 15 yr data set: Evidence for a gravitational-wave background", <i>The Astrophysical Journal Letters</i> 951, L8 (2023), <a href="https://arxiv.org/abs/2306.16213">arXiv:2306.16213</a>. G. L. Turin, "An introduction to matched filters", <i>IRE Transactions on Information Theory</i> 6, 311 (1960).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="G_18_the_chirp.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> G18 — The chirp</a>
+  <a class="toc" href="index.html#ch-G">Table of contents</a>
+  <a class="next" href="G_20_how_a_black_hole_rings.html" rel="next">G20 — How a black hole rings <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/computeview.js"></script>
+<script>
+function g19Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+var SUN_TIME = 9.8510e-6;    // r_s / c of the Sun in seconds
+var MERGE = 2.34;            // the pattern stops here (lesson G18)
+var RATE = 2048;             // samples per second
+
+// The wave of two equal holes with the mass m (in Suns), when this many seconds are left.
+function chirpWave(left, m, sine) {
+  if (left < 0) {
+    return 0;
+  }
+  var t = left / (SUN_TIME * m) + MERGE;
+  var a = Math.pow(12.8 * t, 0.25);
+  var angle = -3.2 * t / (a * Math.sqrt(a));
+  return (sine ? Math.sin(angle) : Math.cos(angle)) / a;
+}
+
+// Random numbers around 0 with the typical size 1.
+var dice = { seed: 11 };
+
+function roll() {
+  dice.seed = (dice.seed * 1103515245 + 12345) % 2147483648;
+  return (dice.seed + 0.5) / 2147483648;
+}
+
+function noiseValue() {
+  return Math.sqrt(-2 * Math.log(roll())) * Math.cos(2 * Math.PI * roll());
+}
+
+// ---------------------------------------------------------------- Figure 1: the interferometer
+
+function ifDraw() {
+  var svg = document.getElementById('ifFig');
+  var W = pnFree(svg, 300);
+  var d = fgValue('ifD');
+  var bright = Math.pow(Math.sin(Math.PI * d), 2);
+  var cx = 122;
+  var cy = 210;
+  var i;
+  fgLine(svg, 52, cy, cx, cy, 'var(--red)', 3.4);
+  fgLine(svg, cx, cy, W * 0.44, cy, 'var(--orange)', 3);
+  fgLine(svg, cx, cy, cx, 36, 'var(--blue)', 3);
+  fgLine(svg, cx, cy, cx, 264, 'var(--red)', 3.4, { opacity: 0.12 + 0.88 * bright });
+  fgLine(svg, cx - 17, cy + 17, cx + 17, cy - 17, 'var(--ink)', 4);
+  pnRect(svg, 8, cy - 14, 44, 28, 'var(--ink)', 0.9);
+  pnOn(svg, 30, cy + 5, 'laser', 'var(--card)', 'middle', 12.5);
+  pnRect(svg, W * 0.44, cy - 20, 8, 40, 'var(--ink)', 1);
+  pnRect(svg, cx - 20, 28, 40, 8, 'var(--ink)', 1);
+  pnSay(svg, W * 0.29, cy - 10, '4 km', 'var(--orange)', 'middle');
+  pnSay(svg, cx + 10, 124, '4 km', 'var(--blue)', 'start');
+  pnSay(svg, cx + 28, 38, 'mirror', 'var(--muted)', 'start', 13);
+  pnSay(svg, W * 0.44 - 8, cy + 26, 'mirror', 'var(--muted)', 'end', 13);
+  fgCircle(svg, cx, 274, 11, { fill: 'var(--red)', fillOpacity: 0.06 + 0.94 * bright, stroke: 'var(--muted)', width: 1.4 });
+  pnSay(svg, cx + 18, 280, 'exit', 'var(--ink)', 'start');
+  var x0 = W * 0.54;
+  var x1 = W - 6;
+  var rows = [['from the first arm', 'var(--blue)', 52], ['from the second arm', 'var(--orange)', 138], ['together', 'var(--red)', 228]];
+  var k;
+  for (k = 0; k < 3; k++) {
+    var pts = [];
+    for (i = 0; i <= 240; i++) {
+      var p = 6 * Math.PI * i / 240;
+      var one = Math.sin(p);
+      var two = -Math.sin(p - 2 * Math.PI * d);
+      var v = k === 0 ? one : k === 1 ? two : one + two;
+      pts.push([x0 + (x1 - x0) * i / 240, rows[k][2] - 20 * v]);
+    }
+    fgLine(svg, x0, rows[k][2], x1, rows[k][2], 'var(--line)', 1.2);
+    fgPath(svg, pts, { stroke: rows[k][1], width: 2.6 });
+    pnSay(svg, x0, rows[k][2] - (k === 2 ? 44 : 26), rows[k][0] + (k === 2 ? ': brightness ' + bright.toFixed(2) : ''), rows[k][1], 'start', 13);
+  }
+}
+
+function ifFmt(v) {
+  return Number(v).toFixed(2) + ' waves';
+}
+
+// ---------------------------------------------------------------- Figure 2: multiply and add
+
+function muDraw() {
+  var svg = document.getElementById('muFig');
+  var W = pnFree(svg, 188);
+  var rows = [
+    { name: 'received', v: [3, -2, -2, 1, 0, 3, -3, 0], sum: '' },
+    { name: 'times the pattern', v: [3, 2, -2, 1, 0, 3, 3, 0], sum: 'sum 10' },
+    { name: 'times a wrong one', v: [3, -2, -2, 1, 0, -3, 3, 0], sum: 'sum 0' }
+  ];
+  var k;
+  var i;
+  var w = W / 3;
+  for (k = 0; k < 3; k++) {
+    var x0 = k * w + 8;
+    var step = (w - 34) / 8;
+    if (k > 0) {
+      fgLine(svg, k * w - 4, 10, k * w - 4, 176, 'var(--line)', 1.2);
+    }
+    pnSay(svg, x0, 16, rows[k].name, 'var(--ink)', 'start');
+    fgLine(svg, x0, 92, x0 + 8 * step, 92, 'var(--muted)', 1.4);
+    for (i = 0; i < 8; i++) {
+      var v = rows[k].v[i];
+      var color = k === 0 ? 'var(--muted)' : v > 0 ? 'var(--green)' : 'var(--red)';
+      pnRect(svg, x0 + (i + 0.14) * step, v > 0 ? 92 - 17 * v : 92, step * 0.72, Math.abs(17 * v), color, 0.85);
+      pnHint(svg, x0 + (i + 0.5) * step, v > 0 ? 92 - 17 * v - 5 : 92 - 17 * v + 14 + (v === 0 ? -19 : 0), pnMinus(v), 'middle');
+    }
+    if (rows[k].sum) {
+      pnSay(svg, x0 + 4 * step, 178, rows[k].sum, k === 1 ? 'var(--green)' : 'var(--red)', 'middle', 16);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: slide the pattern over the data
+
+var SE_N = 1434;             // 0.7 seconds
+var SE_LEN = 614;            // 0.3 seconds
+var se = { noise: [], pattern: [], hidden: 1050, sums: [], best: 0, show: false };
+
+function seNoise() {
+  var i;
+  se.noise = [];
+  for (i = 0; i < SE_N; i++) {
+    se.noise.push(noiseValue());
+  }
+  se.hidden = Math.round(RATE * (0.42 + 0.22 * roll()));
+}
+
+function sePattern() {
+  var i;
+  var size = 0;
+  se.pattern = [];
+  for (i = 0; i < SE_LEN; i++) {
+    var v = chirpWave(i / RATE, 30, false);
+    se.pattern.push(v);
+    size += v * v;
+  }
+  for (i = 0; i < SE_LEN; i++) {
+    se.pattern[i] /= Math.sqrt(size);
+  }
+}
+
+function seData(i) {
+  var back = se.hidden - i;
+  return se.noise[i] + (back >= 0 && back < SE_LEN ? fgValue('seL') * se.pattern[back] : 0);
+}
+
+function seSum(data, last) {
+  var s = 0;
+  var i;
+  for (i = 0; i < SE_LEN && last - i >= 0; i++) {
+    s += data[last - i] * se.pattern[i];
+  }
+  return s;
+}
+
+function seDraw() {
+  var svg = document.getElementById('seFig');
+  var W = pnFree(svg, 372);
+  var data = [];
+  var i;
+  for (i = 0; i < SE_N; i++) {
+    data.push(seData(i));
+  }
+  se.sums = [];
+  se.best = 676;
+  for (i = 676; i <= 1394; i++) {
+    se.sums[i] = seSum(data, i);
+    if (se.sums[i] > se.sums[se.best]) {
+      se.best = i;
+    }
+  }
+  var place = Math.round(fgValue('seP') * RATE);
+  var top = { left: 6, x: 40, y: 24, w: W - 52, h: 150 };
+  var low = { left: 6, x: 40, y: 210, w: W - 52, h: 122 };
+  var s = pnGraph(svg, top, '', 0, 0.7, -4.4, 4.4, [], [], '');
+  pnSay(svg, 6, 14, 'the data', 'var(--ink)', 'start');
+  var pts = [];
+  for (i = 0; i < SE_N; i++) {
+    pts.push([s.x(i / RATE), s.y(data[i])]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--faint)', width: 1 });
+  if (se.show) {
+    pts = [];
+    for (i = 0; i < SE_LEN; i++) {
+      pts.push([s.x((se.hidden - i) / RATE), s.y(fgValue('seL') * se.pattern[i])]);
+    }
+    fgPath(svg, pts, { stroke: 'var(--green)', width: 4 });
+  }
+  pts = [];
+  for (i = 0; i < SE_LEN; i++) {
+    pts.push([s.x((place - i) / RATE), s.y(12 * se.pattern[i])]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--orange)', width: 2 });
+  s = pnGraph(svg, low, '', 0, 0.7, -10, 20, [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7], [-10, 0, 10, 20], 'seconds');
+  pnSay(svg, 6, 195, 'the sum, compared with pure noise', 'var(--ink)', 'start');
+  fgLine(svg, s.x(0), s.y(0), s.x(0.7), s.y(0), 'var(--line)', 1.2);
+  pts = [];
+  for (i = 676; i <= 1394; i++) {
+    pts.push([s.x(i / RATE), s.y(fgClamp(se.sums[i], -10, 20))]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 1.8 });
+  fgLine(svg, s.x(place / RATE), top.y, s.x(place / RATE), low.y + low.h, 'var(--orange)', 1.3, { dash: '4 4' });
+  fgCircle(svg, s.x(place / RATE), s.y(fgClamp(se.sums[place], -10, 20)), 6, { fill: 'var(--orange)', stroke: 'var(--card)', width: 1.5 });
+  document.getElementById('seRead').innerHTML =
+    g19Row('sum at this place', pnMinus(se.sums[place].toFixed(1))) +
+    g19Row('largest sum', se.sums[se.best].toFixed(1) + ' at ' + (se.best / RATE).toFixed(3) + ' s') +
+    g19Row('the hidden chirp ends at', se.show ? (se.hidden / RATE).toFixed(3) + ' s' : 'secret') +
+    g19Row('result', se.sums[se.best] < 5 ? 'could be pure noise' : 'this is a signal');
+}
+
+function seNew() {
+  seNoise();
+  seDraw();
+}
+
+function seBest() {
+  document.getElementById('seP').value = String(se.best / RATE);
+  document.getElementById('sePOut').textContent = seFmt(se.best / RATE);
+  seDraw();
+}
+
+function seShow() {
+  se.show = !se.show;
+  document.getElementById('seS').textContent = se.show ? 'hide it again' : 'show what is hidden';
+  seDraw();
+}
+
+function seFmt(v) {
+  return Number(v).toFixed(3) + ' s';
+}
+
+function loudFmt(v) {
+  return Number(v).toFixed(1);
+}
+
+// ---------------------------------------------------------------- Figure 4: the map
+
+var MAP_W = 384;
+var MAP_H = 160;
+
+var MAP_COMPUTE = [
+  'fn chirp(left: f32, unit: f32) -> vec2f {',
+  '  let t = left / unit + 2.34;',
+  '  let a = sqrt(sqrt(12.8 * t));',
+  '  let angle = -3.2 * t / (a * sqrt(a));',
+  '  return vec2f(cos(angle), sin(angle)) / a;',
+  '}',
+  '@compute @workgroup_size(16, 1) fn search(@builtin(global_invocation_id) id: vec3u) {',
+  '  let row = id.y * 8u + u32(u.turns);',
+  '  if (id.x >= 384u || row >= 160u) { return; }',
+  '  let last = i32((f32(id.x) + 0.5) / 384.0 * 2048.0);',
+  '  let unit = 9.851e-6 * 10.0 * pow(6.0, (f32(row) + 0.5) / 160.0);',
+  '  var sum = vec2f(0.0);',
+  '  var size = 0.0;',
+  '  for (var i = 0; i < 1024; i++) {',
+  '    let k = last - i;',
+  '    if (k < 0) { break; }',
+  '    let p = chirp(f32(i) / 2048.0, unit);',
+  '    sum += measured[k] * p;',
+  '    size += 0.5 * dot(p, p);',
+  '  }',
+  '  result[row * 384u + id.x] = length(sum) / sqrt(max(size, 1e-6));',
+  '}'
+].join('\n');
+
+var MAP_CODE = [
+  'fn at(x: i32, y: i32) -> f32 { return result[clamp(y, 0, 159) * 384 + clamp(x, 0, 383)]; }',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let q = 0.5 * (ndc + 1.0);',
+  '  let g = q * vec2f(384.0, 160.0) - 0.5;',
+  '  let i = vec2i(floor(g));',
+  '  let f = fract(g);',
+  '  let v = mix(mix(at(i.x, i.y), at(i.x + 1, i.y), f.x), mix(at(i.x, i.y + 1), at(i.x + 1, i.y + 1), f.x), f.y);',
+  '  let t = clamp(v / 12.0, 0.0, 1.0);',
+  '  var c = mix(vec3f(0.03, 0.05, 0.13), vec3f(0.10, 0.28, 0.62), smoothstep(0.05, 0.40, t));',
+  '  c = mix(c, vec3f(0.98, 0.55, 0.12), smoothstep(0.35, 0.70, t));',
+  '  c = mix(c, vec3f(1.0, 0.97, 0.88), smoothstep(0.70, 1.0, t));',
+  '  let w = vec2f(2.0 * u.aspect, 2.0) / u.resY;',
+  '  for (var k = 2; k < 6; k++) {',
+  '    let y = log(f32(k)) / log(6.0);',
+  '    c = mix(c, vec3f(0.7, 0.8, 1.0), 0.22 * (1.0 - smoothstep(0.4, 1.1, abs(q.y - y) * u.resY)));',
+  '  }',
+  '  let s = (q - vec2f(u.markX, u.markY)) * vec2f(u.aspect, 1.0) * u.resY;',
+  '  let e = abs(length(s) - 0.045 * u.resY);',
+  '  c = mix(c, vec3f(0.35, 1.0, 0.55), u.answer * (1.0 - smoothstep(1.5, 3.0, e)));',
+  '  let z = (q - vec2f(u.guessX, u.guessY)) * vec2f(u.aspect, 1.0) * u.resY;',
+  '  let arm = 0.03 * u.resY;',
+  '  let cross = min(abs(z.x) + 1e3 * step(arm, abs(z.y)), abs(z.y) + 1e3 * step(arm, abs(z.x)));',
+  '  c = mix(c, vec3f(1.0), u.guessed * (1.0 - smoothstep(1.0, 2.4, cross)));',
+  '  return c;',
+  '}'
+].join('\n');
+
+var ma = { v: null, noise: null, x: 0.7, y: 0.5, show: false, guess: null, peak: null };
+
+function maMass(y) {
+  return 10 * Math.pow(6, y);
+}
+
+function maHide() {
+  var i;
+  ma.noise = new Float32Array(2048);
+  for (i = 0; i < 2048; i++) {
+    ma.noise[i] = noiseValue();
+  }
+  ma.x = 0.35 + 0.55 * roll();
+  ma.y = 0.12 + 0.76 * roll();
+  ma.show = false;
+  ma.guess = null;
+  maLoad();
+}
+
+function maLoad() {
+  if (!ma.v) {
+    return;
+  }
+  var data = new Float32Array(2048);
+  var last = Math.floor(ma.x * 2048);
+  var m = maMass(ma.y);
+  var size = 0;
+  var i;
+  for (i = 0; i < 1024 && last - i >= 0; i++) {
+    data[last - i] = chirpWave(i / RATE, m, false) + 0.7 * chirpWave(i / RATE, m, true);
+    size += data[last - i] * data[last - i];
+  }
+  for (i = 0; i < 2048; i++) {
+    data[i] = ma.noise[i] + data[i] * fgValue('maL') / Math.sqrt(size);
+  }
+  ma.peak = null;
+  ma.v.load('measured', data);
+  maMarks();
+  window.setTimeout(maAsk, 500);
+}
+
+function maAsk() {
+  ma.v.read('result', maFound);
+}
+
+function maFound(map) {
+  var i;
+  var best = 0;
+  for (i = 1; i < map.length; i++) {
+    if (map[i] > map[best]) {
+      best = i;
+    }
+  }
+  ma.peak = { v: map[best], x: (best % MAP_W + 0.5) / MAP_W, y: (Math.floor(best / MAP_W) + 0.5) / MAP_H };
+  maText();
+}
+
+function maMarks() {
+  ma.v.set({
+    markX: ma.x, markY: ma.y, answer: ma.show ? 1 : 0,
+    guessX: ma.guess ? ma.guess[0] : 0, guessY: ma.guess ? ma.guess[1] : 0, guessed: ma.guess ? 1 : 0
+  });
+  document.getElementById('maS').textContent = ma.show ? 'hide the answer' : 'show the answer';
+  maText();
+}
+
+function maPlace(x, y) {
+  return x.toFixed(3) + ' s, ' + maMass(y).toFixed(1) + ' Suns';
+}
+
+function maText() {
+  document.getElementById('maRead').innerHTML =
+    g19Row('largest value of the map', ma.peak ? ma.peak.v.toFixed(1) : '…') +
+    g19Row('it is at', ma.peak ? maPlace(ma.peak.x, ma.peak.y) : '…') +
+    g19Row('your guess', ma.guess ? maPlace(ma.guess[0], ma.guess[1]) : 'click into the map') +
+    g19Row('hidden', ma.show ? maPlace(ma.x, ma.y) : 'secret');
+}
+
+function maShow() {
+  ma.show = !ma.show;
+  maMarks();
+}
+
+function maClick(e) {
+  var r = document.getElementById('maHost').querySelector('canvas').getBoundingClientRect();
+  ma.guess = [fgClamp((e.clientX - r.left) / r.width, 0, 1), fgClamp(1 - (e.clientY - r.top) / r.height, 0, 1)];
+  maMarks();
+}
+
+function maAxis() {
+  var svg = document.getElementById('maFig');
+  var W = pnFree(svg, 40);
+  var i;
+  for (i = 0; i <= 5; i++) {
+    fgLine(svg, 1 + (W - 2) * i / 5, 0, 1 + (W - 2) * i / 5, 6, 'var(--axis)', 1.3);
+    pnHint(svg, i === 0 ? 0 : i === 5 ? W : W * i / 5, 20, (i / 5).toFixed(1), i === 0 ? 'start' : i === 5 ? 'end' : 'middle');
+  }
+  pnHint(svg, W, 36, 'time at which the holes meet, in seconds', 'end');
+}
+
+function maNames() {
+  var host = document.getElementById('maHost');
+  var i;
+  for (i = 1; i <= 6; i++) {
+    var tag = document.createElement('div');
+    var y = Math.log(i) / Math.log(6);
+    tag.textContent = i * 10 + (i === 6 ? ' Suns' : '');
+    tag.style.cssText = 'position:absolute;left:7px;pointer-events:none;color:#dfe6f5;font-size:12px;line-height:14px;text-shadow:0 0 4px #000;' +
+      (i === 6 ? 'top:3px' : 'bottom:calc(' + (100 * y).toFixed(2) + '% + 2px)');
+    host.appendChild(tag);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 5: false alarms
+
+function faDraw() {
+  var svg = document.getElementById('faFig');
+  var W = pnFree(svg, 168);
+  var x0 = 88;
+  var x1 = W - 10;
+  var a = [0.5, 1.9, 2.4, 4.4, 5.2, 6.9, 7.3, 8.8, 9.9, 11.2, 12.1, 13.9, 14.3, 14.9, 16.8, 17.5, 18.1, 19.9, 20.6, 21.3, 22.8, 23.4];
+  var b = [0.9, 1.4, 3.1, 3.7, 4.9, 6.1, 7.8, 8.3, 10.5, 10.9, 11.7, 12.7, 13.4, 15.9, 16.3, 17.1, 18.8, 19.3, 20.2, 21.8, 22.2, 23.7];
+  var i;
+  function px(h) {
+    return x0 + (x1 - x0) * h / 24;
+  }
+  pnSay(svg, 4, 47, 'Hanford', 'var(--ink)', 'start');
+  pnSay(svg, 4, 107, 'Livingston', 'var(--ink)', 'start');
+  fgLine(svg, x0, 62, x1, 62, 'var(--axis)', 1.4);
+  fgLine(svg, x0, 122, x1, 122, 'var(--axis)', 1.4);
+  for (i = 0; i < a.length; i++) {
+    fgLine(svg, px(a[i]), 38, px(a[i]), 62, 'var(--muted)', 2.4);
+    fgLine(svg, px(b[i]), 98, px(b[i]), 122, 'var(--muted)', 2.4);
+  }
+  pnRect(svg, px(9.4) - 8, 24, 16, 104, 'var(--orange)', 0.18);
+  fgLine(svg, px(9.4), 30, px(9.4), 62, 'var(--orange)', 3.4);
+  fgLine(svg, px(9.4), 90, px(9.4), 122, 'var(--orange)', 3.4);
+  pnSay(svg, px(9.4), 18, 'in both', 'var(--orange)', 'middle', 13);
+  for (i = 0; i <= 24; i += 6) {
+    pnHint(svg, px(i) + (i === 24 ? 8 : 0), 142, i + ' h', i === 24 ? 'end' : 'middle');
+  }
+}
+
+// ---------------------------------------------------------------- Figure 6: the angle
+
+function anDraw() {
+  var svg = document.getElementById('anFig');
+  var W = pnFree(svg, 304);
+  var u = Math.min(0.115, (W - 220) / 5000);
+  var th = 46.4 * Math.PI / 180;
+  var hx = W * 0.17;
+  var y = 250;
+  var lx = hx + 3000 * u;
+  // the source is up and to the right: the wave runs down and to the left
+  var dx = Math.cos(th);
+  var dy = -Math.sin(th);
+  var k;
+  for (k = 0; k < 4; k++) {
+    var ox = lx + dx * k * 62;
+    var oy = y + dy * k * 62;
+    var up = Math.min(250, (oy - 8) / dx);
+    fgLine(svg, ox - dy * -up * 1, oy - dx * up, ox + dy * -60 * 0.35, oy + dx * 60 * 0.35, 'var(--teal)', k === 0 ? 2.6 : 1.6, { opacity: k === 0 ? 1 : 0.6 });
+  }
+  fgLine(svg, hx, y, lx, y, 'var(--ink)', 2.2);
+  fgLine(svg, lx, y, lx + 120, y, 'var(--muted)', 1.4, { dash: '5 4' });
+  var foot = 3000 * u * dx;
+  var px = hx + foot * dx;
+  var py = y + foot * dy;
+  fgLine(svg, hx, y, px, py, 'var(--orange)', 3.2);
+  fgPath(svg, pnArc(pnOwn(hx, y, 1), 52, 0, th), { stroke: 'var(--ink)', width: 1.8 });
+  pnSay(svg, hx + 60, y - 18, '46°', 'var(--ink)', 'start');
+  fgLine(svg, px - dx * 11, py - dy * 11, px - dx * 11 + dy * -11 * -1, py - dy * 11 + dx * 11, 'var(--orange)', 1.4);
+  pnSay(svg, (hx + px) / 2 - 10, (y + py) / 2 - 10, '2070 km', 'var(--orange)', 'end');
+  fgCircle(svg, hx, y, 7, { fill: 'var(--blue)' });
+  fgCircle(svg, lx, y, 7, { fill: 'var(--blue)' });
+  pnSay(svg, hx - 2, y + 28, 'Hanford: 6.9 ms later', 'var(--blue)', 'middle');
+  pnSay(svg, lx + 2, y + 28, 'Livingston: first', 'var(--blue)', 'middle');
+  fgArrow(svg, lx + dx * 262, y + dy * 262, lx + dx * 205, y + dy * 205, 'var(--teal)', 2.6, 9);
+  pnSay(svg, lx + dx * 262 + 10, y + dy * 262 + 8, 'from the source', 'var(--teal)', 'start');
+  pnSay(svg, (hx + lx) / 2 + 24, y + 28, '3000 km', 'var(--ink)', 'middle');
+}
+
+// ---------------------------------------------------------------- Figure 7: rings in the sky
+
+// Places in km. x: longitude 0, y: north pole, -z: longitude 90 degrees east.
+var SITE_H = [-2155.2, 4617.9, 3823.6];
+var SITE_L = [-74.1, 3239.6, 5485.4];
+var SITE_V = [4534.0, 4396.1, -840.7];
+
+var RING_CODE = [
+  'const H = vec3f(-2155.2, 4617.9, 3823.6);',
+  'const L = vec3f(-74.1, 3239.6, 5485.4);',
+  'const V = vec3f(4534.0, 4396.1, -840.7);',
+  'const EARTH: f32 = 0.26;',
+  'fn source() -> vec3f { return vec3f(cos(u.up) * cos(u.around), sin(u.up), -cos(u.up) * sin(u.around)); }',
+  'fn ring(n: vec3f, a: vec3f, b: vec3f) -> f32 {',
+  '  let miss = dot(n - source(), b - a) / 299.8 / u.error;',
+  '  return exp(-0.5 * miss * miss);',
+  '}',
+  'fn sky(n: vec3f, w: f32) -> vec4f {',
+  '  let h = ring(n, H, L);',
+  '  var c = vec3f(0.18, 0.44, 1.0) * h * 1.5;',
+  '  var a = h * 0.9;',
+  '  if (u.three > 0.5) {',
+  '    let v = ring(n, H, V);',
+  '    let l = ring(n, L, V);',
+  '    let all = h * v * l;',
+  '    c = (vec3f(0.18, 0.44, 1.0) * h + vec3f(1.0, 0.42, 0.08) * v + vec3f(0.12, 0.75, 0.35) * l) * 1.3;',
+  '    c = mix(c, vec3f(1.6, 1.55, 1.4), all);',
+  '    a = max(max(h, max(v, l)) * 0.85, all);',
+  '  }',
+  '  let lat = asin(clamp(n.y, -1.0, 1.0)) / (PI / 6.0);',
+  '  let lon = atan2(-n.z, n.x) / (PI / 6.0);',
+  '  let g = min(abs(fract(lat + 0.5) - 0.5), abs(fract(lon + 0.5) - 0.5) * max(cos(lat * PI / 6.0), 0.02)) * PI / 6.0;',
+  '  let line = 0.16 * (1.0 - smoothstep(0.5 * w, 1.6 * w, g));',
+  '  c = c + vec3f(0.55, 0.65, 0.85) * line * (1.0 - a);',
+  '  a = max(a, line);',
+  '  let s = acos(clamp(dot(n, source()), -1.0, 1.0));',
+  '  let mark = max(1.0 - smoothstep(0.012, 0.012 + w, s), 1.0 - smoothstep(w, 2.0 * w, abs(s - 0.045)));',
+  '  return vec4f(mix(c, vec3f(1.0), mark), max(a, mark));',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let dir = normalize(u.camFwd + ndc.x * u.tanHalf * u.aspect * u.camRight + ndc.y * u.tanHalf * u.camUp);',
+  '  var col = vec3f(0.022, 0.027, 0.040) + 0.18 * skyStars(dir, 90.0);',
+  '  let b = dot(u.camPos, dir);',
+  '  let q = dot(u.camPos, u.camPos);',
+  '  let e = b * b - q + 1.0;',
+  '  if (e < 0.0) { return col; }',
+  '  let near = -b - sqrt(e);',
+  '  let far = -b + sqrt(e);',
+  '  let w = 2.0 * near * u.tanHalf / u.resY;',
+  '  let back = sky(u.camPos + far * dir, 1.5 * w);',
+  '  col = mix(col, back.rgb, back.a * 0.40);',
+  '  let k = b * b - q + EARTH * EARTH;',
+  '  if (k > 0.0) {',
+  '    let n = normalize(u.camPos + (-b - sqrt(k)) * dir);',
+  '    let we = 1.3 * w / EARTH;',
+  '    let lat = asin(clamp(n.y, -1.0, 1.0)) / (PI / 12.0);',
+  '    let lon = atan2(-n.z, n.x) / (PI / 12.0);',
+  '    let g = min(abs(fract(lat + 0.5) - 0.5), abs(fract(lon + 0.5) - 0.5) * max(cos(lat * PI / 12.0), 0.02)) * PI / 12.0;',
+  '    col = mix(vec3f(0.05, 0.16, 0.30), vec3f(0.30, 0.48, 0.66), 0.6 * (1.0 - smoothstep(0.4 * we, 1.4 * we, g))) * (0.35 + 0.65 * abs(dot(n, dir)));',
+  '    let front = 1.25 - 2.5 * fract(u.clock);',
+  '    col += vec3f(0.9, 0.95, 1.0) * 0.8 * exp(-pow((dot(n, source()) - front) / 0.035, 2.0));',
+  '    let d = min(min(distance(n, normalize(H)), distance(n, normalize(L))), select(9.0, distance(n, normalize(V)), u.three > 0.5));',
+  '    col = mix(col, vec3f(1.0, 0.80, 0.15), 1.0 - smoothstep(0.055, 0.055 + we, d));',
+  '  }',
+  '  let n = u.camPos + near * dir;',
+  '  let c = sky(n, 1.5 * w);',
+  '  col = mix(col, vec3f(0.30, 0.42, 0.62), 0.03 + 0.30 * pow(1.0 - abs(dot(n, dir)), 3.0));',
+  '  return mix(col, c.rgb, c.a);',
+  '}'
+].join('\n');
+
+var sk = { v: null, three: 0 };
+
+function skDelay(n, a, b) {
+  return (n[0] * (b[0] - a[0]) + n[1] * (b[1] - a[1]) + n[2] * (b[2] - a[2])) / 299.8;
+}
+
+// Area of the sky in square degrees in which all delays fit within the error.
+function skArea(src, error) {
+  var count = 60000;
+  var hits = 0;
+  var i;
+  var dH = skDelay(src, SITE_H, SITE_L);
+  var dV = skDelay(src, SITE_H, SITE_V);
+  var dL = skDelay(src, SITE_L, SITE_V);
+  for (i = 0; i < count; i++) {
+    var y = 1 - 2 * (i + 0.5) / count;
+    var r = Math.sqrt(1 - y * y);
+    var p = i * 2.399963;
+    var n = [r * Math.cos(p), y, r * Math.sin(p)];
+    var ok = Math.abs(skDelay(n, SITE_H, SITE_L) - dH) < error;
+    if (ok && sk.three) {
+      ok = Math.abs(skDelay(n, SITE_H, SITE_V) - dV) < error && Math.abs(skDelay(n, SITE_L, SITE_V) - dL) < error;
+    }
+    hits += ok ? 1 : 0;
+  }
+  return hits / count * 41253;
+}
+
+function skLater(d, a, b) {
+  return Math.abs(d) < 0.05 ? 'both at once' : (Math.abs(d)).toFixed(1) + ' ms earlier in ' + (d > 0 ? b : a);
+}
+
+function skDraw() {
+  var a = fgValue('skU') * Math.PI / 180;
+  var b = fgValue('skV') * Math.PI / 180;
+  var error = fgValue('skE');
+  if (sk.v) {
+    sk.v.set({ around: a, up: b, error: error, three: sk.three });
+  }
+  var src = [Math.cos(b) * Math.cos(a), Math.sin(b), -Math.cos(b) * Math.sin(a)];
+  var area = skArea(src, error);
+  var html = g19Row('Hanford and Livingston', skLater(skDelay(src, SITE_H, SITE_L), 'Hanford', 'Livingston'));
+  if (sk.three) {
+    html += g19Row('Hanford and Virgo', skLater(skDelay(src, SITE_H, SITE_V), 'Hanford', 'Virgo'));
+    html += g19Row('Livingston and Virgo', skLater(skDelay(src, SITE_L, SITE_V), 'Livingston', 'Virgo'));
+  }
+  html += g19Row('area of the sky that fits', (area < 10 ? 'less than 10' : 'about ' + Math.round(area / 5) * 5) + ' square degrees');
+  document.getElementById('skRead').innerHTML = html;
+}
+
+function skPick(k) {
+  sk.three = k;
+  skDraw();
+}
+
+function skErr(v) {
+  return Number(v).toFixed(2) + ' ms';
+}
+
+function skDeg(v) {
+  return pnMinus(v) + '°';
+}
+
+function skStep(seconds) {
+  sk.v.setValues({ clock: seconds * 0.35 });
+  sk.v.count = 0;
+  return true;
+}
+
+// ---------------------------------------------------------------- Figure 8: the day
+
+function tiDraw() {
+  var svg = document.getElementById('tiFig');
+  var W = pnFree(svg, 170);
+  var mid = W * 0.33;
+  var u = (W - mid - 60) / 5;
+  var y = 92;
+  var i;
+  function after(s) {
+    return mid + 26 + u * (Math.log10(s) + 0.3) / 1.06;
+  }
+  function before(s) {
+    return mid - 26 - u * (Math.log10(s) + 0.3) / 1.06;
+  }
+  fgLine(svg, 6, y, W - 6, y, 'var(--axis)', 1.8);
+  for (i = 0; i <= 2; i++) {
+    fgLine(svg, before(Math.pow(10, i)), y - 4, before(Math.pow(10, i)), y + 4, 'var(--axis)', 1.5);
+    pnHint(svg, before(Math.pow(10, i)), y + 20, '−' + Math.pow(10, i) + ' s', 'middle');
+  }
+  for (i = 0; i <= 4; i++) {
+    fgLine(svg, after(Math.pow(10, i)), y - 4, after(Math.pow(10, i)), y + 4, 'var(--axis)', 1.5);
+    pnHint(svg, after(Math.pow(10, i)), y + 20, i < 4 ? Math.pow(10, i) + ' s' : '10,000 s', 'middle');
+  }
+  pnRect(svg, before(100), y - 16, mid - before(100), 12, 'var(--blue)', 0.85);
+  pnSay(svg, (before(100) + mid) / 2 - 10, y - 26, 'the chirp can be heard', 'var(--blue)', 'middle');
+  fgLine(svg, mid, y - 58, mid, y + 34, 'var(--ink)', 2);
+  pnSay(svg, mid, y + 50, 'the stars meet', 'var(--ink)', 'middle');
+  fgCircle(svg, after(1.7), y, 7, { fill: 'var(--purple)' });
+  pnSay(svg, after(1.7), y - 16, 'gamma rays, 1.7 s', 'var(--purple)', 'start');
+  fgCircle(svg, after(39240), y, 7, { fill: 'var(--orange)' });
+  pnSay(svg, after(39240) + 8, y - 16, 'light, 10.9 hours', 'var(--orange)', 'end');
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgRange('ifD', ifFmt, ifDraw);
+  fgOnResize(document.getElementById('ifBox'), ifDraw);
+  fgOnResize(document.getElementById('muBox'), muDraw);
+  sePattern();
+  seNoise();
+  fgRange('seP', seFmt, seDraw);
+  fgRange('seL', loudFmt, seDraw);
+  document.getElementById('seN').addEventListener('click', seNew);
+  document.getElementById('seB').addEventListener('click', seBest);
+  document.getElementById('seS').addEventListener('click', seShow);
+  fgOnResize(document.getElementById('seBox'), seDraw);
+  ma.v = new CompView(document.getElementById('maHost'), {
+    code: MAP_CODE, compute: MAP_COMPUTE, aspect: 2.2, tone: 0, key: false,
+    uniforms: ['markX', 'markY', 'answer', 'guessX', 'guessY', 'guessed'],
+    values: { markX: 0, markY: 0, answer: 0, guessX: 0, guessY: 0, guessed: 0 },
+    buffers: [{ name: 'measured', count: 2048, type: 'f32' }, { name: 'result', count: MAP_W * MAP_H, type: 'f32' }],
+    steps: [{ entry: 'search', groups: [24, 20, 1] }], passes: 8, keep: true
+  });
+  maNames();
+  fgRange('maL', loudFmt, maLoad);
+  maHide();
+  document.getElementById('maN').addEventListener('click', maHide);
+  document.getElementById('maS').addEventListener('click', maShow);
+  document.getElementById('maHost').addEventListener('click', maClick);
+  fgOnResize(document.getElementById('maBox'), maAxis);
+  fgOnResize(document.getElementById('faBox'), faDraw);
+  fgOnResize(document.getElementById('anBox'), anDraw);
+  sk.v = new FragView(document.getElementById('skHost'), {
+    code: RING_CODE, uniforms: ['around', 'up', 'error', 'three', 'clock'], values: { around: 1, up: 0.4, error: 0.5, three: 0, clock: 0 },
+    aspect: 1.8, camera: { yaw: 0.5, pitch: 0.3, dist: 4.4, fov: 32, minDist: 2.2, maxDist: 9 }
+  });
+  fgRange('skE', skErr, skDraw);
+  fgRange('skU', skDeg, skDraw);
+  fgRange('skV', skDeg, skDraw);
+  fgButtons(['skA', 'skB'], skPick, 0);
+  skDraw();
+  sk.v.animate(skStep);
+  fgOnResize(document.getElementById('tiBox'), tiDraw);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

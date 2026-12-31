@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G16 — A ripple in the metric — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="G_15_not_quite_black.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> G15 — Black holes are not quite black</a>
+  <a class="toc" href="index.html#ch-G">Table of contents</a>
+  <a class="next" href="G_17_who_makes_waves.html" rel="next">G17 — Who makes waves? <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>A ripple in the metric</h1>
+<p class="sub">Empty space can carry a wave. It stretches everything in one direction and squeezes it in the other, half a wave later the other way round, and it runs with the speed of light. We build it from a row of weights and a ball of dust, fly along with it, and watch the stars dance.</p>
+
+<p class="lead">Until now, our spacetimes stood still. The black hole was there, and only light and matter moved. But the metric is not a stage. It obeys an equation, and this equation also has solutions that move. Einstein found them in 1916. The first one was measured in 2015, and since then we have a new sense: we can hear black holes. In the next five lessons we see how this works, and we begin with the wave itself.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The metric</b> (<a href="A_03_metric_tensor.html">A3</a>): the recipe for lengths. In flat space $ds^2 = -dt^2 + dx^2 + dy^2 + dz^2$, with time measured so that light has the speed 1.</li>
+<li><b>The ball of dust</b> (<a href="B_04_einstein_equations.html#2">B4</a>): let a small ball of grains fall freely, at first at rest. In empty space it may change its shape, but its volume begins to change not at all. This is Einstein's equation for empty space.</li>
+<li><b>Two steps make an acceleration</b> (<a href="A_14_stormer_verlet.html">A14</a>): new place = 2 · (place now) − (place before) + acceleration · (time step)².</li>
+<li><b>Symmetry gives a constant</b> (<a href="A_11_symmetries_conserved.html">A11</a>): if the metric does not change when you move in some direction, the momentum of light in this direction never changes.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A gravitational wave that runs along $z$ makes lengths along $x$ longer by the factor $1 + \frac\varepsilon2$ and lengths along $y$ shorter by $1 - \frac\varepsilon2$, where $\varepsilon$ is any function of $t - z$, and for real waves it is about 0.000 000 000 000 000 000 001.
+</div>
+
+<h2 id="1">1. A row of weights</h2>
+
+<p>First, what is a wave? Take a long row of small weights. Each one can move up and down, and springs connect it with its two neighbors. If a weight is lower than its neighbors, they pull it up. If it is higher, they pull it down. So the pull is</p>
+$$\text{pull} = (\text{left} - \text{now}) + (\text{right} - \text{now}) = \text{left} + \text{right} - 2\cdot\text{now}.$$
+<p>We put this into the rule for the acceleration from above. We choose the time step so that the pull counts exactly once:</p>
+$$\text{new} = 2\cdot\text{now} - \text{before} + (\text{left} + \text{right} - 2\cdot\text{now}).$$
+<p>The two parts with "now" cancel, and something very short is left:</p>
+<div class="eqbox">
+$$\text{new} = \text{left} + \text{right} - \text{before}.$$
+</div>
+<p>Let us use it. The first line shows eight weights a moment ago, the second line shows them now. There is a small hill, and it has just moved one place to the right.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Weight</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr></thead>
+<tbody>
+<tr><td>before</td><td>0</td><td>1</td><td>2</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>now</td><td>0</td><td>0</td><td>1</td><td>2</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td><b>new</b></td><td>0</td><td>0</td><td><b>0</b></td><td><b>1</b></td><td><b>2</b></td><td><b>1</b></td><td>0</td><td>0</td></tr>
+</tbody></table></div>
+<ul>
+<li>Weight 3: left 0, right 2, before 2. $0 + 2 - 2 = 0$.</li>
+<li>Weight 4: left 1, right 1, before 1. $1 + 1 - 1 = 1$.</li>
+<li>Weight 5: left 2, right 0, before 0. $2 + 0 - 0 = 2$.</li>
+<li>Weight 6: left 1, right 0, before 0. $1 + 0 - 0 = 1$.</li>
+</ul>
+<p>The hill has moved on by one place, and it has kept its shape. Nobody told the weights that there is a hill. Each one only looks at its neighbors.</p>
+
+<figure>
+<div class="svgfig" id="rwBox"><svg id="rwFig" role="img" aria-label="Three rows of eight weights: before, now and new. The hill with the heights 1, 2, 1 moves one place to the right in each row."></svg></div>
+<figcaption>Figure 1. The three lines of the table. Orange arrows: the two neighbors that decide about weight 5.</figcaption>
+</figure>
+
+<p><b>This works for every shape.</b> Let the shape be a function $f$, and let it run to the right. Now, the weight at the place $x$ has $f(x)$. Before, the shape was one place further left, so this weight had $f(x+1)$. Its left neighbor has $f(x-1)$, its right neighbor $f(x+1)$. So:</p>
+$$\text{new} = f(x-1) + f(x+1) - f(x+1) = f(x-1).$$
+<p>This is the shape again, one place further to the right. The same works to the left. And because the rule only adds and subtracts, two waves can run through each other without noticing.</p>
+<p>If the weights are very close together, "left + right − 2 · now" becomes the curvature of the shape, its second derivative in space. "New + before − 2 · now" becomes the second derivative in time. So the same rule, in the language of functions, is the <b>wave equation</b>:</p>
+<div class="eqbox">
+$$\frac{\partial^2f}{\partial t^2} = c^2\,\frac{\partial^2f}{\partial x^2}.$$
+</div>
+<p>In words: where the shape is bent like a valley, it accelerates upward, and where it is bent like a hill, it accelerates downward. The number $c$ is the speed, here one place per time step.</p>
+
+<figure>
+<div class="svgfig" id="roBox"><svg id="roFig" role="img" aria-label="A long row of weights. A hill runs along it, two hills pass through each other, or a hill at rest falls apart into two halves."></svg></div>
+<div class="ctl">
+  <button id="roA" type="button">one hill</button>
+  <button id="roB" type="button">two hills meet</button>
+  <button id="roC" type="button">a hill at rest</button>
+</div>
+<figcaption>Figure 2. 200 weights that use the rule "left + right − before" and nothing else. Click a button to start.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Let two hills meet. For a moment there is one hill with the double height. Then both go on as if nothing had happened.</li>
+<li>Start with a hill at rest, so that "before" and "now" are the same. It does not stay. It falls apart into two halves that run away in both directions.</li>
+</ol>
+
+<h2 id="2">2. What can shake in empty space?</h2>
+
+<p>Now we look for a wave in the metric. It should run along $z$, through empty space. What can it do to a small ball of dust?</p>
+<p>The grains fall freely. Let the ball get longer along $x$ with some acceleration, and also along $y$ and $z$. In empty space the volume must not begin to change (lesson B4). If one side of a box grows by 1% and another one shrinks by 1%, the volume stays the same. So the three accelerations, as a share of the size, must add up to zero:</p>
+$$\text{along }x + \text{along }y + \text{along }z = 0.$$
+<p>You know one example from lesson <a href="G_11_torn_apart.html">G11</a>. Near a planet or a black hole, the tide stretches a ball by 2 parts toward the center and squeezes it by 1 part in both other directions: $2 - 1 - 1 = 0$.</p>
+<p>For a wave there is a second condition. In the direction in which it runs, it does nothing. It only acts sideways, like light. So the third number is 0, and only one possibility is left:</p>
+$$1 - 1 + 0 = 0.$$
+<div class="eqbox">
+<p style="margin:0">A gravitational wave stretches one direction and squeezes the other one by the same amount.</p>
+</div>
+
+<figure>
+<div class="svgfig" id="dbBox"><svg id="dbFig" role="img" aria-label="Left: a ball of dust near a planet is stretched toward the planet by 2 and squeezed by 1 and 1. Right: in a wave it is stretched by 1, squeezed by 1, and nothing happens along the wave."></svg></div>
+<figcaption>Figure 3. Two ways to keep the volume. Left: the tide of a planet. Right: a wave that comes straight out of the page toward you.</figcaption>
+</figure>
+
+<p>A wave that makes everything larger and then smaller again, like breathing, is impossible. The volume would change, and for this you need matter.</p>
+
+<h2 id="3">3. The metric of the wave</h2>
+
+<p>Now we can write it down. Let $\varepsilon$ (epsilon) be a small number that tells how strong the wave is at this moment and this place. Most books call it $h$, but $h$ is already the angular momentum in this course. The metric is</p>
+<div class="eqbox">
+$$ds^2 = -dt^2 + (1 + \varepsilon)\,dx^2 + (1 - \varepsilon)\,dy^2 + dz^2.$$
+</div>
+<p>What does it do to lengths? Take $\varepsilon = 0.2$. Two grains with a distance of 1 in the coordinate $x$ have the true distance $\sqrt{1 + 0.2} = \sqrt{1.2} = 1.095$. Two grains with a distance of 1 along $y$ have $\sqrt{0.8} = 0.894$. For small numbers, the root of $1 + \varepsilon$ is nearly $1 + \frac\varepsilon2$. So we can say: <b>1.1 and 0.9</b>. Half of $\varepsilon$ goes into each length.</p>
+
+<figure>
+<div class="svgfig" id="riBox"><svg id="riFig" role="img" aria-label="A ring of grains at five moments. In the first row it becomes wide, round, tall and round again. In the second row the same happens, turned by 45 degrees."></svg></div>
+<figcaption>Figure 4. A ring of grains at five moments of a wave that comes toward you, with $\varepsilon = 0.2$. Above: "plus". Below: "cross". The dashed circle is the ring without a wave.</figcaption>
+</figure>
+
+<p><b>The grains do not move.</b> This is the strange part. Every grain keeps its coordinates $x$, $y$ and $z$ all the time. It floats at its place and feels no force. But the distances between the places change. It is like points painted on a sheet of rubber: no point walks on the sheet, but the sheet is pulled.</p>
+
+<details class="worked"><summary>Proof: a grain at rest keeps its coordinates</summary>
+<p>A free grain follows a geodesic (lesson <a href="A_06_geodesics.html">A6</a>). At rest, only its time component is not zero, so its acceleration along $x$ is $-\Gamma^x{}_{tt}$. This symbol is built from three slopes (lesson <a href="A_05_christoffel_symbols.html">A5</a>): the slope of $g_{tx}$ in time, two times, and the slope of $g_{tt}$ along $x$. But $g_{tx} = 0$ and $g_{tt} = -1$, everywhere and always. All slopes are zero. So the acceleration is zero, and the same is true for $y$ and $z$.</p>
+</details>
+
+<p>There is a second kind of wave. Turn the picture by 45°, and you get a wave that stretches along one diagonal and squeezes along the other. The two are called <b>plus</b> and <b>cross</b>, after the directions that they act on. A grain that sits at $(x, y)$ in the ring appears at</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Grain</th><th>plus with 0.2: $\left(x + 0.1x,\ y - 0.1y\right)$</th><th>cross with 0.2: $\left(x + 0.1y,\ y + 0.1x\right)$</th></tr></thead>
+<tbody>
+<tr><td>(1, 0)</td><td>(1.1, 0)</td><td>(1, 0.1)</td></tr>
+<tr><td>(0, 1)</td><td>(0, 0.9)</td><td>(0.1, 1)</td></tr>
+<tr><td>(0.71, 0.71)</td><td>(0.78, 0.64)</td><td>(0.78, 0.78)</td></tr>
+</tbody></table></div>
+<p>All other waves are mixtures of these two. If you add a plus wave and a cross wave that is late by a quarter of a wave, the ring keeps its oval shape all the time, but the oval <b>turns</b>. This is the wave that you get straight above two stars that circle each other.</p>
+
+<h2 id="4">4. It runs with the speed of light</h2>
+
+<p>The ball of dust told us the shape of the wave. For its motion we have to put the metric into the equation of empty space. For small $\varepsilon$, a short calculation gives</p>
+$$\frac{\partial^2\varepsilon}{\partial t^2} = \frac{\partial^2\varepsilon}{\partial z^2}.$$
+<p>This is the row of weights again! Its speed is 1, the speed of light. So everything from section 1 is true for space itself: any shape $\varepsilon(t - z)$ may run, it keeps its form, and two waves pass through each other. (Only if $\varepsilon$ is not small, they begin to disturb each other.)</p>
+
+<details class="worked"><summary>The short calculation</summary>
+<p>We follow lesson <a href="B_05_schwarzschild_solution.html">B5</a> and keep only what contains $\varepsilon$ once. We write $\dot\varepsilon$ for the slope in time and $\varepsilon'$ for the slope along $z$. The Christoffel symbols that are not zero:</p>
+$$\Gamma^t{}_{xx} = \tfrac12\dot\varepsilon,\quad \Gamma^x{}_{xt} = \tfrac12\dot\varepsilon,\quad \Gamma^z{}_{xx} = -\tfrac12\varepsilon',\quad \Gamma^x{}_{xz} = \tfrac12\varepsilon',$$
+<p>and the same for $y$ with the opposite sign. Products of two symbols contain $\varepsilon$ twice, so we drop them. What is left of the Ricci tensor is</p>
+$$R_{xx} = \frac{\partial}{\partial t}\Gamma^t{}_{xx} + \frac{\partial}{\partial z}\Gamma^z{}_{xx} = \tfrac12\left(\ddot\varepsilon - \varepsilon''\right).$$
+<p>In empty space this must be zero, and this is the wave equation. $R_{yy}$ is the same with a minus sign. The others, for example $R_{tt}$, contain $\Gamma^x{}_{xt} + \Gamma^y{}_{yt} = \frac12\dot\varepsilon - \frac12\dot\varepsilon = 0$. They vanish because one direction shrinks as much as the other one grows, as the ball of dust told us.</p>
+</details>
+
+<figure>
+<div id="tuHost" role="img" aria-label="A long tube of rings made of small grains. A wave runs along the tube and makes the rings wide and tall in turn."></div>
+<div class="ctl">
+  <span>wave:</span>
+  <button id="tuA" type="button">plus</button>
+  <button id="tuB" type="button">cross</button>
+  <button id="tuC" type="button">round</button>
+  <button id="tuGo" type="button">stop</button>
+</div>
+<div class="ctl">
+  <label>strength <i>ε</i> <input id="tuS" type="range" min="0" max="0.8" step="0.01" value="0.4"> <b id="tuSOut"></b></label>
+  <label>wavelength <input id="tuL" type="range" min="2" max="14" step="0.1" value="6"> <b id="tuLOut"></b></label>
+</div>
+<figcaption>Figure 5. Live. Rings of grains float in space, one behind the other, and a wave runs along the arrow. Orange: further out than without a wave. Blue: further in. The strength is of course exaggerated.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Drag until you look along the tube, straight against the arrow. Each ring does what figure 4 shows, but the rings behind it are late.</li>
+<li>Choose "round". No ring turns, every grain only makes a small circle around its place. But the shape turns, and the tube looks like a screw.</li>
+<li>Make the wavelength long, 14. Now all rings do nearly the same. This is our situation on Earth: a wave with 100 Hz is 3000 km long, much longer than any detector.</li>
+</ol>
+
+<h2 id="5">5. How small is it really?</h2>
+
+<p>The strongest wave that was measured first had $\varepsilon = 10^{-21}$ on Earth. The LIGO detectors have arms with a length of 4 km. One arm changes by half of $\varepsilon$ times its length:</p>
+$$\frac{10^{-21}}{2}\cdot4000\text{ m} = 2\cdot10^{-18}\text{ m}.$$
+<p>A proton has a diameter of $1.7\cdot10^{-15}$ m. So this is <b>one 850th of a proton</b>. To get a feeling for it, let us apply the same factor to larger things:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Length</th><th>Its change, $\frac12\cdot10^{-21}$ of it</th><th>like</th></tr></thead>
+<tbody>
+<tr><td>an arm of LIGO, 4 km</td><td>0.000 000 000 000 000 002 m</td><td>1/850 of a proton</td></tr>
+<tr><td>the Earth, 12,700 km</td><td>0.000 000 000 000 006 m</td><td>four protons side by side</td></tr>
+<tr><td>to the Sun, 150 million km</td><td>0.000 000 000 075 m</td><td>less than an atom</td></tr>
+<tr><td>to the nearest star, 4.2 light years</td><td>0.000 02 m</td><td>a thin hair</td></tr>
+</tbody></table></div>
+
+<figure>
+<div class="svgfig" id="szBox"><svg id="szFig" role="img" aria-label="Change of length against length, both with factors of 10. A straight line with four points: LIGO, the Earth, the Sun and the nearest star. Marks show a proton, an atom and a hair."></svg></div>
+<figcaption>Figure 6. The table as a graph. Each line of the grid is a factor of 1000.</figcaption>
+</figure>
+
+<p>Two questions come up immediately.</p>
+<p><b>Is a ruler not stretched, too?</b> No. The grains in our ring were free. The atoms of a steel ruler are not. Electric forces hold them at a fixed distance, and they simply pull each other back. So a ruler keeps its length, and free things next to it move. This is how you could see the wave.</p>
+<p><b>Is the light in the detector not stretched, too?</b> The light that is just inside the arm is. But it leaves after a moment, and new light comes from the laser. The new light has its normal wavelength, and it needs more time for a longer arm. The detector does not compare lengths. It compares <b>travel times</b>, and light always has the same speed.</p>
+
+<h2 id="6">6. The sky dances</h2>
+
+<p>What would you see if a strong wave came by? The light of each star has to cross it. Surprisingly, we can calculate its path without a single step, because three things about each ray never change.</p>
+<p>A ray of light has the energy $\omega$ and the momentum $(k_x, k_y, k_z)$. For light, both are connected like the sides of a triangle:</p>
+$$\omega^2 = k_x^2 + k_y^2 + k_z^2.$$
+<p>The metric does not contain $x$ and $y$. So by lesson A11, two numbers stay the same: the momentum along $x$ and the one along $y$, counted in coordinates. And $\varepsilon$ depends only on $t - z$. If you wait for a second and walk one light second along $z$, you find the same space as before. This is a symmetry, too. Its constant is <b>energy minus momentum along the wave</b>, $\omega - k_z$.</p>
+
+<p><b>An example.</b> A star stands exactly at the side, in the direction $x$. Before the wave, its light has $\omega = 1$, $|k_x| = 1$, $k_y = 0$, $k_z = 0$. So the three constants are 1, 0 and $\omega - k_z = 1$. Now the wave with $\varepsilon = 0.2$ is here.</p>
+<ol>
+<li>All lengths along $x$ are longer by $\sqrt{1.2}$, so the wave is longer and the measured momentum smaller: $\frac{1}{\sqrt{1.2}} = 0.913$. Its square is 0.833.</li>
+<li>From the triangle, $\omega^2 - k_z^2 = 0.833$. This is the same as $(\omega - k_z)(\omega + k_z) = 0.833$. The first factor is still 1, so $\omega + k_z = 0.833$.</li>
+<li>Two numbers, their difference is 1 and their sum is 0.833. So $\omega = \frac{1.833}{2} = 0.917$ and $k_z = \frac{-0.167}{2} = -0.083$.</li>
+</ol>
+<p>The light now also moves a little against the wave. We see the star where the light comes from, so it has moved toward the side where the wave goes, by $\frac{0.083}{0.917} = 0.091$. This is an angle of <b>5.2°</b>. And its light is redder, by the factor <b>0.917</b>.</p>
+
+<figure>
+<div class="svgfig" id="stBox"><svg id="stFig" role="img" aria-label="An observer, a wave that runs to the right, and a star straight above. In the wave the star is seen 5.2 degrees further to the right."></svg></div>
+<figcaption>Figure 7. The example, to scale. The wave runs to the right. The star at the side is seen at another place.</figcaption>
+</figure>
+
+<p>Half a wave later, $\varepsilon$ is $-0.2$, and the star is on the other side. So each star swings to and fro. Stars in the direction of $y$ do the opposite. A star exactly in front of the wave or exactly behind it does not move at all.</p>
+
+<figure>
+<div id="skHost" role="img" aria-label="The sky with stars and a grid. A gravitational wave runs through, and the stars and the grid swing around their places."></div>
+<div class="ctl">
+  <span>look:</span>
+  <button id="skA" type="button">to the side</button>
+  <button id="skB" type="button">where the wave goes</button>
+  <button id="skC" type="button">where it comes from</button>
+  <button id="skGo" type="button">stop</button>
+</div>
+<div class="ctl">
+  <label>strength <i>ε</i> <input id="skS" type="range" min="0" max="0.6" step="0.01" value="0.25"> <b id="skSOut"></b></label>
+  <button id="skP" type="button">round wave</button>
+  <button id="skQ" type="button">plus wave</button>
+  <button id="skG" type="button">paint the color shift</button>
+</div>
+<figcaption>Figure 8. Live. The sky for somebody who floats freely while a wave passes. Gray: the grid as it would be without the wave. Colored: the grid that you see. The poles of the grid are the directions in which the wave runs and from which it comes.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>With the plus wave, look to the side. The stars move on short lines. With the round wave they move on small ovals.</li>
+<li>Look to where the wave goes. The circles of the grid become ovals, tall and wide in turn, like the ring of figure 4.</li>
+<li>Paint the color shift. At any moment, a quarter of the sky is redder, the next quarter is bluer, and so on.</li>
+</ol>
+
+<p>This is a real method. Some dead stars, the pulsars, tick like the best clocks. If a wave makes their light redder, their ticks come later. In 2023, a group called NANOGrav showed the ticks of 67 pulsars, measured over 15 years. They shift together in the pattern of our figure. Many very slow waves, each one years long and with an $\varepsilon$ of about $2\cdot10^{-15}$ in total, seem to run through our galaxy. They probably come from pairs of giant black holes.</p>
+
+<h2 id="7">7. The code</h2>
+
+<p>The row of weights as a compute shader is a single line. Everything else in this lesson is a function of a few lines.</p>
+<div class="codefile">Ripple.compute</div>
+<pre class="language-hlsl"><code class="language-hlsl">#pragma kernel RowStep
+
+RWStructuredBuffer&lt;float&gt; g_Now;      // heights of the weights
+RWStructuredBuffer&lt;float&gt; g_Before;   // one step earlier, gets the new heights; then swap
+int g_WeightCount;
+
+// Section 1: new = left + right - before.
+[numthreads(64, 1, 1)]
+void RowStep(uint3 id : SV_DispatchThreadID)
+{
+    int i = id.x;
+    if (i &gt;= g_WeightCount)
+        return;
+    float left = i &gt; 0 ? g_Now[i - 1] : 0.0;
+    float right = i + 1 &lt; g_WeightCount ? g_Now[i + 1] : 0.0;
+    g_Before[i] = left + right - g_Before[i];
+}
+</code></pre>
+<div class="codefile">Ripple.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">static const float kTwoPi = 6.2831853;
+
+// The wave runs along z with the speed 1. Returns (plus, cross).
+// roundness 0: only plus. 1: the oval turns.
+float2 StrainAt(float z, float time, float strength, float wavelength, float roundness)
+{
+    float phase = kTwoPi * (time - z) / wavelength;
+    return strength * float2(cos(phase), roundness * sin(phase));
+}
+
+// Section 3: where a free grain with the coordinates (x, y) appears.
+float2 MoveGrain(float2 grain, float2 strain)
+{
+    return grain + 0.5 * float2(strain.x * grain.x + strain.y * grain.y,
+                                strain.y * grain.x - strain.x * grain.y);
+}
+
+// Section 6: we see light from the direction "seen" (length 1) in a plus wave.
+// Returns the direction in which its star stands without the wave.
+// colorShift: seen frequency / sent frequency.
+float3 TrueDirection(float3 seen, float strain, out float colorShift)
+{
+    // The three constants, for light that we measure with the energy 1.
+    float kx = seen.x * sqrt(1.0 + strain);
+    float ky = seen.y * sqrt(1.0 - strain);
+    float difference = max(1.0 + seen.z, 1e-6);     // energy - momentum along the wave
+
+    // The same constants without the wave.
+    float sum = (kx * kx + ky * ky) / difference;   // energy + momentum along the wave
+    float energy = 0.5 * (difference + sum);
+    colorShift = 1.0 / energy;
+    return float3(kx, ky, 0.5 * (difference - sum)) / energy;
+}
+</code></pre>
+<p>In a renderer, <code>TrueDirection</code> is all that you need for figure 8. Before you read the sky texture, you replace the direction. It costs a few multiplications, and there is no ray marching. For a wave that is turned by some angle around $z$, turn the direction first, and turn the result back.</p>
+<p>One thing is left out. The wave also passes the star, and there it also shifts the light a little. But every star is at another distance, so this part looks like a random number that is different for each star.</p>
+
+<h2 id="8">8. Check yourself</h2>
+
+<details class="worked"><summary>Six weights had the heights 0, 0, 3, 0, 0, 0 before, and they have 0, 0, 0, 3, 0, 0 now. What comes next?</summary>
+<p><b>Answer:</b> 0, 0, 0, 0, 3, 0.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): left + right − before. Weight 3: $0 + 3 - 3 = 0$. Weight 4: $0 + 0 - 0 = 0$. Weight 5: $3 + 0 - 0 = 3$.</p>
+</details>
+
+<details class="worked"><summary>A wave stretches a ball of dust by 3% along $x$. What does it do along $y$ and $z$?</summary>
+<p><b>Answer:</b> along $y$ it squeezes it by 3%, along $z$ it does nothing.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): the three numbers add up to zero, and the one along the wave is zero.</p>
+</details>
+
+<details class="worked"><summary>In a cross wave with $\varepsilon = 0.2$, where does a grain with the coordinates (0.71, −0.71) appear?</summary>
+<p><b>Answer:</b> at (0.64, −0.64). It has moved inward.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): $x + 0.1y = 0.71 - 0.071$ and $y + 0.1x = -0.71 + 0.071$. The other diagonal is stretched, so this one is squeezed.</p>
+</details>
+
+<details class="worked"><summary>By how much does a wave with $\varepsilon = 10^{-21}$ change the distance to the Moon, 384,000 km?</summary>
+<p><b>Answer:</b> by $1.9\cdot10^{-13}$ m, a hundred protons.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>): half of $\varepsilon$ times the length. $\frac12\cdot10^{-21}\cdot3.84\cdot10^8 = 1.9\cdot10^{-13}$.</p>
+</details>
+
+<details class="worked"><summary>A star stands at the side, along $y$, and $\varepsilon = 0.2$. Is it seen redder or bluer?</summary>
+<p><b>Answer:</b> bluer, by the factor 1.125.</p>
+<p><b>The rule</b> (<a href="#6">section 6</a>): along $y$ we have $1 - 0.2 = 0.8$, so the square of the momentum is $\frac{1}{0.8} = 1.25$. Then $\omega = \frac{1 + 1.25}{2} = 1.125$.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li>A wave needs only one rule: new = left + right − before. Every shape runs along without changing.</li>
+<li>In empty space a ball of dust keeps its volume. So a gravitational wave stretches one direction and squeezes the other one by the same amount.</li>
+<li>$ds^2 = -dt^2 + (1+\varepsilon)dx^2 + (1-\varepsilon)dy^2 + dz^2$, with $\varepsilon(t - z)$. Free grains keep their coordinates, the distances change by $\frac\varepsilon2$.</li>
+<li>There are two kinds, plus and cross, turned by 45°.</li>
+<li>Real waves have $\varepsilon \approx 10^{-21}$. A detector compares the travel times of light.</li>
+<li>In a wave, all stars swing around their places and change their color. The formula for it has three constants and no steps.</li>
+</ul>
+
+<p class="small">References: A. Einstein, "Näherungsweise Integration der Feldgleichungen der Gravitation", <i>Sitzungsberichte der Königlich Preußischen Akademie der Wissenschaften</i>, 688 (1916). L. G. Book and É. É. Flanagan, "Astrometric effects of a stochastic gravitational wave background", <i>Physical Review D</i> 83, 024024 (2011). G. Agazie et al. (NANOGrav), "The NANOGrav 15 yr data set: evidence for a gravitational-wave background", <i>The Astrophysical Journal Letters</i> 951, L8 (2023), <a href="https://arxiv.org/abs/2306.16213">arXiv:2306.16213</a>.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="G_15_not_quite_black.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> G15 — Black holes are not quite black</a>
+  <a class="toc" href="index.html#ch-G">Table of contents</a>
+  <a class="next" href="G_17_who_makes_waves.html" rel="next">G17 — Who makes waves? <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: three rows
+
+function rwDraw() {
+  var svg = document.getElementById('rwFig');
+  var W = pnFree(svg, 300);
+  var rows = [[0, 1, 2, 1, 0, 0, 0, 0], [0, 0, 1, 2, 1, 0, 0, 0], [0, 0, 0, 1, 2, 1, 0, 0]];
+  var names = ['before', 'now', 'new'];
+  var colors = ['var(--muted)', 'var(--blue)', 'var(--green)'];
+  var x0 = 130;
+  var dx = (W - x0 - 40) / 7;
+  var up = 26;
+  var k;
+  var i;
+  function noX(i2) {
+    return x0 + i2 * dx;
+  }
+  function noY(k2) {
+    return 78 + k2 * 98;
+  }
+  for (k = 0; k < 3; k++) {
+    var pts = [];
+    pnSay(svg, 12, noY(k) + 5, names[k], colors[k], 'start', 15);
+    fgLine(svg, x0 - 20, noY(k), W - 20, noY(k), 'var(--line)', 1.2);
+    for (i = 0; i < 8; i++) {
+      pts.push([noX(i), noY(k) - rows[k][i] * up]);
+    }
+    fgPath(svg, pts, { stroke: colors[k], width: 2 });
+    for (i = 0; i < 8; i++) {
+      fgCircle(svg, pts[i][0], pts[i][1], 6.5, { fill: colors[k] });
+      pnHint(svg, noX(i), noY(k) + 20, String(rows[k][i]), 'middle');
+    }
+  }
+  fgArrow(svg, noX(3) + 10, noY(1) - 2 * up + 14, noX(4) - 12, noY(2) - 2 * up - 6, 'var(--orange)', 2.2, 9);
+  fgArrow(svg, noX(5) - 6, noY(1) + 24, noX(4) + 12, noY(2) - 2 * up - 6, 'var(--orange)', 2.2, 9);
+}
+
+// ---------------------------------------------------------------- Figure 2: the row in motion
+
+var ROW_N = 200;
+var row = { now: null, before: null, steps: 0, timer: false, seen: true };
+
+function rowHill(x, center, height) {
+  var d = (x - center) / 9;
+  return height * Math.exp(-d * d);
+}
+
+function rowStart(kind) {
+  var a = new Float64Array(ROW_N);
+  var b = new Float64Array(ROW_N);
+  var i;
+  for (i = 0; i < ROW_N; i++) {
+    switch (kind) {
+      case 0: {
+        a[i] = rowHill(i, 30, 1);
+        b[i] = rowHill(i + 1, 30, 1);
+        break;
+      }
+      case 1: {
+        a[i] = rowHill(i, 30, 1) + rowHill(i, 170, 0.7);
+        b[i] = rowHill(i + 1, 30, 1) + rowHill(i - 1, 170, 0.7);
+        break;
+      }
+      default: {
+        a[i] = rowHill(i, 100, 1.6);
+        b[i] = a[i];
+      }
+    }
+  }
+  row.now = a;
+  row.before = b;
+  row.steps = 0;
+}
+
+function rowStep() {
+  var a = row.now;
+  var b = row.before;
+  var c = new Float64Array(ROW_N);
+  var i;
+  for (i = 1; i < ROW_N - 1; i++) {
+    c[i] = a[i - 1] + a[i + 1] - b[i];
+  }
+  c[0] = a[1];
+  c[ROW_N - 1] = a[ROW_N - 2];
+  row.before = a;
+  row.now = c;
+  row.steps++;
+}
+
+function roDraw() {
+  var svg = document.getElementById('roFig');
+  var W = pnFree(svg, 170);
+  var dx = (W - 24) / (ROW_N - 1);
+  var i;
+  var pts = [];
+  fgLine(svg, 12, 150, W - 12, 150, 'var(--line)', 1.2);
+  for (i = 0; i < ROW_N; i++) {
+    pts.push([12 + i * dx, 150 - 74 * row.now[i]]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 1.4, opacity: 0.6 });
+  for (i = 0; i < ROW_N; i += 2) {
+    fgCircle(svg, pts[i][0], pts[i][1], 3, { fill: 'var(--blue)' });
+  }
+}
+
+function roFrame() {
+  rowStep();
+  roDraw();
+  if (row.steps < 215) {
+    window.requestAnimationFrame(roFrame);
+  } else {
+    row.timer = false;
+  }
+}
+
+function roShow(kind) {
+  rowStart(kind);
+  if (!row.timer) {
+    row.timer = true;
+    window.requestAnimationFrame(roFrame);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: two ways to keep the volume
+
+function dbOval(svg, x, y, a, b) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 90; i++) {
+    pts.push([x + a * Math.cos(i * Math.PI / 45), y + b * Math.sin(i * Math.PI / 45)]);
+  }
+  fgPath(svg, pts, { close: true, fill: 'var(--gold)', fillOpacity: 0.28, stroke: 'var(--gold)', width: 2 });
+}
+
+function dbDraw() {
+  var svg = document.getElementById('dbFig');
+  var W = pnFree(svg, 262);
+  var xs = [W * 0.25 + 26, W * 0.75];
+  var y = 128;
+  var k;
+  fgLine(svg, W / 2, 10, W / 2, 246, 'var(--line)', 1.2);
+  pnSay(svg, 8, 18, 'tide of a planet', 'var(--ink)', 'start', 15);
+  pnSay(svg, W / 2 + 18, 18, 'wave', 'var(--ink)', 'start', 15);
+  fgCircle(svg, 34, y, 22, { fill: 'var(--teal)', opacity: 0.7 });
+  pnHint(svg, 34, y + 42, 'planet', 'middle');
+  dbOval(svg, xs[0], y, 60, 40);
+  dbOval(svg, xs[1], y, 57, 43);
+  for (k = 0; k < 2; k++) {
+    var x = xs[k];
+    var a = k === 0 ? 60 : 57;
+    var b = k === 0 ? 40 : 43;
+    var out = k === 0 ? 52 : 26;
+    fgPath(svg, pnArc(pnOwn(x, y, 1), 50, 0, 2 * Math.PI), { stroke: 'var(--muted)', width: 1.3, dash: '4 4' });
+    fgArrow(svg, x + a + 4, y, x + a + 4 + out, y, 'var(--orange)', 3, 10);
+    fgArrow(svg, x - a - 4, y, x - a - 4 - out, y, 'var(--orange)', 3, 10);
+    fgArrow(svg, x, y - b - 32, x, y - b - 5, 'var(--blue)', 3, 10);
+    fgArrow(svg, x, y + b + 32, x, y + b + 5, 'var(--blue)', 3, 10);
+    pnSay(svg, x + 12, y - b - 18, '−1', 'var(--blue)', 'start', 16);
+    pnSay(svg, x + a + out / 2 + 4, y - 12, k === 0 ? '+2' : '+1', 'var(--orange)', 'middle', 16);
+    pnSay(svg, x, y + 5, k === 0 ? '−1' : '0', k === 0 ? 'var(--blue)' : 'var(--muted)', 'middle', 16);
+  }
+  pnHint(svg, xs[0], 252, 'middle: into the page and out of it', 'middle');
+  pnHint(svg, xs[1], 252, 'middle: along the wave', 'middle');
+}
+
+// ---------------------------------------------------------------- Figure 4: five moments
+
+function riRing(svg, x, y, unit, plus, cross, color) {
+  var i;
+  fgPath(svg, pnArc(pnOwn(x, y, 1), unit, 0, 2 * Math.PI), { stroke: 'var(--muted)', width: 1.2, dash: '4 4' });
+  for (i = 0; i < 24; i++) {
+    var a = i * Math.PI / 12;
+    var c = Math.cos(a);
+    var s = Math.sin(a);
+    fgCircle(svg, x + unit * (c + 0.5 * (plus * c + cross * s)), y - unit * (s + 0.5 * (cross * c - plus * s)), 3.6, { fill: color });
+  }
+}
+
+function riDraw() {
+  var svg = document.getElementById('riFig');
+  var W = pnFree(svg, 332);
+  var eps = [0, 0.2, 0, -0.2, 0];
+  var i;
+  var unit = 50;
+  pnSay(svg, 8, 82, 'plus', 'var(--orange)', 'start', 15);
+  pnSay(svg, 8, 232, 'cross', 'var(--blue)', 'start', 15);
+  for (i = 0; i < 5; i++) {
+    var x = 62 + (W - 70) * (i + 0.5) / 5;
+    riRing(svg, x, 78, unit, eps[i], 0, 'var(--orange)');
+    riRing(svg, x, 228, unit, 0, eps[i], 'var(--blue)');
+    pnSay(svg, x, 318, '*ε* = ' + pnMinus(eps[i]), 'var(--ink)', 'middle');
+    if (eps[i]) {
+      var wide = eps[i] > 0;
+      pnHint(svg, x, 82, wide ? '1.1 wide, 0.9 tall' : '0.9 wide', 'middle');
+      if (!wide) {
+        pnHint(svg, x, 98, '1.1 tall', 'middle');
+      }
+      var d = wide ? 1 : -1;
+      fgArrow(svg, x, 228, x + 34, 228 - d * 34, 'var(--blue)', 1.8, 7);
+      fgArrow(svg, x, 228, x - 34, 228 + d * 34, 'var(--blue)', 1.8, 7);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 5: the tube
+
+var TUBE_CODE = [
+  'fn strain(z: f32) -> vec2f {',
+  '  let p = 2.0 * PI * (u.clock - z) / u.lam;',
+  '  if (u.kind < 0.5) { return 0.5 * u.eps * vec2f(cos(p), 0.0); }',
+  '  if (u.kind < 1.5) { return 0.5 * u.eps * vec2f(0.0, cos(p)); }',
+  '  return 0.5 * u.eps * vec2f(cos(p), sin(p));',
+  '}',
+  'fn pull(g: vec2f, s: vec2f) -> vec2f {',
+  '  return g + vec2f(s.x * g.x + s.y * g.y, s.y * g.x - s.x * g.y);',
+  '}',
+  '// x: distance to the next grain or line, y: what it is (0 grain, 1 line, 2 arrow), z: how far the grain is moved outward.',
+  'fn scene(p: vec3f) -> vec3f {',
+  '  let k = clamp(round(p.z / 0.5), -12.0, 12.0);',
+  '  let z = k * 0.5;',
+  '  let s = strain(z);',
+  '  let q = vec2f((1.0 - s.x) * p.x - s.y * p.y, (1.0 + s.x) * p.y - s.y * p.x) / (1.0 - dot(s, s));',
+  '  let a = atan2(q.y, q.x);',
+  '  let b = round(a / (PI / 12.0)) * PI / 12.0;',
+  '  let g = pull(vec2f(cos(b), sin(b)), s);',
+  '  let e = pull(normalize(q + vec2f(1e-6, 0.0)), s);',
+  '  var d = vec3f(length(p - vec3f(g, z)) - 0.062, 0.0, length(g) - 1.0);',
+  '  let line = length(p - vec3f(e, z)) - 0.013;',
+  '  if (line < d.x) { d = vec3f(line, 1.0, length(e) - 1.0); }',
+  '  let r = length(p.xy);',
+  '  var arrow = max(r - 0.03, abs(p.z - 0.3) - 7.2);',
+  '  let tip = p.z - 7.4;',
+  '  arrow = min(arrow, max(r - 0.17 * (1.0 - tip / 0.7), -tip) * 0.9);',
+  '  if (arrow < d.x) { d = vec3f(arrow, 2.0, 0.0); }',
+  '  return d;',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let dir = normalize(u.camFwd + ndc.x * u.tanHalf * u.aspect * u.camRight + ndc.y * u.tanHalf * u.camUp);',
+  '  var t = 0.0;',
+  '  let back = vec3f(0.030, 0.036, 0.050) * (1.2 - 0.5 * abs(ndc.y)) + 0.25 * skyStars(dir, 90.0);',
+  '  for (var i = 0; i < 160; i++) {',
+  '    let p = u.camPos + t * dir;',
+  '    let d = scene(p);',
+  '    if (d.x < 0.0015 * t) {',
+  '      let e = vec2f(0.004, 0.0);',
+  '      let n = normalize(vec3f(scene(p + e.xyy).x - scene(p - e.xyy).x, scene(p + e.yxy).x - scene(p - e.yxy).x, scene(p + e.yyx).x - scene(p - e.yyx).x));',
+  '      let light = 0.35 + 0.65 * max(dot(n, normalize(u.camUp - 0.6 * u.camRight - 1.1 * u.camFwd)), 0.0);',
+  '      if (d.y > 1.5) { return vec3f(0.42, 0.44, 0.48) * light; }',
+  '      let m = clamp(d.z / 0.2, -1.0, 1.0);',
+  '      let c = mix(mix(vec3f(0.62, 0.63, 0.62), vec3f(1.0, 0.33, 0.05), max(m, 0.0)), vec3f(0.07, 0.28, 0.95), max(-m, 0.0));',
+  '      return mix(c * light * select(1.15, 0.5, d.y > 0.5), back, clamp((t - 9.0) / 16.0, 0.0, 0.65));',
+  '    }',
+  '    t += min(d.x * 0.8, 0.22);',
+  '    if (t > 26.0) { break; }',
+  '  }',
+  '  return back;',
+  '}'
+].join('\n');
+
+var tu = { v: null, on: true, clock: 0, last: null };
+
+function tuUpdate() {
+  if (tu.v) {
+    tu.v.set({ eps: fgValue('tuS'), lam: fgValue('tuL'), clock: tu.clock });
+  }
+}
+
+function tuStep(seconds) {
+  if (!tu.on) {
+    tu.last = null;
+    return false;
+  }
+  if (tu.last !== null) {
+    tu.clock += Math.min(0.1, seconds - tu.last) * 2;
+    tu.v.setValues({ clock: tu.clock });
+    tu.v.count = 0;
+  }
+  tu.last = seconds;
+  return true;
+}
+
+function tuGo() {
+  tu.on = !tu.on;
+  tu.last = null;
+  document.getElementById('tuGo').textContent = tu.on ? 'stop' : 'go on';
+  if (tu.on) {
+    tu.v.animate(tuStep);
+  }
+}
+
+function tuKind(k) {
+  if (tu.v) {
+    tu.v.set({ kind: k });
+  }
+}
+
+function epsFmt(v) {
+  return Number(v).toFixed(2);
+}
+
+function lamFmt(v) {
+  return Number(v).toFixed(1);
+}
+
+// ---------------------------------------------------------------- Figure 6: sizes
+
+function szDraw() {
+  var svg = document.getElementById('szFig');
+  var box = pnBoxes(svg, [1], 266, 20)[0];
+  box.x += 30;
+  box.w -= 30;
+  box.h -= 8;
+  var s = pnGraph(svg, box, 'Change of the length, in meters', 2, 18, -20, -2, [], [], '');
+  var i;
+  for (i = 3; i <= 18; i += 3) {
+    fgLine(svg, s.x(i), s.y(-20), s.x(i), s.y(-2), 'var(--grid)', 1);
+    pnHint(svg, s.x(i), s.y(-20) + 18, '10^{' + i + '}', 'middle');
+  }
+  for (i = -18; i <= -3; i += 3) {
+    fgLine(svg, s.x(2), s.y(i), s.x(18), s.y(i), 'var(--grid)', 1);
+    pnHint(svg, s.x(2) - 8, s.y(i) + 4, '10^{−' + (-i) + '}', 'end');
+  }
+  pnHint(svg, s.x(18), s.y(-20) + 36, 'length, in meters', 'end');
+  var marks = [[Math.log10(1.7e-15), 'proton'], [-10, 'atom'], [Math.log10(5e-5), 'hair']];
+  for (i = 0; i < 3; i++) {
+    fgLine(svg, s.x(2), s.y(marks[i][0]), s.x(18), s.y(marks[i][0]), 'var(--teal)', 1.5, { dash: '5 4' });
+    pnSay(svg, s.x(2.2), s.y(marks[i][0]) - 6, marks[i][1], 'var(--teal)', 'start', 13);
+  }
+  fgLine(svg, s.x(2), s.y(-19.3), s.x(18), s.y(-3.3), 'var(--red)', 2.6);
+  var pts = [[Math.log10(4000), 'LIGO'], [Math.log10(1.27e7), 'Earth'], [Math.log10(1.5e11), 'to the Sun'], [Math.log10(3.97e16), 'to the nearest star']];
+  for (i = 0; i < 4; i++) {
+    fgCircle(svg, s.x(pts[i][0]), s.y(pts[i][0] - 21.3), 5.5, { fill: 'var(--red)' });
+    pnSay(svg, s.x(pts[i][0]) + (i === 3 ? -12 : 12), s.y(pts[i][0] - 21.3) + (i === 3 ? 2 : 16), pts[i][1], 'var(--ink)', i === 3 ? 'end' : 'start', 13);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 7: a star at the side
+
+function stDraw() {
+  var svg = document.getElementById('stFig');
+  var W = pnFree(svg, 262);
+  var x = W * 0.42;
+  var y = 236;
+  var i;
+  var k;
+  for (k = 0; k < 7; k++) {
+    var pts = [];
+    for (i = 0; i <= 40; i++) {
+      pts.push([30 + k * W * 0.15 + 5 * Math.sin(i * 0.31), 30 + i * 5.4]);
+    }
+    fgPath(svg, pts, { stroke: 'var(--teal)', width: 1.2, opacity: 0.4 });
+  }
+  fgArrow(svg, W * 0.7, 206, W * 0.88, 206, 'var(--teal)', 2.4, 10);
+  pnSay(svg, W * 0.79, 232, 'the wave runs', 'var(--teal)', 'middle');
+  var L = 196;
+  var a = 0.0909;
+  fgLine(svg, x, y, x, y - L, 'var(--muted)', 1.6, { dash: '5 4' });
+  fgLine(svg, x, y, x + L * Math.sin(a), y - L * Math.cos(a), 'var(--orange)', 2.6);
+  fgCircle(svg, x, y - L, 6, { fill: 'var(--card)', stroke: 'var(--muted)', width: 1.6 });
+  fgCircle(svg, x + L * Math.sin(a), y - L * Math.cos(a), 7, { fill: 'var(--orange)' });
+  fgCircle(svg, x, y, 6, { fill: 'var(--ink)' });
+  pnSay(svg, x - 14, y - L + 5, 'without a wave', 'var(--muted)', 'end');
+  pnSay(svg, x + L * Math.sin(a) + 14, y - L + 5, 'with *ε* = 0.2, light · 0.917', 'var(--orange)', 'start');
+  pnSay(svg, x + 24, y - 96, '5.2°', 'var(--ink)', 'start', 15);
+  pnSay(svg, x - 14, y + 4, 'you', 'var(--ink)', 'end');
+}
+
+// ---------------------------------------------------------------- Figure 8: the sky dances
+
+var SKY_CODE = [
+  'fn lines(d: vec3f) -> vec2f {',
+  '  let lat = asin(clamp(d.z, -1.0, 1.0)) * 180.0 / PI;',
+  '  let lon = atan2(d.y, d.x) * 180.0 / PI;',
+  '  let a = abs(fract(lat / 15.0 + 0.5) - 0.5) * 15.0;',
+  '  let b = abs(fract(lon / 15.0 + 0.5) - 0.5) * 15.0 * cos(lat * PI / 180.0);',
+  '  let e = 0.09;',
+  '  return vec2f(1.0 - smoothstep(e, 2.6 * e, a), (1.0 - smoothstep(e, 2.6 * e, b)) * smoothstep(0.02, 0.1, cos(lat * PI / 180.0)));',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let d = normalize(u.camFwd + ndc.x * u.tanHalf * u.aspect * u.camRight + ndc.y * u.tanHalf * u.camUp);',
+  '  // the wave runs along the world axis x. n: z along the wave, x and y across it',
+  '  var n = vec3f(d.z, d.y, d.x);',
+  '  let turn = 0.5 * u.turning * u.clock;',
+  '  let e = u.eps * mix(cos(u.clock), 1.0, u.turning);',
+  '  let c = cos(turn);',
+  '  let s = sin(turn);',
+  '  n = vec3f(c * n.x + s * n.y, c * n.y - s * n.x, n.z);',
+  '  let kx = n.x * sqrt(1.0 + e);',
+  '  let ky = n.y * sqrt(1.0 - e);',
+  '  let q = max(1.0 + n.z, 1e-6);',
+  '  let w = (kx * kx + ky * ky) / q;',
+  '  let energy = 0.5 * (q + w);',
+  '  var t = vec3f(kx, ky, 0.5 * (q - w)) / energy;',
+  '  t = vec3f(c * t.x - s * t.y, c * t.y + s * t.x, t.z);',
+  '  var col = skyDefault(vec3f(t.z, t.y, t.x), 0.0);',
+  '  if (u.paint > 0.5) { col = 0.30 * shiftColor(1.0 / energy, 0.45) + 0.8 * skyStars(vec3f(t.z, t.y, t.x), 150.0); }',
+  '  let still = lines(vec3f(d.z, d.y, d.x));',
+  '  let moved = lines(t);',
+  '  col += vec3f(0.055) * max(still.x, still.y);',
+  '  let ink = select(vec3f(1.0), vec3f(0.2), u.paint > 0.5);',
+  '  return mix(mix(col, vec3f(0.95, 0.62, 0.16) * 0.8 * ink, moved.x), vec3f(0.22, 0.62, 0.95) * 0.8 * ink, moved.y);',
+  '}'
+].join('\n');
+
+var sk = { v: null, on: true, clock: 0, last: null, paint: 0 };
+
+function skUpdate() {
+  if (sk.v) {
+    sk.v.set({ eps: fgValue('skS'), clock: sk.clock });
+  }
+}
+
+function skStep(seconds) {
+  if (!sk.on) {
+    sk.last = null;
+    return false;
+  }
+  if (sk.last !== null) {
+    sk.clock += Math.min(0.1, seconds - sk.last) * 2.2;
+    sk.v.setValues({ clock: sk.clock });
+    sk.v.count = 0;
+  }
+  sk.last = seconds;
+  return true;
+}
+
+function skGo() {
+  sk.on = !sk.on;
+  sk.last = null;
+  document.getElementById('skGo').textContent = sk.on ? 'stop' : 'go on';
+  if (sk.on) {
+    sk.v.animate(skStep);
+  }
+}
+
+// The camera looks along -z for yaw 0. The wave runs along x.
+function skLook(k) {
+  if (!sk.v) {
+    return;
+  }
+  var yaws = [0, 0, 0];
+  yaws[1] = -Math.PI / 2;
+  yaws[2] = Math.PI / 2;
+  sk.v.cam.yaw = yaws[k];
+  sk.v.cam.pitch = k === 0 ? 0 : 0.12;
+  sk.v.restart();
+}
+
+function skKind(k) {
+  if (sk.v) {
+    sk.v.set({ turning: k === 0 ? 1 : 0 });
+  }
+}
+
+function skPaint() {
+  sk.paint = 1 - sk.paint;
+  document.getElementById('skG').textContent = sk.paint ? 'show the stars' : 'paint the color shift';
+  sk.v.set({ paint: sk.paint });
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('rwBox'), rwDraw);
+  rowStart(0);
+  fgOnResize(document.getElementById('roBox'), roDraw);
+  fgButtons(['roA', 'roB', 'roC'], roShow, 0);
+  fgOnResize(document.getElementById('dbBox'), dbDraw);
+  fgOnResize(document.getElementById('riBox'), riDraw);
+  tu.v = new FragView(document.getElementById('tuHost'), {
+    code: TUBE_CODE, uniforms: ['eps', 'lam', 'clock', 'kind'], values: { eps: 0.4, lam: 6, clock: 0, kind: 0 }, aspect: 2,
+    camera: { yaw: 0.95, pitch: 0.28, dist: 10.5, fov: 36, minDist: 4, maxDist: 18 }
+  });
+  fgRange('tuS', epsFmt, tuUpdate);
+  fgRange('tuL', lamFmt, tuUpdate);
+  fgButtons(['tuA', 'tuB', 'tuC'], tuKind, 0);
+  document.getElementById('tuGo').addEventListener('click', tuGo);
+  tu.v.animate(tuStep);
+  fgOnResize(document.getElementById('szBox'), szDraw);
+  fgOnResize(document.getElementById('stBox'), stDraw);
+  sk.v = new FragView(document.getElementById('skHost'), {
+    code: SKY_CODE, uniforms: ['eps', 'clock', 'turning', 'paint'], values: { eps: 0.25, clock: 0, turning: 0, paint: 0 }, aspect: 2,
+    camera: { yaw: 0, pitch: 0, dist: 1, fov: 70 }, look: true
+  });
+  fgRange('skS', epsFmt, skUpdate);
+  fgButtons(['skA', 'skB', 'skC'], skLook, 0);
+  fgButtons(['skP', 'skQ'], skKind, 1);
+  document.getElementById('skG').addEventListener('click', skPaint);
+  document.getElementById('skGo').addEventListener('click', skGo);
+  sk.v.animate(skStep);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A22 — Runge–Kutta–Nyström: one good look in the middle — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_21_embedded_pairs.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A21 — Embedded pairs: the step that checks itself</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_23_fourth_order_kicks.html" rel="next">A23 — Order 4 from kicks and drifts <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Runge–Kutta–Nyström: one good look in the middle</h1>
+<p class="sub">RK4 looks at the middle of the step twice, because its first guess of the middle is poor. If the acceleration depends only on the place, we can guess the middle much better. Then one look is enough, and three looks do the work of four.</p>
+
+<p class="lead">A goalkeeper who watches the ball fly does not have to look twice to know where it will be in half a second. The place, the speed and the pull of gravity are enough for a very good guess. RK4 is not such a goalkeeper. It works for every equation in the world, and so it cannot use that our equation is about something that <b>moves</b>. In this lesson we use it. The method is from the Finnish mathematician Evert Johannes Nyström, from 1925. It costs a quarter less than RK4, and it is about as accurate. At the end we use it for light.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>RK4</b> (<a href="A_15_runge_kutta.html#2">A15</a>): look at the slope at the start, twice in the middle and at the end. Average with $\frac16, \frac26, \frac26, \frac16$. Order 4: half the step, 16 times less error.</li>
+<li><b>Verlet</b> (<a href="A_14_stormer_verlet.html#2">A14</a>): half kick, drift, half kick. One look per step, order 2. It needs an acceleration that depends only on the place.</li>
+<li><b>The spring</b> (<a href="A_13_odes_and_euler.html">A13</a>): the acceleration is $a = -x$. From $x = 1$, $v = 0$ the true motion is $x = \cos t$, $v = -\sin t$.</li>
+<li><b>Falling evenly</b> (<a href="A_01_vectors_and_derivatives.html#6">A1</a>): with a constant acceleration $a$, after the time $t$ the place is $x + v\,t + \tfrac12a\,t^2$.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> When the acceleration depends only on the place, take three looks, at the start, at the well-guessed middle $x + \tfrac12\Delta t\,v + \tfrac18\Delta t^2a_1$, and at the end; this gives order 4 like RK4 with one look less, and light in the plane of its path is exactly such a problem.
+</div>
+
+<h2 id="1">1. RK4 watches a falling stone</h2>
+
+<p>Let a stone fall, with an acceleration of $-10$ and one step of $\Delta t = 1$. It starts at the height 0 at rest. Where is it in the middle of the step, after half a second?</p>
+$$\tfrac12\cdot(-10)\cdot0.5^2 = \mathbf{-1.25}.$$
+<p>Now watch RK4. It treats the place and the velocity as two separate numbers, each with its own slope. Where does it look?</p>
+<ol>
+<li><b>First guess of the middle:</b> walk half a step with the velocity of the start. This velocity is 0. So RK4 looks at the height <b>0</b>. It does not know yet that the stone gets faster.</li>
+<li><b>Second guess:</b> now it knows that the velocity in the middle is $-5$. It goes back and walks half a step with that one: $0.5\cdot(-5) = \mathbf{-2.5}$. That is too far, because the stone was slower at first.</li>
+</ol>
+<p>The first look is too high by 1.25 and the second too low by 1.25. In the average, the errors cancel. This is why RK4 is good, although <b>both of its looks are at the wrong place.</b></p>
+
+<figure>
+<div class="svgfig" id="stoBox"><svg id="stoFig" role="img" aria-label="The height of a falling stone over one step. The true middle is at minus 1.25. RK4 looks at 0 and at minus 2.5, Nyström looks at minus 1.25."></svg></div>
+<figcaption>Figure 1. A falling stone during one step of a second. The curve is the true motion. In the middle of the step, RK4 looks once above it and once below it (blue). One look at the right place (orange) would do.</figcaption>
+</figure>
+
+<p>We can simply look at the right place. For a short time, the acceleration is nearly constant, and then the middle is</p>
+$$x + \tfrac12\Delta t\;v + \tfrac12\,a\left(\tfrac12\Delta t\right)^2 = x + \tfrac12\Delta t\;v + \tfrac18\Delta t^2\,a.$$
+
+<h2 id="2">2. The recipe, by hand</h2>
+
+<div class="eqbox">
+$$\begin{aligned}
+a_1 &= a(x) &&\text{look at the start}\\
+a_2 &= a\!\left(x + \tfrac12\Delta t\,v + \tfrac18\Delta t^2\,a_1\right) &&\text{look at the middle}\\
+a_3 &= a\!\left(x + \Delta t\,v + \tfrac12\Delta t^2\,a_2\right) &&\text{look at the end}\\[2pt]
+x_{\text{new}} &= x + \Delta t\,v + \tfrac{\Delta t^2}{6}\left(a_1 + 2a_2\right)\\
+v_{\text{new}} &= v + \tfrac{\Delta t}{6}\left(a_1 + 4a_2 + a_3\right)
+\end{aligned}$$
+</div>
+<p>Take the spring, $a = -x$, from $x = 1$ and $v = 0$ with $\Delta t = 0.5$. We need $\Delta t^2 = 0.25$.</p>
+<ol>
+<li><b>Start:</b> $a_1 = -1$.</li>
+<li><b>Middle:</b> $1 + 0 + \tfrac18\cdot0.25\cdot(-1) = 0.96875$, so $a_2 = -0.96875$.</li>
+<li><b>End:</b> $1 + 0 + \tfrac12\cdot0.25\cdot(-0.96875) = 0.87891$, so $a_3 = -0.87891$.</li>
+<li><b>New place:</b> $1 + \tfrac{0.25}{6}\,(-1 - 1.9375) = 1 - 0.12240 = \mathbf{0.87760}$.</li>
+<li><b>New velocity:</b> $\tfrac{0.5}{6}\,(-1 - 3.875 - 0.87891) = \mathbf{-0.47949}$.</li>
+</ol>
+<div class="tablewrap"><table>
+<tr><th></th><th>$x$ after 0.5</th><th>$v$ after 0.5</th><th>looks</th></tr>
+<tr><td>Verlet (A14)</td><td>0.87500</td><td>−0.46875</td><td>1</td></tr>
+<tr><td>RK4 (A15)</td><td>0.87760</td><td>−0.47917</td><td>4</td></tr>
+<tr><td>Nyström</td><td>0.87760</td><td>−0.47949</td><td>3</td></tr>
+<tr><td>True</td><td>0.87758</td><td>−0.47943</td><td></td></tr>
+</table></div>
+<p>The place is the same as with RK4. The velocity is even better: its error is 0.00007 and that of RK4 is 0.00026.</p>
+
+<figure>
+<div class="svgfig" id="sprBox"><svg id="sprFig" role="img" aria-label="Left: the place of the spring during the step, with the three looks at 1, 0.96875 and 0.87891. Right: bars of the errors in the velocity of Verlet, RK4 and Nyström."></svg></div>
+<figcaption>Figure 2. Left: the three looks of this step (orange), on the true motion of the spring (dashed). All three are at the right place, so well that you cannot see a difference. Right: the errors of the velocity, to scale. The bar of Verlet would be 40 times as long as the one of RK4.</figcaption>
+</figure>
+
+<h2 id="3">3. Why these weights?</h2>
+
+<p>The velocity uses 1, 4, 1. This is Simpson's rule from lesson A15: start, middle and end of the step, and the middle counts four times. But the place uses 1, 2, 0. Why is the last look not used at all?</p>
+<p>Think of pushing a sled. You push it three times during a second: at the start, in the middle and at the very end. How much farther does each push bring you, until the second is over?</p>
+<ul>
+<li>The push <b>at the start</b> makes the sled faster for the whole second. It counts fully: 1.</li>
+<li>The push <b>in the middle</b> has only half a second left to work. It counts half.</li>
+<li>The push <b>at the end</b> comes too late. The sled is faster now, but it has not moved any farther yet. It counts 0.</li>
+</ul>
+<p>So take Simpson's weights 1, 4, 1, and multiply them by the time that is left:</p>
+$$1\cdot1 = \mathbf1, \qquad 4\cdot\tfrac12 = \mathbf2, \qquad 1\cdot0 = \mathbf0.$$
+<p>These are the weights of the place: $\frac16\,(a_1 + 2a_2)$.</p>
+
+<figure>
+<div class="svgfig" id="sldBox"><svg id="sldFig" role="img" aria-label="Three pushes during a step. The push at the start has the whole step to work, the one in the middle half of it, the one at the end nothing."></svg></div>
+<figcaption>Figure 3. The three pushes. The colored bar shows for how long each of them can work until the step is over. The weight for the place is Simpson's weight times the length of the bar.</figcaption>
+</figure>
+
+<h2 id="4">4. How good is it?</h2>
+
+<p>Follow the spring to $t = 1$ with smaller and smaller steps. This is the error of $x$:</p>
+<div class="tablewrap"><table>
+<tr><th>Step $\Delta t$</th><th>0.5</th><th>0.25</th><th>0.125</th><th>0.0625</th></tr>
+<tr><td>Verlet</td><td>0.0091</td><td>0.0022</td><td>0.00055</td><td>0.00014</td></tr>
+<tr><td>RK4</td><td>0.00029</td><td>0.000023</td><td>0.0000016</td><td>0.00000010</td></tr>
+<tr><td>Nyström</td><td>0.00013</td><td>0.0000093</td><td>0.00000061</td><td>0.00000004</td></tr>
+</table></div>
+<p>From column to column, the error of Nyström gets about 15 times smaller. This is order 4, like RK4. But a step costs three looks and not four. So give both of them the same 12 looks: RK4 can take 3 steps and Nyström 4.</p>
+<div class="tablewrap"><table>
+<tr><th>12 looks are …</th><th>error of $x$ at $t = 1$</th></tr>
+<tr><td>12 steps of Verlet</td><td>0.00024</td></tr>
+<tr><td>3 steps of RK4</td><td>0.000068</td></tr>
+<tr><td>4 steps of Nyström</td><td>0.0000093</td></tr>
+</table></div>
+<p>With the same work, Nyström is 7 times more accurate than RK4 in this example.</p>
+
+<figure>
+<div class="svgfig" id="twlBox"><svg id="twlFig" role="img" aria-label="Twelve looks spent in three ways, with the error of each as a bar: Verlet, RK4 and Nyström."></svg></div>
+<figcaption>Figure 4. Twelve looks between $t = 0$ and $t = 1$, spent in three ways. The gray marks separate the steps. The bars on the right are the errors, all to the same scale.</figcaption>
+</figure>
+
+<h2 id="5">5. Light is such a problem</h2>
+
+<p>Does the acceleration of a light ray depend only on the place? Yes, if the black hole does not rotate: $\vect a = -\tfrac32r_sh^2\,\vect r/r^5$ (lesson B9). So we could use the recipe right away, in three dimensions.</p>
+<p>There is an even better way. A ray stays in one plane, and in this plane one number for each angle is enough (lessons <a href="B_08_light_around_black_hole.html">B8</a> and <a href="C_12_orbital_plane.html">C12</a>). Take $u = 1/r$, one divided by the distance. Then, with $r_s = 1$,</p>
+<div class="eqbox">
+$$u'' = \tfrac32\,u^2 - u.$$
+</div>
+<p>A prime means "per angle". Read this like the law of a moving stone:</p>
+<ul>
+<li>the angle $\phi$ is the <b>time</b>,</li>
+<li>$u$ is the <b>place</b>. A large $u$ means close to the hole, $u = 1$ is the horizon, and $u = 0$ is infinitely far away,</li>
+<li>$u'$ is the <b>velocity</b>, and $\tfrac32u^2 - u$ is the <b>acceleration</b>. It depends only on the place.</li>
+</ul>
+<p>One step by hand. A ray is at $u = 0.2$ (so $r = 5$) and moves inward with $u' = 0.2$. We turn by $\Delta\phi = 0.5$, about 29°.</p>
+<ol>
+<li><b>Start:</b> $a_1 = 1.5\cdot0.04 - 0.2 = -0.14$.</li>
+<li><b>Middle:</b> $0.2 + 0.25\cdot0.2 + \tfrac18\cdot0.25\cdot(-0.14) = 0.24563$, so $a_2 = 1.5\cdot0.06033 - 0.24563 = -0.15513$.</li>
+<li><b>End:</b> $0.2 + 0.5\cdot0.2 + \tfrac12\cdot0.25\cdot(-0.15513) = 0.28061$, so $a_3 = -0.16250$.</li>
+<li><b>New place:</b> $0.2 + 0.1 + \tfrac{0.25}{6}\,(-0.14 - 0.31026) = \mathbf{0.28124}$, so $r = 3.556$.</li>
+<li><b>New velocity:</b> $0.2 + \tfrac{0.5}{6}\,(-0.14 - 0.62051 - 0.16250) = \mathbf{0.12308}$.</li>
+</ol>
+<p>The true values are 0.28123 and 0.12309. One step of 29° around a black hole, and four digits are right.</p>
+
+<figure>
+<div class="svgfig" id="oneBox"><svg id="oneFig" role="img" aria-label="Left: the ray moves from distance 5 to distance 3.556 while the angle grows by 0.5. Right: the same step as a graph of u against the angle, with the three looks."></svg></div>
+<figcaption>Figure 5. The step, twice. Left: in the plane of the ray, with the black hole in the corner. Right: as a graph of $u$ against the angle. The three orange looks lie on the true curve (dashed).</figcaption>
+</figure>
+
+<p>In this form there is a second present. In lesson A16 we needed small steps near the hole and large ones far away. <b>Here all steps can be the same.</b> Without a black hole, the graph of $u$ is a simple wave, $u = \frac{\sin\phi}{b}$, and no part of a wave is more difficult than another. The black hole only changes its shape a bit. So we take equal steps in the angle, and we need no rule for the step size.</p>
+
+<figure>
+<div class="svgfig" id="ligBox"><svg id="ligFig" role="img" aria-label="Left: a light ray around a black hole with the points of Verlet, RK4 and Nyström for the same number of looks. Right: their errors against the number of looks."></svg></div>
+<div class="ctl">
+  <label>impact parameter $b/r_s$ <input id="ligB" type="range" min="2.605" max="8" step="0.005" value="3"> <b id="ligBOut"></b></label>
+  <label>looks per ray <input id="ligN" type="range" min="1" max="16" step="1" value="2"> <b id="ligNOut"></b></label>
+</div>
+<div class="panel" id="ligRead"></div>
+<div class="legend">
+  <span><i class="swatch dash" style="border-color:var(--ink)"></i> true path</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> Verlet</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> RK4</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> Nyström</span>
+</div>
+<figcaption>Figure 6. One ray, from a camera at $r = 11$. All three methods get the same number of looks, so Verlet takes 3 times as many steps as Nyström, and RK4 takes ¾ as many. Left: the paths. Right: the error of the outgoing direction for every number of looks. The dashed line is at one hundredth of a pixel.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>With 24 looks and $b = 3$, look at the readout. RK4 takes 6 steps, Nyström takes 8.</li>
+<li>Move $b$ to 5 and then to 8. For rays that pass at a distance, Nyström is far ahead of RK4.</li>
+<li>Now go to 2.62, near the edge of the shadow. There RK4 wins: its errors happen to have different signs, and they cancel each other partly. So the winner depends on the ray.</li>
+</ol>
+
+<h2 id="6">6. On the graphics card</h2>
+
+<p>We let both methods trace a full HD picture on an RTX 5070, one ray per pixel, without a disk (lesson A27 explains the test):</p>
+<div class="tablewrap"><table>
+<tr><th>Method</th><th>Step $\Delta\phi$</th><th>Error, middle pixel</th><th>Error, worst 1%</th><th>Time</th></tr>
+<tr><td>RK4</td><td>0.2</td><td>0.017 pixels</td><td>0.020 pixels</td><td>0.110 ms</td></tr>
+<tr><td>Nyström</td><td>0.2</td><td>0.003 pixels</td><td>0.044 pixels</td><td>0.087 ms</td></tr>
+<tr><td>RK4</td><td>0.1</td><td>0.0009 pixels</td><td>0.0013 pixels</td><td>0.203 ms</td></tr>
+<tr><td>Nyström</td><td>0.1</td><td>0.0001 pixels</td><td>0.0035 pixels</td><td>0.156 ms</td></tr>
+</table></div>
+<p>It is 21 to 23% faster, as we hoped for one look less in four. For most pixels it is also more accurate. For the few pixels near the edge of the shadow it is a bit less accurate, as in figure 6. None of these errors can be seen.</p>
+
+<h2 id="7">7. The code</h2>
+<p>First the version in three dimensions, with <code>Acceleration</code> from lesson A14. Then the short one in the plane.</p>
+<div class="codefile">NystromStep.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// One Runge-Kutta-Nystrom step of order 4 for a light ray in space. Three looks.
+void NystromStep(inout float3 pos, inout float3 vel, float h2, float rs, float stepSize)
+{
+    float d2 = stepSize * stepSize;
+    float3 a1 = Acceleration(pos, h2, rs);
+    float3 a2 = Acceleration(pos + 0.5 * stepSize * vel + 0.125 * d2 * a1, h2, rs);
+    float3 a3 = Acceleration(pos + stepSize * vel + 0.5 * d2 * a2, h2, rs);
+    pos += stepSize * vel + d2 / 6.0 * (a1 + 2.0 * a2);
+    vel += stepSize / 6.0 * (a1 + 4.0 * a2 + a3);
+}
+
+// The pull on u = 1/r in the plane of the ray (lesson C12), for r_s = 1.
+float OrbitAcceleration(float u)
+{
+    return u * (1.5 * u - 1.0);
+}
+
+// The same step in the plane: u = 1/r, w = du/dphi, a step of stepPhi radians.
+void NystromStepInPlane(inout float u, inout float w, float stepPhi)
+{
+    float d2 = stepPhi * stepPhi;
+    float a1 = OrbitAcceleration(u);
+    float a2 = OrbitAcceleration(u + 0.5 * stepPhi * w + 0.125 * d2 * a1);
+    float a3 = OrbitAcceleration(u + stepPhi * w + 0.5 * d2 * a2);
+    u += stepPhi * w + d2 / 6.0 * (a1 + 2.0 * a2);
+    w += stepPhi / 6.0 * (a1 + 4.0 * a2 + a3);
+}
+</code></pre>
+<p>Note that the new place has to be calculated before the new velocity, or with the old velocity kept in a variable. Here the order of the last two lines is right.</p>
+
+<h2 id="8">8. Where it does not work</h2>
+<p>The method guesses the middle of the step with the acceleration alone. If the acceleration also depends on the <b>velocity</b>, then a look needs the velocity in the middle, too, and we do not have a good guess for it. So Nyström's method is not for</p>
+<ul>
+<li>rotating black holes, which drag the ray along (chapter D),</li>
+<li>motion with friction or in a magnetic field.</li>
+</ul>
+<p>There, use RK4 or an embedded pair (lesson A21). There are also Nyström methods of higher order. With 4 looks one can reach order 5, where Runge–Kutta needs 6.</p>
+
+<h2 id="9">9. Check yourself</h2>
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>A stone is at $x = 0$ with $v = 4$, and the acceleration is always $-2$. Do one step of $\Delta t = 1$.</summary>
+<p><b>Answer:</b> $x = 3$ and $v = 2$. Both are exact.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): all three looks give $-2$, because the acceleration is the same everywhere.</p>
+<p><b>Step 1.</b> $x = 0 + 1\cdot4 + \frac16\,(-2 - 4) = 4 - 1 = 3$.</p>
+<p><b>Step 2.</b> $v = 4 + \frac16\,(-2 - 8 - 2) = 4 - 2 = 2$.</p>
+<p><b>Check:</b> $4\cdot1 - \frac12\cdot2\cdot1^2 = 3$. It fits.</p>
+</details>
+
+<details class="worked"><summary>A ray needs 30 steps. How many looks are this for Verlet, for Nyström and for RK4?</summary>
+<p><b>Answer:</b> 30, 90 and 120.</p>
+<p>(<a href="#4">Section 4</a>) One, three and four looks per step. In a different counting: with 120 looks, Nyström can take 40 steps. These are $\frac{40}{30} = 1.33$ times as many as RK4, and with order 4 this alone gives $1.33^4 = 3.2$ times less error.</p>
+</details>
+
+<details class="worked"><summary>In section 1, RK4 looked at 0 and at −2.5. What would it get for the place in the end?</summary>
+<p><b>Answer:</b> $-5$, and that is exactly right.</p>
+<p><b>Step 1.</b> The velocities at the four looks are 0, $-5$, $-5$ and $-10$, because the acceleration is $-10$ everywhere.</p>
+<p><b>Step 2.</b> The average is $\frac{0 + 2\cdot(-5) + 2\cdot(-5) - 10}{6} = -5$. After one second the stone is at $-5$. True: $-\frac12\cdot10 = -5$.</p>
+<p>So the wrong places do no harm here, because the acceleration is the same at all places. When it changes from place to place, they do.</p>
+</details>
+
+<details class="worked"><summary>A ray has $u = 0.5$ and $u' = 0$. Which place does the look in the middle use, for $\Delta\phi = 0.4$?</summary>
+<p><b>Answer:</b> $u = 0.4975$.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>): $u + \frac12\Delta\phi\,u' + \frac18\Delta\phi^2a_1$, with $a_1 = \frac32u^2 - u$.</p>
+<p><b>Step 1.</b> $a_1 = 1.5\cdot0.25 - 0.5 = -0.125$.</p>
+<p><b>Step 2.</b> $0.5 + 0 + \frac18\cdot0.16\cdot(-0.125) = 0.5 - 0.0025 = 0.4975$.</p>
+</details>
+
+<h2 id="10">10. Takeaways</h2>
+<ul>
+<li>RK4 looks twice into the middle of the step, both times at a slightly wrong place.</li>
+<li><b>Nyström's method</b> guesses the middle with $\frac18\Delta t^2a$ and looks once. Order 4 with 3 looks.</li>
+<li>The weights are 1, 4, 1 for the velocity and 1, 2, 0 for the place, because a late push has no time to work.</li>
+<li>Light in the plane of its path obeys $u'' = \frac32u^2 - u$. This is motion with an acceleration that depends only on the place, and equal steps in the angle are fine.</li>
+<li>On the graphics card it saves more than 20% against RK4. It does not work for rotating black holes.</li>
+</ul>
+
+<p class="small">References: E. J. Nyström, "Über die numerische Integration von Differentialgleichungen", <i>Acta Societatis Scientiarum Fennicae</i> 50, no. 13 (1925). E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I</i>, 2nd ed., Springer (1993), section II.14. S. A. Chin, "Structure of numerical algorithms and advanced mechanics", arXiv:1607.03882. The times and errors were measured for this lesson.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_21_embedded_pairs.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A21 — Embedded pairs: the step that checks itself</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_23_fourth_order_kicks.html" rel="next">A23 — Order 4 from kicks and drifts <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/integrators.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: the falling stone
+
+function stoFall(t) {
+  return -5 * t * t;
+}
+
+function stoDraw() {
+  var svg = document.getElementById('stoFig');
+  var W = pnFree(svg, 340);
+  var box = { x: 46, y: 36, w: W - 90, h: 254, left: 0 };
+  var s = pnGraph(svg, box, 'The height of the stone', 0, 1, -5.4, 0.4, [0, 0.5, 1], [0, -1.25, -2.5, -5], 'time');
+  fgPath(svg, pnCurve(s, stoFall, 0, 1), { stroke: 'var(--ink)', width: 2, dash: '6 5' });
+  fgLine(svg, s.x(0.5), s.y(0.3), s.x(0.5), s.y(-5.3), 'var(--faint)', 1.4);
+  fgLine(svg, s.x(0), s.y(0), s.x(0.5), s.y(0), 'var(--blue)', 1.8);
+  fgLine(svg, s.x(0), s.y(0), s.x(0.5), s.y(-2.5), 'var(--blue)', 1.8);
+  fgCircle(svg, s.x(0.5), s.y(0), 6, { fill: 'var(--blue)' });
+  fgCircle(svg, s.x(0.5), s.y(-2.5), 6, { fill: 'var(--blue)' });
+  fgCircle(svg, s.x(0.5), s.y(-1.25), 7, { fill: 'var(--orange)' });
+  pnNote(svg, s, 0.5, 0, 14, 5, 'RK4, first look: 0', 'var(--blue)');
+  pnNote(svg, s, 0.5, -1.25, 14, 5, 'the true middle: −1.25', 'var(--orange)');
+  pnNote(svg, s, 0.5, -2.5, 14, 22, 'RK4, second look: −2.5', 'var(--blue)', 'start');
+  fgCircle(svg, s.x(1), s.y(-5), 5, { fill: 'var(--ink)' });
+  pnNote(svg, s, 1, -5, -12, 5, 'end: −5', 'var(--ink)', 'end');
+}
+
+// ---------------------------------------------------------------- Figure 2: the spring
+
+function sprDraw() {
+  var svg = document.getElementById('sprFig');
+  var W = pnFree(svg, 310);
+  var box = { x: 44, y: 36, w: W * 0.5 - 60, h: 224, left: 0 };
+  var s = pnGraph(svg, box, 'The three looks', 0, 0.5, 0.85, 1.02, [0, 0.25, 0.5], [0.85, 0.9, 0.95, 1], '*t*');
+  fgPath(svg, pnCurve(s, Math.cos, 0, 0.5), { stroke: 'var(--ink)', width: 2, dash: '6 5' });
+  var looks = [[0, 1, '1', 12, 22], [0.25, 0.96875, '0.96875', 10, -10], [0.5, 0.87890625, '0.87891', -8, 26]];
+  var i;
+  for (i = 0; i < 3; i++) {
+    fgCircle(svg, s.x(looks[i][0]), s.y(looks[i][1]), 6, { fill: 'var(--orange)' });
+    pnNote(svg, s, looks[i][0], looks[i][1], looks[i][3], looks[i][4], looks[i][2], 'var(--orange)', i === 2 ? 'end' : 'start');
+  }
+  var x = W * 0.55;
+  var full = W * 0.42;
+  var rows = [['Verlet', 0.010676, 'var(--green)', '0.0107'], ['RK4', 0.000259, 'var(--blue)', '0.00026'], ['Nyström', 0.0000664, 'var(--orange)', '0.00007']];
+  pnSay(svg, x, 17, 'The error of the velocity', 'var(--ink)', 'start', 14.5);
+  for (i = 0; i < 3; i++) {
+    var y = 60 + i * 72;
+    var len = full * Math.min(1, rows[i][1] / 0.0003);
+    pnSay(svg, x, y - 6, rows[i][0] + ': ' + rows[i][3], rows[i][2]);
+    pnRect(svg, x, y, len, 22, rows[i][2], 0.45);
+    if (i === 0) {
+      fgPath(svg, [[x + len, y - 3], [x + len + 9, y + 11], [x + len, y + 25]], { stroke: 'var(--green)', width: 2.4 });
+      pnHint(svg, x + len - 6, y + 40, 'the whole bar is 36 times as long', 'end');
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: three pushes
+
+function sldDraw() {
+  var svg = document.getElementById('sldFig');
+  var W = pnFree(svg, 226);
+  var x0 = 96;
+  var wide = W * 0.44;
+  var rows = [['start', 0, 1, '1 · 1 = 1'], ['middle', 0.5, 4, '4 · ½ = 2'], ['end', 1, 1, '1 · 0 = 0']];
+  var i;
+  pnSay(svg, x0, 17, 'How long the push can work', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, x0 + wide + 60, 17, 'Weight for the place', 'var(--ink)', 'start', 14.5);
+  for (i = 0; i < 3; i++) {
+    var y = 52 + i * 48;
+    pnSay(svg, 0, y + 5, rows[i][0], 'var(--ink)');
+    fgLine(svg, x0, y, x0 + wide, y, 'var(--faint)', 1.4);
+    pnRect(svg, x0 + wide * rows[i][1], y - 9, wide * (1 - rows[i][1]), 18, 'var(--teal)', 0.4);
+    fgArrow(svg, x0 + wide * rows[i][1] - 34, y, x0 + wide * rows[i][1] - 3, y, 'var(--orange)', 3.4, 12);
+    pnSay(svg, x0 + wide + 60, y + 5, rows[i][3], 'var(--teal)', 'start', 15);
+  }
+  fgLine(svg, x0, 182, x0 + wide, 182, 'var(--axis)', 1.4);
+  pnHint(svg, x0, 202, 'start of the step');
+  pnHint(svg, x0 + wide, 202, 'end of the step', 'end');
+}
+
+// ---------------------------------------------------------------- Figure 4: twelve looks
+
+function twlDraw() {
+  var svg = document.getElementById('twlFig');
+  var W = pnFree(svg, 226);
+  var x0 = 84;
+  var wide = W * 0.46;
+  var bx = x0 + wide + 50;
+  var full = W - bx - 90;
+  var rows = [['Verlet', 12, [0], 0.000244, 'var(--green)', '0.00024'], ['RK4', 3, [0, 0.5, 0.5, 1], 0.0000679, 'var(--blue)', '0.000068'], ['Nyström', 4, [0, 0.5, 1], 0.00000928, 'var(--orange)', '0.0000093']];
+  var i;
+  var j;
+  var k;
+  pnSay(svg, x0, 17, 'Where the looks go', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, bx, 17, 'Error at *t* = 1', 'var(--ink)', 'start', 14.5);
+  for (i = 0; i < 3; i++) {
+    var y = 56 + i * 54;
+    var r = rows[i];
+    pnSay(svg, 0, y + 5, r[0], r[4]);
+    fgLine(svg, x0, y, x0 + wide, y, 'var(--muted)', 1.6);
+    for (k = 0; k <= r[1]; k++) {
+      fgLine(svg, x0 + wide * k / r[1], y - 13, x0 + wide * k / r[1], y + 13, 'var(--faint)', 1.6);
+    }
+    for (k = 0; k < r[1]; k++) {
+      for (j = 0; j < r[2].length; j++) {
+        var at = r[2].length === 1 ? 0.5 : 0.06 + 0.88 * r[2][j];
+        if (r[2].length === 4 && (j === 1 || j === 2)) {
+          at += j === 1 ? -0.035 : 0.035;
+        }
+        fgCircle(svg, x0 + wide * (k + at) / r[1], y, 4.6, { fill: r[4] });
+      }
+    }
+    pnRect(svg, bx, y - 10, Math.max(2, full * r[3] / 0.000244), 20, r[4], 0.5);
+    pnSay(svg, bx + Math.max(2, full * r[3] / 0.000244) + 8, y + 5, r[5], r[4], 'start', 13);
+  }
+  pnHint(svg, x0, 214, '*t* = 0');
+  pnHint(svg, x0 + wide, 214, '*t* = 1', 'end');
+}
+
+// ---------------------------------------------------------------- Figure 5: one step of a ray
+
+function oneU(phi) {
+  return inTrue({ u: 0.2, w: 0.2, E: 0.072 }, phi).u;
+}
+
+function oneDraw() {
+  var svg = document.getElementById('oneFig');
+  var W = pnFree(svg, 330);
+  var v = pnOwn(40, 270, (W * 0.5 - 80) / 5.2);
+  var i;
+  pnSay(svg, 0, 17, 'In the plane', 'var(--ink)', 'start', 14.5);
+  var g = pnClip(svg, 'oneClip', 0, 26, W * 0.5 - 20, 300);
+  pnHole(g, v);
+  pnLine(g, v, 0, 0, 5, 0, 'var(--muted)', 1.4, { dash: '5 4' });
+  var c = Math.cos(0.5) * 3.5557;
+  var s0 = Math.sin(0.5) * 3.5557;
+  pnLine(g, v, 0, 0, c, s0, 'var(--muted)', 1.4, { dash: '5 4' });
+  var pts = [];
+  for (i = 0; i <= 30; i++) {
+    var p = 0.5 * i / 30;
+    pts.push([pnX(v, Math.cos(p) / oneU(p)), pnY(v, Math.sin(p) / oneU(p))]);
+  }
+  fgPath(g, pts, { stroke: 'var(--orange)', width: 2.6 });
+  fgPath(g, pnArc(v, 1.8, 0, 0.5), { stroke: 'var(--purple)', width: 2 });
+  fgCircle(g, pnX(v, 5), pnY(v, 0), 5, { fill: 'var(--ink)' });
+  fgCircle(g, pnX(v, c), pnY(v, s0), 5, { fill: 'var(--orange)' });
+  pnLabel(svg, v, 5, 0, -4, 24, '*r* = 5', 'var(--ink)', 14, 'middle', 700);
+  pnLabel(svg, v, c, s0, 12, -10, '*r* = 3.556', 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, v, 1.8, 0.45, 8, 2, '0.5', 'var(--purple)', 14, 'start', 700);
+  var box = { x: W * 0.5 + 44, y: 36, w: W * 0.5 - 60, h: 240, left: W * 0.5 + 4 };
+  var s = pnGraph(svg, box, '*u* = 1/*r* against the angle', 0, 0.5, 0.18, 0.3, [0, 0.25, 0.5], [0.2, 0.24, 0.28], 'angle');
+  fgPath(svg, pnCurve(s, oneU, 0, 0.5), { stroke: 'var(--ink)', width: 2, dash: '6 5' });
+  var looks = [[0, 0.2, 10, 20, 'start', '0.2'], [0.25, 0.245625, 10, 20, 'start', '0.24563'], [0.5, 0.280609, -8, -12, 'end', '0.28061']];
+  for (i = 0; i < 3; i++) {
+    fgCircle(svg, s.x(looks[i][0]), s.y(looks[i][1]), 6, { fill: 'var(--orange)' });
+    pnNote(svg, s, looks[i][0], looks[i][1], looks[i][2], looks[i][3], looks[i][5], 'var(--orange)', looks[i][4]);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 6: light with three methods
+
+var LIG = [['verlet', 'var(--green)', 12], ['rk4', 'var(--blue)', 3], ['rkn4', 'var(--orange)', 4]];
+
+function ligFmtB(v) {
+  return v.toFixed(2);
+}
+
+function ligFmtN(v) {
+  return String(12 * v);
+}
+
+function ligDraw() {
+  inDuel('lig', LIG);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('stoBox'), stoDraw);
+  fgOnResize(document.getElementById('sprBox'), sprDraw);
+  fgOnResize(document.getElementById('sldBox'), sldDraw);
+  fgOnResize(document.getElementById('twlBox'), twlDraw);
+  fgOnResize(document.getElementById('oneBox'), oneDraw);
+  fgRange('ligB', ligFmtB, ligDraw);
+  fgRange('ligN', ligFmtN, ligDraw);
+  fgOnResize(document.getElementById('ligBox'), ligDraw);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

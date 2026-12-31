@@ -1,0 +1,77 @@
+/* lensfield.js: invented galaxies for the lens pictures (lessons G5, G6 and G8), as WGSL for a FragView shader.
+   All positions are angles on the sky, in arcseconds. Load after fragview.js and put LENS_FIELD in front of the code.
+   fieldLight(p, pixel, seed): a deep field, many galaxies of different sizes. pixel: the size of a pixel, for smoothing.
+   spiralLight(p, size, tilt, turn, pixel): one spiral galaxy around the origin.
+   ovalLight(p, size, flat, turn): one old, reddish galaxy without arms. */
+
+var LENS_FIELD = [
+  'fn rot2(p: vec2f, a: f32) -> vec2f {',
+  '  let c = cos(a);',
+  '  let s = sin(a);',
+  '  return vec2f(c * p.x + s * p.y, c * p.y - s * p.x);',
+  '}',
+  '',
+  'fn spiralLight(p: vec2f, size: f32, tilt: f32, turn: f32, pixel: f32) -> vec3f {',
+  '  var q = rot2(p, turn);',
+  '  q.y /= tilt;',
+  '  let r = length(q) / size;',
+  '  if (r > 4.0) {',
+  '    return vec3f(0.0);',
+  '  }',
+  '  let a = atan2(q.y, q.x);',
+  '  let wave = cos(2.0 * a - 5.0 * log(r + 0.12));',
+  '  let sharp = 1.0 / (1.0 + 3.0 * pixel / size);',
+  '  let arms = mix(0.45, pow(0.5 + 0.5 * wave, 2.0), sharp);',
+  '  let spots = mix(0.6, valueNoise3(vec3f(q / size * 7.0, 3.0 + turn)), sharp);',
+  '  let disk = exp(-1.5 * r) * (0.18 + 1.25 * arms * (0.4 + 1.2 * spots));',
+  '  let bulge = exp(-r * r * 22.0) * 1.3 + 0.35 * exp(-r * 6.0);',
+  '  let edge = 1.0 - smoothstep(2.6, 4.0, r);',
+  '  let tint = mix(vec3f(1.0, 0.86, 0.70), vec3f(0.45, 0.66, 1.0), smoothstep(0.1, 0.9, r));',
+  '  return (tint * disk + vec3f(1.0, 0.80, 0.55) * bulge) * edge;',
+  '}',
+  '',
+  'fn ovalLight(p: vec2f, size: f32, flat_: f32, turn: f32) -> vec3f {',
+  '  var q = rot2(p, turn);',
+  '  q.y /= flat_;',
+  '  let r = length(q) / size;',
+  '  return vec3f(1.0, 0.70, 0.42) * 2.2 * exp(-3.4 * pow(r + 0.001, 0.55)) * (1.0 - smoothstep(3.0, 6.0, r));',
+  '}',
+  '',
+  '// One layer of galaxies, one per square of the size cell at most.',
+  'fn fieldLayer(p: vec2f, cell: f32, share: f32, small: f32, big: f32, pixel: f32, seed: f32) -> vec3f {',
+  '  var c = vec3f(0.0);',
+  '  let g = floor(p / cell);',
+  '  for (var j = -1; j <= 1; j++) {',
+  '    for (var i = -1; i <= 1; i++) {',
+  '      let k = g + vec2f(f32(i), f32(j));',
+  '      let h = hash33(vec3f(k, seed));',
+  '      if (h.z > share) {',
+  '        continue;',
+  '      }',
+  '      let m = hash33(vec3f(k, seed + 31.0));',
+  '      let at = (k + 0.15 + 0.7 * h.xy) * cell;',
+  '      let size = mix(small, big, m.x * m.x);',
+  '      let bright = 0.35 + 0.9 * m.y;',
+  '      if (m.z < 0.62) {',
+  '        c += spiralLight(p - at, size, 0.3 + 0.7 * fract(m.z * 9.0), m.y * 40.0, pixel) * bright;',
+  '      } else {',
+  '        c += ovalLight(p - at, size * 0.8, 0.55 + 0.45 * fract(m.z * 13.0), m.y * 40.0) * bright;',
+  '      }',
+  '    }',
+  '  }',
+  '  return c;',
+  '}',
+  '',
+  'fn fieldLight(p: vec2f, pixel: f32, seed: f32) -> vec3f {',
+  '  return fieldLayer(p, 1.9, 0.72, 0.15, 0.36, pixel, seed) + 0.8 * fieldLayer(p + 7.7, 0.95, 0.6, 0.05, 0.12, pixel, seed + 5.0);',
+  '}',
+  ''
+].join('\n');
+
+// Light to screen color, for views with tone: 0.
+LENS_FIELD += [
+  'fn lensShow(c: vec3f) -> vec3f {',
+  '  return pow(1.0 - exp(-max(c, vec3f(0.0)) * 2.1), vec3f(1.0 / 1.9));',
+  '}',
+  ''
+].join('\n');
