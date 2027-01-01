@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H17 — The living disk in Unity — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+.shot img{display:block; width:100%; height:auto; border-radius:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="H_16_coarse_gas_fine_noise.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H16 — Coarse gas, fine noise</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+</nav>
+
+<h1>The living disk in Unity</h1>
+<p class="sub">All parts in one project: four files, one script, ten kernels in a fixed order, and one line that connects the gas to the black hole. With the costs, and with a live version of the whole disk.</p>
+
+<p class="lead">In sixteen lessons we have built many parts: rings that turn, gas that is born and fades, whirls, pressure, clouds, noise with name tags. Now we screw them together. There is not much new to learn for it, but there are three places where such a project usually breaks: the time step, the order of the kernels, and textures that are read and written at once. We go through them, and at the end a disk runs in Unity that never repeats itself.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Our units</b> (<a href="H_01_how_a_puff_becomes_a_streak.html">H1</a>): lengths in $r_s$, times in $r_s/c$. The inner edge at $r = 2$ turns with $\Omega = 0.25$, so one turn takes $2\pi/0.25 = 25.13$.</li>
+<li><b>Zero marks</b> (<a href="H_08_turn_the_rings_first.html#2">H8</a>): each ring of the grid has a number that says how far it has turned. The rotation costs only 262 additions.</li>
+<li><b>Feed and fade</b> (<a href="H_09_stir_feed_fade.html#3">H9</a>): in every step, a little new gas is mixed into the old one.</li>
+<li><b>Pressure</b> (<a href="H_10_pressure.html#3">H10</a>): ten sweeps per step keep the gas from piling up.</li>
+<li><b>Clouds and name tags</b> (<a href="H_15_from_flat_to_thick.html#5">H15</a>, <a href="H_16_coarse_gas_fine_noise.html#3">H16</a>): one number per place becomes a hill of gas, and noise carves its surface.</li>
+<li><b>The light path</b> (<a href="C_12_orbital_plane.html">C12</a>): each ray stays in its own plane, and we follow it piece by piece.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The simulation always goes forward in equal steps of 0.04, as many as the clock on the wall asks for; each step runs its kernels in a fixed order from old textures to new ones; and the picture reads the result along every piece of its light paths.
+</div>
+
+<h2 id="1">1. What you get</h2>
+
+<figure class="shot">
+<img src="assets/unity/living_gas.jpg" width="1600" height="900" alt="A black hole with a thick, cloudy, glowing disk. White-hot gas at the inner edge, orange and brown clouds outside, and the far side of the disk bent up over the shadow.">
+<figcaption>Figure 1. Rendered in Unity with the four files of this lesson: one ray per pixel, a tone curve, no bloom. There is no picture of a disk anywhere in the project. All the gas comes from the simulation.</figcaption>
+</figure>
+
+<p>These are the files:</p>
+<div class="tablewrap"><table>
+<tr><th>File</th><th>What is in it</th></tr>
+<tr><td><a href="assets/unity/LivingGas.cs" download>LivingGas.cs</a></td><td>the script on the camera: textures, the time step, the order of the kernels</td></tr>
+<tr><td><a href="assets/unity/LivingGas.compute" download>LivingGas.compute</a></td><td>the simulation: ten kernels from the lessons H3 to H16</td></tr>
+<tr><td><a href="assets/unity/LivingGasPicture.compute" download>LivingGasPicture.compute</a></td><td>the picture: bent light, and clouds along it</td></tr>
+<tr><td><a href="assets/unity/LivingGas.hlsl" download>LivingGas.hlsl</a></td><td>the short part that both need: how to read the gas</td></tr>
+</table></div>
+<p>To see it run:</p>
+<ol>
+<li>Put the four files into one folder of a Unity project with the built-in render pipeline.</li>
+<li>Put the script <code>LivingGas</code> on the camera. Drag the two compute shaders into its fields <i>Simulation</i> and <i>Picture</i>, and any cubemap into <i>Sky</i> (without one, the sky is black).</li>
+<li>The black hole is at the origin and has the radius 1. Put the camera at (3.7, 3.2, 12) with the rotation (14.3, 197.1, 0) and a field of view of 50.</li>
+<li>Switch on HDR for the camera and use a tone curve (lesson <a href="C_09_color_and_hdr.html">C9</a>), because the inner gas is several times brighter than white. Press Play.</li>
+</ol>
+
+<h2 id="2">2. One frame</h2>
+
+<p>A frame has two parts. First the simulation goes forward, and then the picture is drawn from its result.</p>
+
+<figure>
+<div class="svgfig" id="frameBox"><svg id="frameFig" role="img" aria-label="The kernels in their order. First row, the whirls on 512 by 131 cells: CarryWhirls, FindPiles, SweepPressure ten times, PushWhirls. Second row, the gas on 1024 by 262 cells: FillWhirls, MoveGas, CarryPlaces, TurnRings. Third row, the picture: DrawDisk."></svg></div>
+<figcaption>Figure 2. The kernels in their order, with their costs in milliseconds (Unity, RTX 5070). The upper two rows together are one step of the simulation. It can run several times in a frame, or not at all. The last row runs exactly once.</figcaption>
+</figure>
+
+<p>The order is not a matter of taste. Each kernel needs something that an earlier one has made:</p>
+<ul>
+<li><b>The whirls come first.</b> They are carried along, and then the pressure corrects them. Only after <code>PushWhirls</code> they are free of piles, so only then may they carry gas.</li>
+<li><b><code>FillWhirls</code></b> translates them for the finer grid of the gas.</li>
+<li><b><code>MoveGas</code> and <code>CarryPlaces</code></b> use the same whirls. So the gas and its name tags always move together.</li>
+<li><b><code>TurnRings</code> comes last.</b> All the others look back to the old textures, and they need the zero marks that belong to them: the old ones.</li>
+</ul>
+
+<h2 id="3">3. Equal steps</h2>
+
+<p>How far should the gas move in one frame? The first idea is: as far as the time since the last frame. Then a fast computer makes many small steps, and a slow one makes few large steps. But friction, feeding and the ten sweeps all depend a little on the size of the step. So each computer would show a different disk, and after a hiccup of one second, a single huge step would tear the gas apart.</p>
+<p>So we do it differently. The step is <b>always 0.04</b>. Think of a piggy bank. Every frame puts the time that has passed into it. Whenever there is at least 0.04 inside, we take out 0.04 and pay for one step with it. The rest stays in for the next frame.</p>
+
+<p>Here is an example. The inner edge shall turn once in 10 seconds. So one second is worth $25.13/10 = 2.513$ units of time. At 144 frames per second, each frame brings $2.513/144 = 0.0175$:</p>
+<div class="tablewrap"><table>
+<tr><th>Frame</th><th>in the piggy bank</th><th>steps</th><th>left</th></tr>
+<tr><td>1</td><td class="num">0.0175</td><td class="num">0</td><td class="num">0.0175</td></tr>
+<tr><td>2</td><td class="num">0.0349</td><td class="num">0</td><td class="num">0.0349</td></tr>
+<tr><td>3</td><td class="num">0.0524</td><td class="num">1</td><td class="num">0.0124</td></tr>
+<tr><td>4</td><td class="num">0.0298</td><td class="num">0</td><td class="num">0.0298</td></tr>
+<tr><td>5</td><td class="num">0.0473</td><td class="num">1</td><td class="num">0.0073</td></tr>
+</table></div>
+<p>At 60 frames per second, a frame brings 0.0419. That is one step, and sometimes two. At 30 frames per second it is 0.0838, so two steps, and sometimes three.</p>
+
+<figure>
+<div class="svgfig" id="stepsBox"><svg id="stepsFig" role="img" aria-label="A tenth of a second at 30, 60 and 144 frames per second. Each frame is a tick, and the steps done in it are dots above it. All three rows have six dots."></svg></div>
+<figcaption>Figure 3. A tenth of a second. Each tick is a frame, and each dot is a step that was done in it. All three rows have six dots, so the gas is the same.</figcaption>
+</figure>
+
+<p>In the script, the piggy bank is called <code>waiting</code>:</p>
+<pre><code class="language-csharp">// A fixed step: the gas moves in the same way at 30 and at 144 frames per second.
+private void Update()
+{
+    waiting += Time.deltaTime * 25.13f / secondsPerTurn;
+    waiting = Mathf.Min(waiting, MostSteps * StepSize);
+    while (waiting &gt;= StepSize)
+    {
+        Step();
+        waiting -= StepSize;
+    }
+}</code></pre>
+<p>The line with <code>MostSteps</code> is the emergency brake. If the computer stops for two seconds, there would suddenly be 125 steps to do. So we never do more than four per frame and forget the rest. The gas is then a bit late, and nobody notices.</p>
+
+<div class="callout">
+<p><b>Does it work?</b> I let the project run for the same 628 steps in Play Mode, and then I compared the 268288 numbers of the gas. With 60 and 144 frames per second, they are <b>the same to the last bit</b>. So are those with 30 and 60, one step later.</p>
+</div>
+
+<h2 id="4">4. What to do with the rest</h2>
+
+<p>There is one problem left. At 144 frames per second, the gas stands still in more than half of the frames, and then it jumps. In one step, the inner edge turns by $0.25\cdot0.04 = 0.01$, which is half a degree. You see this as a slight shaking.</p>
+<p>But we know how much is left in the piggy bank! And nearly all the motion is the turning of the rings, which has a formula. So the picture turns each ring on by $\Omega(r)$ times the rest. This is the number <code>g_SinceStep</code> in <code>ReadGas</code> (lesson <a href="H_08_turn_the_rings_first.html#5">H8</a>). Only the whirls move in steps, and they are so slow that you can't see it.</p>
+
+<h2 id="5">5. Read the old, write the new</h2>
+
+<p>A kernel runs on thousands of cells at once, and nobody knows which one comes first. If <code>MoveGas</code> read and wrote the same texture, some cells would find the old gas in their neighbor, and others the new one. So there are two textures. We read from the first and write into the second. Then they <b>swap</b> their names. No number is copied for this, only two variables in the script.</p>
+<p>So in the script, <code>[0]</code> is always the newest state, and <code>[1]</code> is the one that may be overwritten. Here is a whole step:</p>
+<pre><code class="language-csharp">public void Step()
+{
+    simulation.SetFloat("g_GasTime", time);
+    simulation.SetFloat("g_GasStep", StepSize);
+
+    // The whirls: carry, find the piles, find the pressure, push.
+    RunFlow("CarryWhirls", "g_FlowOut", flow[1]);
+    Swap(flow);
+    RunFlow("FindPiles", "g_PileOut", pile);
+    for (int i = 0; i &lt; sweeps; i++)
+    {
+        RunFlow("SweepPressure", "g_PressOut", press[1]);
+        Swap(press);
+    }
+    RunFlow("PushWhirls", "g_FlowOut", flow[1]);
+    Swap(flow);
+
+    // The gas: translate the whirls, carry the gas and the places, turn the rings.
+    RunGas("FillWhirls", "g_WhirlOut", whirl);
+    RunGas("MoveGas", "g_GasOut", gas[1]);
+    RunGas("CarryPlaces", "g_PlacesOut", places[1]);
+    Swap(gas);
+    Swap(places);
+    int turn = simulation.FindKernel("TurnRings");
+    simulation.SetBuffer(turn, "g_MarkOut", marks);
+    simulation.SetBuffer(turn, "g_FlowMarkOut", flowMarks);
+    simulation.Dispatch(turn, 5, 1, 1);
+    time += StepSize;
+}</code></pre>
+<p>Pairs are needed for everything that is read and written: gas, places, whirls and pressure. <code>FindPiles</code> and <code>FillWhirls</code> write into a texture that they don't read, so one is enough. And <code>TurnRings</code> may change its buffer in place, because each ring looks only at itself.</p>
+
+<p>The helper <code>RunFlow</code> gives the textures to a kernel and starts it:</p>
+<pre><code class="language-csharp">// A kernel on the grid of the whirls: 512 x 131 cells.
+private void RunFlow(string name, string output, RenderTexture to)
+{
+    int kernel = simulation.FindKernel(name);
+    simulation.SetTexture(kernel, "g_Flow", flow[0]);
+    simulation.SetTexture(kernel, "g_Press", press[0]);
+    simulation.SetBuffer(kernel, "g_FlowMark", flowMarks);
+    if (name == "SweepPressure")
+    {
+        simulation.SetTexture(kernel, "g_Pile", pile);
+    }
+    simulation.SetTexture(kernel, output, to);
+    simulation.Dispatch(kernel, 64, 17, 1);
+}</code></pre>
+<p>Where do 64 and 17 come from? Each group does $8\times8$ cells. So around the disk we need $512/8 = 64$ groups, and across it $131/8 = 16.4$, rounded up to 17. The last groups reach over the edge. That's why each kernel begins with <code>if (id.y &lt; kFlowAcross)</code>. <code>RunGas</code> looks the same with $1024/8 = 128$ and $262/8 = 32.75$, so 33 groups.</p>
+
+<h2 id="6">6. The first picture</h2>
+
+<p>At the start all whirls are zero, and the spoon has to get them going first. In the inner disk this is quick, and outside it is slow, because there one turn takes eleven times as long. I measured how strong the whirls are after some steps (average of $r\cdot u$, in five zones from the inside to the outside):</p>
+<div class="tablewrap"><table>
+<tr><th>Steps</th><th>r = 2.3</th><th>3.2</th><th>4.5</th><th>6.1</th><th>8.4</th></tr>
+<tr><td class="num">500</td><td class="num">0.40</td><td class="num">0.33</td><td class="num">0.40</td><td class="num">0.38</td><td class="num">0.23</td></tr>
+<tr><td class="num">1500</td><td class="num">0.45</td><td class="num">0.47</td><td class="num">0.54</td><td class="num">0.55</td><td class="num">0.51</td></tr>
+<tr><td class="num">3000</td><td class="num">0.48</td><td class="num">0.44</td><td class="num">0.63</td><td class="num">0.81</td><td class="num">0.80</td></tr>
+<tr><td class="num">5000</td><td class="num">0.40</td><td class="num">0.42</td><td class="num">0.56</td><td class="num">0.74</td><td class="num">0.77</td></tr>
+</table></div>
+<p>So the script does 1500 steps before the first picture. This takes 0.3 seconds, and the disk looks alive from the beginning. The outer whirls reach their full strength 24 seconds later.</p>
+
+<h2 id="7">7. The line that connects them</h2>
+
+<p>Now to the picture. It follows each light path piece by piece (lesson C12). And for each piece, it asks the gas: what lies on the way from here to there? This is one single line, the one with <code>MarchCloud</code>:</p>
+<pre><code class="language-hlsl">s = next;
+phi += h;
+float3 to = (cos(phi) * ex + sin(phi) * ey) / s.x;
+MarchCloud(pos, to, left, color, open);
+if (open &lt; 0.003)
+{
+    break;
+}
+pos = to;</code></pre>
+<p>That's the whole connection. The simulation knows nothing about bent light, and the light knows nothing about whirls. They only meet at the question "how dense is the gas at this place?"</p>
+
+<p>So you can also use the gas in your own renderer, in three steps:</p>
+<ol>
+<li>Put <code>#include "LivingGas.hlsl"</code> into your shader and copy the functions <code>Puffs</code>, <code>CloudAt</code>, <code>MarchCloud</code>, <code>DiskColor</code> and <code>DiskEdge</code>, with their constants and the texture <code>g_PuffTex</code>.</li>
+<li>Put this line into the loop over the light path, where you have both ends of a piece:
+<pre><code class="language-hlsl">// kRs: the radius of the event horizon in your units. left starts as a random number per pixel.
+MarchCloud(previous / kRs, pos / kRs, left, color, transmittance);</code></pre></li>
+<li>Before the dispatch, give the textures to your kernel:
+<pre><code class="language-csharp">// What any shader needs that wants to see the gas.
+public void ShowGasTo(ComputeShader shader, int kernel)
+{
+    shader.SetFloat("g_GasTime", time);
+    shader.SetFloat("g_SinceStep", waiting);
+    shader.SetTexture(kernel, "g_Gas", gas[0]);
+    shader.SetTexture(kernel, "g_Places", places[0]);
+    shader.SetTexture(kernel, "g_PuffTex", puffs);
+    shader.SetBuffer(kernel, "g_Mark", marks);
+}</code></pre></li>
+</ol>
+<p>Watch the units: the gas counts lengths in $r_s$. If your black hole has the radius 1000, divide by 1000.</p>
+
+<h2 id="8">8. What everything costs</h2>
+
+<p>Measured in Unity 6 at 1920×1080 on an RTX 5070:</p>
+<div class="tablewrap"><table>
+<tr><th>Part</th><th>ms</th></tr>
+<tr><td>CarryWhirls</td><td class="num">0.025</td></tr>
+<tr><td>FindPiles</td><td class="num">0.006</td></tr>
+<tr><td>SweepPressure, 10 times</td><td class="num">0.055</td></tr>
+<tr><td>PushWhirls</td><td class="num">0.005</td></tr>
+<tr><td>FillWhirls</td><td class="num">0.010</td></tr>
+<tr><td>MoveGas</td><td class="num">0.092</td></tr>
+<tr><td>CarryPlaces</td><td class="num">0.011</td></tr>
+<tr><td>TurnRings</td><td class="num">0.002</td></tr>
+<tr><td><b>one step, measured as a whole</b></td><td class="num"><b>0.19</b></td></tr>
+<tr><td><b>the picture, view of Figure 1</b></td><td class="num"><b>2.5 to 3.1</b></td></tr>
+<tr><td>the picture, from above</td><td class="num">1.4 to 1.8</td></tr>
+</table></div>
+<p>This is the surprise of the chapter: the fluid simulation, which sounds so expensive, takes less than a tenth of the time. Nearly everything goes into looking at it. The simulation has 268288 cells and looks at each once per step. The picture has 2 million pixels, and each one takes dozens of samples.</p>
+<p>So if you want to save time, look at the picture first: a larger <code>kCloudStep</code>, or only half the pixels in each direction. In the simulation, <code>MoveGas</code> is the largest part, and not because of the moving. It calculates new gas from the formula of lesson H3 in every cell, and that means 72 puffs.</p>
+<p>The memory: all textures together take 14 MB. More than half of it are the name tags, with four numbers of 32 bits per cell.</p>
+
+<h2 id="9">9. The whole disk, live</h2>
+
+<figure>
+<div id="all"></div>
+<div class="ctl">
+<label>stir <input id="allStir" type="range" min="0" max="0.1" step="0.005" value="0.05"> <b id="allStirOut"></b></label>
+<label>thickness <input id="allThick" type="range" min="0.02" max="0.1" step="0.005" value="0.06"> <b id="allThickOut"></b></label>
+<label>opacity <input id="allOpaque" type="range" min="0.5" max="12" step="0.5" value="6"> <b id="allOpaqueOut"></b></label>
+</div>
+<div class="ctl">
+<label>noise <input id="allNoise" type="range" min="0" max="0.8" step="0.05" value="0.4"> <b id="allNoiseOut"></b></label>
+<label>seconds per turn <input id="allTurn" type="range" min="3" max="40" step="1" value="10"> <b id="allTurnOut"></b></label>
+<label>sweeps <select id="allSweeps"><option value="0">0</option><option value="2">2</option><option value="10" selected>10</option><option value="40">40</option></select></label>
+<button id="allRun" type="button">Pause</button>
+</div>
+<figcaption>Figure 4. Live. The same steps and the same clouds as in Unity, in your browser. Drag to look around.</figcaption>
+</figure>
+
+<p>Try this:</p>
+<ul>
+<li>Set <b>stir</b> to 0. The whirls die within a few turns, and only the streaks of lesson H1 are left. So you see how much the fluid adds.</li>
+<li>Set <b>noise</b> to 0, and the clouds turn into soap again. This is the grid alone.</li>
+<li>Set the <b>thickness</b> to 0.02 and look from above. Then to 0.1, and look from the side.</li>
+<li>Set the <b>sweeps</b> to 0 and wait half a minute. Then set them to 10 again, and read on.</li>
+</ul>
+
+<h2 id="10">10. When it looks wrong</h2>
+
+<p>At some point it will. Here is a real example. While I tested the files of this lesson, this picture came out of Unity:</p>
+
+<figure class="shot">
+<img src="assets/unity/no_pressure.jpg" width="1420" height="700" alt="Two views of the disk from above. Left: fine swirls everywhere. Right: shards with jagged edges, as if the disk were made of torn paper.">
+<figcaption>Figure 5. The disk from above, in Unity. Left: as it should be. Right: after 600 steps without pressure.</figcaption>
+</figure>
+
+<p>The reason was my test. I had set <code>sweeps</code> to 0 in order to measure the time without pressure, and then I forgot that these steps also move the gas. Without pressure, streams of gas run into each other and cut sharp edges.</p>
+<p>I wanted to know whether the disk heals when the pressure comes back. The answer was a surprise. After 1200 steps without pressure it healed. But after 2500 steps, the whirls had become hundreds of times faster than the orbits, and even 6000 steps with pressure could not calm them down completely. A simulation that has gone wild once often stays wild.</p>
+<p>So <code>CarryWhirls</code> has one more line than in lesson H10. A whirl may never be faster than the gas on its orbit, and that speed is $r\,\Omega$:</p>
+<pre><code class="language-hlsl">u *= exp(-kBrake * a);
+u *= min(1.0, r * Omega(r) / max(length(u), 1e-6));      // never faster than the orbit</code></pre>
+<p>In the normal disk, only one cell in a thousand ever touches this limit. But now it does not matter how long the pressure is missing: 1000 steps after it is back, the whirls have their normal strength again.</p>
+
+<p>What you see often tells you where to look:</p>
+<div class="tablewrap"><table>
+<tr><th>What you see</th><th>Look here</th></tr>
+<tr><td>shards with jagged edges</td><td>The pressure is missing: <code>sweeps</code> is 0, or the two pressure textures are not swapped.</td></tr>
+<tr><td>the disk turns with a slight shaking</td><td><code>g_SinceStep</code> is not set (<a href="#4">section 4</a>).</td></tr>
+<tr><td>neighbor rings are shifted like a cut picture</td><td><code>TurnRings</code> ran at the wrong place, twice, or for one of the two grids only.</td></tr>
+<tr><td>a straight line from the center outward</td><td>The textures must repeat around the disk (<code>wrapModeU</code>), but not across it.</td></tr>
+<tr><td>the small puffs slide over the clouds</td><td><code>CarryPlaces</code> is missing, or it uses other whirls than <code>MoveGas</code>.</td></tr>
+<tr><td>a sky that is gray instead of black</td><td>A new <code>Cubemap</code> in Unity is not empty. Fill it with black.</td></tr>
+<tr><td>the gas is fine, but everything near the hole is flat white</td><td>The tone curve is missing (lesson C9).</td></tr>
+</table></div>
+<p>And a general tip: look at the textures themselves. Draw <code>g_Gas</code> and <code>g_Flow</code> flat onto the screen. Then you know at once whether the simulation is wrong or only the picture.</p>
+
+<h2 id="11">11. The knobs</h2>
+
+<div class="tablewrap"><table>
+<tr><th>Name</th><th>Value</th><th>If you turn it up</th></tr>
+<tr><td><code>kStir</code></td><td class="num">0.05</td><td>larger and faster whirls; above 0.1 the rings are hardly visible anymore</td></tr>
+<tr><td><code>kGasMemory</code></td><td class="num">0.5</td><td>longer and thinner streaks, because the gas lives longer (in turns)</td></tr>
+<tr><td><code>kGasContrast</code></td><td class="num">0.55</td><td>higher hills and more holes</td></tr>
+<tr><td><code>kThickness</code></td><td class="num">0.06</td><td>higher clouds; a hot disk is thick, a cool one is thin (lesson H15)</td></tr>
+<tr><td><code>kCloudOpacity</code></td><td class="num">6</td><td>from fog to solid clouds</td></tr>
+<tr><td><code>kCloudCut</code></td><td class="num">0.15</td><td>more gaps, and sharper edges</td></tr>
+<tr><td><code>kPuffStrength</code></td><td class="num">0.4</td><td>more torn surfaces; above 0.8 it looks like crumbs</td></tr>
+<tr><td><code>kCloudStep</code></td><td class="num">0.25</td><td>faster, but with grain</td></tr>
+<tr><td><code>secondsPerTurn</code></td><td class="num">10</td><td>calmer; the gas itself stays the same</td></tr>
+<tr><td><code>sweeps</code></td><td class="num">10</td><td>no visible change above 10</td></tr>
+</table></div>
+<p>There is a limit for <code>secondsPerTurn</code>. With at most four steps per frame and 60 frames per second, the time runs at most $4\cdot0.04\cdot60 = 9.6$ units per second. So a turn cannot take less than $25.13/9.6 = 2.6$ seconds.</p>
+
+<h2 id="12">12. Where to go from here</h2>
+
+<p>The disk is alive now, but it is not finished. These are the largest gaps, and each one is a nice project:</p>
+<ul>
+<li><b>Clouds that roll.</b> We store one number per place, so a hill can't hang over, and a front of gas ends like a cliff. For real rolling clouds, you need several layers, or a grid in three dimensions around the camera.</li>
+<li><b>The color of the speed.</b> The gas on the one side comes toward us, and it should be brighter and bluer. The speed is known everywhere, so you can multiply <code>DiskColor</code> by the factor from lesson <a href="E_05_doppler_beaming.html">E5</a>.</li>
+<li><b>Old light.</b> The light from the far side is older than the light from the front. So <code>ReadGas</code> could turn each ring back by the age of the light, as in lesson <a href="E_13_light_needs_time.html">E13</a>.</li>
+<li><b>Your own storms.</b> Any picture can be mixed into the gas, and any wind into the whirls: the storm of lesson <a href="H_11_storms_in_the_disk.html">H11</a>, or the trail of a planet.</li>
+<li><b>A magnetic spoon.</b> Our whirls are stirred with a formula. The box of lesson <a href="H_14_a_box_of_magnetic_gas.html">H14</a> shows how nature does it. You could measure its whirls and stir with the same strength and size.</li>
+</ul>
+
+<h2 id="13">13. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>The game runs at 30 frames per second, and the inner edge turns once in 10 seconds. How many steps are done in the first and in the second frame, and how much is left?</summary>
+<p><b>Answer:</b> two steps in each, and 0.0076 is left.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): put the time of the frame into the piggy bank, and take out 0.04 as often as possible.</p>
+<p><b>Step 1.</b> A frame brings $2.513/30 = 0.0838$. Two steps cost 0.08, so 0.0038 is left.</p>
+<p><b>Step 2.</b> In the next frame there is $0.0038 + 0.0838 = 0.0876$ inside. Again two steps, and 0.0076 is left.</p>
+<p><b>Look:</b> the rest grows by 0.0038 per frame. After 11 frames it is enough for a third step.</p>
+</details>
+
+<details class="worked"><summary>You set secondsPerTurn to 2, and the game runs at 60 frames per second. How long does a turn really take?</summary>
+<p><b>Answer:</b> 2.6 seconds.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): at most four steps per frame.</p>
+<p><b>Step 1.</b> Each frame asks for $25.13/2/60 = 0.209$.</p>
+<p><b>Step 2.</b> But it gets only $4\cdot0.04 = 0.16$. So a turn takes $2\cdot0.209/0.16 = 2.6$ seconds.</p>
+<p><b>Check:</b> this is the limit from <a href="#11">section 11</a>.</p>
+</details>
+
+<details class="worked"><summary>By mistake, TurnRings runs first instead of last. By how many cells does MoveGas read beside the right place at the inner edge?</summary>
+<p><b>Answer:</b> the marks are 1.6 cells too far.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): the old textures belong to the old marks.</p>
+<p><b>Step 1.</b> In one step, the ring turns by $0.25\cdot0.04 = 0.01$.</p>
+<p><b>Step 2.</b> A cell is $2\pi/1024 = 0.00614$ wide. So this is $0.01/0.00614 = 1.6$ cells.</p>
+<p><b>Look:</b> within one ring, you would not notice. But the next ring has turned a bit less. So all the reading across rings is wrong by a small amount, in every step again.</p>
+</details>
+
+<h2 id="14">14. Takeaways</h2>
+<ul>
+<li>The gas always moves in equal steps. A piggy bank collects the time of the frames and pays for the steps. So the disk is the same on every computer, to the last bit.</li>
+<li>What is left in the piggy bank turns the rings on in the picture. So nothing shakes.</li>
+<li>Read from one texture, write into the other, then swap.</li>
+<li>First the whirls, then the pressure, then the gas and its name tags, and last the rings.</li>
+<li>Give a simulation a limit that it never needs in normal times. Then one mistake can't ruin it forever.</li>
+<li>One line connects the gas to the light: for every piece of the path, ask which gas lies on it.</li>
+<li>The simulation costs 0.2 ms, and the picture costs 3 ms. Looking is more expensive than stirring.</li>
+</ul>
+
+<p>That was the chapter. We began with one round puff and the sentence "the inside turns faster". Streaks, swirls and storms all came from this one sentence. And now there is a disk that moves by itself, and that has never looked before as it looks right now.</p>
+
+<p class="small">References: G. Fiedler, "Fix your timestep!", gafferongames.com (2004) (equal steps with a rest). J. Stam, "Real-time fluid dynamics for games", <i>Proceedings of the Game Developer Conference</i> (2003). M. Harris, "Fast fluid dynamics simulation on the GPU", <i>GPU Gems</i>, chapter 38 (Addison-Wesley, 2004) (kernels in order, swapping textures).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="H_16_coarse_gas_fine_noise.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H16 — Coarse gas, fine noise</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/computeview.js"></script>
+<script src="assets/gas.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 2: one frame
+
+function frameBoxDraw(svg, x, y, w, name, what, cost, color) {
+  pnRect(svg, x, y, w, 74, color, 0.13);
+  pnFrame(svg, x, y, w, 74, color, 1.4);
+  pnSay(svg, x + w / 2, y + 23, name, 'var(--ink)', 'middle', 14);
+  pnSay(svg, x + w / 2, y + 43, what, 'var(--muted)', 'middle', 12.5);
+  pnSay(svg, x + w / 2, y + 63, cost, color, 'middle', 13);
+}
+
+function frameRow(svg, W, y, boxes, color) {
+  var gap = 26;
+  var w = (W - 3 * gap) / 4;
+  var k;
+  for (k = 0; k < boxes.length; k++) {
+    var x = k * (w + gap);
+    frameBoxDraw(svg, x, y, w, boxes[k][0], boxes[k][1], boxes[k][2], color);
+    if (k < boxes.length - 1) {
+      fgArrow(svg, x + w + 3, y + 37, x + w + gap - 3, y + 37, 'var(--muted)', 2, 9);
+    }
+  }
+}
+
+function frameDown(svg, W, y0, y1) {
+  var w = (W - 78) / 4;
+  var x0 = W - w / 2;
+  var x1 = w / 2;
+  var mid = (y0 + y1) / 2 - 8;
+  fgPath(svg, [[x0, y0], [x0, mid], [x1, mid], [x1, y1 - 10]], { stroke: 'var(--muted)', width: 2, fill: 'none' });
+  fgArrow(svg, x1, y1 - 12, x1, y1 - 2, 'var(--muted)', 2, 9);
+}
+
+function frameDraw() {
+  var svg = document.getElementById('frameFig');
+  var W = pnFree(svg, 428);
+  pnSay(svg, 0, 16, 'The whirls: 512 × 131 cells', 'var(--blue)', 'start', 14.5);
+  frameRow(svg, W, 28, [
+    ['CarryWhirls', 'move, swing, stir, brake', '0.025'], ['FindPiles', 'in minus out', '0.006'],
+    ['SweepPressure', '10 times', '0.055'], ['PushWhirls', 'from high to low', '0.005']
+  ], 'var(--blue)');
+  frameDown(svg, W, 104, 172);
+  pnSay(svg, W * 0.18, 164, 'The gas: 1024 × 262 cells', 'var(--green)', 'start', 14.5);
+  frameRow(svg, W, 174, [
+    ['FillWhirls', 'for the finer grid', '0.010'], ['MoveGas', 'carry, feed, fade', '0.092'],
+    ['CarryPlaces', 'the name tags', '0.011'], ['TurnRings', 'new zero marks', '0.002']
+  ], 'var(--green)');
+  frameDown(svg, W, 250, 330);
+  pnSay(svg, W * 0.18, 322, 'The picture: every pixel, once per frame', 'var(--orange)', 'start', 14.5);
+  frameRow(svg, W, 332, [['DrawDisk', 'bent light and clouds', '2.5 to 3.1']], 'var(--orange)');
+}
+
+// ---------------------------------------------------------------- Figure 3: frames and steps
+
+function stepsRow(svg, W, y, rate) {
+  var x0 = 128;
+  var x1 = W - 92;
+  var perFrame = 25.1327 / 10 / rate;
+  var bank = 0;
+  var all = 0;
+  var k;
+  var i;
+  pnSay(svg, 0, y + 5, rate + ' per second', 'var(--ink)', 'start', 14);
+  fgLine(svg, x0, y, x1, y, 'var(--line)', 1.5);
+  for (k = 1; k / rate <= 0.1001; k++) {
+    var x = x0 + (x1 - x0) * k / rate / 0.1;
+    bank += perFrame;
+    var n = Math.floor(bank / 0.04);
+    bank -= n * 0.04;
+    all += n;
+    fgLine(svg, x, y - 7, x, y + 7, 'var(--muted)', 2);
+    for (i = 0; i < n; i++) {
+      fgCircle(svg, x, y - 19 - 15 * i, 5.5, { fill: 'var(--orange)' });
+    }
+    if (rate < 100) {
+      pnSay(svg, x, y + 25, n + (n === 1 ? ' step' : ' steps'), 'var(--muted)', 'middle', 12.5);
+    } else {
+      pnSay(svg, x, y + 25, String(n), 'var(--muted)', 'middle', 12.5);
+    }
+  }
+  pnSay(svg, W, y + 5, all + ' steps', 'var(--orange)', 'end', 14);
+}
+
+function stepsDraw() {
+  var svg = document.getElementById('stepsFig');
+  var W = pnFree(svg, 292);
+  stepsRow(svg, W, 52, 30);
+  stepsRow(svg, W, 138, 60);
+  stepsRow(svg, W, 218, 144);
+  pnSay(svg, 128, 280, 'now', 'var(--muted)', 'middle', 13);
+  pnSay(svg, W - 92, 280, '0.1 s', 'var(--muted)', 'middle', 13);
+  fgArrow(svg, 150, 275, W - 122, 275, 'var(--muted)', 1.4, 8);
+}
+
+// ---------------------------------------------------------------- Figure 4: the whole disk
+
+var all = { r: null };
+
+var ALL_PICTURE = [
+  'fn cloudTop() -> f32 {',
+  '  return 2.5;',
+  '}',
+  'fn puffs(r: f32, phi: f32, y: f32) -> f32 {',
+  '  let place = startPlaces(r, phi);',
+  '  var sum = 0.0;',
+  '  for (var m = 0; m < 2; m++) {',
+  '    let a = select(place.xy, place.zw, m == 1);',
+  '    let p = vec3f(fract(a.x / TURN + 1.0), a.y / TURN, y / r / TURN) * 8.0;',
+  '    let shift = fract(clockRound(f32(m)) * vec3f(0.618034, 0.754878, 0.569840));',
+  '    sum += clockWeight(f32(m)) * (puffAt(p + shift) + 0.4 * puffAt(4.0 * p + shift.yzx));',
+  '  }',
+  '  return sum;',
+  '}',
+  'fn cloudAt(r: f32, phi: f32, y: f32, h: f32) -> vec2f {',
+  '  let z = y / h;',
+  '  let q = gridFast(r, phi);',
+  '  let hill = q * exp(-0.5 * z * z);',
+  '  if (hill * (1.0 + 2.5 * u.strength) < 0.15) {',
+  '    return vec2f(0.0);',
+  '  }',
+  '  let n = puffs(r, phi, y);',
+  '  return vec2f(max(0.0, hill * (1.0 + u.strength * n) - 0.15), (0.08 + 0.92 * q) * max(0.3, 1.0 + 0.3 * u.strength * n));',
+  '}',
+  'fn gasAt(r: f32, phi: f32) -> f32 {',
+  '  return 0.0;',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  return gasCloud(ndc, px);',
+  '}',
+  ''
+].join('\n');
+
+function fmtThree(v) {
+  return v.toFixed(3);
+}
+
+function fmtTwo(v) {
+  return v.toFixed(2);
+}
+
+function fmtOne(v) {
+  return v.toFixed(1);
+}
+
+function fmtWhole(v) {
+  return v.toFixed(0);
+}
+
+function allSet(name, v) {
+  all.r.v[name] = v;
+  all.r.requestDraw();
+}
+
+function allStir(v) {
+  allSet('stir', v);
+}
+
+function allThick(v) {
+  allSet('ratio', v);
+}
+
+function allOpaque(v) {
+  allSet('thick', v);
+}
+
+function allNoise(v) {
+  allSet('strength', v);
+}
+
+function allTurn(v) {
+  all.r.seconds = v;
+}
+
+function allSweeps() {
+  allSet('sweeps', parseFloat(document.getElementById('allSweeps').value));
+}
+
+function allInit() {
+  all.r = new GasDisk(document.getElementById('all'), {
+    fluid: true, carry: true, code: GAS_CLOUD + ALL_PICTURE, fresh: GAS_FRESH, uniforms: ['ratio', 'stride', 'strength'],
+    values: { ratio: 0.06, stride: 0.25, stir: 0.05, strength: 0.4, limit: 1 }, camera: { yaw: 0.3, pitch: 0.25, dist: 13, fov: 50 }
+  });
+  fgRange('allStir', fmtThree, allStir);
+  fgRange('allThick', fmtThree, allThick);
+  fgRange('allOpaque', fmtOne, allOpaque);
+  fgRange('allNoise', fmtTwo, allNoise);
+  fgRange('allTurn', fmtWhole, allTurn);
+  document.getElementById('allSweeps').addEventListener('change', allSweeps);
+  gasPause('allRun', all.r);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('frameBox'), frameDraw);
+  fgOnResize(document.getElementById('stepsBox'), stepsDraw);
+  allInit();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

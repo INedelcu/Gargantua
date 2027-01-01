@@ -31,12 +31,12 @@ table.sizes td.num{font-variant-numeric:tabular-nums; white-space:nowrap}
 <h1>The Hamiltonian ray tracer in HLSL</h1>
 <p class="sub">One line for the energy of a photon, two rules of motion that follow from it, and RK4. This is the whole ray tracer for a spinning black hole.</p>
 
-<p class="lead">In chapter C, all rays followed one acceleration formula. It worked because each ray stays in a plane. Around a spinning hole this is not true, and no such formula exists. But we have something better. Hamilton's method from lesson A12 works for every metric. We only have to know the inverse metric, and lesson D9 made that very simple. Now we put the two together, first with numbers, then in HLSL.</p>
+<p class="lead">In chapter C, all rays followed one acceleration formula. It worked because each ray stays in a plane. Around a spinning hole this is not true, and no such formula exists. But we have something better. Hamilton's method from lesson A18 works for every metric. We only have to know the inverse metric, and lesson D9 made that very simple. Now we put the two together, first with numbers, then in HLSL.</p>
 
 <div class="callout recall">
 <b>From earlier lessons</b>
 <ul>
-<li><b>Hamilton's equations</b> (<a href="A_12_hamiltonian_mechanics.html#1">A12</a>): write the "energy" $H$ with the position $q$ and the momentum $p$. Then $\dot q = \pd Hp$ and $\dot p = -\pd Hq$.</li>
+<li><b>Hamilton's equations</b> (<a href="A_18_hamiltonian_mechanics.html#1">A18</a>): write the "energy" $H$ with the position $q$ and the momentum $p$. Then $\dot q = \pd Hp$ and $\dot p = -\pd Hq$.</li>
 <li><b>Kerr–Schild metric</b> (<a href="D_09_kerr_schild.html#4">D9</a>): at each place there is a number $f$ (how strong gravity is) and an arrow $\vect k$ of length 1 (against the infalling light). Without spin, $f = 2M/r$ and $\vect k$ points straight outward.</li>
 <li><b>Hamiltonian of light</b> (<a href="D_09_kerr_schild.html#5">D9</a>): $H = \frac12(|\vect p|^2 - 1 - f\,s^2)$ with $s = 1 + \vect k\cdot\vect p$. For light it is zero.</li>
 <li><b>Gradient</b> $\nabla f$ (<a href="A_01_vectors_and_derivatives.html#gradient">A1</a>): the slopes of $f$ in $x$, $y$ and $z$, as an arrow. It points to where $f$ grows fastest.</li>
@@ -64,7 +64,7 @@ $$s = 1 + \vect k\cdot\vect p = 1 + 1 = 2, \qquad H = \tfrac12\left(|\vect p|^2 
 
 <h2 id="2">2. The rules of motion</h2>
 
-<p>Hamilton's equations (lesson A12) say: the velocity is the slope of $H$ in the direction of the momentum, and the force is minus the slope of $H$ in the direction of the position. For our $H$ this gives</p>
+<p>Hamilton's equations (lesson A18) say: the velocity is the slope of $H$ in the direction of the momentum, and the force is minus the slope of $H$ in the direction of the position. For our $H$ this gives</p>
 <div class="eqbox">
 $$\frac{\dd\vect q}{\dd\lambda} = \vect p - f s\,\vect k, \qquad\qquad \frac{\dd\vect p}{\dd\lambda} = \tfrac12s^2\,\nabla f + f s\,\nabla(\vect k\cdot\vect p).$$
 </div>
@@ -210,7 +210,7 @@ $$\frac{\partial f}{\partial r} = \frac fr\cdot\frac{3a^2z^2 - r^4}{N}, \qquad \
 
 <h2 id="5">5. One step</h2>
 
-<p>RK4 is the same as in lesson C3. It evaluates the slopes four times and takes the weighted mean. Only the state has other names, $\vect q$ and $\vect p$.</p>
+<p>RK4 is the same as in lesson C3. It evaluates the slopes four times and takes the weighted mean. Only the state has other names, $\vect q$ and $\vect p$. (For a planet that goes around the hole a thousand times, take another step with the same slopes, see lesson <a href="A_32_implicit_midpoint.html#10">A32</a>. For light, RK4 is the better one.)</p>
 <p>One thing is new: how long is a step? In chapter C, a ray moved with the speed 1 at the camera, so the step was a length. Here the speed is $|\dd\vect q/\dd\lambda|$, and it changes. We want steps with a certain <i>length</i> in space. So we choose the length with the old rule of lesson C3 (small near the hole, large far away) and divide it by the speed. That is the step in $\lambda$.</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">// One classical RK4 step of the ray's state (q, p). dq1 and dp1 are the slopes at the start:
@@ -337,7 +337,7 @@ void CSMain(uint3 id : SV_DispatchThreadID)
   <span><i class="swatch dash" style="border-color:var(--teal)"></i> ergosphere</span>
   <span><i class="swatch dash" style="border-color:var(--purple)"></i> circular photon orbits</span>
 </div>
-<figcaption>Figure 7. Parallel rays come from the left, on the equator, seen from above. The hole turns counterclockwise. Orange rays pass below and go around with the spin. Blue rays pass above and go against it. Gray rays fall in. At a spin of 0.9, rays on the lower side are caught only up to a distance of 2.8, on the upper side up to 6.8. These are the two edges of the shadow from lesson D8. Two extra rays start just outside of these limits and circle the hole before they leave. Now make the steps larger and watch the readout: $H$ should be zero, and it gets worse by a factor of about 20 for each doubling. RK4 promises 16 (lesson A15).</figcaption>
+<figcaption>Figure 7. Parallel rays come from the left, on the equator, seen from above. The hole turns counterclockwise. Orange rays pass below and go around with the spin. Blue rays pass above and go against it. Gray rays fall in. At a spin of 0.9, rays on the lower side are caught only up to a distance of 2.8, on the upper side up to 6.8. These are the two edges of the shadow from lesson D8. Two extra rays start just outside of these limits and circle the hole before they leave. Now make the steps larger and watch the readout: $H$ should be zero, and it gets worse by a factor of about 20 for each doubling. RK4 promises 16 (lesson A25).</figcaption>
 </figure>
 
 <h2 id="8">8. Why 4000 steps?</h2>

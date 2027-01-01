@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A12 — Parallel transport — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_11_calculus_of_variations.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A11 — Shortest paths: the calculus of variations</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_13_riemann_tensor.html" rel="next">A13 — The Riemann tensor, Ricci tensor and scalar curvature <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Parallel transport</h1>
+<p class="sub">Carrying an arrow along a path without turning it. On a flat floor it comes back as it left. On a sphere it comes back turned, and the angle tells you how much curvature the path went around.</p>
+
+<p class="lead">On a flat floor, "the same direction" is easy. Slide an arrow from one place to another, and you can compare it with any other arrow. On a curved surface that fails: an arrow that lies flat on the ground in Paris would stick out of the ground in Tokyo. All we can do is carry it there, step by step, and be careful not to turn it on the way. This page makes "not turning it" precise, tries it on round trips, and finds that the arrow does not always come home the way it left. That failure is the cleanest way to notice curvature, and lesson A13 builds on it.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Removing a part of an arrow</b> (<a href="A_01_vectors_and_derivatives.html#2">A1</a>): with a unit vector $\vect n$, the dot product $\vect V\cdot\vect n$ says how much of $\vect V$ points along $\vect n$. $\vect V - (\vect V\cdot\vect n)\,\vect n$ is what is left.</li>
+<li><b>Angles on a sphere</b> (<a href="A_02_coordinates_and_bases.html#6">A2</a>): $\theta$ is measured from the north pole. On a unit sphere $\vect e_\theta$ points south and is 1 long, and $\vect e_\phi$ points east and is $\sin\theta$ long.</li>
+<li><b>True change along a path</b> (<a href="A_09_christoffel_symbols.html#5">A9</a>): the change of the components plus the change of the basis vectors, $\frac{\dd V^k}{\dd\lambda} + \Gamma^k{}_{ij}V^i\frac{\dd x^j}{\dd\lambda}$.</li>
+<li><b>Geodesic</b> (<a href="A_10_geodesics.html#1">A10</a>): the path of a car that never steers. On a sphere these are the great circles.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> An arrow is parallel transported when its true rate of change along the path is zero, $\frac{\dd V^k}{\dd\lambda} + \Gamma^k{}_{ij}V^i\frac{\dd x^j}{\dd\lambda} = 0$; after a closed loop on a sphere of radius $a$ it comes back turned by the enclosed area divided by $a^2$, and on a flat surface it comes back unchanged.
+</div>
+
+<h2 id="1">1. A round trip with an arrow</h2>
+
+<p>Start at the north pole with an arrow in your hands. Point it straight ahead, along the way you are about to go. The one rule of the trip: <b>you may turn, the arrow may not</b>.</p>
+<ol>
+<li><b>Walk down to the equator.</b> The arrow points straight ahead all the way. When you arrive, it points south.</li>
+<li><b>Turn left and walk east along the equator, a quarter of the way around.</b> You turn, the arrow does not. It keeps pointing south, to your right. It has no reason to lean forward or back, because the equator is a straight path.</li>
+<li><b>Turn left again and walk north, back to the pole.</b> The arrow still points south. Now that is straight behind you.</li>
+</ol>
+<p>You are back at the pole. At the start the arrow pointed down the first meridian. Now it points down the other one, a quarter turn away. <b>The arrow has turned by 90°, although nobody ever turned it.</b> On a flat floor this cannot happen, whatever loop you walk.</p>
+
+<figure>
+<div id="pt3d" role="img" aria-label="A sphere with a vector parallel transported around a closed loop, returning rotated."></div>
+<div class="ctl">
+  <button id="ptTri" type="button">triangle through the pole</button>
+  <button id="ptPar" type="button">around a circle of latitude</button>
+  <button id="ptPlay" type="button">play</button>
+</div>
+<div class="ctl">
+  <label><span id="ptAName">colatitude <i>θ</i><sub>0</sub></span> <input id="ptA" type="range" min="5" max="175" step="1" value="50"> <b id="ptAOut"></b></label>
+  <label>progress <input id="ptP" type="range" min="0" max="1" step="0.001" value="1"> <b id="ptPOut"></b></label>
+</div>
+<div class="panel" id="ptRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> the carried arrow</span>
+  <span><i class="swatch" style="border-color:var(--muted)"></i> the arrow at the start</span>
+  <span><i class="dot" style="background:var(--blue);opacity:.35"></i> enclosed area</span>
+</div>
+<figcaption>Figure 1. Drag to rotate, and press play to watch the trip. With the triangle, the slider sets the angle between the two meridians: the arrow comes back turned by exactly that angle. With the circle of latitude, it sets how far from the pole you walk.</figcaption>
+</figure>
+
+<h2 id="2">2. The rule as a program</h2>
+
+<p>What exactly does "do not turn it" mean on a bent surface? The arrow has to tilt a little at each step, or it would stick out into space. The rule is to tilt it as little as possible:</p>
+<ol>
+<li>take a small step along the path;</li>
+<li>the arrow now sticks out of the surface a bit. Remove the part that sticks out;</li>
+<li>that made it slightly shorter. Restore its length.</li>
+</ol>
+<p>With numbers, on a unit circle seen from the side. At the point $(1, 0)$ the arrow $(0, 1)$ lies along the circle. Move 10° around. The direction out of the circle is now $\vect n = (0.985, 0.174)$. How much does the arrow stick out? The dot product tells: $(0, 1)\cdot\vect n = 0.174$. Subtract $0.174\,\vect n$ and get $(-0.171, 0.970)$, which is 0.985 long. Restore the length: $(-0.174, 0.985)$. This is the direction of the circle at the new point. The arrow followed the surface and did nothing else.</p>
+
+<figure>
+<div class="svgfig" id="trsBox"><svg id="trsFig" role="img" aria-label="One step of 10 degrees on a unit circle in three drawings: the old arrow sticks out at the new point, the part that sticks out is removed, and the length is restored."></svg></div>
+<figcaption>Figure 2. The step of 10° in three drawings. Left: the arrow $(0, 1)$ is carried to the new point and sticks out of the circle a little. The pale arrow is the one at the start. Middle: the part along $\vect n$, 0.174 long (red), is removed. What is left lies along the circle and is 0.985 long. Right: it is stretched back to the length 1.</figcaption>
+</figure>
+
+
+<pre class="language-hlsl"><code class="language-hlsl">// One step of parallel transport on a surface embedded in 3D: move along the path,
+// then remove the component of V along the new surface normal and restore its length.
+float3 TransportStep(float3 V, float3 newNormal)
+{
+    float len = length(V);
+    float3 tangent = V - dot(V, newNormal) * newNormal;
+    return normalize(tangent) * len;
+}</code></pre>
+
+<p>This is <b>parallel transport</b>. Figure 1 uses this function, 2000 times per loop.</p>
+
+<h2 id="3">3. The rule with Christoffel symbols</h2>
+
+<p>The program needs a surface in 3D space. A black hole does not come with one. There, we use the numbers of lesson A9: the true rate of change of a vector along a path is $\frac{\dd V^k}{\dd\lambda} + \Gamma^k{}_{ij}V^i\frac{\dd x^j}{\dd\lambda}$. "Do not turn it" means that this is zero:</p>
+<div class="eqbox">
+$$\frac{\dd V^k}{\dd\lambda} = -\Gamma^k{}_{ij}\,V^i\,\frac{\dd x^j}{\dd\lambda}.$$
+</div>
+<p>Read it as an instruction: "when you step in direction $j$, change the components by this much, to make up for the basis vectors, which turn".</p>
+<p>Try one step. Stand on the unit sphere at $\theta = 45°$ with an arrow of length 1 pointing south, $V^\theta = 1$, $V^\phi = 0$. Go east by $\Delta\phi = 0.1$. The sphere's symbols are $\Gamma^\theta{}_{\phi\phi} = -\sin\theta\cos\theta$ and $\Gamma^\phi{}_{\theta\phi} = \cot\theta = 1$, so</p>
+$$\Delta V^\theta = \sin\theta\cos\theta\;V^\phi\,\Delta\phi = 0, \qquad \Delta V^\phi = -\cot\theta\;V^\theta\,\Delta\phi = -0.1.$$
+<p>$V^\phi$ became negative: the arrow leans a little to the <b>west</b>. The vector $\vect e_\phi$ is 0.707 long here, so the arrow's tip moved west by 0.071, an angle of about 4°. That may look odd, since we did not turn it. But it is the compass that turned. "South" at the new place is not the same direction as "south" at the old one.</p>
+
+<figure>
+<div class="svgfig" id="cmpBox"><svg id="cmpFig" role="img" aria-label="Two places on the parallel at 45 degrees on a strip that is laid flat. The arrow keeps its direction, and the direction called south turns by 4 degrees."></svg></div>
+<figcaption>Figure 3. A narrow strip of the ball along the parallel, cut out and laid flat on the page. (Laying it flat bends the strip but does not stretch it, so no arrow on it is turned.) The thin lines are meridians, which come together toward the pole. Left: at the start the arrow points south, along its meridian. Right: 0.1 radians farther east the arrow still has the same direction on the page. South is now the direction of another meridian, so compared with it the arrow leans to the west, by 4°.</figcaption>
+</figure>
+
+
+<p>Two facts follow from the rule:</p>
+<ul>
+<li><b>Lengths and angles are kept.</b> Two arrows carried together keep the angle between them. The reason is the one of lesson <a href="A_10_geodesics.html#5">A10</a>: the dot product of two arrows can only change if one of the arrows truly changes, and here neither does.</li>
+<li><b>A geodesic carries its own velocity.</b> Put $V^i = \dot x^i$ into the rule and it becomes the geodesic equation. The non-steering car of lesson A10 keeps the arrow painted on its hood pointing straight ahead.</li>
+</ul>
+
+<h2 id="4">4. All the way around a parallel</h2>
+
+<p>Continue the walk of section 3 around the whole parallel at 45°. Every step of 0.1 turns the arrow by another 0.0707 radians relative to the compass. That is 0.707 per radian of longitude, the cosine of 45°. In general, on the parallel at $\theta_0$, the rate is $\cos\theta_0$. (The small zero marks a fixed value: $\theta$ stays the same during this walk. The worked example below derives the rate.) After a full circle of 360° the arrow has turned by</p>
+$$360°\cdot\cos45° = 254.6°.$$
+<p>The compass is back where it was, so this is the turn you see when you come home: 254.6° one way, which looks the same as $360° - 254.6° = 105.4°$ the other way.</p>
+
+<figure>
+<div class="svgfig" id="fanBox"><svg id="fanFig" role="img" aria-label="The strip along the whole parallel laid flat: a ring that covers 254.6 of 360 degrees, with an arrow that keeps its direction. Next to it, the arrow at the start and the arrow that comes home, 105.4 degrees apart."></svg></div>
+<figcaption>Figure 4. The whole walk on the same flat strip. Once around the parallel is $2\pi\cdot0.707 = 4.44$ long. On the page the strip is a ring of radius 1, and 4.44 along it is an angle of 4.44 radians, or 254.6°. A gap of 105.4° is left. Left: the arrow (orange) never turns on the page, while south (thin) always points away from the middle. Right: the two ends of the strip are the same place on the ball. Turn the end of the strip until its south lies on the south of the start, and compare the two arrows.</figcaption>
+</figure>
+
+<p>Check the two extremes, because they make sense without a formula:</p>
+<ul>
+<li><b>Very close to the pole</b> the ground is almost flat. The arrow turns by almost 360° relative to the compass. In other words, it does not turn at all: "south" swings around once while you circle the pole, and the arrow stays as it is.</li>
+<li><b>On the equator</b> the rate is $\cos90° = 0$. The equator is straight, and an arrow pointing south keeps pointing south.</li>
+</ul>
+
+<details class="worked"><summary>Worked example: the same from the two equations</summary>
+<p>Along the parallel, with $\phi$ as the parameter, the rule gives</p>
+$$\frac{\dd V^\theta}{\dd\phi} = \sin\theta_0\cos\theta_0\,V^\phi, \qquad \frac{\dd V^\phi}{\dd\phi} = -\cot\theta_0\,V^\theta.$$
+<p>Measure both parts in real lengths: $a = V^\theta$ to the south and $b = \sin\theta_0\,V^\phi$ to the east. Replace $\sin\theta_0V^\phi$ by $b$ in the first equation. Multiply the second one by $\sin\theta_0$, and use $\sin\theta_0\cot\theta_0 = \cos\theta_0$. Then</p>
+$$\frac{\dd a}{\dd\phi} = \cos\theta_0\;b, \qquad \frac{\dd b}{\dd\phi} = -\cos\theta_0\;a.$$
+<p>Each part changes in proportion to the other one, with opposite signs. That is a rotation: $a = \cos(\omega\phi)$, $b = -\sin(\omega\phi)$ with the rate $\omega = \cos\theta_0$ ($\omega$ is the Greek letter omega, often used for a rate of turning). Check the first equation: the derivative of $\cos(\omega\phi)$ is $-\omega\sin(\omega\phi)$, which is $\omega b$. After $\phi = 2\pi$ the angle is $2\pi\cos\theta_0$.</p>
+</details>
+
+<h2 id="5">5. The turn is the area inside</h2>
+
+<p>Compare the turns with the areas that the loops enclose. On a unit sphere the whole surface has the area $4\pi$.</p>
+<div class="tablewrap"><table>
+<tr><th>Loop</th><th>Enclosed area</th><th>Turn of the arrow</th></tr>
+<tr><td>The triangle of section 1</td><td>one eighth of the sphere: $\tfrac{4\pi}{8} = 1.571$</td><td>90° = 1.571 radians</td></tr>
+<tr><td>The parallel at 45°</td><td>the cap above it: $2\pi(1 - \cos45°) = 1.840$</td><td>105.4° = 1.840 radians</td></tr>
+<tr><td>The parallel at 10°</td><td>$2\pi(1 - \cos10°) = 0.0955$</td><td>5.5° = 0.0955 radians</td></tr>
+</table></div>
+<details class="worked"><summary>Where the area of a cap comes from</summary>
+<p>Cut the cap into thin rings around the pole. The ring at the angle $\theta$ has the radius $\sin\theta$, so it is $2\pi\sin\theta$ long. It is $\dd\theta$ wide. Its area is $2\pi\sin\theta\,\dd\theta$. Add up all the rings from the pole to $\theta_0$:</p>
+$$\int_0^{\theta_0}2\pi\sin\theta\,\dd\theta = 2\pi\left(-\cos\theta_0 + \cos0\right) = 2\pi(1 - \cos\theta_0),$$
+<p>because $-\cos\theta$ is the function whose derivative is $\sin\theta$. For the whole sphere, $\theta_0 = 180°$ gives $2\pi\cdot2 = 4\pi$.</p>
+</details>
+<p>The table shows it: on the unit sphere, <b>the turn, in radians, equals the area inside the loop</b>. This is true for every parallel. The turn is $2\pi - 2\pi\cos\theta_0$, and that is the area of the cap. On a sphere of radius $a$, divide the area by $a^2$. A number that says "how much turn per unit of area" is a natural measure of how curved the surface is. It is called the <b>Gaussian curvature</b> $K$ (lesson A13), and for a sphere</p>
+<div class="eqbox">
+$$\text{turn} = K\cdot\text{area}, \qquad K = \frac{1}{a^2}.$$
+</div>
+<p>If $K$ varies from place to place, add up $K$ times area over small patches, which is written $\iint K\,\dd A$.</p>
+<p><b>Why the area?</b> Cut the inside of the loop into many small tiles and carry the arrow around each one. Every edge inside is walked twice, once in each direction, by the two tiles that share it, and those two turns cancel. Only the outer edges are left, and they are the big loop. So the turn of the big loop is the sum of the turns of the tiles. Twice as many tiles give twice the turn.</p>
+
+<p><b>How big is it on Earth?</b> A triangle with sides of 1000 km has an area of about 433,000 km². Divided by $(6371\ \text{km})^2$, that is 0.0107 radians, or 0.6°. For a football field it is far too small to notice, and that is why the ground looks flat.</p>
+<p>The same number shows up in the angles of a triangle. On a flat floor they add up to 180°. The big triangle of section 1 has three right angles, 270° in total, which is 90° too much. The excess equals the turn.</p>
+
+<h2 id="6">6. A cone: all the curvature in one point</h2>
+
+<p>Here is something you can make with scissors. Draw a circle on paper, cut out a wedge of 90°, and glue the two edges together. You get a cone.</p>
+<p>The paper was flat, and bending it did not stretch it. So away from the tip nothing changed: carry an arrow around any loop that does not go around the tip, and it comes back as it left. But a loop around the tip crosses the glued edge. There, 90° are missing, and the arrow comes back turned by 90°, however small or large the loop is.</p>
+
+<figure>
+<div class="svgfig" id="coneBox"><svg id="coneFig" role="img" aria-label="A cone unrolled into a flat sheet with a wedge missing; a vector carried around the tip arrives rotated by the missing angle."></svg></div>
+<div class="ctl">
+  <label>missing wedge <input id="coneD" type="range" min="0" max="180" step="1" value="90"> <b id="coneDOut"></b></label>
+  <label>progress <input id="coneP" type="range" min="0" max="1" step="0.005" value="1"> <b id="conePOut"></b></label>
+</div>
+<div class="panel" id="coneRead"></div>
+<figcaption>Figure 5. The cone, unrolled onto the page. On the flat sheet all orange arrows are parallel in the ordinary sense. When the path reaches the cut, the two red edges are one and the same line on the cone. Compare the arriving arrow with the one that started (gray, turned by the gluing): the difference is the missing wedge.</figcaption>
+</figure>
+
+<p>So all the curvature of a cone sits in its tip. The corners of a triangle mesh are the same: each flat triangle has no curvature, and the turning is hidden in the vertices.</p>
+
+<h2 id="7">7. In spacetime</h2>
+
+<p>A spinning gyroscope is an arrow that nature carries for us. In free fall its axis is parallel transported along its path through spacetime. Around the Earth, spacetime is slightly curved, so after each orbit the axis has turned a little, although nothing touched it. The satellite Gravity Probe B measured this <b>geodetic effect</b> in an orbit around the Earth: 6.6 arcseconds per year, about the size of a coin seen from 500 meters away. A rotating body turns the axis in one more way, called <b>frame dragging</b>. That is the subject of lesson D4, and it makes a rotating black hole look lopsided.</p>
+<p>A renderer meets parallel transport in two places. A camera has three arrows, forward, up and right. When it moves along an orbit, they have to be carried along (lesson E8). And the polarization of light, the direction in which it swings, is carried along each ray. Lesson <a href="E_14_polarization.html">E14</a> draws it.</p>
+
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
+<details class="worked"><summary>You repeat the trip of section 1, but walk half way around the equator instead of a quarter. By how much does the arrow turn?</summary>
+<p><b>Answer:</b> by 180°.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). On a unit sphere, the turn of the arrow in radians is equal to the area inside the loop.</p>
+<p><b>Step 1. The area.</b> The whole unit sphere has the area $4\pi$. The equator cuts it into two halves, so the northern half has the area $\frac{4\pi}{2} = 2\pi$. The loop goes from the pole down one meridian, half way around the equator, and back up the opposite meridian. Inside is half of the northern half:</p>
+$$\text{area} = \frac{2\pi}{2} = \pi.$$
+<p><b>Step 2. The turn.</b> It is equal to the area, so it is $\pi$ radians. A full circle is $2\pi$ radians or 360°. So $\pi$ radians are $\frac{360°}{2} = 180°$.</p>
+<p><b>Check it by walking.</b> Start at the pole with the arrow straight ahead, and walk down to the equator. The arrow points south. Walk half way around the equator. The arrow still points south. Now walk north to the pole. The arrow still points south, so it points straight behind you, back down the meridian on which you just came up. This meridian is opposite the first one. So the arrow now points in the opposite direction from the start: 180°.</p>
+</details>
+
+<details class="worked"><summary>An ant carries an arrow around a loop on a rolled-up sheet of paper (a cylinder). Does it come back turned?</summary>
+<p><b>Answer:</b> no. The arrow comes back as it left, for a small loop and also for a loop once around the tube.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). The turn is the curvature $K$ times the area inside the loop. A flat sheet has $K = 0$. If you bend paper without stretching it, no distance along the paper changes. So $K$ does not change either, and the arrow does the same as on the flat sheet.</p>
+<p><b>Case 1: a loop that does not go around the tube.</b> Unroll the paper. The loop is now an ordinary loop on a flat sheet. On a flat sheet the arrow comes back unchanged: turn = $0$ times the area = 0.</p>
+<p><b>Case 2: a loop once around the tube.</b> Unroll the paper again. Now the loop is a line from one edge of the sheet to the other, and the two ends are the same point on the tube. On the flat sheet, the arrow stays parallel to itself along the whole line. So it arrives at the second edge exactly as it left the first one.</p>
+<p>What happens at the glued edge? The two edges of the sheet are parallel. To glue them, you only move one edge over to the other, without turning it. So the arrow is not turned there either.</p>
+<p><b>Compare it with the cone</b> (<a href="#6">section 6</a>). There a wedge of 90° is missing. To glue the two edges you must turn one of them by 90°, and that turns the arrow. A tube has no missing wedge.</p>
+</details>
+
+<details class="worked"><summary>On a sphere, you carry an arrow along a great circle all the way around. How does it come back?</summary>
+<p><b>Answer:</b> unchanged.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). A geodesic carries its own velocity: along a path without steering, the arrow "straight ahead" stays straight ahead when you carry it. And two arrows that are carried together keep the angle between them.</p>
+<p><b>Step 1. The path.</b> A great circle is a geodesic. So the direction of travel is itself a carried arrow.</p>
+<p><b>Step 2. Your arrow.</b> At the start it has some angle to the direction of travel, for example 30° to the right. This angle never changes on the way.</p>
+<p><b>Step 3. Back home.</b> After the full circle you are at the start again, and you travel in the same direction as at the beginning. Your arrow is still 30° to the right of it. So it is the same arrow as at the start.</p>
+<p><b>Check it with the area</b> (<a href="#5">section 5</a>). A great circle cuts the sphere into two halves. On a unit sphere the area of one half is $\frac{4\pi}{2} = 2\pi$. So the turn is $2\pi$ radians, which is a full 360°. A turn by 360° looks the same as no turn. The two answers agree.</p>
+</details>
+
+<details class="worked"><summary>A triangle on a planet has angles that add up to 183°. The planet's radius is 1000 km. How large is the triangle?</summary>
+<p><b>Answer:</b> about 52,400 km².</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). On a flat floor the angles of a triangle add up to 180°. On a sphere they add up to more, and the excess is equal to the turn of an arrow that is carried around the triangle. With the excess in radians and the radius $a$,</p>
+$$\text{excess} = \frac{\text{area}}{a^2}, \qquad\text{so}\qquad \text{area} = \text{excess}\cdot a^2.$$
+<p><b>Step 1. The excess in degrees:</b> $183° - 180° = 3°$.</p>
+<p><b>Step 2. The excess in radians.</b> 180° are $\pi$ radians, so one degree is $\frac{\pi}{180} = 0.01745$ radians, and</p>
+$$3\cdot0.01745 = 0.0524.$$
+<p><b>Step 3. The area.</b> The radius is $a = 1000$ km, so $a^2 = 1\,000\,000$ km²:</p>
+$$\text{area} = 0.0524\cdot1\,000\,000 = 52\,400\ \text{km}^2.$$
+<p><b>Is this reasonable?</b> The whole planet has the surface $4\pi a^2 = 12\,566\,371$ km². The triangle is $\frac{52\,400}{12\,566\,371} = 0.0042$ of it, so about 0.4%. It is a small piece of the planet, and this fits with an excess of only 3°.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li><b>Parallel transport</b> carries an arrow along a path with zero true change: $\dot V^k + \Gamma^k{}_{ij}V^i\dot x^j = 0$. On a surface in 3D: step, remove the part that sticks out, restore the length.</li>
+<li>It <b>keeps lengths and angles</b>, and a geodesic carries its own velocity.</li>
+<li><b>Around a closed loop</b> the arrow comes back turned by curvature times enclosed area. On a unit sphere the turn, in radians, is the area.</li>
+<li><b>On flat surfaces</b> there is no turn, and that includes cylinders and cones, except around the tip of a cone.</li>
+<li><b>In spacetime,</b> gyroscopes, camera frames and the polarization of light are carried this way.</li>
+</ul>
+
+<p class="small">References: S. Carroll, <i>Spacetime and Geometry</i>, Addison-Wesley (2004), section 3.3 (parallel transport) and section 3.6 (holonomy). T. Needham, <i>Visual Differential Geometry and Forms</i>, Princeton University Press (2021), chapters 1, 18 and 22 (the step-and-project construction and the cone). C. W. F. Everitt et al., "Gravity Probe B: Final results of a space experiment to test general relativity", <i>Physical Review Letters</i> 106, 221101 (2011).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_11_calculus_of_variations.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A11 — Shortest paths: the calculus of variations</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_13_riemann_tensor.html" rel="next">A13 — The Riemann tensor, Ricci tensor and scalar curvature <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/gpu3d.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: parallel transport on a sphere
+
+var pt = { scene: null, mode: 0, o: {}, arrows: [], path: [], vecs: [], playing: false };
+var PT_STEPS = 2000;
+var PT_ARROWS = 28;
+var PT_LEN = 0.3;
+
+function ptPoint(th, ph) {
+  return [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)];
+}
+
+// Builds the closed loop as a dense list of unit vectors.
+function ptBuildPath() {
+  var a = fgValue('ptA') * Math.PI / 180;
+  var pts = [];
+  var i;
+  if (pt.mode === 0) {
+    for (i = 0; i <= PT_STEPS; i++) {
+      pts.push(ptPoint(a, 2 * Math.PI * i / PT_STEPS));
+    }
+    return pts;
+  }
+  // triangle: pole -> equator at phi 0 -> equator at phi a -> pole
+  var n3 = Math.floor(PT_STEPS / 3);
+  var legs = [[[0, 0], [Math.PI / 2, 0]], [[Math.PI / 2, 0], [Math.PI / 2, a]], [[Math.PI / 2, a], [0, a]]];
+  var L;
+  for (L = 0; L < 3; L++) {
+    var A = legs[L][0];
+    var B = legs[L][1];
+    for (i = 0; i < n3; i++) {
+      var t = i / n3;
+      pts.push(ptPoint(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t));
+    }
+  }
+  pts.push(ptPoint(0, a));
+  return pts;
+}
+
+// Step-and-project transport of the starting vector along the path.
+function ptTransport(path, v0) {
+  var vecs = [v0];
+  var v = v0;
+  var i;
+  for (i = 1; i < path.length; i++) {
+    var n = path[i];
+    var t = v3sub(v, v3scale(n, v3dot(v, n)));
+    v = v3scale(v3norm(t), PT_LEN);
+    vecs.push(v);
+  }
+  return vecs;
+}
+
+function ptStartVector(path) {
+  var P = path[0];
+  if (pt.mode === 0) {
+    // pointing north-east at the start
+    var th = fgValue('ptA') * Math.PI / 180;
+    var north = v3scale([Math.cos(th), 0, -Math.sin(th)], -1);
+    var east = [0, 1, 0];
+    return v3scale(v3norm(v3add(north, east)), PT_LEN);
+  }
+  // at the pole: pointing along the first leg
+  return [PT_LEN, 0, 0];
+}
+
+function ptSignedAngle(a, b, n) {
+  return Math.atan2(v3dot(v3cross(a, b), n), v3dot(a, b));
+}
+
+function ptRebuild() {
+  pt.path = ptBuildPath();
+  pt.vecs = ptTransport(pt.path, ptStartVector(pt.path));
+  var lift = [];
+  var i;
+  for (i = 0; i < pt.path.length; i += 4) {
+    lift.push(v3scale(pt.path[i], 1.004));
+  }
+  lift.push(v3scale(pt.path[pt.path.length - 1], 1.004));
+  pt.o.loop.set(lift);
+  // enclosed area as a mesh
+  pt.o.area.set(ptAreaMesh());
+  ptShow();
+}
+
+function ptAreaMesh() {
+  var a = fgValue('ptA') * Math.PI / 180;
+  function capPoint(u, v) {
+    return v3scale(ptPoint(u, v), 1.002);
+  }
+  if (pt.mode === 0) {
+    return g3Parametric(capPoint, 0, a, 24, 0, 2 * Math.PI, 72);
+  }
+  return g3Parametric(capPoint, 0, Math.PI / 2, 24, 0, a, Math.max(4, Math.round(a * 20)));
+}
+
+function ptShow() {
+  var prog = fgValue('ptP');
+  var last = Math.round(prog * (pt.path.length - 1));
+  var i;
+  for (i = 0; i < PT_ARROWS; i++) {
+    var idx = Math.round(i / (PT_ARROWS - 1) * (pt.path.length - 1));
+    var arr = pt.arrows[i];
+    if (idx <= last && i < PT_ARROWS - 1) {
+      var P = v3scale(pt.path[idx], 1.004);
+      arr.set(P, v3add(P, pt.vecs[idx]));
+      arr.setVisible(true);
+    } else {
+      arr.setVisible(false);
+    }
+  }
+  var Pc = v3scale(pt.path[last], 1.004);
+  pt.o.cur.set(Pc, v3add(Pc, pt.vecs[last]));
+  var P0 = v3scale(pt.path[0], 1.004);
+  pt.o.start.set(P0, v3add(P0, pt.vecs[0]));
+  pt.o.dot.set(g3Sphere(Pc, 0.025, 8, 16));
+  var a = fgValue('ptA') * Math.PI / 180;
+  var area = pt.mode === 0 ? 2 * Math.PI * (1 - Math.cos(a)) : a;
+  var fin = pt.vecs[pt.vecs.length - 1];
+  var rot = Math.abs(ptSignedAngle(pt.vecs[0], fin, pt.path[0]));
+  // the area mod 2 pi, folded to [0, pi]
+  var areaMod = area % (2 * Math.PI);
+  if (areaMod > Math.PI) {
+    areaMod = 2 * Math.PI - areaMod;
+  }
+  var deg = 180 / Math.PI;
+  document.getElementById('ptRead').innerHTML =
+    '<div class="row"><span>enclosed area (unit sphere)</span><b>' + area.toFixed(4) + ' = ' + (area * deg).toFixed(1) + '°</b></div>' +
+    '<div class="row"><span>the same, without full turns</span><b>' + (areaMod * deg).toFixed(1) + '°</b></div>' +
+    '<div class="row"><span>turn of the arrow after the loop</span><b>' + (rot * deg).toFixed(1) + '°</b></div>' +
+    (pt.mode === 1 ? '<div class="row"><span>triangle angle sum</span><b>90° + 90° + ' + (a * deg).toFixed(0) + '° = ' + (180 + a * deg).toFixed(0) + '°</b></div>' : '');
+  pt.scene.requestDraw();
+}
+
+function ptSetMode(k) {
+  pt.mode = k;
+  var el = document.getElementById('ptA');
+  if (k === 0) {
+    el.min = 5;
+    el.max = 175;
+    el.value = 50;
+  } else {
+    el.min = 5;
+    el.max = 180;
+    el.value = 90;
+  }
+  document.getElementById('ptAName').innerHTML = k === 0 ? 'colatitude <i>θ</i><sub>0</sub>' : 'angle at the pole';
+  ptFmtOut();
+  ptRebuild();
+}
+
+function ptFmtOut() {
+  document.getElementById('ptAOut').textContent = Math.round(fgValue('ptA')) + '°';
+}
+
+function ptAnim(t) {
+  if (!pt.playing) {
+    return false;
+  }
+  var p = (t / 6) % 1.15;
+  if (p > 1) {
+    p = 1;
+  }
+  document.getElementById('ptP').value = p;
+  document.getElementById('ptPOut').textContent = Math.round(p * 100) + '%';
+  ptShow();
+  return true;
+}
+
+function ptTogglePlay() {
+  pt.playing = !pt.playing;
+  document.getElementById('ptPlay').textContent = pt.playing ? 'pause' : 'play';
+  if (pt.playing) {
+    pt.scene.animate(ptAnim);
+  }
+}
+
+function ptFmtP(v) {
+  return Math.round(v * 100) + '%';
+}
+
+function ptOnA() {
+  ptFmtOut();
+  ptRebuild();
+}
+
+function ptInit() {
+  var s = new Scene3D(document.getElementById('pt3d'), {
+    aspect: 1.5, up: 'z', dist: 4.4, yaw: 0.6, pitch: 0.55, key: '<b>drag</b> to rotate · <b>scroll</b> to zoom'
+  });
+  pt.scene = s;
+  s.mesh(g3Sphere([0, 0, 0], 1, 36, 72), { color: 'faint', alpha: 0.45 });
+  var i;
+  var j;
+  for (i = 1; i < 12; i++) {
+    var ring = [];
+    for (j = 0; j <= 120; j++) {
+      ring.push(ptPoint(Math.PI * i / 12, 2 * Math.PI * j / 120));
+    }
+    s.lines(ring, { color: 'grid', width: 1 });
+  }
+  for (i = 0; i < 12; i++) {
+    var arc = [];
+    for (j = 0; j <= 60; j++) {
+      arc.push(ptPoint(Math.PI * j / 60, Math.PI * i / 6));
+    }
+    s.lines(arc, { color: 'grid', width: 1 });
+  }
+  pt.o.area = s.mesh(g3Sphere([0, 0, 0], 0.01, 4, 4), { color: 'blue', alpha: 0.22, unlit: true });
+  pt.o.loop = s.lines([[0, 0, 0], [0, 0, 1]], { color: 'blue', width: 2.4 });
+  for (i = 0; i < PT_ARROWS; i++) {
+    pt.arrows.push(s.arrow([0, 0, 0], [1, 0, 0], { color: 'orange', width: 2, head: 0.07, alpha: 0.7 }));
+  }
+  pt.o.start = s.arrow([0, 0, 0], [1, 0, 0], { color: 'muted', width: 2.6, head: 0.09 });
+  pt.o.cur = s.arrow([0, 0, 0], [1, 0, 0], { color: 'orange', width: 3.4, head: 0.1 });
+  pt.o.dot = s.mesh(g3Sphere([0, 0, 0], 0.025, 8, 16), { color: 'ink' });
+  document.getElementById('ptA').addEventListener('input', ptOnA);
+  fgRange('ptP', ptFmtP, ptShow);
+  document.getElementById('ptPlay').addEventListener('click', ptTogglePlay);
+  fgButtons(['ptPar', 'ptTri'], ptSetMode, 1);
+  ptSetMode(1);
+}
+
+// ---------------------------------------------------------------- Figure 5: the unrolled cone
+
+function coneDraw() {
+  var svg = document.getElementById('coneFig');
+  var sz = fgSetup(svg, 1.9, { minH: 260 });
+  var W = sz.W;
+  var H = sz.H;
+  var deficit = fgValue('coneD') * Math.PI / 180;
+  var prog = fgValue('coneP');
+  var sector = 2 * Math.PI - deficit;
+  var R = Math.min(W * 0.3, H * 0.44);
+  var cx = W * 0.38;
+  var cy = H * 0.5;
+  // the sheet: from angle a0 to a0 + sector, with the missing wedge centered on the right
+  var a0 = deficit / 2;
+  var pts = [[cx, cy]];
+  var i;
+  for (i = 0; i <= 120; i++) {
+    var a = a0 + sector * i / 120;
+    pts.push([cx + R * Math.cos(a), cy - R * Math.sin(a)]);
+  }
+  fgPath(svg, pts, { close: true, fill: 'var(--blue)', fillOpacity: 0.1, stroke: 'var(--blue)', width: 1.2 });
+  // the two cut edges
+  fgLine(svg, cx, cy, cx + R * Math.cos(a0), cy - R * Math.sin(a0), 'var(--red)', 1.8, { dash: '6 4' });
+  fgLine(svg, cx, cy, cx + R * Math.cos(a0 + sector), cy - R * Math.sin(a0 + sector), 'var(--red)', 1.8, { dash: '6 4' });
+  fgText(svg, cx + R * 1.04 * Math.cos(a0), cy - R * 1.04 * Math.sin(a0) + 14, 'cut: glued to the other cut', { fill: 'var(--red)', size: 11.5 });
+  // path: circle around the apex at radius rp
+  var rp = R * 0.62;
+  var arc = [];
+  var aEnd = a0 + sector * prog;
+  for (i = 0; i <= 100; i++) {
+    var b = a0 + (aEnd - a0) * i / 100;
+    arc.push([cx + rp * Math.cos(b), cy - rp * Math.sin(b)]);
+  }
+  fgPath(svg, arc, { stroke: 'var(--ink)', width: 2 });
+  // transported arrows: on the flat sheet they all point the same way
+  var dir = [Math.cos(a0 + Math.PI / 2 + 0.5), Math.sin(a0 + Math.PI / 2 + 0.5)];
+  var L = R * 0.22;
+  var n = 9;
+  for (i = 0; i <= n; i++) {
+    var t = i / n;
+    if (t > prog + 1e-6) {
+      break;
+    }
+    var c = a0 + sector * t;
+    var px = cx + rp * Math.cos(c);
+    var py = cy - rp * Math.sin(c);
+    var col = i === 0 ? 'var(--muted)' : 'var(--orange)';
+    fgArrow(svg, px, py, px + L * dir[0], py - L * dir[1], col, i === 0 ? 2.6 : 2);
+  }
+  var endA = a0 + sector * prog;
+  var ex = cx + rp * Math.cos(endA);
+  var ey = cy - rp * Math.sin(endA);
+  fgArrow(svg, ex, ey, ex + L * dir[0], ey - L * dir[1], 'var(--orange)', 3);
+  if (prog > 0.999) {
+    // the starting arrow seen from the other cut: rotated by the sector angle
+    var rd = [Math.cos(a0 + Math.PI / 2 + 0.5 + sector), Math.sin(a0 + Math.PI / 2 + 0.5 + sector)];
+    var g = fgArrow(svg, ex, ey, ex + L * rd[0], ey - L * rd[1], 'var(--muted)', 2.6);
+    g.firstChild.setAttribute('stroke-dasharray', '5 4');
+  }
+  fgCircle(svg, cx, cy, 4, { fill: 'var(--ink)' });
+  fgText(svg, cx - 8, cy + 16, 'tip', { fill: 'var(--muted)', size: 12, anchor: 'end' });
+  // side view of the cone
+  var sx = W * 0.82;
+  var sy = H * 0.5;
+  var slant = Math.min(W * 0.13, H * 0.36);
+  var frac = sector / (2 * Math.PI);
+  var baseR = slant * frac;
+  var height = Math.sqrt(Math.max(slant * slant - baseR * baseR, 0));
+  fgPath(svg, [[sx - baseR, sy + height / 2], [sx, sy - height / 2], [sx + baseR, sy + height / 2]], { stroke: 'var(--blue)', width: 1.6, fill: 'var(--blue)', fillOpacity: 0.1 });
+  fgEl('ellipse', { cx: sx, cy: sy + height / 2, rx: Math.max(baseR, 0.5), ry: Math.max(baseR * 0.25, 0.5), fill: 'none', stroke: 'var(--blue)', 'stroke-width': 1.4 }, svg);
+  fgText(svg, sx, sy + height / 2 + baseR * 0.25 + 18, 'the glued cone', { anchor: 'middle', fill: 'var(--muted)', size: 12 });
+  var deg = 180 / Math.PI;
+  document.getElementById('coneRead').innerHTML =
+    '<div class="row"><span>missing wedge (deficit angle)</span><b>' + (deficit * deg).toFixed(0) + '°</b></div>' +
+    '<div class="row"><span>mismatch after going around the tip</span><b>' + (prog > 0.999 ? (deficit * deg).toFixed(0) + '°' : 'finish the loop') + '</b></div>' +
+    '<div class="row"><span>cone half-opening angle</span><b>' + (Math.asin(Math.min(frac, 1)) * deg).toFixed(1) + '°</b></div>';
+}
+
+function coneFmtD(v) {
+  return Math.round(v) + '°';
+}
+
+function coneFmtP(v) {
+  return Math.round(v * 100) + '%';
+}
+
+// ---------------------------------------------------------------- Figure 2: one step of 10 degrees on a circle
+
+function trsPanel(svg, v, title) {
+  pnTitle(svg, v, title, 'var(--ink)');
+  fgPath(svg, pnArc(v, 1, -0.1, 1.1), { stroke: 'var(--muted)', width: 1.8 });
+}
+
+function trsDraw() {
+  var svg = document.getElementById('trsFig');
+  var vs = pnViews(svg, [[0.45, 1.5], [0.45, 1.5], [0.45, 1.5]], -0.1, 1.27, 22);
+  var a = Math.PI / 18;
+  var n = [Math.cos(a), Math.sin(a)];
+  var out = n[1];
+  var cut = [-out * n[0], 1 - out * n[1]];
+  var done = [-n[1], n[0]];
+  // 1: carried along
+  var v = vs[0];
+  trsPanel(svg, v, '1. Take a step');
+  pnArrow(svg, v, 1, 0, 1, 1, 'var(--orange)', 3, 12, 0.4);
+  pnArrow(svg, v, n[0], n[1], n[0], n[1] + 1, 'var(--orange)', 3.2, 12);
+  pnArrow(svg, v, n[0], n[1], n[0] * 1.3, n[1] * 1.3, 'var(--ink)', 2, 10);
+  pnDot(svg, v, 1, 0, 4, 'var(--muted)');
+  pnDot(svg, v, n[0], n[1], 5, 'var(--ink)');
+  pnLabel(svg, v, n[0] * 1.3, n[1] * 1.3, 5, 5, '*n*', 'var(--ink)', 15, 'start', 700);
+  pnLabel(svg, v, n[0], 0.82, -9, 0, '(0, 1)', 'var(--orange)', 14, 'end', 700);
+  // 2: the part along n goes away
+  v = vs[1];
+  trsPanel(svg, v, '2. Remove what sticks out');
+  pnArrow(svg, v, n[0], n[1], n[0], n[1] + 1, 'var(--orange)', 3, 12, 0.4);
+  pnArrow(svg, v, n[0], n[1] + 1, n[0] + cut[0], n[1] + cut[1], 'var(--red)', 3, 11);
+  pnArrow(svg, v, n[0], n[1], n[0] + cut[0], n[1] + cut[1], 'var(--orange)', 3.2, 12);
+  pnDot(svg, v, n[0], n[1], 5, 'var(--ink)');
+  pnLabel(svg, v, n[0], n[1] + 1, 10, 5, '0.174', 'var(--red)', 14, 'start', 700);
+  pnLabel(svg, v, n[0], 0.75, 10, 0, '(−0.171, 0.970)', 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, v, n[0], 0.75, 10, 20, '0.985 long', 'var(--orange)', 14, 'start', 700);
+  // 3: the length
+  v = vs[2];
+  trsPanel(svg, v, '3. Restore the length');
+  pnArrow(svg, v, n[0], n[1], n[0] + done[0], n[1] + done[1], 'var(--orange)', 3.2, 12);
+  pnDot(svg, v, n[0], n[1], 5, 'var(--ink)');
+  pnLabel(svg, v, n[0], 0.75, 10, 0, '(−0.174, 0.985)', 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, v, n[0], 0.75, 10, 20, '1 long', 'var(--orange)', 14, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 3: one step east on the parallel at 45 degrees
+
+// The strip laid flat: the parallel is a circle of radius 1 around the tip of a cone at (0, 0). A place is given by its
+// angle on the page, which is 0.707 times the longitude.
+function cmpPlace(psi, r) {
+  return [r * Math.sin(psi), -r * Math.cos(psi)];
+}
+
+function cmpDraw() {
+  var svg = document.getElementById('cmpFig');
+  var vs = pnViews(svg, [[-0.7, 0.85], [-0.5, 1.15]], -2.12, -0.78, 24);
+  var step = 0.1 * Math.SQRT1_2;
+  var k;
+  var i;
+  var p;
+  var q;
+  for (k = 0; k < 2; k++) {
+    var v = vs[k];
+    pnTitle(svg, v, k === 0 ? 'At the start' : 'After a step of 0.1 to the east', 'var(--ink)');
+    fgPath(svg, pnArc(v, 1, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.55), { stroke: 'var(--muted)', width: 1.8 });
+    for (i = -4; i <= 5; i++) {
+      p = cmpPlace(i * step, 0.87);
+      q = cmpPlace(i * step, i === k ? 2.1 : 1.35);
+      pnLine(svg, v, p[0], p[1], q[0], q[1], i === k ? 'var(--ink)' : 'var(--faint)', i === k ? 1.4 : 1, { dash: i === k ? '5 4' : undefined });
+    }
+    p = cmpPlace(k * step, 1);
+    if (k === 1) {
+      pnArrow(svg, v, 0, -1, 0, -2, 'var(--orange)', 3, 12, 0.35);
+      pnDot(svg, v, 0, -1, 4, 'var(--muted)');
+    }
+    pnArrow(svg, v, p[0], p[1], p[0], p[1] - 1, 'var(--orange)', 3.4, 13);
+    pnDot(svg, v, p[0], p[1], 5, 'var(--ink)');
+    q = cmpPlace(k * step, 1.9);
+    pnLabel(svg, v, q[0], q[1], 12, 0, 'south', 'var(--ink)', 14, 'start');
+    pnLabel(svg, v, v.x0, -1.55, 0, 0, '← west', 'var(--muted)', 13, 'start');
+    pnLabel(svg, v, v.x1, -1.55, 0, 0, 'east →', 'var(--muted)', 13, 'end');
+  }
+  pnLabel(svg, vs[0], 0, -1.5, -10, 0, 'arrow', 'var(--orange)', 14, 'end', 700);
+  pnLabel(svg, vs[1], 0, -1.75, -10, 0, 'at the start', 'var(--orange)', 13.5, 'end');
+  p = cmpPlace(step, 1.7);
+  pnLabel(svg, vs[1], p[0], p[1], 12, 0, '4° between them', 'var(--ink)', 14, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 4: all the way around the parallel at 45 degrees
+
+function fanDraw() {
+  var svg = document.getElementById('fanFig');
+  var vs = pnViews(svg, [[-1.65, 1.65], [-1.25, 1.35]], -1.62, 1.45, 24);
+  var full = 2 * Math.PI * Math.SQRT1_2;
+  var v = vs[0];
+  var i;
+  var p;
+  var q;
+  pnTitle(svg, v, 'The strip, laid flat', 'var(--ink)');
+  // the ring: position angle psi, counted from straight down, is psi - 90 degrees in the usual sense
+  var ring = pnArc(v, 1.12, -Math.PI / 2, full - Math.PI / 2).concat(pnArc(v, 0.88, full - Math.PI / 2, -Math.PI / 2));
+  fgPath(svg, ring, { close: true, fill: 'var(--muted)', fillOpacity: 0.13, stroke: 'none', width: 0 });
+  fgPath(svg, pnArc(v, 1, -Math.PI / 2, full - Math.PI / 2), { stroke: 'var(--muted)', width: 1.8 });
+  for (i = 0; i <= 6; i++) {
+    var psi = full * i / 6;
+    p = cmpPlace(psi, 1);
+    q = cmpPlace(psi, 1.42);
+    if (i > 0) {
+      pnArrow(svg, v, p[0], p[1], q[0], q[1], 'var(--ink)', 1.4, 9);
+    }
+    pnArrow(svg, v, p[0], p[1], p[0], p[1] - 0.45, 'var(--orange)', 3, 11);
+    pnDot(svg, v, p[0], p[1], 4.5, 'var(--ink)');
+  }
+  p = cmpPlace(0, 1);
+  q = cmpPlace(full, 1);
+  pnLine(svg, v, 0, 0, p[0], p[1], 'var(--red)', 1.4, { dash: '4 4' });
+  pnLine(svg, v, 0, 0, q[0], q[1], 'var(--red)', 1.4, { dash: '4 4' });
+  fgPath(svg, pnArc(v, 0.3, -Math.PI / 2, full - Math.PI / 2), { stroke: 'var(--ink)', width: 1.4 });
+  pnLabel(svg, v, 0.1, 0.38, 0, 0, '254.6°', 'var(--ink)', 14, 'middle', 700);
+  pnLabel(svg, v, -0.5, -0.45, 0, 5, 'gap 105.4°', 'var(--red)', 14, 'middle', 700);
+  pnLabel(svg, v, 0, -1, 10, -7, 'start', 'var(--ink)', 13.5, 'start');
+  pnLabel(svg, v, q[0], q[1], 9, 16, 'end', 'var(--ink)', 13.5, 'start');
+  // right: both arrows with the two souths on top of each other
+  v = vs[1];
+  var turn = 2 * Math.PI - full;
+  var home = -Math.PI / 2 + turn;
+  pnTitle(svg, v, 'Back at the start', 'var(--ink)');
+  fgPath(svg, pnArc(v, 0.34, -Math.PI / 2, home), { stroke: 'var(--red)', width: 2 });
+  fgPath(svg, pnArc(v, 0.48, home, home + full), { stroke: 'var(--ink)', width: 1.4 });
+  pnArrow(svg, v, 0, 0, 0, -1, 'var(--orange)', 3.2, 12, 0.45);
+  pnArrow(svg, v, 0, 0, Math.cos(home), Math.sin(home), 'var(--orange)', 3.4, 12);
+  pnDot(svg, v, 0, 0, 5, 'var(--ink)');
+  pnLabel(svg, v, 0.28, -0.3, 6, 6, '105.4°', 'var(--red)', 14, 'start', 700);
+  pnLabel(svg, v, -0.36, 0.36, -8, 0, '254.6°', 'var(--ink)', 14, 'end', 700);
+  pnLabel(svg, v, 0, -1, 10, 0, 'when you left (south)', 'var(--orange)', 13.5, 'start');
+  pnLabel(svg, v, v.x1, 0.6, 0, 0, 'when you come home', 'var(--orange)', 13.5, 'end', 700);
+}
+
+function a12Init() {
+  fgOnResize(document.getElementById('trsBox'), trsDraw);
+  fgOnResize(document.getElementById('cmpBox'), cmpDraw);
+  fgOnResize(document.getElementById('fanBox'), fanDraw);
+  ptInit();
+  fgOnResize(document.getElementById('coneBox'), coneDraw);
+  fgRange('coneD', coneFmtD, coneDraw);
+  fgRange('coneP', coneFmtP, coneDraw);
+}
+
+learnWhenReady(a12Init);
+</script>
+</body>
+</html>

@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A20 — Floating point on the GPU — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+.bits{display:flex;flex-wrap:wrap;gap:2px;margin:10px 0 4px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.bits span{display:inline-block;width:20px;text-align:center;padding:3px 0;border-radius:3px;color:#fff}
+.bits .s{background:var(--muted)}
+.bits .e{background:var(--green)}
+.bits .m{background:var(--blue)}
+.bits .gap{width:6px;background:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_19_light_in_one_plane.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A19 — Light in one plane</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_21_halving_and_newton.html" rel="next">A21 — Where is it zero? Halving and Newton <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Floating point on the GPU</h1>
+<p class="sub">A shader calculates with about seven digits. Usually nobody notices. But close to the horizon, far away from the origin, or after a day of running, the missing digits become visible. A few simple habits avoid the trouble.</p>
+
+<p class="lead">All formulas of this series were written for real numbers, with endlessly many digits. A GPU has 32 bits per number and must round after every operation. The error of one operation is tiny, less than one part in ten million. The trouble is that some harmless-looking calculations blow it up. To see how, we first play computer with only three digits, where every mistake is large enough to see. Then we look at how a real float is built, and go through the places where a black hole renderer gets into trouble.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The factor</b> $1 - r_s/r$ (<a href="A_03_metric_tensor.html#6">A3</a>): it says how slow clocks run at the distance $r$ from a black hole. It is 1 far away and 0 at the horizon, $r = r_s$. This is the only thing this page needs from before.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A 32-bit float keeps 24 binary digits, about 7 decimal ones, so the gap to the next float grows with the number ($10^{-7}$ at 1, $0.001$ at 10 000); subtracting two nearly equal numbers uncovers the rounding errors, so write $(r - r_s)/r$ instead of $1 - r_s/r$, keep coordinates and times moderate, and do the bookkeeping with large numbers in double precision on the CPU.
+</div>
+
+<h2 id="1">1. A computer with three digits</h2>
+
+<p>Imagine a computer that can write down only three digits of every number, plus the position of the decimal point. It can store 1.23, 45.6 or 789, but not 12.34. After every operation it rounds to three digits.</p>
+
+<p><b>First accident: small things vanish.</b> Add 0.4 to 100. The result is 100.4, which has four digits. Rounded, it is 100 again. Do it a thousand times. It stays 100. The neighbors of 100 on this computer are 99.9 and 101, and 0.4 is too little to get to the next one.</p>
+
+<figure>
+<div class="svgfig" id="nbrBox"><svg id="nbrFig" role="img" aria-label="The numbers that the three-digit computer knows around 100: 99.6 to 100 in steps of 0.1, then 101. The sum 100.4 falls between 100 and 101 and is rounded back to 100."></svg></div>
+<figcaption>Figure 1. All the numbers that this computer knows around 100 (dots). Below 100 they are 0.1 apart, above it 1 apart, because the third digit is worth more there. The sum 100.4 lies between two of them and is rounded to the nearer one, which is 100 again.</figcaption>
+</figure>
+
+
+<p><b>Second accident: a subtraction uncovers the errors.</b> Compute $1 - \frac{1}{r}$ for $r = 1.01$:</p>
+<ul>
+<li>$1/1.01 = 0.990099\dots$ is stored as $0.990$. That is a good approximation, wrong by only 0.01%.</li>
+<li>$1 - 0.990 = 0.0100$.</li>
+</ul>
+<p>The true answer is $0.00990$. The result is wrong by 1%, a hundred times worse than the number it came from. The subtraction itself made no mistake. But it removed the leading digits, 0.99, that were right, and what was left was mostly the rounding error.</p>
+
+<p><b>The cure.</b> $1 - \frac1r$ is the same as $\frac{r - 1}{r}$. Compute that instead:</p>
+<ul>
+<li>$1.01 - 1 = 0.01$, exactly.</li>
+<li>$0.01/1.01 = 0.00990$, rounded to three digits.</li>
+</ul>
+<p>Now all three digits are right. The same formula, in a different order. Subtract first, while the numbers are still exact, and round later.</p>
+
+<figure>
+<div class="svgfig" id="dgtBox"><svg id="dgtFig" role="img" aria-label="The two calculations written digit by digit. One minus 0.990 leaves only the last digits, and the rounding error moves to the front. The other order keeps three right digits."></svg></div>
+<figcaption>Figure 2. The two ways, digit by digit. Green digits are right, red ones are wrong. The gray digits were lost when $1/1.01$ was rounded. Left: the subtraction removes the two nines in front, and what the lost digits should have filled moves up to an important place. Right: the subtraction comes first, and nothing has been lost yet.</figcaption>
+</figure>
+
+<p>A real float has more digits, but these are its two accidents. The rest of this page is about where they happen.</p>
+
+<h2 id="2">2. How a float is built</h2>
+
+<p>A float is a number in "scientific notation", like $1.05\times10^1$, but in base 2. Take 10.5:</p>
+$$10.5 = 8 + 2 + \tfrac12 = 1010.1_{\text{binary}} = 1.0101_{\text{binary}}\times2^3.$$
+<p>Three things have to be stored:</p>
+<ul>
+<li><b>The sign:</b> 1 bit. 0 means plus.</li>
+<li><b>The exponent:</b> 8 bits. To allow for negative exponents too, 127 is added: $3 + 127 = 130$, in binary 10000010.</li>
+<li><b>The digits after the point:</b> 23 bits, here 0101000…. The 1 in front of the point is always there, so it does not have to be stored. Together these are 24 binary digits, about 7 decimal ones.</li>
+</ul>
+<div class="eqbox">
+$$x = \pm\;1.\text{(fraction)}_{\text{binary}}\times2^{\,\text{exponent} - 127}.$$
+</div>
+
+<figure>
+<div class="svgfig" id="bitBox"><svg id="bitFig" role="img" aria-label="The number 10.5 as a row of binary digits with the values 8, 4, 2, 1 and one half, and the same number in the memory: sign 0, exponent 130, fraction 0101 followed by zeros."></svg></div>
+<figcaption>Figure 3. The number 10.5. Above: each binary digit is worth twice as much as the one to its right, and the ones that are 1 add up to $8 + 2 + \tfrac12$. The point is moved 3 places to the left, so the exponent is 3. Below: the 32 bits in memory. The first 1 (dashed) is not stored.</figcaption>
+</figure>
+
+<p>Many simple numbers do not fit. In binary, 0.1 has endlessly many digits, like $\tfrac13$ in decimal. The nearest float is 0.100000001490….</p>
+<p><b>How far apart are the floats?</b> This is the most useful thing to know. The last of the 24 digits is worth less when the number is small, and more when it is large:</p>
+<div class="tablewrap"><table>
+<tr><th>Near</th><th>Gap to the next float</th></tr>
+<tr><td class="num">1</td><td class="num">0.00000012</td></tr>
+<tr><td class="num">1,000</td><td class="num">0.00006</td></tr>
+<tr><td class="num">10,000</td><td class="num">0.001</td></tr>
+<tr><td class="num">100,000</td><td class="num">0.008</td></tr>
+<tr><td class="num">1,000,000</td><td class="num">0.06</td></tr>
+<tr><td class="num">16,777,216</td><td class="num">2</td></tr>
+</table></div>
+<p>The gap is called one <b>ulp</b>, for "unit in the last place". It is always about a ten-millionth of the number itself. In the last row it is larger than 1: $16{,}777{,}216 + 1$ gives $16{,}777{,}216$ again. That is the first accident of section 1 on a real computer.</p>
+
+<figure>
+<div class="svgfig" id="gapBox"><svg id="gapFig" role="img" aria-label="The floats around 16,777,216: every whole number below it, only every second one above it. Adding 1 lands between two floats and is rounded back."></svg></div>
+<figcaption>Figure 4. The floats around 16,777,216, which is $2^{24}$. Below it every whole number is a float, above it only every second one. The sum 16,777,217 lies exactly in the middle between two floats. In this case the rule is to take the one whose last binary digit is 0, and that is the old number.</figcaption>
+</figure>
+
+
+<figure>
+<div class="svgfig" id="fxBox"><svg id="fxFig" role="img" aria-label="The spacing between consecutive 32-bit floats as a function of their magnitude, a staircase on log-log axes, with a marker at the chosen value."></svg></div>
+<div class="bits" id="fxBits" aria-label="Bits of the chosen float"></div>
+<div class="ctl">
+  <label>value <input id="fxV" type="range" min="-4" max="7" step="0.01" value="4"> <b id="fxVOut"></b></label>
+</div>
+<div class="panel" id="fxRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--muted)"></i> sign</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> exponent (8 bits)</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> fraction (23 bits)</span>
+</div>
+<figcaption>Figure 5. The gap to the next float for numbers of every size. Both axes are logarithmic. It is a staircase, because the gap doubles at every power of two and stays the same in between. Below it are the 32 bits of the chosen number.</figcaption>
+</figure>
+
+<h2 id="3">3. Rounding and cancellation</h2>
+
+<p>Each basic operation gives the exact result, rounded to the nearest float. So one operation makes an error of at most half a gap. Compared to the result that is $2^{-24}$, or 0.000006%. By itself this is no problem at all.</p>
+<p>The second accident is called <b>cancellation</b>. In our case it happens in $1 - r_s/r$, the factor that says how slow clocks run near a black hole. Close to the horizon, $r_s/r$ is almost 1. Here is what a real float calculation gives with $r_s = 1$, for the float nearest to $r = 1.0001$:</p>
+<div class="tablewrap"><table>
+<tr><th>Formula</th><th>Result</th><th>Correct digits</th></tr>
+<tr><td>$1 - r_s/r$</td><td class="num">0.000100016594</td><td>4</td></tr>
+<tr><td>$(r - r_s)/r$</td><td class="num">0.000100006589</td><td>7</td></tr>
+<tr><td>exact</td><td class="num">0.000100006592</td><td></td></tr>
+</table></div>
+<p>The first one lost three of its seven digits. Farther out it is better: at $r = 1.001$ it has 5 correct digits, and at $r = 1.01$ it has 6. The second formula keeps all its digits, however close you get.</p>
+
+<figure>
+<div class="svgfig" id="canBox"><svg id="canFig" role="img" aria-label="The two results next to the exact value, digit by digit. The first formula agrees in four digits, the second in seven."></svg></div>
+<figcaption>Figure 6. The three rows of the table, digit by digit. Green digits agree with the exact value (after rounding), red ones do not.</figcaption>
+</figure>
+
+<p>It works because $r - r_s$ makes no error at all. If two floats are within a factor of 2 of each other, their difference is always exactly a float (<b>Sterbenz's lemma</b>). So the rule is: <b>if you must subtract nearly equal numbers, do it first, before anything has been rounded.</b></p>
+
+<figure>
+<div class="svgfig" id="cnBox"><svg id="cnFig" role="img" aria-label="Relative error of 1 - rs/r and of (r - rs)/r computed in 32-bit floats, against the distance from the horizon; the first grows as one over delta, the second stays at the rounding level."></svg></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> $1 - r_s/r$</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> $(r - r_s)/r$</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> $2^{-24}/\delta$</span>
+</div>
+<figcaption>Figure 7. The relative error of both formulas for 400 distances from the horizon, with $r = r_s(1 + \delta)$, where $\delta$ (delta) is the small distance from the horizon, calculated with real 32-bit rounding. To the left is closer to the horizon. Coming from the right, the simple formula loses one digit for every factor of 10. It is worst at about ${\delta = 0.0002}$, where it is several thousand times less accurate than the other one. Even closer, the rounding happens to hit $1 - \delta$ exactly, and the error gets smaller again.</figcaption>
+</figure>
+
+<h2 id="4">4. Where a renderer meets this</h2>
+
+<h3>Coordinates that are too large</h3>
+<p>With the camera 10,000 units from the origin, positions can only change in jumps of 0.001. That is fine for gravity. But a ray march with steps of 0.0001 would stand still there: <code>pos + dir * 1e-4</code> is <code>pos</code>. Keep the steps much larger than the gap. And put the black hole at the origin, so that the precision is best where you need it most.</p>
+
+<figure>
+<div class="svgfig" id="stlBox"><svg id="stlFig" role="img" aria-label="The floats around 10,000 are 0.001 apart. A step of 0.0001 is much shorter than the gap, so the position is rounded back to 10,000."></svg></div>
+<figcaption>Figure 8. Positions near 10,000, very much enlarged. The dots are the only places where a point can be. A step of 0.0001 (orange) covers a tenth of the way to the next dot, and the result is rounded back. No matter how many of these steps the ray takes, it stays on the first dot.</figcaption>
+</figure>
+
+
+<h3>Powers that overflow</h3>
+<p>The largest float is about $3.4\times10^{38}$. Everything above becomes infinity. The acceleration of light contains $r^5$, and it overflows at $r \approx 5\times10^7$. Infinity divided by infinity is not a number (NaN), and a NaN makes black or flickering pixels that the bloom spreads over the screen. So choose units in which the scene is between about 0.01 and 100,000, for example $r_s = 1$ or $r_s = 1000$. Do not calculate in meters.</p>
+
+<h3>Time that keeps growing</h3>
+<p>A disk turns with the time since the program was started. As a float, that time gets coarser and coarser. After one hour the gap is 0.24 ms. After a day it is 7.8 ms, and after a week 62.5 ms. A frame at 60 Hz takes 16.7 ms. So after a week most frames see no time go by, and then the time jumps.</p>
+
+<figure>
+<div class="svgfig" id="tmBox"><svg id="tmFig" role="img" aria-label="Frame-to-frame time increments at 60 frames per second when time is stored as a 32-bit float, after one hour, one day and one week of running."></svg></div>
+<div class="ctl">
+  <label>time since start <input id="tmT" type="range" min="0" max="6" step="0.01" value="4.94"> <b id="tmTOut"></b></label>
+</div>
+<div class="panel" id="tmRead"></div>
+<figcaption>Figure 9. The time between frames, as a 32-bit float sees it, at a steady 60 frames per second. Move the slider from an hour to a week. After a day, most steps are 15.6 ms and now and then one is 23.4 ms, so the rotation is no longer smooth.</figcaption>
+</figure>
+
+<p>The cure: keep the large number on the CPU in double precision, which has about 16 digits. Remove the full turns there, because a disk that has turned 5000.3 times looks like one that has turned 0.3 times. Only then make it a float:</p>
+
+<pre class="language-csharp"><code class="language-csharp">// C# (Unity): reduce the angle in double precision before it becomes a float uniform.
+double angle = Time.timeAsDouble * diskTurnsPerSecond;
+angle -= System.Math.Floor(angle);                         // keep only the fraction of a turn
+shader.SetFloat("g_DiskAngle", (float)angle);</code></pre>
+
+<h3>Long sums</h3>
+<p>If you add many small numbers to a total that gets large, at some point they stop counting: as floats, $10{,}000 + 0.0001 = 10{,}000$. Adding up light along a ray (lesson C6) is safe. Every new part is a fraction of the light that can still come, and those that get lost are too small to be seen anyway.</p>
+
+<h3>Compilers that rearrange</h3>
+<p>The cure of section 3 depends on the order of the operations. A shader compiler may change the order to make the code faster. A single subtraction such as <code>r - rs</code> is safe. For longer expressions, HLSL has the keyword <code>precise</code>, which forbids such changes. Also, a GPU calculates division, <code>rsqrt</code>, <code>sin</code> and <code>exp</code> with an error of a few gaps, not half a gap.</p>
+
+<pre class="language-hlsl"><code class="language-hlsl">// 1 - rs / r, accurate right down to the horizon.
+float LapseSquared(float r, float rs)
+{
+    // r - rs is exact when rs/2 &lt;= r &lt;= 2 rs, so only the division rounds
+    return (r - rs) / r;
+}</code></pre>
+
+<div class="callout">
+<b>Why not use double everywhere?</b> HLSL has <code>double</code>, but on graphics cards for games it runs at 1/32 or 1/64 of the speed of <code>float</code>. So a real-time renderer arranges its formulas and its units so that floats are enough. A slow reference version with doubles is a good way to check that nothing was lost.
+</div>
+
+<h2 id="5">5. Check yourself</h2>
+
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
+<details class="worked"><summary>On the three-digit computer, what is $0.4 + 0.4 + 0.4 + 100$, added from left to right? And $100 + 0.4 + 0.4 + 0.4$?</summary>
+<p><b>Answer:</b> the first order gives 101. The second gives 100. The exact sum is 101.2, so the first is better.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). This computer keeps only three digits, and it rounds after <i>every</i> operation, not only at the end.</p>
+<p><b>Step 1. Small numbers first,</b> $0.4 + 0.4 + 0.4 + 100$:</p>
+<ul>
+<li>$0.4 + 0.4 = 0.8$. One digit, so nothing is lost.</li>
+<li>$0.8 + 0.4 = 1.2$. Two digits, so nothing is lost.</li>
+<li>$1.2 + 100 = 101.2$. These are four digits. Rounded to three, it is 101.</li>
+</ul>
+<p><b>Step 2. The large number first,</b> $100 + 0.4 + 0.4 + 0.4$:</p>
+<ul>
+<li>$100 + 0.4 = 100.4$. These are four digits. Rounded to three, it is 100 again.</li>
+<li>$100 + 0.4$ gives 100 once more.</li>
+<li>And a third time: 100.</li>
+</ul>
+<p><b>Step 3. Compare with the exact sum,</b> $3\cdot0.4 + 100 = 101.2$. The first order is wrong by 0.2, and only because of the last rounding. The second is wrong by 1.2, because all three small numbers were lost.</p>
+<p><b>What do we learn?</b> Close to 100, the next number that this computer knows is 101. A single 0.4 is less than half of this gap, so it vanishes. But together the three small numbers are 1.2, and that is enough to get to the next one. So add small numbers first.</p>
+</details>
+
+<details class="worked"><summary>What is wrong with this loop? <code>for (float t = 0; t != 1.0; t += 0.1)</code></summary>
+<p><b>Answer:</b> <code>t</code> never becomes exactly 1.0, so the loop never ends.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). A float stores a number with binary digits. Many simple decimal numbers do not fit. And every addition is rounded.</p>
+<p><b>Step 1. The step 0.1 is not exact.</b> In binary, 0.1 has endlessly many digits, like $\frac13$ in decimal. The nearest float is 0.100000001490…, a tiny bit too large.</p>
+<p><b>Step 2. The errors add up.</b> The loop adds this number ten times and rounds after each addition. After ten rounds <code>t</code> is 1.0000001.</p>
+<p><b>Step 3. The test fails.</b> <code>t != 1.0</code> asks: "is <code>t</code> different from 1?" The number 1.0000001 is different from 1. So the loop goes on with 1.1, 1.2 and so on. It has jumped over 1.0, and it will not stop.</p>
+<p><b>How to do it right.</b> Count with an integer, because small integers are exact. Compute <code>t</code> from it:</p>
+<pre class="language-hlsl"><code class="language-hlsl">for (int i = 0; i &lt; 10; i++)
+{
+    float t = i * 0.1;     // only one rounding, nothing adds up
+}</code></pre>
+<p><b>The general lesson:</b> never test floats for "equal" or "not equal" after a calculation. If you must use a float, write <code>t &lt; 0.95</code>. That works, even if <code>t</code> is a tiny bit off.</p>
+</details>
+
+<details class="worked"><summary>A game world uses meters, and the player is 1000 km from the origin. Why does everything shake?</summary>
+<p><b>Answer:</b> the floats are too far apart there. Positions can only change in jumps of about 6 cm.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). The gap between two neighboring floats grows with the size of the number. It is always about a ten-millionth of the number itself.</p>
+<p><b>Step 1. How large is the number?</b> 1000 km are 1,000,000 m. So a coordinate of the player is about 1,000,000.</p>
+<p><b>Step 2. How large is the gap there?</b> The table in section 2 says 0.06. In meters, that is 6 cm. You can also compute it. $1{,}000{,}000$ lies between $2^{19} = 524\,288$ and $2^{20} = 1\,048\,576$. A float has 23 digits after the point, so the gap is</p>
+$$\frac{2^{19}}{2^{23}} = \frac{1}{2^4} = \frac{1}{16} = 0.0625.$$
+<p><b>Step 3. What do you see?</b> The player walks smoothly. But each position is rounded to the next multiple of 6 cm. So everything stands still for a moment and then jumps. Every corner of every object is rounded in its own way, so the shapes shake, too.</p>
+<p><b>The cure.</b> Keep the numbers small where it matters. Move the world, so that the player is always near the origin. Close to 1 the gap is only 0.0000001 m. This is called a floating origin.</p>
+</details>
+
+<details class="worked"><summary>For large $x$, $\sqrt{x + 1} - \sqrt x$ loses its digits. How can you rewrite it?</summary>
+<p><b>Answer:</b> write $\frac{1}{\sqrt{x + 1} + \sqrt x}$.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>). If you subtract two numbers that are almost equal, the leading digits cancel, and what is left is mostly rounding error. So rewrite the formula until this subtraction is gone.</p>
+<p><b>Step 1. Why is the first form bad?</b> For $x = 1\,000\,000$, the two roots are 1000.0005 and 1000. They have the first seven digits in common, and that is all a float has. The small difference is in the digits that a float cannot store.</p>
+<p><b>Step 2. Multiply and divide by the sum of the two roots.</b> That is a multiplication by 1, so the value does not change:</p>
+$$\sqrt{x + 1} - \sqrt x = \frac{\left(\sqrt{x + 1} - \sqrt x\right)\left(\sqrt{x + 1} + \sqrt x\right)}{\sqrt{x + 1} + \sqrt x}.$$
+<p><b>Step 3. Multiply out the top.</b> The school rule is $(a - b)(a + b) = a^2 - b^2$. Here $a = \sqrt{x + 1}$ and $b = \sqrt x$. The square of a root is the number under the root:</p>
+$$\left(\sqrt{x + 1}\right)^2 - \left(\sqrt x\right)^2 = (x + 1) - x = 1.$$
+<p><b>Step 4. The result:</b></p>
+$$\sqrt{x + 1} - \sqrt x = \frac{1}{\sqrt{x + 1} + \sqrt x}.$$
+<p>Now there is a plus between the two roots. Nothing cancels any more.</p>
+<p><b>Check it with floats at $x = 10^6$.</b> Near 1000, the gap between two floats is 0.000061. So $\sqrt{x + 1}$ is stored as 1000.000488, and the first form gives 0.000488. The second form gives $\frac{1}{1000.0005 + 1000} = 0.000500$. That is right, and the first form is wrong by 2%.</p>
+</details>
+
+<h2 id="6">6. Takeaways</h2>
+<ul>
+<li><b>float32</b> has 24 binary digits, about 7 decimal ones. The gap to the next float grows with the number: 0.001 at 10,000.</li>
+<li><b>Small plus large:</b> what is smaller than half the gap disappears.</li>
+<li><b>Cancellation:</b> subtracting nearly equal numbers uncovers their rounding errors. Subtract first: $(r - r_s)/r$, not $1 - r_s/r$.</li>
+<li><b>Units:</b> keep the scene between about 0.01 and 100,000. $r^5$ overflows above $5\times10^7$.</li>
+<li><b>Time and other growing numbers:</b> reduce them in double precision on the CPU, then convert to float.</li>
+</ul>
+<p>What does this mean if you want a really large black hole? Lesson <a href="C_16_huge_black_hole.html">C16</a> tries it, up to 100 million Suns.</p>
+
+<p class="small">References: IEEE Standard for Floating-Point Arithmetic, IEEE 754-2019. D. Goldberg, "What every computer scientist should know about floating-point arithmetic", <i>ACM Computing Surveys</i> 23, 5 (1991). N. J. Higham, <i>Accuracy and Stability of Numerical Algorithms</i>, 2nd ed., SIAM (2002), chapters 1 and 2 (Sterbenz's lemma, cancellation). Microsoft, Direct3D 11 floating-point rules (allowed error of GPU operations).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_19_light_in_one_plane.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A19 — Light in one plane</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_21_halving_and_newton.html" rel="next">A21 — Where is it zero? Halving and Newton <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 5: float explorer
+
+var fxBuf = new DataView(new ArrayBuffer(4));
+
+function fxBitsOf(x) {
+  fxBuf.setFloat32(0, x);
+  return fxBuf.getUint32(0);
+}
+
+function fxFromBits(u) {
+  fxBuf.setUint32(0, u >>> 0);
+  return fxBuf.getFloat32(0);
+}
+
+function fxUlp(x) {
+  return Math.pow(2, Math.floor(Math.log2(Math.abs(x))) - 23);
+}
+
+function fxNum(v) {
+  if (v === 0) {
+    return '0';
+  }
+  var a = Math.abs(v);
+  if (a >= 1e-3 && a < 1e7) {
+    return String(+v.toPrecision(9));
+  }
+  return v.toExponential(6);
+}
+
+function fxDraw() {
+  var svg = document.getElementById('fxFig');
+  var sz = fgSetup(svg, 2.6, { minH: 220 });
+  var W = sz.W;
+  var H = sz.H;
+  var box = { x: 62, y: 24, w: W - 78, h: H - 60 };
+  var sx = fgScale(-4, 7, box.x, box.x + box.w);
+  var sy = fgScale(-12, 0, box.y + box.h, box.y);
+  function xFmt(v) {
+    return '10^{' + String(v).replace('-', '−') + '}';
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: [-4, -2, 0, 2, 4, 6], yTicks: [-12, -9, -6, -3, 0], xFmt: xFmt, yFmt: xFmt, xLabel: 'value x', yLabel: 'spacing to the next float' });
+  var pts = [];
+  var e;
+  for (e = -14; e <= 24; e++) {
+    var lo = Math.log10(Math.pow(2, e));
+    var hi = Math.log10(Math.pow(2, e + 1));
+    var ly = Math.log10(Math.pow(2, e - 23));
+    if (hi < -4 || lo > 7) {
+      continue;
+    }
+    pts.push([sx(Math.max(lo, -4)), sy(ly)]);
+    pts.push([sx(Math.min(hi, 7)), sy(ly)]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2.2 });
+  var lv = fgValue('fxV');
+  var x = Math.fround(Math.pow(10, lv));
+  var u = fxUlp(x);
+  fgLine(svg, sx(lv), box.y, sx(lv), box.y + box.h, 'var(--muted)', 1, { dash: '4 4' });
+  fgCircle(svg, sx(lv), sy(Math.log10(u)), 6, { fill: 'var(--orange)', stroke: 'var(--card)', width: 2 });
+  // bits
+  var bits = fxBitsOf(x);
+  var html = '';
+  var i;
+  for (i = 31; i >= 0; i--) {
+    var b = (bits >>> i) & 1;
+    var cls = i === 31 ? 's' : (i >= 23 ? 'e' : 'm');
+    html += '<span class="' + cls + '">' + b + '</span>';
+    if (i === 31 || i === 23) {
+      html += '<span class="gap"></span>';
+    }
+  }
+  document.getElementById('fxBits').innerHTML = html;
+  var expo = ((bits >>> 23) & 255);
+  var next = fxFromBits(bits + 1);
+  document.getElementById('fxRead').innerHTML =
+    '<div class="row"><span>nearest float</span><b>' + fxNum(x) + '</b></div>' +
+    '<div class="row"><span>next float up</span><b>' + fxNum(next) + '</b></div>' +
+    '<div class="row"><span>exponent field, 2<sup>e − 127</sup></span><b>' + expo + ', 2<sup>' + (expo - 127) + '</sup></b></div>' +
+    '<div class="row"><span>spacing (ulp), relative spacing</span><b>' + fgSci(u, 2) + ', ' + fgSci(u / x, 2) + '</b></div>';
+}
+
+function fxFmt(v) {
+  return fxNum(Math.fround(Math.pow(10, v)));
+}
+
+// ---------------------------------------------------------------- Figure 7: cancellation near the horizon
+
+function cnDraw() {
+  var svg = document.getElementById('cnFig');
+  var sz = fgSetup(svg, 2.2, { minH: 260 });
+  var W = sz.W;
+  var H = sz.H;
+  var box = { x: 62, y: 24, w: W - 78, h: H - 60 };
+  var sx = fgScale(-7, 0, box.x, box.x + box.w);
+  var sy = fgScale(-10, 0, box.y + box.h, box.y);
+  function lFmt(v) {
+    return v === 0 ? '1' : '10^{' + String(v).replace('-', '−') + '}';
+  }
+  fgAxes(svg, box, sx, sy, { xTicks: [-7, -6, -5, -4, -3, -2, -1, 0], yTicks: [-10, -8, -6, -4, -2, 0], xFmt: lFmt, yFmt: lFmt, xLabel: 'distance from the horizon δ = r / r_{s} − 1', yLabel: 'relative error' });
+  var f = Math.fround;
+  var i;
+  var guide = [];
+  for (i = 0; i <= 100; i++) {
+    var ld = -7 + 7 * i / 100;
+    guide.push([sx(ld), sy(fgClamp(Math.log10(Math.pow(2, -24) / Math.pow(10, ld)), -10.5, 0.5))]);
+  }
+  fgPath(svg, guide, { stroke: 'var(--muted)', width: 1.4, dash: '5 4' });
+  for (i = 0; i < 400; i++) {
+    var lg = -7 + 7 * (i + 0.5) / 400;
+    var r = f(1 + Math.pow(10, lg));
+    if (r === 1) {
+      continue;
+    }
+    var exact = (r - 1) / r;
+    var naive = f(1 - f(1 / r));
+    var good = f(f(r - 1) / r);
+    var en = Math.abs(naive - exact) / exact;
+    var eg = Math.abs(good - exact) / exact;
+    var ldd = Math.log10(r - 1);
+    fgCircle(svg, sx(ldd), sy(fgClamp(Math.log10(Math.max(en, 1e-11)), -10, 0)), 2.2, { fill: 'var(--orange)' });
+    fgCircle(svg, sx(ldd), sy(fgClamp(Math.log10(Math.max(eg, 1e-11)), -10, 0)), 2.2, { fill: 'var(--blue)' });
+  }
+  fgText(svg, box.x + box.w - 4, sy(-10) - 6, 'points at the bottom: exact', { anchor: 'end', fill: 'var(--muted)', size: 11 });
+}
+
+// ---------------------------------------------------------------- Figure 9: time stored as a float
+
+function tmDraw() {
+  var svg = document.getElementById('tmFig');
+  var sz = fgSetup(svg, 2.6, { minH: 220 });
+  var W = sz.W;
+  var H = sz.H;
+  var T = Math.pow(10, fgValue('tmT'));
+  var box = { x: 52, y: 24, w: W - 66, h: H - 58 };
+  var n = 60;
+  var sx = fgScale(0, n, box.x, box.x + box.w);
+  var sy = fgScale(0, 70, box.y + box.h, box.y);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 10, 20, 30, 40, 50, 60], yTicks: [0, 16.67, 33.3, 50, 66.7], yFmt: fgFmt0Local, xLabel: 'frame', yLabel: 'time step seen by the shader (ms)' });
+  fgLine(svg, box.x, sy(1000 / 60), box.x + box.w, sy(1000 / 60), 'var(--muted)', 1.2, { dash: '5 4' });
+  var f = Math.fround;
+  var prev = f(T);
+  var i;
+  var mn = 1e9;
+  var mx = -1e9;
+  var bw = box.w / n;
+  for (i = 1; i <= n; i++) {
+    var t = f(T + i / 60);
+    var dms = (t - prev) * 1000;
+    prev = t;
+    mn = Math.min(mn, dms);
+    mx = Math.max(mx, dms);
+    var y = sy(Math.min(dms, 70));
+    fgEl('rect', { x: box.x + (i - 1) * bw + 1, y: y, width: Math.max(bw - 2, 1), height: Math.max(sy(0) - y, 0.5), fill: 'var(--blue)', rx: 2 }, svg);
+  }
+  document.getElementById('tmRead').innerHTML =
+    '<div class="row"><span>time since start</span><b>' + tmHuman(T) + '</b></div>' +
+    '<div class="row"><span>float spacing at that time</span><b>' + (fxUlp(Math.max(T, 1e-30)) * 1000).toPrecision(3) + ' ms</b></div>' +
+    '<div class="row"><span>smallest and largest frame step</span><b>' + mn.toFixed(2) + ' ms, ' + mx.toFixed(2) + ' ms</b></div>';
+}
+
+function fgFmt0Local(v) {
+  return v.toFixed(v === Math.round(v) ? 0 : 1);
+}
+
+function tmHuman(T) {
+  if (T < 120) {
+    return T.toFixed(1) + ' s';
+  }
+  if (T < 7200) {
+    return (T / 60).toFixed(1) + ' min';
+  }
+  if (T < 172800) {
+    return (T / 3600).toFixed(1) + ' h';
+  }
+  return (T / 86400).toFixed(1) + ' days';
+}
+
+function tmFmt(v) {
+  return tmHuman(Math.pow(10, v));
+}
+
+// ---------------------------------------------------------------- Figure 1: the neighbors of 100 with three digits
+
+// A number line with dots at the numbers that exist, and one sum that is rounded back.
+// from: the old number, sum: the exact result. Both are given in the units of the scale sx.
+function nbrLine(svg, sx, y, x0, x1, known, names, from, sum, sumName, stepName) {
+  var i;
+  fgLine(svg, sx(x0), y, sx(x1), y, 'var(--axis)', 1.4);
+  for (i = 0; i < known.length; i++) {
+    fgCircle(svg, sx(known[i]), y, 5, { fill: 'var(--blue)' });
+    if (names[i]) {
+      fgText(svg, sx(known[i]), y + 24, names[i], { fill: 'var(--blue)', size: 13.5, weight: known[i] === from ? 700 : undefined, anchor: 'middle' });
+    }
+  }
+  fgArrow(svg, sx(from), y - 22, sx(sum), y - 22, 'var(--orange)', 3, 11);
+  fgText(svg, (sx(from) + sx(sum)) / 2, y - 32, stepName, { fill: 'var(--orange)', size: 14, weight: 700, anchor: 'middle', halo: true });
+  fgLine(svg, sx(sum), y - 18, sx(sum), y + 34, 'var(--orange)', 1.4, { dash: '4 4' });
+  fgCircle(svg, sx(sum), y, 5, { fill: 'var(--card)', stroke: 'var(--orange)', width: 2 });
+  fgText(svg, sx(sum), y + 50, sumName, { fill: 'var(--orange)', size: 14, anchor: 'middle' });
+  // the way back: a flat arc below the line
+  var pts = [];
+  var half = (sx(sum) - sx(from)) / 2;
+  for (i = 0; i <= 30; i++) {
+    var a = Math.PI * i / 30;
+    pts.push([sx(from) + half + half * Math.cos(a), y + 58 + 16 * Math.sin(a)]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--red)', width: 2 });
+  fgArrow(svg, pts[27][0], pts[27][1], pts[30][0], pts[30][1] - 6, 'var(--red)', 2, 10);
+  fgText(svg, sx(from) + half, y + 90, 'rounded back', { fill: 'var(--red)', size: 13.5, weight: 700, anchor: 'middle' });
+}
+
+function nbrDraw() {
+  var svg = document.getElementById('nbrFig');
+  var W = Math.max(200, svg.parentNode.clientWidth || 600);
+  var sx = fgScale(99.55, 101.2, 10, W - 10);
+  var known = [99.6, 99.7, 99.8, 99.9, 100, 101];
+  fgSetup(svg, W / 160);
+  nbrLine(svg, sx, 58, 99.55, 101.2, known, ['99.6', '99.7', '99.8', '99.9', '100', '101'], 100, 100.4, '100.4', '+ 0.4');
+}
+
+// ---------------------------------------------------------------- Figure 2: the two orders, digit by digit
+
+// Writes a number digit by digit. marks has one letter per character: k ink, g right, r wrong, l lost.
+function dgtRow(svg, x, y, text, marks, size) {
+  var step = size * 0.66;
+  var i;
+  for (i = 0; i < text.length; i++) {
+    var m = marks.charAt(i);
+    var color = m === 'g' ? 'var(--green)' : (m === 'r' ? 'var(--red)' : (m === 'l' ? 'var(--faint)' : 'var(--ink)'));
+    fgText(svg, x + step * (i + 0.5), y, text.charAt(i), { fill: color, size: size, weight: m === 'k' || m === 'l' ? undefined : 700, anchor: 'middle' });
+  }
+}
+
+function dgtPanel(svg, x, title, signs, rows, marks, notes) {
+  var i;
+  fgText(svg, x, 17, title, { fill: 'var(--ink)', size: 14.5, weight: 700 });
+  for (i = 0; i < 3; i++) {
+    var y = 58 + 40 * i + (i === 2 ? 10 : 0);
+    fgText(svg, x + 10, y, signs[i], { fill: 'var(--ink)', size: 21, anchor: 'middle' });
+    dgtRow(svg, x + 26, y, rows[i], marks[i], 21);
+    fgText(svg, x + 158, y - 1, notes[i], { fill: 'var(--muted)', size: 13.5 });
+  }
+  fgLine(svg, x, 112, x + 142, 112, 'var(--ink)', 1.4);
+}
+
+function dgtDraw() {
+  var svg = document.getElementById('dgtFig');
+  var W = Math.max(200, svg.parentNode.clientWidth || 600);
+  fgSetup(svg, W / 166);
+  dgtPanel(svg, 0, 'Divide first', ['', '−', '='], ['1.000000', '0.990099', '0.0100'], ['kkkkkkkk', 'kkgggll' + 'l', 'kkkrrr'],
+    ['', '1/1.01, three digits kept', 'should be 0.00990']);
+  dgtPanel(svg, W / 2 + 14, 'Subtract first', ['', '÷', '='], ['0.0100', '1.01', '0.00990'], ['kkkggg', 'gkgg', 'kkkkggg'],
+    ['1.01 − 1, exact', 'exact', 'three right digits']);
+}
+
+// ---------------------------------------------------------------- Figure 3: 10.5 in binary
+
+function bitCell(svg, x, y, w, text, color, dash) {
+  fgPath(svg, [[x, y], [x + w, y], [x + w, y + 30], [x, y + 30]], { close: true, fill: color, fillOpacity: dash ? 0 : 0.14, stroke: color, width: 1.3, dash: dash });
+  fgText(svg, x + w / 2, y + 21, text, { fill: 'var(--ink)', size: 15, weight: text === '1' ? 700 : undefined, anchor: 'middle' });
+}
+
+function bitDraw() {
+  var svg = document.getElementById('bitFig');
+  var W = Math.max(200, svg.parentNode.clientWidth || 600);
+  var values = ['8', '4', '2', '1', '½'];
+  var digits = ['1', '0', '1', '0', '1'];
+  var i;
+  fgSetup(svg, W / 236);
+  var x0 = 150;
+  fgText(svg, 0, 30, 'a digit is worth', { fill: 'var(--muted)', size: 13.5 });
+  fgText(svg, 0, 62, '10.5 in binary', { fill: 'var(--ink)', size: 14.5, weight: 700 });
+  for (i = 0; i < 5; i++) {
+    var x = x0 + 48 * i + (i === 4 ? 16 : 0);
+    fgText(svg, x + 20, 30, values[i], { fill: digits[i] === '1' ? 'var(--orange)' : 'var(--muted)', size: 14.5, weight: digits[i] === '1' ? 700 : undefined, anchor: 'middle' });
+    bitCell(svg, x, 41, 40, digits[i], digits[i] === '1' ? 'var(--orange)' : 'var(--muted)');
+  }
+  fgCircle(svg, x0 + 48 * 4 + 4, 68, 3, { fill: 'var(--ink)' });
+  fgText(svg, x0 + 48 * 5 + 40, 62, '= 8 + 2 + ½ = 1.0101 · 2^{3}', { fill: 'var(--ink)', size: 14.5 });
+  // the 32 bits
+  var cell = Math.min(24, (W - 34) / 33.5);
+  var bits = '0' + '10000010' + '01010000000000000000000';
+  fgText(svg, 0, 122, 'sign', { fill: 'var(--red)', size: 13.5, weight: 700 });
+  fgText(svg, cell + 10, 122, 'exponent: 3 + 127 = 130', { fill: 'var(--blue)', size: 13.5, weight: 700, halo: true });
+  var fx = 9 * cell + 20 + cell + 14;
+  fgText(svg, fx + 4 * cell, 122, 'digits after the point', { fill: 'var(--green)', size: 13.5, weight: 700 });
+  for (i = 0; i < 32; i++) {
+    var bx = i * cell + (i > 0 ? 10 : 0) + (i > 8 ? 10 + cell + 14 : 0);
+    bitCell(svg, bx, 134, cell, bits.charAt(i), i === 0 ? 'var(--red)' : (i < 9 ? 'var(--blue)' : 'var(--green)'));
+  }
+  bitCell(svg, 9 * cell + 20, 134, cell, '1', 'var(--muted)', '4 3');
+  fgCircle(svg, 9 * cell + 20 + cell + 7, 160, 2.6, { fill: 'var(--ink)' });
+  fgText(svg, 9 * cell + 20 + cell / 2, 190, 'not stored', { fill: 'var(--muted)', size: 13, anchor: 'middle' });
+  fgText(svg, 0, 222, '1.0101_{binary} · 2^{130 − 127} = 1.3125 · 8 = 10.5', { fill: 'var(--ink)', size: 14.5 });
+}
+
+// ---------------------------------------------------------------- Figure 4: floats around 2^24
+
+function gapDraw() {
+  var svg = document.getElementById('gapFig');
+  var W = Math.max(200, svg.parentNode.clientWidth || 600);
+  // positions relative to 16,777,216
+  var sx = fgScale(-3.6, 4.6, 10, W - 10);
+  fgSetup(svg, W / 160);
+  nbrLine(svg, sx, 58, -3.6, 4.6, [-3, -2, -1, 0, 2, 4], ['16,777,213', '…214', '…215', '16,777,216', '16,777,218', '16,777,220'], 0, 1, '16,777,217', '+ 1');
+}
+
+// ---------------------------------------------------------------- Figure 6: right and wrong digits near the horizon
+
+function canDraw() {
+  var svg = document.getElementById('canFig');
+  var W = Math.max(200, svg.parentNode.clientWidth || 600);
+  var names = ['1 − *r*_{s}/*r*', '(*r* − *r*_{s})/*r*', 'exact'];
+  var rows = ['0.000100016594', '0.000100006589', '0.000100006592'];
+  var marks = ['kkkkkggggrrrrr', 'kkkkkgggggggrr', 'kkkkkkkkkkkkkk'];
+  var notes = ['4 digits right', '7 digits right', ''];
+  var i;
+  fgSetup(svg, W / 122);
+  for (i = 0; i < 3; i++) {
+    var y = 26 + 40 * i;
+    fgText(svg, 128, y, names[i], { fill: 'var(--ink)', size: 16, anchor: 'end' });
+    dgtRow(svg, 152, y, rows[i], marks[i], 22);
+    fgText(svg, 152 + 14 * 22 * 0.66 + 24, y, notes[i], { fill: i === 0 ? 'var(--red)' : 'var(--green)', size: 14.5, weight: 700 });
+  }
+}
+
+// ---------------------------------------------------------------- Figure 8: a ray march that stands still
+
+function stlDraw() {
+  var svg = document.getElementById('stlFig');
+  var W = Math.max(200, svg.parentNode.clientWidth || 600);
+  // positions relative to 10,000, in units of 0.001; the true gap is 2^-10
+  var gap = 1000 / 1024;
+  var sx = fgScale(-1.35, 3.35, 10, W - 10);
+  fgSetup(svg, W / 160);
+  nbrLine(svg, sx, 58, -1.35, 3.35, [-gap, 0, gap, 2 * gap, 3 * gap], ['9,999.999', '10,000', '10,000.001', '10,000.002', '10,000.003'], 0, 0.1, '', '+ 0.0001');
+}
+
+function a20Init() {
+  fgOnResize(document.getElementById('nbrBox'), nbrDraw);
+  fgOnResize(document.getElementById('dgtBox'), dgtDraw);
+  fgOnResize(document.getElementById('bitBox'), bitDraw);
+  fgOnResize(document.getElementById('gapBox'), gapDraw);
+  fgOnResize(document.getElementById('canBox'), canDraw);
+  fgOnResize(document.getElementById('stlBox'), stlDraw);
+  fgOnResize(document.getElementById('fxBox'), fxDraw);
+  fgRange('fxV', fxFmt, fxDraw);
+  fgOnResize(document.getElementById('cnBox'), cnDraw);
+  fgOnResize(document.getElementById('tmBox'), tmDraw);
+  fgRange('tmT', tmFmt, tmDraw);
+}
+
+learnWhenReady(a20Init);
+</script>
+</body>
+</html>

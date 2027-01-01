@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H9 — Stir, feed, fade — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="H_08_turn_the_rings_first.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H8 — Turn the rings first</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_10_pressure.html" rel="next">H10 — Pressure <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Stir, feed, fade</h1>
+<p class="sub">Whirls stir the gas, the shear pulls it into streaks, old gas leaves and new gas comes in. Four small steps, and the disk never shows the same picture twice.</p>
+
+<p class="lead">Put the parts together. We have a grid that fits the disk. We can turn it without blur, and we can move the gas with whirls. But if we only do that, the disk dies. The shear winds every cloud into hairs, the hairs melt together, and after a few turns there is an even gray soup. A real disk does not end like this, because gas flows through it all the time. So we need a source and a drain. With them we have our first living disk: it has a memory, and nobody could say in advance what it will look like in a minute.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Streaks</b> (<a href="H_01_how_a_puff_becomes_a_streak.html#3">H1</a>): after half a turn a round puff is 4.9 times as long as before, after one turn 9.5 times.</li>
+<li><b>The disk from a formula</b> (<a href="H_03_puffs_that_are_born_and_die.html">H3</a>): <code>GasDensity</code> gives clouds of four sizes at every place and time.</li>
+<li><b>Whirls from a formula</b> (<a href="H_04_swirls_from_a_formula.html">H4</a>): the slope of a landscape, turned by a right angle. They never pile up gas.</li>
+<li><b>Turning rings</b> (<a href="H_08_turn_the_rings_first.html">H8</a>): each ring has a mark. Only the whirls are carried from cell to cell.</li>
+<li><b>The number e</b> (<a href="A_05_integrals_and_logarithm.html">A5</a>): what shrinks by the same factor in equal times follows $e^{-t/\tau}$.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> In each step, replace a small part of the gas in every cell by new gas from the formula, $q \leftarrow k\,q + (1 - k)\cdot\text{fresh}$ with $k = e^{-\Delta t/\tau}$, where the memory $\tau$ is about half a local turn: then the winding, the blur and the new clouds keep each other in balance forever.
+</div>
+
+<h2 id="1">1. Without new gas, the picture dies</h2>
+
+<p>We start with clouds, add whirls with about 5% of the orbital speed, and wait. To measure the clouds, we take the <b>contrast</b>: the typical distance of a cell from the average of all cells. This is what came out:</p>
+<div class="tablewrap"><table>
+<tr><th>Turns at $r = 4.5$</th><td class="num">0</td><td class="num">½</td><td class="num">1</td><td class="num">2</td><td class="num">4</td></tr>
+<tr><th>Contrast</th><td class="num">0.52</td><td class="num">0.46</td><td class="num">0.39</td><td class="num">0.29</td><td class="num">0.19</td></tr>
+</table></div>
+<p>The loss is not a mistake of our code. In lesson H8 we saw that turning the rings loses nothing at all. What happens here is real mixing, like milk in coffee. The whirls fold the gas, the shear makes the folds thinner, and as soon as a fold is thinner than a cell, its two sides become one number.</p>
+
+<h2 id="2">2. A bathtub</h2>
+
+<p>Think of a bathtub with a cold bath. Turn on the hot tap and open the drain, both equally. The water level stays the same. But bit by bit the water is replaced, and the bath gets warm.</p>
+<p>Each cell is such a bathtub. In each step, we keep 90% of its gas and take 10% of new gas. Say, the cell has 1.0 and the new gas has 0.4:</p>
+$$0.9\cdot1.0 + 0.1\cdot0.4 = 0.94.$$
+<p>And in the next step:</p>
+$$0.9\cdot0.94 + 0.1\cdot0.4 = 0.886.$$
+
+<figure>
+<div class="svgfig" id="tubBox"><svg id="tubFig" role="img" aria-label="Bars for 13 steps. They fall from 1.0 over 0.94 and 0.886 toward a dashed line at 0.4. Their distance from the line halves in about 6.6 steps."></svg></div>
+<figcaption>Figure 1. A cell that starts with 1.0, while the new gas has 0.4. In each step, the distance to the new value shrinks by the factor 0.9.</figcaption>
+</figure>
+
+<p>Look at the distance from 0.4: first 0.6, then 0.54, then 0.486. It shrinks by the same factor in every step. So after $n$ steps, the part $0.9^n$ of the old gas is left. After 7 steps it is a half, and after 22 steps a tenth.</p>
+
+<h2 id="3">3. A memory in turns</h2>
+
+<p>"90% per step" is not a good setting. If you halve the time step, the gas would disappear twice as fast. It is better to give a time, the <b>memory</b> $\tau$. Then the part that we keep in a step is</p>
+$$k = e^{-\Delta t/\tau}.$$
+<p>After the time $\tau$, the part $\frac1e = 37\%$ is left, no matter how many steps it took.</p>
+<p>How long should the memory be? Lesson H1 gave the answer already. The gas at $r = 2$ turns eleven times while the gas at $r = 10$ turns once. With one time for all, either the inner gas would be wound into hairs, or the outer gas would not have any streaks. So we count in local turns. We take half a turn:</p>
+$$\tau = 0.5\cdot\frac{2\pi}{\Omega},\qquad k = e^{-\Omega\,\Delta t\,/\,(2\pi\cdot0.5)}.$$
+<p>At $r = 2$, $\Omega\,\Delta t = 0.01$. So $k = e^{-0.01/3.14} = 0.9968$. We replace only 0.3% of the gas per step. At $r = 10$ it is 0.03%.</p>
+
+<figure>
+<div class="svgfig" id="ageBox"><svg id="ageFig" role="img" aria-label="Four rows: new gas is a round puff. Gas older than a quarter turn, 61 percent, is a short streak. Older than half a turn, 37 percent, is stretched 4.9 times. Older than a full turn, 14 percent, is stretched 9.5 times."></svg></div>
+<figcaption>Figure 2. What is in a cell, with a memory of half a turn? On the left, a puff that was round when it came in. On the right, the part of the gas that is at least that old. (The gas moves to the right. The outer side is up, and it stays behind.)</figcaption>
+</figure>
+
+<p>So each place holds a mixture: some young, round clouds, many streaks, and a few hairs. That is exactly the mixture that we had to invent in lesson H3. Here it appears by itself.</p>
+
+<h2 id="4">4. The order of the steps</h2>
+
+<p>One step of the living disk:</p>
+<ol>
+<li><b>Stir:</b> calculate the velocity of the whirls for every cell.</li>
+<li><b>Move:</b> every cell looks back along this velocity and reads the old gas, with the old marks.</li>
+<li><b>Feed:</b> mix it with new gas: $q = k\cdot q + (1 - k)\cdot\text{fresh}$.</li>
+<li><b>Turn:</b> add $\frac{\Omega\,\Delta t}{2\pi}$ to all marks.</li>
+<li><b>Swap</b> the old and the new grid.</li>
+</ol>
+<p>And at the very beginning, fill the grid with new gas, and set all marks to 0. If you start with an empty grid instead, the disk slowly appears out of nothing. This takes a few seconds inside, but about a minute outside. Keep this in mind as an effect, for a black hole that wakes up.</p>
+
+<figure>
+<div id="liv" role="img" aria-label="A live simulation of the gas on the disk, with sliders for the whirls and the memory."></div>
+<div class="ctl">
+  <label>whirls <input id="livS" type="range" min="0" max="0.2" step="0.01" value="0.05"> <b id="livSOut"></b></label>
+  <label>memory <input id="livF" type="range" min="0" max="6" step="1" value="2"> <b id="livFOut"></b></label>
+  <label>contrast <input id="livC" type="range" min="1" max="3" step="0.1" value="1.8"> <b id="livCOut"></b></label>
+</div>
+<div class="ctl">
+  <button id="livV0" type="button">from above</button>
+  <button id="livV1" type="button">with bent light</button>
+  <button id="livT" type="button">throw a cloud in</button>
+  <button id="livRun" type="button">pause</button>
+  <button id="livAgain" type="button">start again</button>
+</div>
+<div class="panel" id="livRead"></div>
+<figcaption>Figure 3. Live. The whole loop. Throw a cloud in and watch what the shear does to it. Then set the memory to "forever" and wait: the clouds become soup.</figcaption>
+</figure>
+
+<h2 id="5">5. The balance</h2>
+
+<p>After one or two turns, the picture changes all the time, but its character stays the same. We measured the contrast after four turns at $r = 4.5$, with whirls of 5%:</p>
+<div class="tablewrap"><table>
+<tr><th>Memory, in turns</th><td class="num">0.3</td><td class="num">0.5</td><td class="num">1</td><td class="num">forever</td></tr>
+<tr><th>Contrast</th><td class="num">0.30</td><td class="num">0.24</td><td class="num">0.17</td><td class="num">0.19, still falling</td></tr>
+</table></div>
+<p>A short memory gives a strong contrast, but the gas has no time to become streaks. A long memory gives long, soft streaks. Why is a memory of one turn even softer than no new gas at all? Because every cell now holds a mixture of many clouds that came in at different times, and a mixture is always closer to the average.</p>
+<p>So the grid is softer than the formula that feeds it (0.24 instead of 0.52). This does not matter, because we can spread the values again when we read them:</p>
+$$\text{density} = 0.63 + 1.8\cdot(q - 0.63).$$
+<p>0.63 is the average of all cells. Cells with this value stay as they are, and all others move away from it. This is the slider "contrast" in Figure 3. Negative results become 0, and these are the gaps between the clouds.</p>
+
+<h2 id="6">6. The code</h2>
+
+<pre><code class="language-hlsl">#define kGasMemory 0.5               // in local turns
+RWTexture2D&lt;float2&gt; g_WhirlOut;
+
+// Stir: the whirls of lesson H4 in two sizes, in cells per time (along the orbit, outward).
+[numthreads(8, 8, 1)]
+void FillWhirls(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y &lt; kCellsAcross)
+    {
+        float r = RowRadius(id.y);
+        float phi = id.x * kCellSize + g_Mark[id.y] * 2.0 * PI;
+        float2 push = Swirl(r, phi, g_GasTime, 12, 91) + 0.5 * Swirl(r, phi, g_GasTime, 24, 92);
+        g_WhirlOut[id.xy] = push.yx * kSwirlSpeed * Omega(r) / kCellSize;
+    }
+}
+
+// Move and feed.
+[numthreads(8, 8, 1)]
+void MoveGas(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y &lt; kCellsAcross)
+    {
+        float2 way = g_Whirl[id.xy] * g_GasStep;
+        float turns = (id.x - way.x) / kCellsAround + g_Mark[id.y];
+        float gas = ReadGasOnRings(turns, id.y - way.y);
+
+        float r = RowRadius(id.y);
+        float turned = Omega(r) * g_GasStep;                          // radians in this step
+        float phi = id.x * kCellSize + g_Mark[id.y] * 2.0 * PI + turned;
+        float fresh = GasDensity(r, phi, g_GasTime);
+        float keep = exp(-turned / (2.0 * PI * kGasMemory));
+        g_GasOut[id.xy] = lerp(fresh, gas, keep);
+    }
+}
+
+// Once, at the start, when all marks are 0.
+[numthreads(8, 8, 1)]
+void FillGas(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y &lt; kCellsAcross)
+    {
+        g_GasOut[id.xy] = GasDensity(RowRadius(id.y), id.x * kCellSize, g_GasTime);
+    }
+}</code></pre>
+<p>This <code>MoveGas</code> replaces the one of lesson H8. Two lines are new, the ones with <code>fresh</code> and <code>keep</code>. Note the angle for the new gas: it is the place where the cell will be <b>after</b> the step, so it contains the turn of this step. The time <code>g_GasTime</code> is the time at the end of the step as well.</p>
+<p>In the browser on an RTX 5070, one step costs 0.20 ms: 0.12 for moving the gas, 0.01 for the whirls on a grid of 512 × 131 cells, and 0.07 for the formula of the new gas.</p>
+
+<h2 id="7">7. Feed it with anything</h2>
+
+<p>Here is the real gift of a simulation. In lesson H3, every cloud had to come from a formula that knows its whole life. Now you can change the gas at any moment, and it takes care of itself. Some ideas:</p>
+<ul>
+<li><b>Clumps.</b> Add a dense cloud now and then, like the button in Figure 3. Within one turn it becomes an arc, and then it dissolves.</li>
+<li><b>A torn star.</b> Add gas only at one place of the outer edge, all the time. It becomes a long spiral stream.</li>
+<li><b>Flares.</b> Keep a second grid with the temperature. Heat a small spot, and let it cool down with a memory of its own.</li>
+<li><b>Something flies through.</b> A ship or a planet can push the gas away: subtract density along its path.</li>
+</ul>
+<p>And something is missing. Our whirls still come from a formula. They do not notice the gas, and they do not notice each other. Two whirls that meet do not merge, they just fade away on schedule. The next lessons change that.</p>
+
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>You keep 95% in each step. How much of the old gas is left after 20 steps?</summary>
+<p><b>Answer:</b> 36%.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): $0.95^{20}$.</p>
+<p><b>Step 1.</b> $0.95^2 = 0.9025$, $0.95^4 = 0.8145$, $0.95^5 = 0.7738$.</p>
+<p><b>Step 2.</b> $0.95^{10} = 0.7738^2 = 0.5987$, and $0.95^{20} = 0.5987^2 = 0.358$.</p>
+<p><b>Check:</b> the loss is about $\frac{1}{20}$ per step. So 20 steps are about one memory, and $\frac1e = 0.37$.</p>
+</details>
+
+<details class="worked"><summary>What is k at r = 4.5, for a memory of half a turn and a step of 0.04?</summary>
+<p><b>Answer:</b> 0.99906.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): $k = e^{-\Omega\,\Delta t\,/\,(2\pi\cdot0.5)}$.</p>
+<p><b>Step 1.</b> $\Omega = \frac{1}{\sqrt{2\cdot4.5^3}} = \frac{1}{13.5} = 0.0741$, and $\Omega\,\Delta t = 0.00296$.</p>
+<p><b>Step 2.</b> $\frac{0.00296}{3.1416} = 0.000943$.</p>
+<p><b>Step 3.</b> For such small numbers $e^{-x} \approx 1 - x$. So $k = 0.99906$.</p>
+<p><b>Check:</b> half a turn has 1060 steps, and $1060\cdot0.000943 = 1.0$.</p>
+</details>
+
+<details class="worked"><summary>A cell has 0.9. What density do you draw with the contrast 1.8? And for 0.2?</summary>
+<p><b>Answer:</b> 1.12 and 0.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>): $0.63 + 1.8\cdot(q - 0.63)$, but not less than 0.</p>
+<p><b>Step 1.</b> $0.63 + 1.8\cdot0.27 = 0.63 + 0.486 = 1.116$.</p>
+<p><b>Step 2.</b> $0.63 + 1.8\cdot(-0.43) = 0.63 - 0.774 = -0.144$. So it is a gap: 0.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li>Stirring and shear mix the gas until it is an even soup. Without new gas, every simulation of a disk dies.</li>
+<li>Replace a small part in each step: $q \leftarrow k\,q + (1 - k)\cdot\text{fresh}$ with $k = e^{-\Delta t/\tau}$. Then the result does not depend on the time step.</li>
+<li>Count the memory in local turns. Half a turn gives streaks that are clear, but not yet hairs.</li>
+<li>The loop: stir, move, feed, turn the marks, swap the grids.</li>
+<li>The mixture is softer than the new gas. Spread the values around their average when you draw them.</li>
+<li>You can add gas wherever and whenever you like. The simulation does the rest.</li>
+</ul>
+
+<p class="small">References: P. Haynes and J. Vanneste, "What controls the decay of passive scalars in smooth flows?", <i>Physics of Fluids</i> <b>17</b>, 097103 (2005) (how stirring destroys contrast). R. T. Pierrehumbert, "Tracer microstructure in the large-eddy dominated regime", <i>Chaos, Solitons &amp; Fractals</i> <b>4</b>, 1091 (1994) (whirls, folds and hairs).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="H_08_turn_the_rings_first.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H8 — Turn the rings first</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_10_pressure.html" rel="next">H10 — Pressure <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/computeview.js"></script>
+<script src="assets/gas.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: the bathtub in numbers
+
+function tubDraw() {
+  var svg = document.getElementById('tubFig');
+  var W = pnFree(svg, 268);
+  var x0 = 52;
+  var n = 13;
+  var step = (W - x0 - 150) / n;
+  var sy = fgScale(0, 1.05, 230, 12);
+  var i;
+  for (i = 0; i < n; i++) {
+    var v = 0.4 + 0.6 * Math.pow(0.9, i);
+    var x = x0 + i * step + 4;
+    pnRect(svg, x, sy(v), step - 8, sy(0.4) - sy(v), 'var(--orange)', 0.75);
+    pnRect(svg, x, sy(0.4), step - 8, sy(0) - sy(0.4), 'var(--blue)', 0.3);
+    if (i < 3) {
+      fgText(svg, x + step / 2 - 4, sy(v) - 5, ['1.0', '0.94', '0.886'][i], { anchor: 'middle', size: 13, weight: 700, fill: 'var(--ink)' });
+    }
+    pnHint(svg, x + step / 2 - 4, 249, String(i), 'middle');
+  }
+  var end = x0 + n * step;
+  fgLine(svg, x0, sy(0.4), end + 6, sy(0.4), 'var(--blue)', 1.8, { dash: '6 5' });
+  fgLine(svg, x0, sy(0), end, sy(0), 'var(--muted)', 1);
+  fgText(svg, end + 14, sy(0.4) + 5, 'new gas: 0.4', { size: 14, weight: 700, fill: 'var(--blue)' });
+  fgText(svg, end + 14, sy(0.55), 'rest of the', { size: 14, fill: 'var(--orange)' });
+  fgText(svg, end + 14, sy(0.55) + 17, 'old difference', { size: 14, fill: 'var(--orange)' });
+  fgText(svg, x0 - 10, sy(0) + 5, '0', { anchor: 'end', size: 13, fill: 'var(--muted)' });
+  fgText(svg, x0 - 10, sy(1) + 5, '1', { anchor: 'end', size: 13, fill: 'var(--muted)' });
+  pnHint(svg, x0 - 10, 249, 'step', 'end');
+}
+
+// ---------------------------------------------------------------- Figure 2: young and old gas
+
+function ageDraw() {
+  var svg = document.getElementById('ageFig');
+  var W = pnFree(svg, 322);
+  var rows = [[0, 'new', 1], [0.25, '¼ turn', 0.607], [0.5, '½ turn', 0.368], [1, '1 turn', 0.135]];
+  var mid = 300;
+  var x1 = 520;
+  var wide = W - x1 - 56;
+  var i;
+  var k;
+  pnSay(svg, 0, 17, 'Age', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, mid, 17, 'Shape', 'var(--ink)', 'middle', 14.5);
+  pnSay(svg, x1, 17, 'At least that old', 'var(--ink)', 'start', 14.5);
+  for (i = 0; i < 4; i++) {
+    var y = 66 + i * 70;
+    var shear = rows[i][0] * 3 * Math.PI;
+    var pts = [];
+    for (k = 0; k < 72; k++) {
+      var a = k * Math.PI / 36;
+      var up = 17 * Math.sin(a);
+      pts.push([mid + 17 * Math.cos(a) - shear * up, y - up]);
+    }
+    pnSay(svg, 0, y + 5, rows[i][1], 'var(--ink)', 'start');
+    fgPath(svg, pts, { close: true, fill: 'var(--orange)', fillOpacity: 0.85, stroke: 'none', width: 0 });
+    pnRect(svg, x1, y - 13, wide, 26, 'var(--muted)', 0.12);
+    pnRect(svg, x1, y - 13, wide * rows[i][2], 26, 'var(--blue)', 0.55);
+    pnSay(svg, x1 + wide + 8, y + 5, (100 * rows[i][2]).toFixed(0) + '%', 'var(--ink)', 'start');
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: the living disk
+
+var liv = { r: null, memory: [0.1, 0.3, 0.5, 1, 2, 4, 0] };
+
+var LIV_CODE = [
+  'fn gasAt(r: f32, phi: f32) -> f32 {',
+  '  return clamp(0.63 + u.more * (gridAt(r, phi) - 0.63), 0.0, 1.8);',
+  '}',
+  ''
+].join('\n') + GAS_SHADE;
+
+var LIV_FEED = [
+  'if (u.drop < 0.5) {',
+  '  return q;',
+  '}',
+  'let way = vec2f(cos(phi), sin(phi)) * r - vec2f(0.0, 7.0);',
+  'return max(q, 2.0 * exp(-dot(way, way) / 0.5));'
+].join('\n');
+
+function livShow(m) {
+  document.getElementById('livRead').innerHTML = gasRow('turns at <i>r</i> = 4.5', (liv.r.v.clock / 84.82).toFixed(2)) +
+    gasRow('contrast on the grid', m.spread.toFixed(3)) + gasRow('average', m.mean.toFixed(3)) +
+    gasRow('steps', String(liv.r.passes));
+}
+
+function livWatch() {
+  var box = document.getElementById('liv').getBoundingClientRect();
+  if (liv.r.gpu && liv.r.running && box.bottom > 0 && box.top < window.innerHeight) {
+    gasMeasure(liv.r, livShow);
+  }
+}
+
+function livStir(v) {
+  liv.r.v.stir = v;
+}
+
+function livMemory(k) {
+  liv.r.v.fade = liv.memory[k];
+}
+
+function livMore(v) {
+  liv.r.set({ more: v });
+}
+
+function livView(k) {
+  liv.r.set({ bent: k });
+}
+
+function livAgain() {
+  liv.r.begin();
+}
+
+function livStop() {
+  liv.r.v.drop = 0;
+}
+
+function livThrow() {
+  liv.r.v.drop = 1;
+  setTimeout(livStop, 120);
+}
+
+function fmtWhirl(v) {
+  return v === 0 ? 'none' : (100 * v).toFixed(0) + '%';
+}
+
+function fmtMemory(k) {
+  return liv.memory[k] === 0 ? 'forever' : liv.memory[k] + (liv.memory[k] === 1 ? ' turn' : ' turns');
+}
+
+function fmtMore(v) {
+  return '× ' + v.toFixed(1);
+}
+
+function livInit() {
+  liv.r = new GasDisk(document.getElementById('liv'), {
+    code: LIV_CODE, fresh: GAS_FRESH, feed: LIV_FEED, uniforms: ['more', 'drop'], camera: GAS_CAMERA,
+    values: { stir: 0.05, fade: 0.5, more: 1.8, drop: 0 }
+  });
+  gasPause('livRun', liv.r);
+  fgRange('livS', fmtWhirl, livStir);
+  fgRange('livF', fmtMemory, livMemory);
+  fgRange('livC', fmtMore, livMore);
+  fgButtons(['livV0', 'livV1'], livView, 0);
+  document.getElementById('livT').addEventListener('click', livThrow);
+  document.getElementById('livAgain').addEventListener('click', livAgain);
+  setInterval(livWatch, 500);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('tubBox'), tubDraw);
+  fgOnResize(document.getElementById('ageBox'), ageDraw);
+  livInit();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

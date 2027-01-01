@@ -2,12 +2,21 @@
 
 export const SITE_TITLE = 'Black Holes in HLSL';
 
+// The page before the first lesson: no math, for every reader. It has a card of its own on the contents page.
+export const INTRO = {
+  file: '00_why_it_looks_this_way.html',
+  title: 'Why a black hole looks the way it looks',
+  desc: 'What is the arch above the black hole? And the thin ring? A walk through the famous picture, with drawings and without any math. For everybody, also if you never want to write a shader.',
+  image: 'images/start_here.jpg'
+};
+
 export const CHAPTERS = [
   {
     letter: 'A',
     title: 'The math toolkit',
     sub: 'Coordinates, metrics, geodesics and curvature, then the numerical methods that trace light. Every idea on the flat plane first.',
     lessons: [
+      { group: 'Vectors and grids' },
       ['vectors_and_derivatives', 'Vectors, derivatives and Taylor series',
         'The calculus every later page leans on: dot and cross products (the cross product $\\vect r\\times\\vect v$ becomes angular momentum), matrices, partial derivatives and the gradient, the chain and product rules, and Taylor series, which decide how accurate an integrator is.',
         ['cross product', 'chain rule', 'Taylor series']],
@@ -20,6 +29,20 @@ export const CHAPTERS = [
       ['index_notation', 'Index notation: upper and lower components',
         'Why a vector needs two lists of numbers once the grid is stretched: step counts (index up) and dot products (index down). The metric that converts one into the other, the summation convention read as loops, angular momentum as a lower component, and gradients as contour lines.',
         ['summation convention', 'raising and lowering', 'covectors']],
+      { group: 'More tools' },
+      ['integrals_and_logarithm', 'Integrals, e and the logarithm',
+        'Adding up many small pieces, from the distance a car drives to the light that gets through fog: areas, the fundamental theorem, substitution, the number $e$ and $\\ln$.',
+        ['integral', 'logarithm', 'fog']],
+      ['matrices', 'Matrices: products, inverses and rotations',
+        'Multiplying two matrices, why the order matters, the inverse and the transpose, rotations, and the 4×4 matrix of a camera, by hand and in HLSL.',
+        ['matrix', 'rotation', 'HLSL']],
+      ['stretching_directions', 'Which way does a matrix stretch?',
+        'Most arrows turn when a matrix acts on them, but a few keep their direction and only get longer or shorter. How to find these directions and their factors by hand, and where they return: the long footprint of a pixel, the two directions of a lens, and tides.',
+        ['eigenvectors', 'footprint', 'tides']],
+      ['jacobian_and_tensors', 'Changing coordinates: the Jacobian and tensors',
+        'Why a scaled mesh needs the inverse transpose for its normals, and how the same rule changes upper and lower components between coordinate systems. The Jacobian as a table of exchange rates, what makes something a tensor, and a Lorentz boost as a first example in spacetime.',
+        ['Jacobian', 'tensors', 'normals']],
+      { group: 'Curved space' },
       ['christoffel_symbols', 'Christoffel symbols',
         'How the basis vectors change from point to point, $\\partial_\\mu \\vect e_\\nu = \\Gamma^\\lambda{}_{\\mu\\nu}\\,\\vect e_\\lambda$, and how to compute $\\Gamma$ from the metric. Measured with numbers at one point, then used to tell a real change from one that only comes from the grid: the covariant derivative and the geodesic equation.',
         ['Christoffel symbols', 'covariant derivative']],
@@ -38,12 +61,33 @@ export const CHAPTERS = [
       ['embedding_diagrams', 'Picturing curved spaces: embedding diagrams',
         'Extra room between two circles becomes a slope. The recipe that turns a metric into a surface you can look at, the funnel around a black hole, how to measure on it, and the half of light bending that it cannot show.',
         ['embedding', 'surfaces of revolution']],
+      { group: 'Motion' },
       ['symmetries_conserved', 'Symmetries and conserved quantities',
         'When the metric does not depend on a coordinate, a momentum is conserved. Angular momentum from rotational symmetry, Killing vectors, Clairaut\'s relation on a vase with a narrow neck, and the ball on a hill that tells whether a black hole captures a light ray.',
         ['Noether', 'Killing vectors', 'effective potential']],
+      ['valley_and_hilltop', 'The valley and the hilltop',
+        'Close to a balance point, every motion does one of two things. In a valley, $y\'\' = -y$ swings like a spring; on a hilltop, $y\'\' = +y$ runs away like $e^t$. A small push tells which one it is: stable orbits, and light near the photon sphere, where errors grow 23 times with every half turn.',
+        ['spring', 'stability', 'exponential growth']],
+      ['complex_numbers', 'Complex numbers: arrows that turn',
+        'One number with two parts, drawn as an arrow. Multiplying two of them adds their angles, so $e^{i\\phi}$ is a turn. This shows in one line why Euler\'s method spirals outward and how large a step of RK4 may be, and chapters D and E need it for Kerr\'s ring and for polarization.',
+        ['complex plane', 'rotation', 'stability limit']],
       ['hamiltonian_mechanics', 'Hamilton\'s equations',
         'Positions and momenta instead of positions and velocities: $H = \\tfrac12 g^{\\mu\\nu}p_\\mu p_\\nu$ and Hamilton\'s equations. One function whose slopes are the whole motion, contour lines in phase space, patches that keep their area, and why the rotating black hole shader works this way.',
         ['Hamiltonian', 'phase space']],
+      ['light_in_one_plane', 'Light in one plane',
+        'The whole path of a light ray in one short equation, $u\'\' = \\frac32u^2 - u$ with $u = 1/r$, built from the conserved quantities and the metric. Without the first term it is a straight line. Many of the integrators later in this chapter follow this equation.',
+        ['orbit equation', 'light', 'conserved quantities']],
+      { group: 'Numbers in a computer' },
+      ['floating_point', 'Floating-point numbers on the GPU',
+        'A computer with three digits shows the two accidents of rounding. How a float32 is built, how far apart floats are, cancellation near the horizon, and what goes wrong in a renderer with large coordinates, high powers and a clock that runs for a day.',
+        ['float32', 'ULP', 'cancellation']],
+      ['halving_and_newton', 'Where is it zero? Halving and Newton',
+        'Many questions have no formula for the answer: where a ray turns back, which ray hits the edge of the disk. Cutting the interval in half again and again always works; following the slope gets there in a handful of steps, if it starts close enough.',
+        ['bisection', 'Newton\'s method', 'turning point']],
+      ['integrals_by_computer', 'Integrals by computer',
+        'From strips to Simpson\'s rule and the well-chosen places of Gauss. Then the total bending of a light ray, a sum that climbs to infinity at one end: 1000 strips are still wrong by degrees, and after one substitution five looks are enough.',
+        ['Simpson\'s rule', 'Gauss quadrature', 'light bending']],
+      { group: 'Integrators: the classics' },
       ['odes_and_euler', 'Differential equations and Euler\'s method',
         'Turning second-order equations of motion into a first-order state $(\\vect x, \\vect v)$, slope fields, Euler\'s method, local and global error, order of accuracy, and why Euler spirals out of every orbit.',
         ['ODE', 'state vector', 'Euler\'s method']],
@@ -53,30 +97,29 @@ export const CHAPTERS = [
       ['runge_kutta', 'Runge–Kutta methods and RK4',
         'Look at the slope a few times inside the step, then take a good average. The midpoint method and RK4 worked by hand, why the error drops 16× when the step halves, and a comparison with Verlet on real light rays that shows why both black hole shaders use RK4.',
         ['RK4', 'order conditions', 'Butcher tableau']],
+      { group: 'Integrators: the size of the step' },
+      ['a_better_clock', 'A better clock',
+        'The same path can be followed by another clock: time, length, or the angle around the hole. Why equal angles need fewer steps than equal times, why light does not notice a common factor in the metric, and how this leads to the clock that untangles the orbits around a spinning hole.',
+        ['change of variable', 'equal angles', 'Mino time']],
       ['adaptive_steps', 'Choosing the step size',
         'A step that is a fixed fraction of the distance from the black hole, or an integrator that measures its own error by doing a step twice. Which is better, and why it matters on a GPU that a group of rays takes as long as its slowest one.',
         ['adaptive step', 'error control']],
-      ['floating_point', 'Floating-point numbers on the GPU',
-        'A computer with three digits shows the two accidents of rounding. How a float32 is built, how far apart floats are, cancellation near the horizon, and what goes wrong in a renderer with large coordinates, high powers and a clock that runs for a day.',
-        ['float32', 'ULP', 'cancellation']],
-      ['jacobian_and_tensors', 'Changing coordinates: the Jacobian and tensors',
-        'Why a scaled mesh needs the inverse transpose for its normals, and how the same rule changes upper and lower components between coordinate systems. The Jacobian as a table of exchange rates, what makes something a tensor, and a Lorentz boost as a first example in spacetime.',
-        ['Jacobian', 'tensors', 'normals']],
-      ['integrals_and_logarithm', 'Integrals, e and the logarithm',
-        'Adding up many small pieces, from the distance a car drives to the light that gets through fog: areas, the fundamental theorem, substitution, the number $e$ and $\\ln$.',
-        ['integral', 'logarithm', 'fog']],
-      ['matrices', 'Matrices: products, inverses and rotations',
-        'Multiplying two matrices, why the order matters, the inverse and the transpose, rotations, and the 4×4 matrix of a camera, by hand and in HLSL.',
-        ['matrix', 'rotation', 'HLSL']],
       ['embedded_pairs', 'Embedded pairs: the step that checks itself',
-        'Two averages of the same four looks give two answers, and their difference tells how wrong the step is. Bogacki–Shampine and Dormand–Prince by hand, the rule for the next step, steps that are thrown away, and why a graphics card likes them less than a processor. This and the next six lessons are a second round of integrators, best read after lesson C12.',
+        'Two averages of the same four looks give two answers, and their difference tells how wrong the step is. Bogacki–Shampine and Dormand–Prince by hand, the rule for the next step, steps that are thrown away, and why a graphics card likes them less than a processor.',
         ['Dormand–Prince', 'error control', 'FSAL']],
+      ['inside_a_step', 'Inside a step: where does the ray hit the disk?',
+        'An integrator gives points, but the disk lies somewhere between two of them. A straight line between the points misses the place. A cubic curve through the same two points and directions finds it almost exactly, without a new look at the slope.',
+        ['Hermite curve', 'ray–disk intersection', 'dense output']],
+      { group: 'Integrators: special methods' },
       ['runge_kutta_nystrom', 'Runge–Kutta–Nyström: one good look in the middle',
         'RK4 looks into the middle of the step twice, both times at a slightly wrong place. If the force depends only on the place, one good look is enough: order 4 with three looks. Then light in the plane of its path, $u\'\' = \\frac32u^2 - u$, with equal steps in the angle.',
         ['Nyström', 'orbit equation']],
       ['fourth_order_kicks', 'Order 4 from kicks and drifts',
         'Yoshida\'s three Verlet steps, forward, back and forward, whose errors cancel, and Chin\'s way without going back: one look in the middle, corrected with the slope of the force. Long orbits that keep their energy, and light rays that are ten times as accurate as with RK4.',
         ['Yoshida', 'Chin', 'symplectic']],
+      ['implicit_midpoint', 'When the force needs the velocity',
+        'Kicks and drifts fail around a spinning hole, because the force depends on the velocity there. The implicit midpoint rule solves a small equation in every step and keeps the energy in its band for thousands of orbits. What it costs, and why light rays do not need it.',
+        ['implicit midpoint', 'symplectic', 'Kerr orbits']],
       ['numerov', 'Numerov: a method with a memory',
         'Keep the old looks, and one new look per step is enough for order 4. Three neighbors with the weights 1, 10, 1, the new place on both sides of the equation, a quadratic equation for light, and why the difference has to be stored and not the places.',
         ['Numerov', 'multistep', 'rounding']],
@@ -86,6 +129,9 @@ export const CHAPTERS = [
       ['exact_step', 'The step without an error',
         'A light ray lives on a cubic curve. A line through two of its points, the third point, and the mirror: this moves the ray by a fixed angle, exactly, for any size of the step. The proof with derivatives only, Verlet made exact with one correction, and a live picture with steps of 60°.',
         ['elliptic curve', 'exact solution', 'Weierstrass']],
+      ['sky_without_steps', 'The sky without steps',
+        'Where does a ray end that hits nothing? The total bending is an elliptic integral, and a short loop of averages gives it to all the digits of a float in a few rounds. A sky without an integrator, and an independent check for all the others.',
+        ['elliptic integral', 'Carlson', 'exact bending']],
       ['integrator_race', 'The race: which method for light?',
         'Nine integrators on the same two million rays: time and error, measured, with a button that runs the race on your own graphics card. The floor of 32 bit numbers, where in the picture the errors are, and what is left of the differences in a complete renderer with a cloudy disk.',
         ['benchmark', 'precision', 'performance']]
@@ -183,7 +229,13 @@ export const CHAPTERS = [
         ['blue noise', 'ray march', 'HLSL']],
       ['huge_black_hole', 'A black hole as large as Gargantua',
         'What happens to a shader when the hole has 100 million Suns: why the picture has no size, where 32 bits break, and how a planet can live next to a giant.',
-        ['float32', 'scale invariance', 'camera-relative']]
+        ['float32', 'scale invariance', 'camera-relative']],
+      ['filtering_noise', 'Clouds finer than a pixel: filtering 3D noise without moving the surface',
+        'Why smaller copies of the noise make clouds disappear, and how one more number per texel, the spread, brings them back. With mip levels of a 3D texture, soft corners and samples spread in the pixel.',
+        ['mip levels', 'standard deviation', 'HLSL']],
+      ['noise_on_a_ring', 'Noise on a ring: round puffs, no copies, no seam',
+        'A cube of noise bent around a disk stretches the clouds, repeats them six times, and can show a cut. Rings that grow, the floor plan, and a climb through the cube that makes every copy different for free.',
+        ['logarithm', 'tiling', 'HLSL']]
     ]
   },
   {
@@ -399,6 +451,68 @@ export const CHAPTERS = [
         'All of space and all of time, squeezed into a drawing in which light always runs at 45 degrees. Read from it who can see whom, why nobody escapes from a black hole, and what is behind a charged one.',
         ['Penrose diagram', 'horizon', 'light cone', 'HLSL']]
     ]
+  },
+  {
+    letter: 'H',
+    title: 'Living gas',
+    sub: 'A disk that never repeats: gas that turns faster near the hole, puffs that become streaks, swirls, pressure, storms and magnetic fields, from a formula to a small fluid simulation.',
+    lessons: [
+      { group: 'Motion without a simulation' },
+      ['how_a_puff_becomes_a_streak', 'How a puff becomes a streak',
+        'Gas near the hole runs around 11 times while the outer edge runs around once. A round puff becomes a hair within a turn or two. Shear in numbers a child can check, the angle of the streaks, and why gas needs a lifetime.',
+        ['shear', 'orbits', 'HLSL']],
+      ['two_clocks', 'Two clocks',
+        'Wind up the noise for a while, then start again, and hide the restart behind a second copy. Two weights whose squares add to 1, and a trap that brings the winding back.',
+        ['noise', 'blending', 'HLSL']],
+      ['puffs_that_are_born_and_die', 'Puffs that are born and die',
+        'A disk without texture and without memory: rows of puffs, each row with its own clock. Every puff is born round, flows with its gas, becomes a streak and fades.',
+        ['procedural', 'noise', 'HLSL']],
+      ['swirls_from_a_formula', 'Swirls from a formula',
+        'Random arrows pile up gas in one place and empty another. Arrows that follow the contour lines of a landscape never do. Curl noise, by hand on four points and live in the disk.',
+        ['curl noise', 'stream function', 'HLSL']],
+      ['a_million_particles', 'A million particles',
+        'Every grain of gas on its own orbit, counted into a grid by a compute shader. Why a million grains still look like sand, and what they are really good for.',
+        ['particles', 'compute shader', 'statistics']],
+      { group: 'Gas on a grid' },
+      ['a_grid_that_fits_the_disk', 'A grid that fits the disk',
+        'Square cells that are small inside and large outside: 1024 around and 262 across are enough for the whole disk. The same trick makes a ring as simple as a sheet of paper.',
+        ['logarithm', 'grid', 'HLSL']],
+      ['moving_paint', 'Moving paint',
+        'How a grid carries gas along: ask each cell where its gas came from. Why half a cell per step blurs everything, and how four neighbors with two negative weights keep it sharp.',
+        ['advection', 'interpolation', 'HLSL']],
+      ['turn_the_rings_first', 'Turn the rings first',
+        'Almost all of the motion is known before we start. Give each ring its own zero mark, let the marks turn, and only the small rest has to be calculated. No blur, and steps as long as you like.',
+        ['advection', 'shear', 'HLSL']],
+      ['stir_feed_fade', 'Stir, feed, fade',
+        'New gas comes in, old gas fades, and swirls fold what is in between. Three lines of code and a bathtub: the first disk that never repeats.',
+        ['simulation', 'compute shader', 'HLSL']],
+      { group: 'A real fluid' },
+      ['pressure', 'Pressure',
+        'Gas does not pile up, because it pushes back. Count what flows in and out of a cell, find the pressure that stops the pile, and solve for a whole disk with ten simple sweeps.',
+        ['pressure', 'Jacobi', 'HLSL']],
+      ['storms_in_the_disk', 'Storms in the disk',
+        'Two storms, equally strong, one turning with the disk and one against it. After a few orbits only one of them is left. The reason fits on a paddle wheel, and Jupiter has known it for centuries.',
+        ['vortex', 'shear', 'simulation']],
+      ['why_a_disk_should_be_calm', 'Why a disk should be calm',
+        'Swap two rings of gas, and you have to pay energy for it. So a disk of gas and gravity alone has no reason to become turbulent, and no reason to fall in. Real disks do both.',
+        ['angular momentum', 'stability', 'simulation']],
+      ['two_satellites_and_a_spring', 'Two satellites and a spring',
+        'Tie two satellites together with a weak spring, and it tears them apart. This is how a magnetic field makes a calm disk turbulent: 111 times stronger with every turn.',
+        ['magnetic field', 'instability', 'orbits']],
+      ['a_box_of_magnetic_gas', 'A box of magnetic gas',
+        'A small cut through the disk with real magnetic gas, on your graphics card. It is quiet for two turns, and then it boils. We measure how fast, and how strongly it rubs.',
+        ['magnetic field', 'turbulence', 'simulation']],
+      { group: 'Onto the screen' },
+      ['from_flat_to_thick', 'From flat to thick',
+        'Our gas lives on a flat grid, and the disk on the screen has a height. How thick gas gets by itself, how a flat number becomes a cloud, and why not to stretch it into curtains.',
+        ['volume', 'density', 'HLSL']],
+      ['coarse_gas_fine_noise', 'Coarse gas, fine noise',
+        'The grid knows the large shapes, and noise adds the small puffs. But the noise must travel with the gas: let the grid carry the places, with two clocks.',
+        ['noise', 'advection', 'HLSL']],
+      ['the_living_disk_in_unity', 'The living disk in Unity',
+        'All parts in one project: the script, the kernels in their order, a fixed time step, and the line that connects the gas to the black hole. With what every part costs, and which knobs to turn.',
+        ['Unity', 'compute shader', 'HLSL']]
+    ]
   }
 ];
 
@@ -407,16 +521,23 @@ function pad2(n) {
 }
 
 // Flattens the chapters into lessons with ids (A1), file names (A_01_slug.html) and chapter info.
+// An entry { group: 'title' } between the lessons starts a group with a heading on the contents page.
 export function allLessons() {
   const out = [];
   for (const ch of CHAPTERS) {
     let i = 0;
+    let group = '';
     for (const L of ch.lessons) {
+      if (L.group) {
+        group = L.group;
+        continue;
+      }
       i++;
       out.push({
         id: ch.letter + i,
         letter: ch.letter,
         index: i,
+        group: group,
         slug: L[0],
         file: ch.letter + '_' + pad2(i) + '_' + L[0] + '.html',
         title: L[1],

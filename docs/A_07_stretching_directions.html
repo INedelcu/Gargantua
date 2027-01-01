@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A7 — Which way does a matrix stretch? — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_06_matrices.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A6 — Matrices: products, inverses and rotations</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_08_jacobian_and_tensors.html" rel="next">A8 — Changing coordinates: the Jacobian and tensors <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Which way does a matrix stretch?</h1>
+<p class="sub">A matrix turns most arrows. But a few special ones keep their direction and only get longer or shorter. If you know these directions and their factors, you know everything that the matrix does.</p>
+
+<p class="lead">Open a photo in an editor, take hold of two opposite corners and pull. The picture gets longer along one diagonal. Most lines in it turn a little: a street lamp leans over, the horizon tilts. But the diagonal along which you pull does not turn. It only gets longer. And the line straight across it does not turn either. These two directions are the key to the whole matrix. In this lesson we find them with pencil and paper. Later they tell us how long and thin the patch of texture under a pixel is, how a galaxy magnifies what is behind it, and how a black hole tears a star apart.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Matrix times vector</b> (<a href="A_01_vectors_and_derivatives.html#1">A1</a>): one dot product per row. The columns of the matrix are the places where the arrows $(1, 0)$ and $(0, 1)$ land.</li>
+<li><b>Determinant</b> (<a href="A_06_matrices.html#3">A6</a>): for $\begin{pmatrix}a & b\\ c & d\end{pmatrix}$ it is $ad - bc$. It is the factor by which every area changes.</li>
+<li><b>A flattened plane</b> (<a href="A_06_matrices.html#nodeterminant">A6</a>): if the determinant is zero, everything lands on one line, and there is no inverse. In the example there, $(2, 0)$ and $(0, 1)$ both land at $(2, 4)$.</li>
+<li><b>Identity</b> (<a href="A_06_matrices.html#3">A6</a>): the matrix $I$ with 1 on the diagonal and 0 elsewhere. It changes nothing.</li>
+<li><b>Transpose</b> (<a href="A_06_matrices.html#4">A6</a>): rows and columns swapped. With it, a dot product is a matrix product: $\vect a\cdot\vect b = \vect a^{\mathsf T}\vect b$. And it reverses a product: $(AB)^{\mathsf T} = B^{\mathsf T}A^{\mathsf T}$.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A direction that a matrix does not turn is found by making the determinant of $A - s\,I$ zero, which gives the stretch factors $s$; a symmetric matrix has two such directions at a right angle, it makes an ellipse out of a circle with exactly these factors, and for any other matrix $M$ the longest direction comes from the symmetric matrix $M^{\mathsf T}M$.
+</div>
+
+<h2 id="1">1. Four arrows, and two of them do not turn</h2>
+
+<p>Here is a small matrix. It will stay with us for the whole lesson:</p>
+$$A = \begin{pmatrix}2 & 1\\ 1 & 2\end{pmatrix}.$$
+<p>We send four arrows through it, one dot product per row:</p>
+<div class="tablewrap"><table>
+<tr><th>Arrow</th><th>lands at</th><th>What has happened?</th></tr>
+<tr><td>$(1, 0)$</td><td>$(2, 1)$</td><td>longer, and turned by 26.6°</td></tr>
+<tr><td>$(0, 1)$</td><td>$(1, 2)$</td><td>longer, and turned by 26.6° the other way</td></tr>
+<tr><td>$(1, 1)$</td><td>$(3, 3)$</td><td><b>the same direction, 3 times as long</b></td></tr>
+<tr><td>$(1, -1)$</td><td>$(1, -1)$</td><td><b>the same direction, 1 times as long</b></td></tr>
+</table></div>
+
+<figure>
+<div class="svgfig" id="arrBox"><svg id="arrFig" role="img" aria-label="Left: the arrows (1, 0), (0, 1), (1, 1) and (1, minus 1). Right: after the matrix they end at (2, 1), (1, 2), (3, 3) and (1, minus 1). The last two lie on the same dashed lines as before."></svg></div>
+<figcaption>Figure 1. The four arrows before and after the matrix, to scale. Blue and green have turned. Orange and purple still lie on their dashed lines.</figcaption>
+</figure>
+
+<p>The last two are special. On $(1, 1)$, the whole matrix does nothing more than a multiplication by 3. On $(1, -1)$, it does nothing at all. As a formula, a special arrow $\vect v$ obeys</p>
+<div class="eqbox">
+$$A\,\vect v = s\,\vect v.$$
+</div>
+<p>On the left is a matrix, on the right only a number, the <b>stretch factor</b> $s$. Here the factors are 3 and 1. The length of the arrow does not matter: $(2, 2)$ lands at $(6, 6)$, which is also 3 times as long. So it is really the <b>direction</b> that is special.</p>
+<p>Mathematicians call $\vect v$ an <b>eigenvector</b> and $s$ its <b>eigenvalue</b>, and they write $\lambda$ for it. "Eigen" is German and means "own": these are the matrix's own directions.</p>
+
+<h2 id="2">2. Two directions are enough</h2>
+
+<p>Why are these two arrows so useful? Because you can build every other arrow from them. Take $(2, 0)$:</p>
+$$(2, 0) = (1, 1) + (1, -1).$$
+<p>Now let the matrix act. The first part gets 3 times as long, and the second part stays as it is:</p>
+$$3\cdot(1, 1) + 1\cdot(1, -1) = (3, 3) + (1, -1) = (4, 2).$$
+<p>Check it in the usual way: $A\,(2, 0) = (2\cdot2 + 1\cdot0,\ 1\cdot2 + 2\cdot0) = (4, 2)$. The same.</p>
+
+<figure>
+<div class="svgfig" id="splBox"><svg id="splFig" role="img" aria-label="Left: the arrow (2, 0) is the sum of (1, 1) and (1, minus 1). Right: the first part is now (3, 3), the second one is still (1, minus 1), and the sum is (4, 2)."></svg></div>
+<figcaption>Figure 2. The arrow $(2, 0)$ (black) is one orange part and one purple part. The matrix makes the orange part 3 times as long. That is why the black arrow turns: it is pulled toward the orange direction.</figcaption>
+</figure>
+
+<p>So this is the whole story of the matrix: <b>pull by 3 along one direction, and by 1 along the other one.</b> You can see it best with a circle. Each point of the circle has an orange and a purple part. The orange parts become 3 times as long, and the circle becomes an ellipse.</p>
+
+<figure>
+<div class="svgfig" id="elpBox"><svg id="elpFig" role="img" aria-label="Left: a circle with the radius 1. Right: the ellipse that the matrix makes of it. Its long half axis is 3 and points to the upper right, its short half axis is 1."></svg></div>
+<figcaption>Figure 3. A circle with the radius 1 and what the matrix makes of it. The half axes of the ellipse are the two stretch factors, 3 and 1, and they lie along the two special directions.</figcaption>
+</figure>
+
+<p>How much larger is the area? The ellipse is 3 times as long and 1 times as wide, so its area is $3\cdot1 = 3$ times as large. And the determinant is $2\cdot2 - 1\cdot1 = 3$. This is always true: <b>the product of the factors is the determinant.</b></p>
+
+<h3 id="repeat">Again and again</h3>
+
+<p>Something nice happens if we use the matrix several times in a row. Start with $(1, 0)$, and look at the angle:</p>
+<div class="tablewrap"><table>
+<tr><th>Times</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+<tr><th>Arrow</th><td>$(1, 0)$</td><td>$(2, 1)$</td><td>$(5, 4)$</td><td>$(14, 13)$</td><td>$(41, 40)$</td></tr>
+<tr><th>Its angle</th><td>0°</td><td>26.6°</td><td>38.7°</td><td>42.9°</td><td>44.3°</td></tr>
+<tr><th>Missing to 45°</th><td>45°</td><td>18.4°</td><td>6.3°</td><td>2.1°</td><td>0.7°</td></tr>
+</table></div>
+
+<figure>
+<div class="svgfig" id="repBox"><svg id="repFig" role="img" aria-label="Left: the directions of the five arrows, closer and closer to the dashed line at 45 degrees. Right: the angle against the number of times. It approaches 45 degrees."></svg></div>
+<figcaption>Figure 4. The five arrows, all drawn with the same length, and their angles. Each time, the arrow turns closer to the direction of the strongest stretch.</figcaption>
+</figure>
+
+<p>The arrow turns into the special direction all by itself. Each time, the orange part grows 3 times and the purple part not at all, so soon only the orange one counts. The missing angle gets about 3 times smaller each time. So you can find the strongest direction without any formula: take an arrow, and multiply it again and again. Large programs really do it this way.</p>
+
+<h2 id="3">3. How to find them</h2>
+
+<p>We guessed $(1, 1)$. Now we calculate it. Bring everything in $A\,\vect v = s\,\vect v$ to one side. ($s\,\vect v$ is the same as $s\,I\,\vect v$, because the identity changes nothing.)</p>
+$$(A - s\,I)\,\vect v = \vect 0, \qquad A - s\,I = \begin{pmatrix}2 - s & 1\\ 1 & 2 - s\end{pmatrix}.$$
+<p>Read this slowly. The matrix $A - s\,I$ sends our arrow $\vect v$ to <b>zero</b>, although the arrow itself is not zero. A matrix with an inverse cannot do that: the way back from zero ends at zero, so $\vect v$ would have to be zero as well. So our matrix has no inverse. It flattens the plane, and its determinant is zero (lesson A6):</p>
+$$(2 - s)(2 - s) - 1\cdot1 = 0.$$
+<p>So $(2 - s)^2 = 1$. Then $2 - s$ is $1$ or $-1$, and</p>
+$$s = 1 \qquad\text{or}\qquad s = 3.$$
+
+<figure>
+<div class="svgfig" id="detBox"><svg id="detFig" role="img" aria-label="The determinant of A minus s I against s. It is 3 at s = 0, 0 at s = 1, minus 1 at s = 2, 0 at s = 3 and 3 at s = 4."></svg></div>
+<figcaption>Figure 5. The determinant of $A - s\,I$ for different numbers $s$. It is zero at 1 and at 3. Only for these two numbers the plane is flattened. At $s = 0$ it is the determinant of $A$ itself, 3.</figcaption>
+</figure>
+
+<p><b>Now the directions.</b> A flat matrix always sends some arrow to zero. Two different arrows land at the same place, so their difference lands at zero. (In the example of lesson A6 this is $(2, 0) - (0, 1) = (2, -1)$.) So put each factor back in, and ask which arrow it is:</p>
+<ul>
+<li>$s = 3$: the matrix is $\begin{pmatrix}-1 & 1\\ 1 & -1\end{pmatrix}$. The first row says $-x + y = 0$, so $y = x$. That is the direction $(1, 1)$.</li>
+<li>$s = 1$: the matrix is $\begin{pmatrix}1 & 1\\ 1 & 1\end{pmatrix}$. The first row says $x + y = 0$, so $y = -x$. That is the direction $(1, -1)$.</li>
+</ul>
+<p>The second row says the same each time. It has to, because the matrix is flat.</p>
+
+<h3 id="formula">A formula for all 2×2 matrices</h3>
+
+<p>Do the same with letters. The determinant of $A - s\,I$ is $(a - s)(d - s) - bc$. Multiply it out and set it to zero:</p>
+$$s^2 - (a + d)\,s + (ad - bc) = 0.$$
+<p>So two numbers decide everything: the sum of the diagonal, $a + d$, and the determinant, $ad - bc$. Let $m = \frac{a + d}{2}$ be the average of the diagonal, so $a + d = 2m$. Now solve for $s$:</p>
+<ol>
+<li>The equation is $s^2 - 2m\,s + \det = 0$.</li>
+<li>We know $(s - m)^2 = s^2 - 2m\,s + m^2$. So $s^2 - 2m\,s$ is the same as $(s - m)^2 - m^2$.</li>
+<li>Put it in: $(s - m)^2 = m^2 - \det$.</li>
+<li>Take the root, which can be positive or negative, and add $m$:</li>
+</ol>
+<div class="eqbox">
+$$s = m \pm \sqrt{m^2 - \det}, \qquad m = \frac{a + d}{2}.$$
+</div>
+<p>A second example, $B = \begin{pmatrix}5 & 2\\ 2 & 2\end{pmatrix}$:</p>
+<ol>
+<li><b>The average:</b> $m = \frac{5 + 2}{2} = 3.5$.</li>
+<li><b>The determinant:</b> $5\cdot2 - 2\cdot2 = 6$.</li>
+<li><b>The root:</b> $3.5^2 - 6 = 12.25 - 6 = 6.25$, and $\sqrt{6.25} = 2.5$.</li>
+<li><b>The factors:</b> $3.5 + 2.5 = \mathbf{6}$ and $3.5 - 2.5 = \mathbf{1}$.</li>
+<li><b>The direction for 6:</b> the first row is $(5 - 6)\,x + 2y = 0$, so $x = 2y$. That is $(2, 1)$.</li>
+<li><b>The direction for 1:</b> $(5 - 1)\,x + 2y = 0$, so $y = -2x$. That is $(1, -2)$.</li>
+</ol>
+<p>Check one of them: $B\,(2, 1) = (10 + 2,\ 4 + 2) = (12, 6) = 6\cdot(2, 1)$. It fits.</p>
+<p>There is a fast test for the factors, too. Their <b>sum</b> must be the sum of the diagonal, $6 + 1 = 5 + 2$. Their <b>product</b> must be the determinant, $6\cdot1 = 6$. You can see why in the formula. Call the root $w$. The sum is $(m + w) + (m - w) = 2m$, and the product is $(m + w)(m - w) = m^2 - w^2 = m^2 - (m^2 - \det) = \det$.</p>
+
+<figure>
+<div class="svgfig" id="sixBox"><svg id="sixFig" role="img" aria-label="A circle with the radius 1 and the ellipse that B makes of it. The long half axis is 6 and points along (2, 1), the short one is 1 and points along (1, minus 2)."></svg></div>
+<figcaption>Figure 6. What $B$ does to a circle with the radius 1 (dashed). The ellipse is 6 times as long in the direction $(2, 1)$ and just as wide as before in the direction $(1, -2)$.</figcaption>
+</figure>
+
+<h2 id="4">4. Does every matrix have such directions?</h2>
+
+<p>No. Four small matrices show what can happen:</p>
+<div class="tablewrap"><table>
+<tr><th>Matrix</th><th>What it does</th><th>Factors</th><th>Directions that do not turn</th></tr>
+<tr><td>$\begin{pmatrix}2 & 1\\ 1 & 2\end{pmatrix}$</td><td>symmetric</td><td>3 and 1</td><td>two, at a right angle</td></tr>
+<tr><td>$\begin{pmatrix}4 & 2\\ 2 & 1\end{pmatrix}$</td><td>flattens the plane</td><td>5 and <b>0</b></td><td>two. One of them lands at zero.</td></tr>
+<tr><td>$\begin{pmatrix}1 & 1\\ 0 & 1\end{pmatrix}$</td><td>pushes the top to the right</td><td>1 and 1</td><td>only one, $(1, 0)$</td></tr>
+<tr><td>$\begin{pmatrix}0 & -1\\ 1 & 0\end{pmatrix}$</td><td>turns by 90°</td><td>none</td><td>none: every arrow turns</td></tr>
+</table></div>
+<p>The formula knows this. For the turn by 90°, $m = 0$ and the determinant is 1, so $m^2 - \det = -1$. No ordinary number has the square $-1$, so there is no factor. (Lesson <a href="A_17_complex_numbers.html#6">A17</a> has a number for a quarter turn, and then the formula works here, too.)</p>
+<p>But one kind of matrix is always friendly. A matrix is <b>symmetric</b> if its transpose is the same matrix, so if the two numbers beside the diagonal are equal. Then:</p>
+<div class="callout">
+<strong>A symmetric matrix always has two such directions, and they are perpendicular.</strong> So it always makes an ellipse whose axes are its own directions. Luckily, many matrices in this tutorial are symmetric: a metric, the matrix of a lens, the matrix of the tides.
+</div>
+
+<details class="worked"><summary>Why?</summary>
+<p><b>Part 1: the root always exists.</b> For a symmetric matrix $c = b$. What is under the root?</p>
+$$m^2 - \det = \left(\frac{a + d}{2}\right)^2 - ad + b^2 = \left(\frac{a - d}{2}\right)^2 + b^2.$$
+<p>The second step: $\frac{(a + d)^2}{4} - ad = \frac{a^2 + 2ad + d^2 - 4ad}{4} = \frac{a^2 - 2ad + d^2}{4} = \frac{(a - d)^2}{4}$.</p>
+<p>(Try it with $B$: $\left(\frac{5 - 2}{2}\right)^2 + 2^2 = 2.25 + 4 = 6.25$.) It is a sum of two squares, so it is never negative.</p>
+<p><b>Part 2: the right angle.</b> Let $\vect v$ have the factor $s_1$ and $\vect w$ the factor $s_2$. Look at the number $\vect v\cdot(A\,\vect w)$ in two ways.</p>
+<ul>
+<li>$A\,\vect w = s_2\,\vect w$, so it is $s_2\;\vect v\cdot\vect w$.</li>
+<li>With the transpose, the matrix may change sides: $\vect v^{\mathsf T}A\,\vect w = (A^{\mathsf T}\vect v)^{\mathsf T}\,\vect w$. Here $A^{\mathsf T} = A$, so this is $(A\,\vect v)\cdot\vect w = s_1\;\vect v\cdot\vect w$.</li>
+</ul>
+<p>It is the same number, so $s_1\;\vect v\cdot\vect w = s_2\;\vect v\cdot\vect w$. If the two factors are different, this is only possible with $\vect v\cdot\vect w = 0$. That is a right angle.</p>
+<p>In our examples: $(1, 1)\cdot(1, -1) = 1 - 1 = 0$ and $(2, 1)\cdot(1, -2) = 2 - 2 = 0$.</p>
+<p>And if both factors are equal? Then the matrix stretches all directions by the same factor, and you may choose any two.</p>
+</details>
+
+<figure>
+<div class="svgfig" id="trnBox"><svg id="trnFig" role="img" aria-label="Left: an arrow on a circle and the place where the matrix sends it, on an ellipse. Right: by how many degrees the matrix turns each direction. Where the curve is zero, the direction does not turn."></svg></div>
+<div class="ctl">
+  <span class="small">examples</span>
+  <button id="trnE0" type="button">symmetric</button>
+  <button id="trnE1" type="button">flattens</button>
+  <button id="trnE2" type="button">pushes the top</button>
+  <button id="trnE3" type="button">turns by 90°</button>
+  <button id="trnE4" type="button">negative factor</button>
+  <button id="trnE5" type="button">not symmetric</button>
+</div>
+<div class="ctl">
+  <label>direction of the arrow <input id="trnP" type="range" min="0" max="180" step="1" value="20"> <b id="trnPOut"></b></label>
+  <label>$a$ <input id="trnA" type="range" min="-2" max="3" step="0.1" value="2"> <b id="trnAOut"></b></label>
+  <label>$b$ <input id="trnB" type="range" min="-2" max="3" step="0.1" value="1"> <b id="trnBOut"></b></label>
+  <label>$c$ <input id="trnC" type="range" min="-2" max="3" step="0.1" value="1"> <b id="trnCOut"></b></label>
+  <label>$d$ <input id="trnD" type="range" min="-2" max="3" step="0.1" value="2"> <b id="trnDOut"></b></label>
+</div>
+<div class="panel" id="trnRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> the arrow</span>
+  <span><i class="swatch" style="border-color:var(--orange)"></i> where it lands</span>
+  <span><i class="swatch dash" style="border-color:var(--purple)"></i> directions that do not turn</span>
+</div>
+<figcaption>Figure 7. Any matrix $\begin{pmatrix}a & b\\ c & d\end{pmatrix}$. Left: drag the blue arrow around the circle. Right: how many degrees the matrix turns each direction. The purple dots are the directions that it does not turn.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Take "symmetric" and turn the arrow slowly to 45° and then to 135°. Blue and orange lie on one line.</li>
+<li>Take "negative factor". At 135° the arrow lands on its own line, but on the <b>other side</b> of the center. It is turned around: this is what a factor of $-1$ means.</li>
+<li>Take "not symmetric". There are two purple directions, but they are not perpendicular, and they are not the axes of the ellipse. The next section is about this.</li>
+</ol>
+
+<h2 id="5">5. The longest direction of any matrix</h2>
+
+<p>A renderer asks a slightly different question. One pixel looks at a patch of a texture. If the eye moves by one pixel to the right, the place on the texture moves by some arrow. One pixel up gives another arrow. Let these be</p>
+$$\vect p = (2, 5) \quad\text{and}\quad \vect q = (2, 2), \quad\text{in texels.}$$
+<p>(A texel is one pixel of the texture.) The two arrows are the columns of a matrix that turns steps on the screen into steps on the texture:</p>
+$$M = \begin{pmatrix}2 & 2\\ 5 & 2\end{pmatrix}.$$
+<p><b>How long is the patch, and how thin?</b> It is not symmetric, so its own directions do not help. We do not ask which arrow keeps its direction. We ask which arrow becomes the <b>longest</b>.</p>
+<p>So look at the squared length of $M\,\vect v$. A length is a dot product of an arrow with itself, and the transpose can write it as a matrix product:</p>
+$$|M\,\vect v|^2 = (M\,\vect v)^{\mathsf T}(M\,\vect v) = \vect v^{\mathsf T}\,(M^{\mathsf T}M)\,\vect v.$$
+<p>The matrix in the bracket, $M^{\mathsf T}M$, decides about all lengths. Its entries are easy: they are the dot products of the two columns.</p>
+$$M^{\mathsf T}M = \begin{pmatrix}\vect p\cdot\vect p & \vect p\cdot\vect q\\ \vect p\cdot\vect q & \vect q\cdot\vect q\end{pmatrix} = \begin{pmatrix}29 & 14\\ 14 & 8\end{pmatrix}.$$
+<p>It is <b>always symmetric</b>, because $\vect p\cdot\vect q = \vect q\cdot\vect p$. So it has two perpendicular directions, and we know how to find them:</p>
+<ol>
+<li><b>The average:</b> $m = \frac{29 + 8}{2} = 18.5$.</li>
+<li><b>The determinant:</b> $29\cdot8 - 14\cdot14 = 232 - 196 = 36$.</li>
+<li><b>The root:</b> $18.5^2 - 36 = 342.25 - 36 = 306.25$, and $\sqrt{306.25} = 17.5$.</li>
+<li><b>The factors:</b> $18.5 + 17.5 = 36$ and $18.5 - 17.5 = 1$.</li>
+<li>These are the factors for <b>squared</b> lengths. So take the roots: $\sqrt{36} = \mathbf{6}$ and $\sqrt1 = \mathbf{1}$.</li>
+</ol>
+<p>So a round spot that is as wide as the pixel becomes an ellipse, 6 texels long and only 1 texel wide. Every area gets $6\cdot1 = 6$ times as large, so the whole square pixel covers 6 texels. The determinant of $M$ is $2\cdot2 - 2\cdot5 = -6$. It fits. (The minus sign says that left and right are swapped, as in a mirror.)</p>
+<p>Which way does it lie? For 36, the first row says $(29 - 36)\,x + 14y = 0$, so $x = 2y$: the direction $(2, 1)$ on the screen. On the texture, this is $M\,(2, 1) = (4 + 2,\ 10 + 2) = (6, 12)$, so the long side points along $(1, 2)$.</p>
+
+<figure>
+<div class="svgfig" id="pixBox"><svg id="pixFig" role="img" aria-label="Left: a pixel with a round spot in it and the two steps to the right and up. Right: on the texture, the steps are (2, 5) and (2, 2). The spot has become an ellipse, 6 texels long and 1 texel wide."></svg></div>
+<figcaption>Figure 8. Left: one pixel, with a round spot in it. Right: what it covers on the texture, where each small square is a texel. The spot becomes an ellipse that is 6 texels long and 1 texel wide.</figcaption>
+</figure>
+
+<p>Look at the two arrows once more. They are $\sqrt{29} = 5.39$ and $\sqrt8 = 2.83$ long. The real long side is 6, longer than both, because it lies between them. Lesson <a href="C_14_pixel_footprint.html#8">C14</a> simply takes the longer arrow, 5.39, because that is faster. This is never more than 1.41 times too short.</p>
+
+<details class="worked"><summary>Why are the factors of $M^{\mathsf T}M$ the longest and the shortest side?</summary>
+<p>Let $\vect e_1$ and $\vect e_2$ be the two directions of $M^{\mathsf T}M$, each 1 long, with the factors 36 and 1. Every arrow of length 1 is $\vect v = \cos\alpha\,\vect e_1 + \sin\alpha\,\vect e_2$.</p>
+<p>The matrix multiplies the first part by 36 and the second one by 1. Then we take the dot product with $\vect v$. The two directions are perpendicular, so only equal parts meet:</p>
+$$|M\,\vect v|^2 = 36\cos^2\alpha + 1\sin^2\alpha.$$
+<p>$\cos^2\alpha$ and $\sin^2\alpha$ add up to 1. So this is an average of 36 and 1. It is never more than 36 and never less than 1. It is 36 for $\alpha = 0$, which is the direction $\vect e_1$ itself, and 1 for $\alpha = 90°$.</p>
+<p><b>And why at most 1.41 times too short?</b> The factors of $M^{\mathsf T}M$ have the sum of its diagonal: $36 + 1 = 29 + 8$. So the squared long side is never more than the two squared arrows together, and this is never more than twice the larger one. The root of 2 is 1.41.</p>
+</details>
+<p>Mathematicians call these two lengths the <b>singular values</b> of $M$. For a symmetric matrix they are simply its own factors, without the signs.</p>
+
+<h2 id="6">6. The same matrix in the sky</h2>
+
+<p>You do not need to know anything about gravity yet. These two examples only show where the numbers of this lesson will come back.</p>
+
+<h3 id="lens">A galaxy as a lens</h3>
+<p>A heavy galaxy bends the light that passes it, like a lens. Something that lies behind it appears larger, and next to it. Lesson <a href="G_06_galaxy_lens.html">G6</a> calculates this. For every place in the picture there is a matrix that turns a small step <b>in the picture</b> into a step <b>on the sky behind</b>. At one place, up and to the right of the galaxy, it is</p>
+$$L = \begin{pmatrix}\frac23 & \frac13\\ \frac13 & \frac23\end{pmatrix} = \frac13\begin{pmatrix}2 & 1\\ 1 & 2\end{pmatrix}.$$
+<p>It is our matrix $A$, divided by 3! So we already know everything about it:</p>
+<ul>
+<li>Along $(1, 1)$, which is away from the galaxy, the factor is $\frac33 = 1$. Nothing is changed.</li>
+<li>Along $(1, -1)$, which is around the galaxy, the factor is $\frac13$. A step in the picture is only a third of a step on the real sky. So we see things <b>3 times as long</b> in this direction.</li>
+</ul>
+<p>This is why pictures of such galaxies are full of thin arcs. And the light? The determinant is $1\cdot\frac13 = \frac13$. A piece of the picture shows only a third of this area on the real sky. So everything there covers 3 times as much of our picture, and sends us 3 times as much light.</p>
+
+<figure>
+<div class="svgfig" id="lenBox"><svg id="lenFig" role="img" aria-label="Left: the sky behind, with a small round source close to the middle. Right: the picture. The source appears farther out, as an arc that is 3 times as long as it is wide."></svg></div>
+<figcaption>Figure 9. Left: the sky behind the galaxy, with a small round source. Right: what we see. The galaxy is in the middle. The image is as thick as the source, but 3 times as long. (The galaxy makes a second image on the other side, which is not drawn.)</figcaption>
+</figure>
+
+<p>Closer to the galaxy, the second factor gets smaller and smaller. On a certain ring it is <b>0</b>. There the matrix flattens the plane, as in lesson A6, and a whole arc of the picture shows one and the same point. Lesson <a href="G_07_caustics.html#4">G7</a> looks at this place. It is as bright as it gets.</p>
+
+<h3 id="tides">A cloud that is torn apart</h3>
+<p>A cloud of dust falls freely toward a heavy body, which is far away in the direction $(1, 1)$. Measure the place of each grain from the middle of the cloud. Compared with the middle, each grain feels a small extra pull. In suitable units, it is a matrix times its place (lesson <a href="A_13_riemann_tensor.html#7">A13</a>):</p>
+$$T = \begin{pmatrix}0.5 & 1.5\\ 1.5 & 0.5\end{pmatrix}.$$
+<ol>
+<li><b>The factors:</b> $m = 0.5$, and the determinant is $0.25 - 2.25 = -2$. The root is $\sqrt{0.25 + 2} = 1.5$. So the factors are $0.5 + 1.5 = \mathbf2$ and $0.5 - 1.5 = \mathbf{-1}$.</li>
+<li><b>Along $(1, 1)$:</b> a grain there is pulled by $(2, 2)$, outward, away from the middle. The cloud gets longer.</li>
+<li><b>Along $(1, -1)$:</b> a grain there is pulled by $(-1, 1)$. This is its own direction, but backward, toward the middle. The cloud gets thinner.</li>
+</ol>
+
+<figure>
+<div class="svgfig" id="tidBox"><svg id="tidFig" role="img" aria-label="Eight grains on a circle with the extra pull on each. Toward and away from the heavy body the arrows point outward and are 2 long. Across, they point inward and are 1 long."></svg></div>
+<figcaption>Figure 10. Eight grains around the middle of the cloud, and the extra pull on each of them. Along the line to the heavy body they are pulled apart (orange, factor 2). Across it they are pushed together (purple, factor −1). The arrows are drawn at half their length.</figcaption>
+</figure>
+
+<p>This is the tide. It lifts the oceans on the Earth, and close to a black hole it makes a long, thin stream out of a star (lesson <a href="G_11_torn_apart.html">G11</a>).</p>
+
+<h2 id="7">7. In a shader</h2>
+
+<p>HLSL has no function for this, but for a symmetric 2×2 matrix it is only a few lines. They use the form $\left(\frac{a - d}{2}\right)^2 + b^2$ for the number under the root.</p>
+<div class="codefile">Stretch.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// The two stretch factors of the symmetric matrix (a b; b d), the larger one first.
+float2 StretchFactors(float a, float b, float d)
+{
+    float mean = 0.5 * (a + d);
+    float root = length(float2(0.5 * (a - d), b));
+    return float2(mean + root, mean - root);
+}
+
+// The direction that belongs to the factor s. It is perpendicular to both rows of
+// (a - s, b; b, d - s). The longer row gives the better answer.
+float2 StretchDirection(float a, float b, float d, float s)
+{
+    float2 fromRow1 = float2(b, s - a);
+    float2 fromRow2 = float2(s - d, b);
+    float2 v = dot(fromRow1, fromRow1) &gt; dot(fromRow2, fromRow2) ? fromRow1 : fromRow2;
+    float len = length(v);
+    return len &gt; 0.0 ? v / len : float2(1.0, 0.0); // equal factors: any direction
+}
+
+// The patch of texture under a pixel: its long side and its short side.
+// p and q: how far the place on the texture moves for one pixel to the right and up.
+float2 FootprintSides(float2 p, float2 q)
+{
+    float longSide = sqrt(StretchFactors(dot(p, p), dot(p, q), dot(q, q)).x);
+    float area = abs(p.x * q.y - p.y * q.x);
+    return float2(longSide, longSide &gt; 0.0 ? area / longSide : 0.0);
+}
+</code></pre>
+<p>Try the last function with $\vect p = (2, 5)$ and $\vect q = (2, 2)$: the long side is 6, the area is $|4 - 10| = 6$, and the short side is $\frac66 = 1$.</p>
+<p>Why does it not take the second factor for the short side? For a very long, thin patch, that factor is the difference of two large and almost equal numbers, and a computer with few digits makes a large mistake there. Lesson <a href="A_20_floating_point.html">A20</a> explains this trap. Area divided by length has no such problem.</p>
+
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open. Every solution starts with the result and then goes one step at a time.</p>
+
+<details class="worked"><summary>Which directions does $\begin{pmatrix}3 & 0\\ 0 & -1\end{pmatrix}$ not turn? No calculation is needed.</summary>
+<p><b>Answer:</b> $(1, 0)$ with the factor 3, and $(0, 1)$ with the factor $-1$.</p>
+<p><b>The rule</b> (<a href="A_06_matrices.html">A6</a>): the columns are the places where $(1, 0)$ and $(0, 1)$ land.</p>
+<p><b>Step 1.</b> $(1, 0)$ lands at $(3, 0)$. Same direction, 3 times as long.</p>
+<p><b>Step 2.</b> $(0, 1)$ lands at $(0, -1)$. It is on the same line, but turned around. This is the factor $-1$.</p>
+<p>A matrix with numbers only on the diagonal shows its factors openly. One can say that we always look for the two directions in which a matrix looks like this.</p>
+</details>
+
+<details class="worked"><summary>Find the factors and the directions of $\begin{pmatrix}6 & 2\\ 2 & 3\end{pmatrix}$.</summary>
+<p><b>Answer:</b> 7 along $(2, 1)$, and 2 along $(1, -2)$.</p>
+<p><b>The rule</b> (<a href="#formula">section 3</a>): $s = m \pm\sqrt{m^2 - \det}$.</p>
+<p><b>Step 1.</b> $m = \frac{6 + 3}{2} = 4.5$, and the determinant is $6\cdot3 - 2\cdot2 = 14$.</p>
+<p><b>Step 2.</b> $4.5^2 - 14 = 20.25 - 14 = 6.25$. The root is 2.5. So $s = 7$ and $s = 2$.</p>
+<p><b>Step 3.</b> For 7: $(6 - 7)\,x + 2y = 0$, so $x = 2y$, the direction $(2, 1)$.</p>
+<p><b>Step 4.</b> For 2: $(6 - 2)\,x + 2y = 0$, so $y = -2x$, the direction $(1, -2)$.</p>
+<p><b>Check:</b> the sum is $7 + 2 = 9 = 6 + 3$, the product is $7\cdot2 = 14$, and $(2, 1)\cdot(1, -2) = 2 - 2 = 0$.</p>
+</details>
+
+<details class="worked"><summary>The matrix $\begin{pmatrix}4 & 2\\ 2 & 1\end{pmatrix}$ has the factors 5 and 0. Which arrows does it send to zero?</summary>
+<p><b>Answer:</b> all arrows along $(1, -2)$.</p>
+<p><b>Step 1.</b> The factor 0 means: the arrow gets 0 times as long. So we look for $4x + 2y = 0$.</p>
+<p><b>Step 2.</b> This is $y = -2x$, so $(1, -2)$. Check it: $(4 - 4,\ 2 - 2) = (0, 0)$.</p>
+<p><b>What does it mean?</b> One factor is 0 exactly when the determinant is 0, because the determinant is their product. Here $4\cdot1 - 2\cdot2 = 0$. The circle becomes an ellipse without any width: a line of the length 10 along $(2, 1)$.</p>
+</details>
+
+<details class="worked"><summary>One pixel to the right is $(4, 3)$ texels, and one pixel up is $(0, 5)$ texels. Both arrows are 5 long. How long and how wide is the patch?</summary>
+<p><b>Answer:</b> 6.3 texels long and 3.2 wide.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>): take the symmetric matrix of the dot products, and then the roots of its factors.</p>
+<p><b>Step 1.</b> $\vect p\cdot\vect p = 16 + 9 = 25$, $\;\vect q\cdot\vect q = 25$ and $\vect p\cdot\vect q = 0 + 15 = 15$.</p>
+<p><b>Step 2.</b> $m = 25$, and the root is $\sqrt{0^2 + 15^2} = 15$. So the factors are $25 + 15 = 40$ and $25 - 15 = 10$.</p>
+<p><b>Step 3.</b> $\sqrt{40} = 6.32$ and $\sqrt{10} = 3.16$.</p>
+<p><b>Check with the area:</b> $\sqrt{40}\cdot\sqrt{10} = \sqrt{400} = 20$, and the determinant is $4\cdot5 - 0\cdot3 = 20$.</p>
+<p>Both arrows are 5 long, and still the patch is twice as long as it is wide. The two arrows lean toward each other, so the pixel is not stretched evenly.</p>
+</details>
+
+<details class="worked"><summary>You use the matrix $A$ of section 1 ten times in a row. By how much does the area of a picture grow, and what does the picture look like?</summary>
+<p><b>Answer:</b> the area grows $3^{10} = 59{,}049$ times. The picture is a very long, thin line along $(1, 1)$.</p>
+<p><b>Step 1.</b> Along $(1, 1)$, each time gives the factor 3. Ten times give $3^{10} = 59{,}049$.</p>
+<p><b>Step 2.</b> Along $(1, -1)$, each time gives the factor 1. Ten times give $1^{10} = 1$.</p>
+<p><b>Step 3.</b> The area grows by the product, $59{,}049\cdot1$.</p>
+<p>So the picture is as wide as before, but 59,049 times as long. This is how special directions make a hard question easy: instead of multiplying ten matrices, we only calculate a power of each factor.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li><b>A matrix's own directions:</b> $A\,\vect v = s\,\vect v$. The arrow does not turn, it only gets $s$ times as long. Other names: eigenvector and eigenvalue.</li>
+<li><b>How to find them:</b> the determinant of $A - s\,I$ must be zero. For a 2×2 matrix, $s = m \pm\sqrt{m^2 - \det}$ with the average $m$ of the diagonal. The sum of the factors is $a + d$, and their product is the determinant.</li>
+<li><b>Symmetric matrices</b> always have two of them, at a right angle. A circle becomes an ellipse with the factors as half axes.</li>
+<li><b>Any other matrix:</b> the longest and the shortest side are the roots of the factors of $M^{\mathsf T}M$.</li>
+<li><b>Factor 0</b> means flattened, and a <b>negative factor</b> means turned around.</li>
+<li><b>Where they return:</b> the patch of texture under a pixel, the arcs around a galaxy, and the tides.</li>
+</ul>
+
+<p class="small">References: G. Strang, <i>Introduction to Linear Algebra</i>, 5th ed., Wellesley-Cambridge Press (2016), chapter 6 (eigenvalues, symmetric matrices) and chapter 7 (singular values). P. S. Heckbert, <i>Fundamentals of Texture Mapping and Image Warping</i>, Master's thesis, University of California, Berkeley (1989), for the ellipse of a pixel on a texture.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_06_matrices.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A6 — Matrices: products, inverses and rotations</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_08_jacobian_and_tensors.html" rel="next">A8 — Changing coordinates: the Jacobian and tensors <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/integrators.js"></script>
+<script>
+var DEG = Math.PI / 180;
+var Q = Math.SQRT1_2;
+
+// The matrix m = [a, b, c, d] times the arrow (x, y).
+function mat(m, x, y) {
+  return [m[0] * x + m[1] * y, m[2] * x + m[3] * y];
+}
+
+var MAT_A = [2, 1, 1, 2];
+
+// What m makes of a circle with the given radius, as points of the plane.
+function matOval(m, radius) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 120; i++) {
+    pts.push(mat(m, radius * Math.cos(i * 3 * DEG), radius * Math.sin(i * 3 * DEG)));
+  }
+  return pts;
+}
+
+// ---------------------------------------------------------------- Figure 1: four arrows
+
+var ARR = [[1, 0, 'var(--blue)'], [0, 1, 'var(--green)'], [1, 1, 'var(--orange)'], [1, -1, 'var(--purple)']];
+
+function arrDraw() {
+  var svg = document.getElementById('arrFig');
+  var v = pnViews(svg, [[-2.1, 2.7], [-1.3, 4.3]], -1.5, 3.4, 26);
+  var notes = [[[10, 5, '(1, 0)', 'start'], [-8, -8, '(0, 1)', 'end'], [14, 9, '(1, 1)', 'start'], [13, 1, '(1, −1)', 'start']],
+    [[10, 6, '(2, 1)', 'start'], [-4, -10, '(1, 2)', 'end'], [14, 9, '(3, 3)', 'start'], [13, 1, '(1, −1)', 'start']]];
+  var k;
+  var i;
+  for (k = 0; k < 2; k++) {
+    pnPaper(svg, v[k]);
+    pnLine(svg, v[k], Math.max(v[k].x0, -1.5), Math.max(v[k].x0, -1.5), Math.min(v[k].x1, 3.4), Math.min(v[k].x1, 3.4), 'var(--orange)', 1.4, { dash: '5 5' });
+    pnLine(svg, v[k], v[k].x0, -v[k].x0, 1.5, -1.5, 'var(--purple)', 1.4, { dash: '5 5' });
+    for (i = 0; i < 4; i++) {
+      var q = k === 0 ? ARR[i] : mat(MAT_A, ARR[i][0], ARR[i][1]);
+      var n = notes[k][i];
+      pnArrow(svg, v[k], 0, 0, q[0], q[1], ARR[i][2], 3.2, 12);
+      pnLabel(svg, v[k], q[0], q[1], n[0], n[1], n[2], ARR[i][2], 14, n[3], 700);
+    }
+    pnDot(svg, v[k], 0, 0, 4, 'var(--ink)');
+  }
+  pnTitle(svg, v[0], 'Before', 'var(--ink)');
+  pnTitle(svg, v[1], 'After the matrix', 'var(--ink)');
+}
+
+// ---------------------------------------------------------------- Figure 2: one arrow in two parts
+
+function splDraw() {
+  var svg = document.getElementById('splFig');
+  var v = pnViews(svg, [[-0.8, 3.2], [-0.8, 5.4]], -1.3, 3.4, 26);
+  var parts = [[[1, 1], [2, 0]], [[3, 3], [4, 2]]];
+  var k;
+  for (k = 0; k < 2; k++) {
+    var p = parts[k];
+    pnPaper(svg, v[k]);
+    pnArrow(svg, v[k], 0, 0, p[0][0], p[0][1], 'var(--orange)', 3.2, 12);
+    pnArrow(svg, v[k], p[0][0], p[0][1], p[1][0], p[1][1], 'var(--purple)', 3.2, 12);
+    pnArrow(svg, v[k], 0, 0, p[1][0], p[1][1], 'var(--ink)', 3.2, 12);
+    pnDot(svg, v[k], 0, 0, 4, 'var(--ink)');
+  }
+  pnLabel(svg, v[0], 0.5, 0.5, -10, -6, '(1, 1)', 'var(--orange)', 14, 'end', 700);
+  pnLabel(svg, v[0], 1.5, 0.5, 12, -6, '(1, −1)', 'var(--purple)', 14, 'start', 700);
+  pnLabel(svg, v[0], 2, 0, -6, 24, '(2, 0)', 'var(--ink)', 14, 'middle', 700);
+  pnLabel(svg, v[1], 1.5, 1.5, -12, -6, '3 · (1, 1)', 'var(--orange)', 14, 'end', 700);
+  pnLabel(svg, v[1], 3.5, 2.5, 12, -6, '1 · (1, −1)', 'var(--purple)', 14, 'start', 700);
+  pnLabel(svg, v[1], 4, 2, 2, 24, '(4, 2)', 'var(--ink)', 14, 'middle', 700);
+  pnTitle(svg, v[0], 'Before', 'var(--ink)');
+  pnTitle(svg, v[1], 'After the matrix', 'var(--ink)');
+}
+
+// ---------------------------------------------------------------- Figure 3: circle and ellipse
+
+function elpDraw() {
+  var svg = document.getElementById('elpFig');
+  var v = pnViews(svg, [[-2, 2], [-3.6, 3.6]], -2.45, 2.45, 26);
+  pnPaper(svg, v[0]);
+  pnPaper(svg, v[1]);
+  pnPath(svg, v[0], matOval([1, 0, 0, 1], 1), { close: true, fill: 'var(--blue)', fillOpacity: 0.12, stroke: 'var(--blue)', width: 2.2 });
+  pnPath(svg, v[1], matOval(MAT_A, 1), { close: true, fill: 'var(--blue)', fillOpacity: 0.12, stroke: 'var(--blue)', width: 2.2 });
+  pnPath(svg, v[1], matOval([1, 0, 0, 1], 1), { close: true, fill: 'none', stroke: 'var(--muted)', width: 1.4, dash: '5 4' });
+  pnArrow(svg, v[0], 0, 0, Q, Q, 'var(--orange)', 3, 11);
+  pnArrow(svg, v[0], 0, 0, Q, -Q, 'var(--purple)', 3, 11);
+  pnArrow(svg, v[1], 0, 0, 3 * Q, 3 * Q, 'var(--orange)', 3, 12);
+  pnArrow(svg, v[1], 0, 0, Q, -Q, 'var(--purple)', 3, 11);
+  pnLabel(svg, v[0], Q, Q, 8, -6, '1', 'var(--orange)', 15, 'start', 700);
+  pnLabel(svg, v[0], Q, -Q, 8, 16, '1', 'var(--purple)', 15, 'start', 700);
+  pnLabel(svg, v[1], 3 * Q, 3 * Q, 10, -2, '3', 'var(--orange)', 15, 'start', 700);
+  pnLabel(svg, v[1], Q, -Q, 8, 16, '1', 'var(--purple)', 15, 'start', 700);
+  pnTitle(svg, v[0], 'A circle', 'var(--ink)');
+  pnTitle(svg, v[1], 'After the matrix', 'var(--ink)');
+}
+
+// ---------------------------------------------------------------- Figure 4: again and again
+
+var REP = [[1, 0], [2, 1], [5, 4], [14, 13], [41, 40]];
+
+function repDraw() {
+  var svg = document.getElementById('repFig');
+  var W = pnFree(svg, 320);
+  var v = pnOwn(34, 290, 246);
+  var i;
+  pnSay(svg, 0, 17, 'The directions', 'var(--ink)', 'start', 14.5);
+  fgPath(svg, pnArc(v, 1, 0, 50 * DEG), { stroke: 'var(--faint)', width: 1.6 });
+  pnLine(svg, v, 0, 0, 1.12 * Q, 1.12 * Q, 'var(--orange)', 1.6, { dash: '6 5' });
+  for (i = 0; i < 5; i++) {
+    var L = Math.hypot(REP[i][0], REP[i][1]);
+    pnArrow(svg, v, 0, 0, REP[i][0] / L, REP[i][1] / L, 'var(--blue)', 2.4, 11, 0.45 + 0.13 * i);
+  }
+  pnLabel(svg, v, 1, 0, 8, 5, '(1, 0)', 'var(--blue)', 14, 'start', 700);
+  pnLabel(svg, v, 0.894, 0.447, 9, 5, '(2, 1)', 'var(--blue)', 14, 'start', 700);
+  pnLabel(svg, v, 0.781, 0.625, 10, 4, '(5, 4)', 'var(--blue)', 14, 'start', 700);
+  pnLabel(svg, v, 1.12 * Q, 1.12 * Q, 8, -2, '45°', 'var(--orange)', 14, 'start', 700);
+  var box = { x: W * 0.5 + 46, y: 36, w: W * 0.5 - 62, h: 234, left: W * 0.5 + 4 };
+  var s = pnGraph(svg, box, 'The angle', 0, 5, 0, 50, [0, 1, 2, 3, 4, 5], [0, 15, 30, 45], 'number of times');
+  fgLine(svg, s.x(0), s.y(45), s.x(5), s.y(45), 'var(--orange)', 1.6, { dash: '6 5' });
+  var pts = [];
+  for (i = 0; i < 5; i++) {
+    pts.push([s.x(i), s.y(Math.atan2(REP[i][1], REP[i][0]) / DEG)]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2 });
+  for (i = 0; i < 5; i++) {
+    fgCircle(svg, pts[i][0], pts[i][1], 5, { fill: 'var(--blue)' });
+  }
+  pnNote(svg, s, 0, 0, 12, -6, '0°', 'var(--blue)', 'start');
+  pnNote(svg, s, 1, 26.6, 10, 14, '26.6°', 'var(--blue)', 'start');
+  pnNote(svg, s, 2, 38.7, 4, 22, '38.7°', 'var(--blue)', 'start');
+  pnNote(svg, s, 3, 42.9, 4, 22, '42.9°', 'var(--blue)', 'start');
+  pnNote(svg, s, 4, 44.3, 4, 22, '44.3°', 'var(--blue)', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 5: the determinant of A - s I
+
+function detValue(s) {
+  return (2 - s) * (2 - s) - 1;
+}
+
+function detDraw() {
+  var svg = document.getElementById('detFig');
+  var W = pnFree(svg, 330);
+  var box = { x: 46, y: 34, w: W - 66, h: 246, left: 0 };
+  var s = pnGraph(svg, box, 'The determinant of *A* − *s* *I*', 0, 4, -1.6, 3.6, [0, 1, 2, 3, 4], [-1, 0, 1, 2, 3], '*s*');
+  fgLine(svg, s.x(0), s.y(0), s.x(4), s.y(0), 'var(--muted)', 1.6);
+  fgPath(svg, pnCurve(s, detValue, 0, 4), { stroke: 'var(--blue)', width: 2.6 });
+  fgCircle(svg, s.x(0), s.y(3), 5, { fill: 'var(--blue)' });
+  fgCircle(svg, s.x(2), s.y(-1), 5, { fill: 'var(--blue)' });
+  fgCircle(svg, s.x(1), s.y(0), 7, { fill: 'var(--purple)' });
+  fgCircle(svg, s.x(3), s.y(0), 7, { fill: 'var(--orange)' });
+  pnNote(svg, s, 0, 3, 14, 4, 'the determinant of *A* itself: 3', 'var(--blue)', 'start');
+  pnNote(svg, s, 1, 0, 12, -10, '*s* = 1', 'var(--purple)', 'start');
+  pnNote(svg, s, 3, 0, -12, -10, '*s* = 3', 'var(--orange)', 'end');
+}
+
+// ---------------------------------------------------------------- Figure 6: the second example
+
+function sixDraw() {
+  var svg = document.getElementById('sixFig');
+  var v = pnViews(svg, [[-6.3, 6.3]], -2.95, 2.95, 0)[0];
+  var g = 1 / Math.sqrt(5);
+  pnPaper(svg, v);
+  pnPath(svg, v, matOval([5, 2, 2, 2], 1), { close: true, fill: 'var(--blue)', fillOpacity: 0.12, stroke: 'var(--blue)', width: 2.2 });
+  pnPath(svg, v, matOval([1, 0, 0, 1], 1), { close: true, fill: 'none', stroke: 'var(--muted)', width: 1.6, dash: '5 4' });
+  pnArrow(svg, v, 0, 0, 12 * g, 6 * g, 'var(--orange)', 3, 12);
+  pnArrow(svg, v, 0, 0, g, -2 * g, 'var(--purple)', 3, 11);
+  pnLabel(svg, v, 1.4, 2.35, 0, 0, '6 along (2, 1)', 'var(--orange)', 14.5, 'end', 700);
+  pnLabel(svg, v, g, -2 * g, 12, 16, '1 along (1, −2)', 'var(--purple)', 14.5, 'start', 700);
+  pnTitle(svg, v, 'The circle and the ellipse', 'var(--ink)');
+}
+
+// ---------------------------------------------------------------- Figure 7: any matrix
+
+var TRN = [[2, 1, 1, 2], [2, 1, 1, 0.5], [1, 1, 0, 1], [0, -1, 1, 0], [0.5, 1.5, 1.5, 0.5], [1, 0, 1, 2]];
+var TRN_IDS = ['trnA', 'trnB', 'trnC', 'trnD'];
+var trnView = null;
+
+function trnFmt(v) {
+  return fgFmt(v, 1);
+}
+
+function trnFmtDeg(v) {
+  return v.toFixed(0) + '°';
+}
+
+// The factors of m and the angles (0 to 180) of the directions that it does not turn. any: all directions are alike.
+function trnOwn(m) {
+  var mean = (m[0] + m[3]) / 2;
+  var det = m[0] * m[3] - m[1] * m[2];
+  var under = mean * mean - det;
+  var out = { factors: [], angles: [], any: false };
+  if (under < -1e-9) {
+    return out;
+  }
+  var root = Math.sqrt(Math.max(0, under));
+  var list = root < 1e-4 ? [mean] : [mean + root, mean - root];
+  var i;
+  for (i = 0; i < list.length; i++) {
+    var s = list[i];
+    var v = [m[1], s - m[0]];
+    var w = [s - m[3], m[2]];
+    if (Math.hypot(w[0], w[1]) > Math.hypot(v[0], v[1])) {
+      v = w;
+    }
+    out.factors.push(s);
+    if (Math.hypot(v[0], v[1]) < 1e-6) {
+      out.any = true;
+    } else {
+      out.angles.push((Math.atan2(v[1], v[0]) / DEG + 360) % 180);
+    }
+  }
+  return out;
+}
+
+// By how many degrees m turns the line at the angle deg, from -90 to 90, or null if it lands at zero.
+function trnTurn(m, deg) {
+  var q = mat(m, Math.cos(deg * DEG), Math.sin(deg * DEG));
+  if (Math.hypot(q[0], q[1]) < 1e-6) {
+    return null;
+  }
+  var t = (Math.atan2(q[1], q[0]) / DEG - deg + 720) % 180;
+  return t > 90 ? t - 180 : t;
+}
+
+function trnDraw() {
+  var svg = document.getElementById('trnFig');
+  var W = pnFree(svg, 380);
+  var m = [fgValue('trnA'), fgValue('trnB'), fgValue('trnC'), fgValue('trnD')];
+  var deg = fgValue('trnP');
+  var own = trnOwn(m);
+  var side = W * 0.5;
+  var oval = matOval(m, 1);
+  var reach = 2.2;
+  var i;
+  for (i = 0; i < oval.length; i++) {
+    reach = Math.max(reach, Math.hypot(oval[i][0], oval[i][1]) * 1.12);
+  }
+  var v = pnOwn(side * 0.5, 202, 172 / reach);
+  trnView = v;
+  pnSay(svg, 0, 17, 'The arrow and where it lands', 'var(--ink)', 'start', 14.5);
+  var g = pnClip(svg, 'trnClip', 0, 28, side, 348);
+  pnLine(g, v, -20, 0, 20, 0, 'var(--faint)', 1.2);
+  pnLine(g, v, 0, -20, 0, 20, 'var(--faint)', 1.2);
+  for (i = 0; i < own.angles.length; i++) {
+    var cx = 20 * Math.cos(own.angles[i] * DEG);
+    var cy = 20 * Math.sin(own.angles[i] * DEG);
+    pnLine(g, v, -cx, -cy, cx, cy, 'var(--purple)', 1.6, { dash: '6 5' });
+  }
+  pnPath(g, v, oval, { close: true, fill: 'var(--orange)', fillOpacity: 0.08, stroke: 'var(--orange)', width: 1.8 });
+  pnPath(g, v, matOval([1, 0, 0, 1], 1), { close: true, fill: 'none', stroke: 'var(--blue)', width: 1.4 });
+  var p = [Math.cos(deg * DEG), Math.sin(deg * DEG)];
+  var q = mat(m, p[0], p[1]);
+  var len = Math.hypot(q[0], q[1]);
+  if (len > 0.05) {
+    pnArrow(g, v, 0, 0, q[0], q[1], 'var(--orange)', 3.4, 13);
+  } else {
+    pnDot(g, v, 0, 0, 7, 'var(--orange)');
+  }
+  pnArrow(g, v, 0, 0, p[0], p[1], 'var(--blue)', 3, 12);
+  pnFrame(svg, 0.7, 28, side - 1.4, 348, 'var(--line)');
+
+  var box = { x: side + 56, y: 36, w: W - side - 70, h: 290, left: side + 14 };
+  var s = pnGraph(svg, box, 'How far it turns each direction', 0, 180, -90, 90, [0, 45, 90, 135, 180], [-90, -45, 0, 45, 90], 'direction in degrees');
+  fgLine(svg, s.x(0), s.y(0), s.x(180), s.y(0), 'var(--muted)', 1.5);
+  var pts = [];
+  var old = null;
+  for (i = 0; i <= 720; i++) {
+    var t = trnTurn(m, i / 4);
+    if (t === null || (old !== null && Math.abs(t - old) > 60)) {
+      if (pts.length > 1) {
+        fgPath(svg, pts, { stroke: 'var(--orange)', width: 2.4 });
+      }
+      pts = [];
+    }
+    if (t !== null) {
+      pts.push([s.x(i / 4), s.y(t)]);
+    }
+    old = t;
+  }
+  if (pts.length > 1) {
+    fgPath(svg, pts, { stroke: 'var(--orange)', width: 2.4 });
+  }
+  for (i = 0; i < own.angles.length; i++) {
+    fgCircle(svg, s.x(own.angles[i]), s.y(0), 6, { fill: 'var(--purple)' });
+  }
+  var here = trnTurn(m, deg);
+  fgLine(svg, s.x(deg), s.y(-90), s.x(deg), s.y(90), 'var(--blue)', 1.3, { dash: '4 4' });
+  if (here !== null) {
+    fgCircle(svg, s.x(deg), s.y(here), 6, { fill: 'var(--blue)' });
+  }
+
+  var names = [];
+  for (i = 0; i < own.factors.length; i++) {
+    names.push(fgFmt(own.factors[i], 2));
+  }
+  var ways = [];
+  for (i = 0; i < own.angles.length; i++) {
+    ways.push(fgFmt(own.angles[i], 1) + '°');
+  }
+  var read = inDuelRow('determinant', fgFmt(m[0] * m[3] - m[1] * m[2], 2));
+  read += inDuelRow('stretch factors', names.length ? names.join(' and ') : 'none');
+  read += inDuelRow('directions that do not turn', own.any ? 'all' : (ways.length ? ways.join(' and ') : 'none'));
+  read += inDuelRow('the arrow lands at', '(' + fgFmt(q[0], 2) + ', ' + fgFmt(q[1], 2) + ')');
+  read += inDuelRow('its length (it was 1)', fgFmt(len, 2));
+  read += inDuelRow('its line turns by', here === null ? 'it lands at zero' : fgFmt(here, 1) + '°');
+  document.getElementById('trnRead').innerHTML = read;
+}
+
+function trnPick(k) {
+  var i;
+  for (i = 0; i < 4; i++) {
+    document.getElementById(TRN_IDS[i]).value = TRN[k][i];
+    document.getElementById(TRN_IDS[i] + 'Out').textContent = trnFmt(TRN[k][i]);
+  }
+  trnDraw();
+}
+
+// A matrix of the reader's own: no example is chosen anymore.
+function trnEdit() {
+  var i;
+  for (i = 0; i < 6; i++) {
+    document.getElementById('trnE' + i).classList.remove('sel');
+  }
+  trnDraw();
+}
+
+function trnHold(x, y) {
+  return trnView !== null && x < 2 * trnView.ox && Math.hypot(x - trnView.ox, y - trnView.oy) > 8;
+}
+
+function trnMove(x, y) {
+  var a = Math.atan2(trnView.oy - y, x - trnView.ox) / DEG;
+  var input = document.getElementById('trnP');
+  input.value = Math.round((a + 360) % 180);
+  document.getElementById('trnPOut').textContent = trnFmtDeg(parseFloat(input.value));
+  trnDraw();
+}
+
+// ---------------------------------------------------------------- Figure 8: a pixel on a texture
+
+function pixDraw() {
+  var svg = document.getElementById('pixFig');
+  var W = pnFree(svg, 390);
+  var m = [2, 2, 5, 2];
+  var a = pnOwn(W * 0.2, 214, 190);
+  var b = pnOwn(W * 0.7, 208, 42);
+  var g = 1 / Math.sqrt(5);
+  pnSay(svg, 0, 17, 'One pixel', 'var(--ink)', 'start', 14.5);
+  fgPath(svg, [[pnX(a, -0.5), pnY(a, -0.5)], [pnX(a, 0.5), pnY(a, -0.5)], [pnX(a, 0.5), pnY(a, 0.5)], [pnX(a, -0.5), pnY(a, 0.5)]], { close: true, fill: 'var(--muted)', fillOpacity: 0.08, stroke: 'var(--muted)', width: 1.6 });
+  pnPath(svg, a, matOval([1, 0, 0, 1], 0.5), { close: true, fill: 'var(--orange)', fillOpacity: 0.16, stroke: 'var(--orange)', width: 2 });
+  pnLine(svg, a, -g, -0.5 * g, g, 0.5 * g, 'var(--orange)', 2, { dash: '5 4' });
+  pnLine(svg, a, -0.5 * g, g, 0.5 * g, -g, 'var(--purple)', 2, { dash: '5 4' });
+  pnArrow(svg, a, -0.5, -0.5, 0.5, -0.5, 'var(--blue)', 3.2, 12);
+  pnArrow(svg, a, -0.5, -0.5, -0.5, 0.5, 'var(--green)', 3.2, 12);
+  pnLabel(svg, a, 0, -0.5, 0, 24, 'one pixel to the right', 'var(--blue)', 13.5, 'middle', 700);
+  pnLabel(svg, a, -0.5, 0.5, 0, -12, 'one pixel up', 'var(--green)', 13.5, 'middle', 700);
+
+  pnSay(svg, W * 0.46, 17, 'On the texture', 'var(--ink)', 'start', 14.5);
+  var i;
+  for (i = -4; i <= 4; i++) {
+    pnLine(svg, b, i, -4, i, 4, 'var(--faint)', 1, { opacity: 0.6 });
+    pnLine(svg, b, -4, i, 4, i, 'var(--faint)', 1, { opacity: 0.6 });
+  }
+  var c = [mat(m, -0.5, -0.5), mat(m, 0.5, -0.5), mat(m, 0.5, 0.5), mat(m, -0.5, 0.5)];
+  pnPath(svg, b, c, { close: true, fill: 'var(--muted)', fillOpacity: 0.08, stroke: 'var(--muted)', width: 1.6 });
+  pnPath(svg, b, matOval(m, 0.5), { close: true, fill: 'var(--orange)', fillOpacity: 0.2, stroke: 'var(--orange)', width: 2 });
+  pnArrow(svg, b, c[0][0], c[0][1], c[1][0], c[1][1], 'var(--blue)', 3.2, 12);
+  pnArrow(svg, b, c[0][0], c[0][1], c[3][0], c[3][1], 'var(--green)', 3.2, 12);
+  pnLabel(svg, b, -1, -1, -12, 0, '(2, 5)', 'var(--blue)', 14, 'end', 700);
+  pnLabel(svg, b, -1, -2.5, 10, 16, '(2, 2)', 'var(--green)', 14, 'start', 700);
+  pnSpan(svg, pnX(b, -3 * g + 1.5), pnY(b, -6 * g - 0.75), pnX(b, 3 * g + 1.5), pnY(b, 6 * g - 0.75), 'var(--orange)', 2);
+  pnLabel(svg, b, 1.5, -0.75, 10, 14, '6 texels', 'var(--orange)', 14, 'start', 700);
+  pnSpan(svg, pnX(b, 3.5 * g - g), pnY(b, 7 * g + 0.5 * g), pnX(b, 3.5 * g + g), pnY(b, 7 * g - 0.5 * g), 'var(--purple)', 2);
+  pnLabel(svg, b, 3.5 * g - g, 7.5 * g, -8, 0, '1 texel', 'var(--purple)', 14, 'end', 700);
+}
+
+// ---------------------------------------------------------------- Figure 9: the lens
+
+// Where the point (x, y) of the sky behind appears, for a galaxy whose ring has the radius 1.
+function lenImage(x, y) {
+  var r = Math.hypot(x, y);
+  return [x + x / r, y + y / r];
+}
+
+function lenDraw() {
+  var svg = document.getElementById('lenFig');
+  var v = pnViews(svg, [[-1.95, 1.95], [-1.95, 1.95]], -1.2, 1.85, 24);
+  var src = [];
+  var img = [];
+  var R = 0.13;
+  var i;
+  for (i = 0; i <= 90; i++) {
+    var x = 0.5 * Q + R * Math.cos(i * 4 * DEG);
+    var y = 0.5 * Q + R * Math.sin(i * 4 * DEG);
+    src.push([x, y]);
+    img.push(lenImage(x, y));
+  }
+  pnFrame(svg, pnX(v[0], -1.95), pnY(v[0], 1.85), 3.9 * v[0].unit, 3.05 * v[0].unit, 'var(--line)');
+  pnFrame(svg, pnX(v[1], -1.95), pnY(v[1], 1.85), 3.9 * v[1].unit, 3.05 * v[1].unit, 'var(--line)');
+  pnLine(svg, v[0], -0.08, 0, 0.08, 0, 'var(--muted)', 1.6);
+  pnLine(svg, v[0], 0, -0.08, 0, 0.08, 'var(--muted)', 1.6);
+  pnLabel(svg, v[0], 0, 0, 0, 26, 'behind the galaxy\u2019s middle', 'var(--muted)', 13, 'middle');
+  pnPath(svg, v[0], src, { close: true, fill: 'var(--orange)', fillOpacity: 0.5, stroke: 'var(--orange)', width: 2 });
+  pnLabel(svg, v[0], 0.5 * Q + R, 0.5 * Q, 10, -2, 'the source', 'var(--orange)', 14, 'start', 700);
+
+  fgPath(svg, pnArc(v[1], 1, 0, 2 * Math.PI), { stroke: 'var(--muted)', width: 1.4, dash: '5 4' });
+  fgCircle(svg, pnX(v[1], 0), pnY(v[1], 0), 0.2 * v[1].unit, { fill: 'var(--muted)' });
+  pnLabel(svg, v[1], 0, 0, 0, 40, 'the galaxy', 'var(--muted)', 13, 'middle');
+  pnPath(svg, v[1], img, { close: true, fill: 'var(--orange)', fillOpacity: 0.5, stroke: 'var(--orange)', width: 2 });
+  pnLine(svg, v[1], 0.24 * Q, 0.24 * Q, 1.5 * Q - 0.16 * Q, 1.5 * Q - 0.16 * Q, 'var(--blue)', 1.4, { dash: '4 4' });
+  pnLabel(svg, v[1], 0.95, 1.5, 0, 0, '3 times as long', 'var(--orange)', 14, 'middle', 700);
+  pnLabel(svg, v[1], -0.71, -0.71, -6, 16, 'the ring', 'var(--muted)', 13, 'end');
+  pnTitle(svg, v[0], 'The sky behind', 'var(--ink)');
+  pnTitle(svg, v[1], 'Our picture', 'var(--ink)');
+}
+
+// ---------------------------------------------------------------- Figure 10: the tide
+
+function tidDraw() {
+  var svg = document.getElementById('tidFig');
+  var W = pnFree(svg, 380);
+  var v = pnOwn(W * 0.5, 200, 92);
+  var f = 0.5;
+  var i;
+  pnSay(svg, 0, 17, 'The extra pull', 'var(--ink)', 'start', 14.5);
+  pnLine(svg, v, -2.1, -2.1, 2.1, 2.1, 'var(--orange)', 1.3, { dash: '5 5', opacity: 0.6 });
+  pnLine(svg, v, -1.7, 1.7, 1.7, -1.7, 'var(--purple)', 1.3, { dash: '5 5', opacity: 0.6 });
+  fgPath(svg, pnArc(v, 1, 0, 2 * Math.PI), { stroke: 'var(--muted)', width: 1.4 });
+  for (i = 0; i < 8; i++) {
+    var x = Math.cos(i * 45 * DEG);
+    var y = Math.sin(i * 45 * DEG);
+    var t = mat([0.5, 1.5, 1.5, 0.5], x, y);
+    var color = i % 4 === 1 ? 'var(--orange)' : (i % 4 === 3 ? 'var(--purple)' : 'var(--muted)');
+    pnArrow(svg, v, x, y, x + f * t[0], y + f * t[1], color, 3.2, 12);
+    pnDot(svg, v, x, y, 5.5, 'var(--ink)');
+  }
+  pnDot(svg, v, 0, 0, 3.5, 'var(--muted)');
+  pnLabel(svg, v, 1.5 * Q, 1.5 * Q, 12, 12, '2', 'var(--orange)', 15, 'start', 700);
+  pnLabel(svg, v, -0.75 * Q, 0.75 * Q, 10, -6, '1', 'var(--purple)', 15, 'start', 700);
+  pnLabel(svg, v, 2 * Q, 2 * Q, 34, -4, 'to the heavy body', 'var(--orange)', 13.5, 'start', 700);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('arrBox'), arrDraw);
+  fgOnResize(document.getElementById('splBox'), splDraw);
+  fgOnResize(document.getElementById('elpBox'), elpDraw);
+  fgOnResize(document.getElementById('repBox'), repDraw);
+  fgOnResize(document.getElementById('detBox'), detDraw);
+  fgOnResize(document.getElementById('sixBox'), sixDraw);
+  fgOnResize(document.getElementById('pixBox'), pixDraw);
+  fgOnResize(document.getElementById('lenBox'), lenDraw);
+  fgOnResize(document.getElementById('tidBox'), tidDraw);
+  fgRange('trnP', trnFmtDeg, trnDraw);
+  var i;
+  for (i = 0; i < 4; i++) {
+    fgRange(TRN_IDS[i], trnFmt, trnEdit);
+  }
+  fgButtons(['trnE0', 'trnE1', 'trnE2', 'trnE3', 'trnE4', 'trnE5'], trnPick, 0);
+  fgDrag(document.getElementById('trnFig'), trnMove, trnHold);
+  fgOnResize(document.getElementById('trnBox'), trnDraw);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

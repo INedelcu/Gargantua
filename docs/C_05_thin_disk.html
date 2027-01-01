@@ -69,8 +69,8 @@
 <div class="eqbox">
 $$a_y\,b_y \lt 0 \;\Rightarrow\; t = \frac{a_y}{a_y - b_y}, \qquad \vect p = \vect a + t\,(\vect b - \vect a), \qquad r = \sqrt{p_x^2 + p_z^2}.$$
 </div>
-<p>Why this $t$? At the fraction $t$ of the way, the height is $a_y + t\,(b_y - a_y)$. We want it to be 0. So $t\,(a_y - b_y) = a_y$, and $t = \frac{a_y}{a_y - b_y}$. In the example, $\frac{0.2}{0.2 + 0.3} = 0.4$. And two numbers with different signs have a negative product, which is the test $a_y\,b_y \lt 0$.</p>
-<p>The real ray is a little bent between $\vect a$ and $\vect b$, and we treat it as straight. The mistake is less than 0.001, and a pixel covers about 0.01 there. So it does not matter.</p>
+<p>Why this $t$? At the fraction $t$ of the way, the height is $a_y + t\,(b_y - a_y)$. We want it to be 0. So $t\,(a_y - b_y) = a_y$, and $t = \frac{a_y}{a_y - b_y}$. In the example, $\frac{0.2}{0.2 + 0.3} = 0.4$. And two numbers with different signs have a negative product, which is the test $a_y\,b_y \lt 0$. (Lesson <a href="A_21_halving_and_newton.html#surface">A21</a> uses the same idea for surfaces that are not flat.)</p>
+<p>The real ray is a little bent between $\vect a$ and $\vect b$, and we treat it as straight. The mistake is less than 0.001, and a pixel covers about 0.01 there. So it does not matter. (With longer steps it does. Lesson <a href="A_29_inside_a_step.html#2">A29</a> shows how large the mistake is, and how to remove it.)</p>
 
 <h2 id="3">3. Which color does it have there?</h2>
 
@@ -87,7 +87,7 @@ $$u = \frac{\operatorname{atan2}(p_z, p_x)}{2\pi} + \frac12, \qquad v = \frac{r 
 <figcaption>Figure 2. The same point on the disk (left) and in the texture (right). The orange arc is $u$: how far around, counted from the seam on the left, where the angle is $-180°$. The green line is $v$: how far across, counted from the inner edge. A straight streak in the texture becomes a circle on the disk.</figcaption>
 </figure>
 
-<p>The angle jumps from $+180°$ to $-180°$ at one place, and $u$ jumps from 1 to 0. If the texture repeats (wrap mode <i>Repeat</i>), both sides fit together, and there is no seam.</p>
+<p>The angle jumps from $+180°$ to $-180°$ at one place, and $u$ jumps from 1 to 0. If the texture repeats (wrap mode <i>Repeat</i>), both sides fit together, and there is no seam. (If you ever draw the disk in a pixel shader, a thin line can appear there. Lesson <a href="C_18_noise_on_a_ring.html#8">C18</a> shows why, and how to remove it.)</p>
 <p>Any gray image with streaks will do. The brightness of the texture says how bright the gas is, and the color comes from a simple ramp: nearly white inside, orange and red outside.</p>
 
 <h3>How bright?</h3>
@@ -212,7 +212,7 @@ void SampleThinDisk(float3 a, float3 b, inout float3 color, inout float transmit
 <li>At the end, a ray that escaped adds <code>sky * transmittance</code>.</li>
 <li>Set <code>kExitRadius</code> to <code>kDiskInner</code>, so that rays which fall in still see the disk.</li>
 </ul>
-<p>And the disk turns. The C# script adds a slowly growing number to $u$. This is a simplification, because the real gas turns 11 times faster at the inner edge than at the outer one. If we did that, the streaks would wind up into thinner and thinner spirals, until only mush is left. So we turn the whole disk like a plate.</p>
+<p>And the disk turns. The C# script adds a slowly growing number to $u$. This is a simplification, because the real gas turns 11 times faster at the inner edge than at the outer one. If we did that, the streaks would wind up into thinner and thinner spirals, until only mush is left. So we turn the whole disk like a plate. Chapter H solves this properly, with gas that is born, stretched and fades away. It begins with <a href="H_01_how_a_puff_becomes_a_streak.html">lesson H1</a>.</p>
 
 <h2 id="6">6. Why is the disk above and below the shadow?</h2>
 

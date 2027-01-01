@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H7 — Moving paint — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="H_06_a_grid_that_fits_the_disk.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H6 — A grid that fits the disk</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_08_turn_the_rings_first.html" rel="next">H8 — Turn the rings first <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Moving paint</h1>
+<p class="sub">A cell cannot walk. So how does gas move on a grid? Each cell asks where its gas came from, and copies it. That is easy, it never breaks, and it blurs everything, unless you ask four neighbors instead of two.</p>
+
+<p class="lead">We have a grid full of numbers, and the gas shall move. The cells stay where they are, and only the numbers wander from cell to cell, like letters on an electric sign. This is the heart of every fluid simulation on a grid. It is called <b>advection</b>, and it has a classic illness: after a few seconds, all the fine detail is gone. In this lesson we watch how the illness begins, in a row of seven numbers, and then we cure most of it with two negative weights.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The grid</b> (<a href="H_06_a_grid_that_fits_the_disk.html">H6</a>): 1024 × 262 square cells. To read at a place between the cells, we blend the nearest ones.</li>
+<li><b>Ask where it came from</b> (<a href="H_03_puffs_that_are_born_and_die.html#3">H3</a>): instead of moving a cloud forward, we turn a place back in time.</li>
+<li><b>Gas turns at its own speed</b> (<a href="H_01_how_a_puff_becomes_a_streak.html#1">H1</a>): $\Omega = \frac{1}{\sqrt{2r^3}}$.</li>
+<li><b>Squares add up</b> (<a href="H_02_two_clocks.html#3">H2</a>): the squares of independent spreads can be added.</li>
+<li><b>Curves through points</b> (<a href="A_29_inside_a_step.html">A29</a>): a cubic curve is fixed by two values and the slopes at both ends.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> To move gas, each cell looks back along the velocity and reads the old grid there; if the place lies between two cells, a simple blend spreads every detail by $\sqrt{N f(1 - f)}$ cells in $N$ steps, while a blend of four cells with the weights $-\frac{1}{16}, \frac{9}{16}, \frac{9}{16}, -\frac{1}{16}$ keeps it almost sharp.
+</div>
+
+<h2 id="1">1. Look back</h2>
+
+<p>Take a row of cells. The gas moves to the right by 0.3 cells per step. What is in cell 5 after the step?</p>
+<p>The wrong question is "where does the gas of cell 5 go?". It lands between cell 5 and cell 6, and we would have to hand out parts of it. The right question is "where does the gas that is now in cell 5 come from?". It was 0.3 to the left, at the place 4.7. So we read the old row at 4.7. This is 0.3 away from cell 5 and 0.7 away from cell 4. So cell 5 gets the larger weight:</p>
+$$\text{new}_5 = 0.3\cdot\text{old}_4 + 0.7\cdot\text{old}_5.$$
+<p>If cell 4 had 10 and cell 5 had 20, we get $3 + 14 = 17$.</p>
+
+<figure>
+<div class="svgfig" id="bakBox"><svg id="bakFig" role="img" aria-label="Two rows of cells. The lower row is the new one. From its cell 5, an arrow points up and to the left to the place 4.7 in the old row, between cell 4 with 10 and cell 5 with 20. The result is 17."></svg></div>
+<figcaption>Figure 1. Top: the old row. Bottom: the new one. Cell 5 looks back by 0.3 cells and reads there, between 10 and 20.</figcaption>
+</figure>
+
+<p>This way of moving is called <b>semi-Lagrangian</b>. It has two great advantages. Every new cell gets exactly one value, so there are no holes and no double writing, which is perfect for a compute shader. And it never explodes: a blend of old values can never be larger than the largest old value, not even if the gas moves 50 cells in one step.</p>
+<p>One thing is important: the old row must stay unchanged until all cells are done. So we need two grids. One is read and the other one is written, and after each step they swap their roles.</p>
+
+<h2 id="2">2. The illness</h2>
+
+<p>Now watch a single cell with 16 in an empty row. The gas moves by half a cell per step. Then every new value is the average of two old ones:</p>
+<div class="tablewrap"><table>
+<tr><th>Start</th><td class="num"></td><td class="num"></td><td class="num">16</td><td class="num"></td><td class="num"></td></tr>
+<tr><th>1 step</th><td class="num"></td><td class="num">8</td><td class="num">8</td><td class="num"></td><td class="num"></td></tr>
+<tr><th>2 steps</th><td class="num"></td><td class="num">4</td><td class="num">8</td><td class="num">4</td><td class="num"></td></tr>
+<tr><th>3 steps</th><td class="num">2</td><td class="num">6</td><td class="num">6</td><td class="num">2</td><td class="num"></td></tr>
+<tr><th>4 steps</th><td class="num">1</td><td class="num">4</td><td class="num">6</td><td class="num">4</td><td class="num">1</td></tr>
+</table></div>
+<p>(The table moves with the gas.) After four steps, the gas has moved by two cells, as it should. But it is spread over five cells, and the peak fell from 16 to 6. You may know these numbers. They are the rows of Pascal's triangle, and after many steps they become a bell curve.</p>
+<p>How wide is it? One step with the fraction $f$ spreads each bit of gas over two cells, and the square of this spread is $f(1 - f)$. The squares add up. So after $N$ steps</p>
+$$\text{blur} = \sqrt{N\,f\,(1 - f)}\ \text{cells}.$$
+<p>For $f = 0.5$ and 4 steps this is $\sqrt{4\cdot0.25} = 1$ cell. For 100 steps it is 5 cells. And for one minute with 60 steps per second it is $\sqrt{3600\cdot0.25} = 30$ cells. A streak that is three cells thick is long gone.</p>
+
+<details class="worked"><summary>The spread of one step</summary>
+<p>In one step, the gas of a cell should move by $f$. But it can only land in cells. The part $1 - f$ stays (an error of $-f$), and the part $f$ goes one cell on (an error of $1 - f$). The average error is</p>
+$$(1 - f)\cdot(-f) + f\cdot(1 - f) = 0.$$
+<p>So the gas moves with the right speed on average. The average of the squared error is</p>
+$$(1 - f)\cdot f^2 + f\cdot(1 - f)^2 = f(1 - f)\cdot(f + 1 - f) = f(1 - f).$$
+<p>It is largest for $f = 0.5$, and it is 0 for $f = 0$ and $f = 1$: if the gas moves by whole cells, nothing is blurred.</p>
+</details>
+
+<h2 id="3">3. Four neighbors</h2>
+
+<p>The blend of two cells connects the values with straight lines. So every peak between two cells is cut off, again and again. A smooth curve would do better. Take four cells $a, b, c, d$ and the curve that goes through $b$ and $c$, and whose slope at $b$ is the one from $a$ to $c$, and at $c$ the one from $b$ to $d$. In the middle between $b$ and $c$, its value is</p>
+$$\frac{-a + 9b + 9c - d}{16}.$$
+<p>Try it with our peak. The first step gives $-1, 9, 9, -1$. The second step gives in the middle $\frac{1 + 81 + 81 + 1}{16} = 10.25$, where the simple blend had 8.</p>
+
+<figure>
+<div class="svgfig" id="pasBox"><svg id="pasFig" role="img" aria-label="Bars for the values after 0, 1, 2 and 4 steps. Left: blend of two cells, 16, then 8 8, then 4 8 4, then 1 4 6 4 1. Right: blend of four cells, 16, then minus 1, 9, 9, minus 1, then a peak of 10.25, then a peak of 8.66."></svg></div>
+<figcaption>Figure 2. One cell with 16, moved by half a cell per step, after 0, 1, 2 and 4 steps. Left: a blend of two cells. Right: a blend of four. The peak stays higher and narrower, but there is a bit of negative gas beside it.</figcaption>
+</figure>
+
+<p>A single cell is the hardest test of all. Real clouds are wider, and then the difference is enormous. Take a bump that is 3 cells wide (its spread) and 1 high, and move it by 100 half steps:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>height that is left</th><th>gas that is left</th><th>lowest value</th></tr>
+<tr><td>2 cells</td><td class="num">51%</td><td class="num">100%</td><td class="num">0</td></tr>
+<tr><td>4 cells</td><td class="num">94%</td><td class="num">100%</td><td class="num">−0.004</td></tr>
+<tr><td>4 cells, with a fence</td><td class="num">83%</td><td class="num">95%</td><td class="num">0</td></tr>
+</table></div>
+
+<details class="worked"><summary>The weights for any place</summary>
+<p>Let $f$ be the distance from $b$, from 0 to 1, and $g = 1 - f$. The curve with the values $b, c$ and the slopes $m_b = \frac{c - a}{2}$, $m_c = \frac{d - b}{2}$ is a polynomial of third degree. Sorted by the four values, the weights are</p>
+$$w_a = -\tfrac12 f g^2,\quad w_b = 1 + f^2\left(\tfrac32f - \tfrac52\right),\quad w_c = 1 + g^2\left(\tfrac32g - \tfrac52\right),\quad w_d = -\tfrac12 g f^2.$$
+<p>Check the middle, $f = g = 0.5$: $w_a = -\frac12\cdot\frac12\cdot\frac14 = -\frac{1}{16}$, and $w_b = 1 + \frac14\cdot\left(\frac34 - \frac52\right) = 1 - \frac{7}{16} = \frac{9}{16}$. Their sum is $-\frac{1}{16} + \frac{9}{16} + \frac{9}{16} - \frac{1}{16} = 1$.</p>
+<p>At $f = 0$ the weights are 0, 1, 0, 0. So if the gas moves by whole cells, nothing changes at all. The curve has the name <b>Catmull–Rom spline</b>.</p>
+</details>
+
+<h2 id="4">4. A fence</h2>
+
+<p>The negative weights can produce values that were never there: less than nothing beside a peak, or more than the largest old value. For gas, a negative density is nonsense, and at hard edges you see thin dark and bright lines.</p>
+<p>The cure is one line: do not let the result leave the range of the nearest cells. If $b = 9$ and $c = 4$, everything below 4 is set to 4 and everything above 9 to 9. This is a <b>clamp</b>, or a <b>limiter</b>. It costs a little sharpness and also a little gas, as you see in the table. For our disk this does not matter, because new gas will come in all the time.</p>
+
+<figure>
+<div id="rowSvg" class="svgfig"><svg id="rowFig" role="img" aria-label="A live graph of a row of cells with a block and a bump that move to the right, compared with the exact result."></svg></div>
+<div class="ctl">
+  <button id="rowM0" type="button">2 cells</button>
+  <button id="rowM1" type="button">4 cells</button>
+  <button id="rowM2" type="button">4 cells with a fence</button>
+  <label>cells per step <input id="rowV" type="range" min="0" max="1" step="0.05" value="0.5"> <b id="rowVOut"></b></label>
+</div>
+<div class="ctl">
+  <button id="rowGo" type="button">pause</button>
+  <button id="rowBegin" type="button">start again</button>
+</div>
+<div class="panel" id="rowRead"></div>
+<figcaption>Figure 3. Live. A block and a bump run through 96 cells. What leaves on the right comes back on the left. The gray area is the exact result. Try 2 cells with the speeds 0.5, 0.1 and 1.</figcaption>
+</figure>
+
+<h2 id="5">5. On the disk</h2>
+
+<p>On the disk, a cell is read from two directions, the row and the column. So the blend of two cells becomes one of $2\cdot2 = 4$, and the better blend one of $4\cdot4 = 16$: first along each of the four rows, and then across the results.</p>
+<p>Here is the disk of lesson H3, painted into the grid once at the beginning. After that, only the rotation moves it. Nothing new comes in.</p>
+
+<figure>
+<div id="adv" role="img" aria-label="A live picture of the disk on the grid, moved by the rotation with the three kinds of blending."></div>
+<div class="ctl">
+  <button id="advM0" type="button">2 × 2 cells</button>
+  <button id="advM1" type="button">4 × 4 cells</button>
+  <button id="advM2" type="button">4 × 4 with a fence</button>
+  <button id="advRun" type="button">pause</button>
+  <button id="advAgain" type="button">start again</button>
+</div>
+<div class="panel" id="advRead"></div>
+<figcaption>Figure 4. Live. Let it run for 20 seconds with each of the three, always from the start. "Sharpness" is the typical difference between two neighbor cells, compared with the first picture.</figcaption>
+</figure>
+
+<p>Measured after one turn of the gas at $r = 4.5$, which is 2120 steps of $\Delta t = 0.04$:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>sharpness that is left</th></tr>
+<tr><td>2 × 2 cells</td><td class="num">35%</td></tr>
+<tr><td>4 × 4 cells</td><td class="num">86%</td></tr>
+<tr><td>4 × 4 cells with a fence</td><td class="num">75%</td></tr>
+</table></div>
+
+<h2 id="6">6. The code</h2>
+
+<pre><code class="language-hlsl">// The weights of four cells for a place f (0 to 1) between the two in the middle.
+float4 CubicWeights(float f)
+{
+    float g = 1.0 - f;
+    return float4(-0.5 * f * g * g, 1.0 + f * f * (1.5 * f - 2.5),
+                  1.0 + g * g * (1.5 * g - 2.5), -0.5 * g * f * f);
+}
+
+float GasCell(int column, int row)
+{
+    return g_Gas[int2(column &amp; (kCellsAround - 1), clamp(row, 0, kCellsAcross - 1))];
+}
+
+// The old gas at a place between the cells, from 4 x 4 cells and with a fence.
+float ReadGasSharp(float column, float row)
+{
+    int2 cell = (int2)floor(float2(column, row));
+    float4 wx = CubicWeights(column - cell.x);
+    float4 wy = CubicWeights(row - cell.y);
+    float sum = 0.0;
+    float lowest = 1e9;
+    float highest = -1e9;
+    for (int i = 0; i &lt; 4; i++)
+    {
+        for (int j = 0; j &lt; 4; j++)
+        {
+            float gas = GasCell(cell.x + j - 1, cell.y + i - 1);
+            sum += wy[i] * wx[j] * gas;
+            if ((i == 1 || i == 2) &amp;&amp; (j == 1 || j == 2))
+            {
+                lowest = min(lowest, gas);
+                highest = max(highest, gas);
+            }
+        }
+    }
+    return clamp(sum, lowest, highest);
+}
+
+// One step: every cell looks back along the rotation. Groups: 128 x 33.
+[numthreads(8, 8, 1)]
+void MoveGas(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y &lt; kCellsAcross)
+    {
+        float turned = Omega(RowRadius(id.y)) * g_GasStep / kCellSize;    // in cells
+        g_GasOut[id.xy] = ReadGasSharp(id.x - turned, id.y);
+    }
+}</code></pre>
+<p><code>g_Gas</code> is the old grid and <code>g_GasOut</code> the new one. After the dispatch, the script swaps the two textures. We read single cells with <code>g_Gas[...]</code>, and not with a sampler, because the sampler can only do the simple blend. The price is 16 reads for each cell. With 268 thousand cells, a whole step takes about 0.13 ms in the browser on an RTX 5070, and it makes no measurable difference whether a cell reads 4 or 16 neighbors.</p>
+<p>The fence uses the four cells in the middle, the ones that the simple blend would take.</p>
+
+<h2 id="7">7. Other cures</h2>
+
+<ul>
+<li><b>Fewer steps.</b> The blur grows with the number of steps. Two steps of 0.25 cells blur more than one step of 0.5 ($0.375$ against $0.25$ for the square). So make the steps as large as you can. Since this method never explodes, steps of many cells are allowed.</li>
+<li><b>Forth and back.</b> Move the gas one step forward and then back again. What is different from the start is twice the error. Subtract half of it. This is the <b>MacCormack</b> or BFECC method. It needs only simple blends, which the graphics card does for free, and it is about as sharp as the four neighbors. It needs the fence, too.</li>
+<li><b>Count what flows through the sides.</b> Instead of copying values, move gas from cell to cell, so that not a gram is lost. Engineers and astronomers work like this (finite volumes). For a picture we do not need it.</li>
+<li><b>Do not move at all.</b> The best cure for blur is to avoid the blend. On a disk, almost all of the motion is a pure rotation, and that can be done without touching a single value. This is the next lesson.</li>
+</ul>
+
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>The old row is 4, 8, 2, 6, and the gas moves to the right by 0.25 cells per step. What does the third cell get with the simple blend?</summary>
+<p><b>Answer:</b> 3.5.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): look back by 0.25. The left neighbor gets the weight 0.25, and the cell itself 0.75.</p>
+<p><b>Step.</b> $0.25\cdot8 + 0.75\cdot2 = 2 + 1.5 = 3.5$.</p>
+<p><b>Check:</b> the result lies between 2 and 8, nearer to 2.</p>
+</details>
+
+<details class="worked"><summary>The gas moves by 0.1 cells per step. After how many steps is the blur 3 cells wide with the simple blend?</summary>
+<p><b>Answer:</b> 100.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): $\sqrt{N f(1 - f)} = 3$.</p>
+<p><b>Step 1.</b> $f(1 - f) = 0.1\cdot0.9 = 0.09$.</p>
+<p><b>Step 2.</b> $N = \frac{9}{0.09} = 100$.</p>
+<p><b>Look:</b> in these 100 steps, the gas has moved by only 10 cells.</p>
+</details>
+
+<details class="worked"><summary>Four cells hold 0, 0, 16, 16: an edge. What is the value in the middle with four neighbors, and two cells farther to the right, between 16 and 16, if the next cell is 16 as well?</summary>
+<p><b>Answer:</b> 8 in the middle of the edge. Between the two cells with 16 it is 17, so the fence sets it to 16.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): $\frac{-a + 9b + 9c - d}{16}$.</p>
+<p><b>Step 1.</b> The edge: $\frac{-0 + 0 + 144 - 16}{16} = 8$.</p>
+<p><b>Step 2.</b> One cell farther, the four cells are 0, 16, 16, 16: $\frac{0 + 144 + 144 - 16}{16} = 17$.</p>
+<p><b>Step 3.</b> The two nearest cells are 16 and 16 (<a href="#4">section 4</a>). So the fence allows only 16.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li>Each cell looks back along the velocity and reads the old grid there. Two grids swap their roles after each step.</li>
+<li>The simple blend of two cells never explodes, but it blurs by $\sqrt{N f(1 - f)}$ cells in $N$ steps.</li>
+<li>Four cells with the weights $-\frac{1}{16}, \frac{9}{16}, \frac{9}{16}, -\frac{1}{16}$ in the middle keep a cloud almost sharp.</li>
+<li>A fence around the two nearest values removes negative gas and bright rims. It costs a little sharpness.</li>
+<li>Fewer and larger steps blur less. Whole cells do not blur at all.</li>
+</ul>
+
+<p class="small">References: J. Stam, "Stable fluids", <i>Proc. SIGGRAPH 99</i> (1999) (looking back, for computer graphics). R. Fedkiw, J. Stam and H. W. Jensen, "Visual simulation of smoke", <i>Proc. SIGGRAPH 2001</i> (2001) (four neighbors with a limiter). A. Selle, R. Fedkiw, B. Kim, Y. Liu and J. Rossignac, "An unconditionally stable MacCormack method", <i>Journal of Scientific Computing</i> <b>35</b>, 350 (2008) (forth and back).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="H_06_a_grid_that_fits_the_disk.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H6 — A grid that fits the disk</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_08_turn_the_rings_first.html" rel="next">H8 — Turn the rings first <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/computeview.js"></script>
+<script src="assets/gas.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: look back
+
+function cellRow(svg, x, y, u, n, first, values, mark) {
+  var i;
+  for (i = 0; i < n; i++) {
+    pnRect(svg, x + i * u, y, u, 44, i === mark ? 'var(--blue)' : 'var(--muted)', i === mark ? 0.25 : 0.08);
+    pnFrame(svg, x + i * u, y, u, 44, 'var(--muted)', 1);
+    if (values[i] !== '') {
+      pnSay(svg, x + (i + 0.5) * u, y + 28, String(values[i]), 'var(--ink)', 'middle', 16);
+    }
+    pnHint(svg, x + (i + 0.5) * u, y + (first ? -10 : 62), String(i + 2), 'middle');
+  }
+}
+
+function bakDraw() {
+  var svg = document.getElementById('bakFig');
+  var W = pnFree(svg, 262);
+  var u = Math.min(88, (W - 130) / 7);
+  var x = (W - 7 * u) / 2 + 40;
+  cellRow(svg, x, 36, u, 7, true, ['', '', 10, 20, '', '', ''], -1);
+  cellRow(svg, x, 184, u, 7, false, ['', '', '', 17, '', '', ''], 3);
+  pnSay(svg, x - 14, 64, 'old', 'var(--ink)', 'end');
+  pnSay(svg, x - 14, 212, 'new', 'var(--ink)', 'end');
+  var at = x + 3.5 * u;
+  fgArrow(svg, at, 182, at - 0.3 * u, 84, 'var(--blue)', 2.6, 11);
+  fgLine(svg, at, 182, at, 82, 'var(--muted)', 1.2, { dash: '4 4' });
+  fgCircle(svg, at - 0.3 * u, 80, 5, { fill: 'var(--blue)' });
+  fgCircle(svg, x + 2.5 * u, 80, 4, { fill: 'var(--ink)' });
+  fgCircle(svg, at, 80, 4, { fill: 'var(--ink)' });
+  pnSpan(svg, x + 2.5 * u, 104, at - 0.3 * u, 104, 'var(--orange)', 1.6);
+  pnSay(svg, x + 2.85 * u, 124, '0.7', 'var(--orange)', 'middle');
+  pnSpan(svg, at - 0.3 * u, 104, at, 104, 'var(--orange)', 1.6);
+  pnSay(svg, at + 8, 109, '0.3', 'var(--orange)', 'start');
+  pnSay(svg, at + 30, 156, '0.3 · 10 + 0.7 · 20 = 17', 'var(--ink)', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 2: one cell with 16
+
+var PAS = [
+  [[0, [16]], [0.5, [8, 8]], [1, [4, 8, 4]], [2, [1, 4, 6, 4, 1]]],
+  [[0, [16]], [1.5, [-1, 9, 9, -1]], [3, [0.06, -1.13, 3.94, 10.25, 3.94, -1.13, 0.06]],
+    [6, [0, 0, 0.11, -0.47, -0.44, 4.48, 8.66, 4.48, -0.44, -0.47, 0.11, 0, 0]]]
+];
+
+function pasDraw() {
+  var svg = document.getElementById('pasFig');
+  var W = pnFree(svg, 400);
+  var half = W / 2;
+  var names = ['start', '1 step', '2 steps', '4 steps'];
+  var u = Math.min(34, (half - 90) / 9);
+  var k;
+  var i;
+  var j;
+  pnSay(svg, 0, 17, 'Blend of two cells', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, half, 17, 'Blend of four cells', 'var(--ink)', 'start', 14.5);
+  for (k = 0; k < 2; k++) {
+    var mid = half * k + 74 + (half - 90) / 2;
+    for (i = 0; i < 4; i++) {
+      var base = 102 + i * 90;
+      var list = PAS[k][i][1];
+      pnHint(svg, half * k, base - 4, names[i], 'start');
+      fgLine(svg, mid - 4.5 * u, base, mid + 4.5 * u, base, 'var(--muted)', 1);
+      for (j = 0; j < list.length; j++) {
+        var v = list[j];
+        var off = j - (list.length - 1) / 2;
+        if (Math.abs(off) > 4.1 || Math.abs(v) < 0.02) {
+          continue;
+        }
+        var h = Math.abs(v) * 3.9;
+        var x = mid + off * u;
+        pnRect(svg, x - u / 2 + 1, v > 0 ? base - h : base, u - 2, h, v > 0 ? 'var(--orange)' : 'var(--blue)', 0.65);
+        if (Math.abs(v) > 0.3) {
+          var text = Number.isInteger(v) ? String(v) : v.toFixed(1);
+          fgText(svg, x, v > 0 ? base - h - 5 : base + h + 13, text.replace('-', '−'), { anchor: 'middle', size: 12, fill: 'var(--ink)' });
+        }
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: a row of cells that runs
+
+var ROW_N = 96;
+var row = { a: [], steps: 0, way: 0, f: 0.5, method: 0, going: true, last: 0 };
+
+// The exact shape, for a cell that started at x.
+function rowShape(x) {
+  var p = x - ROW_N * Math.floor(x / ROW_N);
+  if (p >= 18 && p <= 32) {
+    return 1;
+  }
+  var d = (p - 62) / 4;
+  return Math.exp(-d * d / 2);
+}
+
+function rowBegin() {
+  var i;
+  for (i = 0; i < ROW_N; i++) {
+    row.a[i] = rowShape(i);
+  }
+  row.steps = 0;
+  row.way = 0;
+}
+
+function rowStep() {
+  var out = [];
+  var i;
+  for (i = 0; i < ROW_N; i++) {
+    var x = i - row.f;
+    var c = Math.floor(x);
+    var f = x - c;
+    var g = 1 - f;
+    var p = [];
+    var k;
+    for (k = 0; k < 4; k++) {
+      p.push(row.a[(c + k - 1 + 2 * ROW_N) % ROW_N]);
+    }
+    var v = g * p[1] + f * p[2];
+    if (row.method > 0) {
+      v = -0.5 * f * g * g * p[0] + (1 + f * f * (1.5 * f - 2.5)) * p[1] + (1 + g * g * (1.5 * g - 2.5)) * p[2] - 0.5 * g * f * f * p[3];
+    }
+    if (row.method === 2) {
+      v = Math.min(Math.max(v, Math.min(p[1], p[2])), Math.max(p[1], p[2]));
+    }
+    out.push(v);
+  }
+  row.a = out;
+  row.steps++;
+  row.way += row.f;
+}
+
+function rowDraw() {
+  var svg = document.getElementById('rowFig');
+  var W = pnFree(svg, 240);
+  var sx = fgScale(0, ROW_N, 34, W - 6);
+  var sy = fgScale(-0.15, 1.2, 226, 8);
+  var i;
+  var pts = [[sx(0), sy(0)]];
+  for (i = 0; i <= ROW_N * 4; i++) {
+    pts.push([sx(i / 4), sy(rowShape(i / 4 - 0.5 - row.way))]);
+  }
+  pts.push([sx(ROW_N), sy(0)]);
+  fgPath(svg, pts, { close: true, fill: 'var(--muted)', fillOpacity: 0.25, stroke: 'none', width: 0 });
+  var w = sx(1) - sx(0);
+  for (i = 0; i < ROW_N; i++) {
+    var v = row.a[i];
+    pnRect(svg, sx(i) + 0.5, v > 0 ? sy(v) : sy(0), w - 1, Math.abs(sy(v) - sy(0)), v > 0 ? 'var(--orange)' : 'var(--blue)', 0.7);
+  }
+  fgLine(svg, sx(0), sy(0), sx(ROW_N), sy(0), 'var(--muted)', 1);
+  fgText(svg, sx(0) - 8, sy(0) + 5, '0', { anchor: 'end', size: 13, fill: 'var(--muted)' });
+  fgText(svg, sx(0) - 8, sy(1) + 5, '1', { anchor: 'end', size: 13, fill: 'var(--muted)' });
+}
+
+function rowInfo() {
+  var high = -1;
+  var low = 1;
+  var sum = 0;
+  var all = 0;
+  var i;
+  for (i = 0; i < ROW_N; i++) {
+    sum += row.a[i];
+    low = Math.min(low, row.a[i]);
+    all += rowShape(i);
+    var p = i - row.way - ROW_N * Math.floor((i - row.way) / ROW_N);
+    if (Math.abs(p - 62) < 8) {
+      high = Math.max(high, row.a[i]);
+    }
+  }
+  document.getElementById('rowRead').innerHTML = gasRow('steps', String(row.steps)) +
+    gasRow('height of the bump', (100 * high).toFixed(0) + '%') +
+    gasRow('all gas together', (100 * sum / all).toFixed(1) + '%') +
+    gasRow('lowest value', low.toFixed(3).replace('-', '−'));
+}
+
+function rowTick(now) {
+  var box = document.getElementById('rowFig').getBoundingClientRect();
+  if (row.going && now - row.last > 33 && box.bottom > 0 && box.top < window.innerHeight) {
+    row.last = now;
+    rowStep();
+    rowDraw();
+    rowInfo();
+  }
+  requestAnimationFrame(rowTick);
+}
+
+function rowMethod(k) {
+  row.method = k;
+  rowBegin();
+}
+
+function rowSpeed(v) {
+  row.f = v;
+  rowBegin();
+}
+
+function rowGo() {
+  row.going = !row.going;
+  document.getElementById('rowGo').textContent = row.going ? 'pause' : 'go on';
+}
+
+function rowInit() {
+  rowBegin();
+  fgOnResize(document.getElementById('rowSvg'), rowDraw);
+  fgButtons(['rowM0', 'rowM1', 'rowM2'], rowMethod, 0);
+  fgRange('rowV', fmt2, rowSpeed);
+  document.getElementById('rowGo').addEventListener('click', rowGo);
+  document.getElementById('rowBegin').addEventListener('click', rowBegin);
+  requestAnimationFrame(rowTick);
+}
+
+function fmt2(v) {
+  return v.toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 4: the disk, carried along on the grid
+
+var adv = { r: null, sharp: 0, old: -1 };
+
+function advShow(m) {
+  var turns = adv.r.v.clock / 84.82;
+  if (adv.r.passes < 30 || adv.sharp === 0) {
+    adv.sharp = m.sharp;
+  }
+  document.getElementById('advRead').innerHTML = gasRow('turns at <i>r</i> = 4.5', turns.toFixed(2)) +
+    gasRow('steps', String(adv.r.passes)) + gasRow('sharpness', (100 * m.sharp / adv.sharp).toFixed(0) + '%');
+}
+
+function advWatch() {
+  var box = document.getElementById('adv').getBoundingClientRect();
+  if (adv.r.gpu && adv.r.running && box.bottom > 0 && box.top < window.innerHeight) {
+    gasMeasure(adv.r, advShow);
+  }
+}
+
+function advAgain() {
+  adv.sharp = 0;
+  adv.r.begin();
+}
+
+function advMethod(k) {
+  adv.r.v.method = k;
+  advAgain();
+}
+
+function advInit() {
+  adv.r = new GasDisk(document.getElementById('adv'), {
+    code: GAS_ON_GRID, fresh: GAS_FRESH, camera: GAS_CAMERA, values: { rings: 0, method: 0, fade: 0, stir: 0 }
+  });
+  gasPause('advRun', adv.r);
+  fgButtons(['advM0', 'advM1', 'advM2'], advMethod, 0);
+  document.getElementById('advAgain').addEventListener('click', advAgain);
+  setInterval(advWatch, 400);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('bakBox'), bakDraw);
+  fgOnResize(document.getElementById('pasBox'), pasDraw);
+  rowInit();
+  advInit();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

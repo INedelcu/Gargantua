@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A22 — Integrals by computer — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_21_halving_and_newton.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A21 — Where is it zero? Halving and Newton</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_23_odes_and_euler.html" rel="next">A23 — Differential equations and Euler's method <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Integrals by computer</h1>
+<p class="sub">How far does a black hole bend a ray of light? The answer is an area under a curve. Cut it into 1000 strips, and it is still wrong by 2.7 degrees. This lesson does it with five looks, and then it is wrong by a thousandth of a degree.</p>
+
+<p class="lead">In 1613 Johannes Kepler, the man who found the laws of the planets, bought wine for his wedding. The merchant pushed a stick into each barrel, looked at the wet part, and named a price. Kepler did not trust him. How much wine is in a barrel with a belly? He wrote a whole book about it. One of the rules for barrels needs only three numbers: the area at the bottom, in the middle and at the top. This lesson begins with such rules. Then it shows where to look if you may choose the places yourself, and how to repair a curve that shoots up to infinity. At the end you get a picture of a black hole in which no ray takes a single step.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Integral</b> (<a href="A_05_integrals_and_logarithm.html#2">A5</a>): the area under a curve. A program cuts it into strips and takes the height in the middle of each. If you know a function with the right slope, you need no strips.</li>
+<li><b>Substitution</b> (<a href="A_05_integrals_and_logarithm.html#substitution">A5</a>): use another variable. Three things change together: the function, the size of a piece, and the start and the end.</li>
+<li><b>Two ways to shoot up</b> (<a href="A_05_integrals_and_logarithm.html#infinite">A5</a>): near $x = 0$, the area under $\frac{1}{\sqrt x}$ is finite, and the area under $\frac1x$ is not.</li>
+<li><b>The path of a ray</b> (<a href="A_19_light_in_one_plane.html#4">A19</a>): with $u = \frac1r$ and the angle $\phi$ around the hole, $u'^2 = \frac{1}{b^2} - u^2 + u^3$. A straight line turns by 180° around the center. What is more than that is bending.</li>
+<li><b>The closest point</b> (<a href="A_21_halving_and_newton.html#2">A21</a>): a ray with $b = 3$ comes as close as $r = 2.2267$. There $u' = 0$. (Lengths are in units of $r_s$.)</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> An area is a weighted sum of a few heights: Simpson's rule takes the start, the middle and the end with the weights 1, 4, 1, Gauss also chooses the places and is exact with half as many looks, and both need a smooth curve, so if the curve shoots up at one end, first change the variable until it does not.
+</div>
+
+<h2 id="1">1. Two ways to cut</h2>
+
+<p>We practice with an area that we already know. The curve $\sin x$ from $0$ to $\pi$ is one hill, and by lesson A5 the area under it is exactly <b>2</b>. So we can always see how wrong we are.</p>
+<p>Cut the hill into two strips. Each is $\frac\pi2 = 1.5708$ wide. Now there are two simple ways to go on:</p>
+<ul>
+<li><b>Look at the middle of each strip.</b> The heights are $\sin45° = 0.7071$ and $\sin135° = 0.7071$. The strips are rectangles:
+$$1.5708\cdot0.7071 + 1.5708\cdot0.7071 = 2.2214.$$</li>
+<li><b>Look at the edges.</b> The heights there are 0, 1 and 0. Connect them with straight lines. Each strip becomes a shape with a sloped top (a <b>trapezoid</b>), and its area is the width times the average of the two heights:
+$$1.5708\cdot\tfrac{0 + 1}{2} + 1.5708\cdot\tfrac{1 + 0}{2} = 1.5708.$$</li>
+</ul>
+<p>The first one is too large by 0.221. The second one is too small by 0.429. We call each height that we calculate a <b>look</b>. Looks are what costs time, so from now on we count them.</p>
+
+<figure>
+<div class="svgfig" id="cutBox"><svg id="cutFig" role="img" aria-label="The hill of the sine from 0 to pi, twice. Left: two rectangles with the height of the curve in their middles, area 2.221. Right: two triangles under the curve, area 1.571."></svg></div>
+<figcaption>Figure 1. The hill with two strips. Left: the height from the middle. The rectangles stick out on the sides (red), and a bit of the hill is missing in the center (purple). Right: straight lines between the edges. They cut off a part of the hill everywhere.</figcaption>
+</figure>
+
+<h2 id="2">2. Two wrong answers make a right one</h2>
+
+<p>One way gives too much, the other one too little. Is there a pattern? Take the simplest curve that bends, $x^2$ from $-1$ to $1$. Use only one strip, which is 2 wide. The true area is $\left[\frac{x^3}{3}\right]_{-1}^{1} = \frac13 + \frac13 = \frac23$.</p>
+<ul>
+<li>Middle: the height at $0$ is $0$. The area is $2\cdot0 = 0$. Error: $-\frac23$.</li>
+<li>Edges: both heights are 1. The area is $2\cdot1 = 2$. Error: $+\frac43$.</li>
+</ul>
+<p>The second error is <b>exactly twice as large, and it goes the other way</b>. So take the middle twice and the edges once. Then the errors cancel: $2\cdot\left(-\frac23\right) + \frac43 = 0$. We have added three areas, so we divide by 3:</p>
+$$\frac{2\cdot0 + 2}{3} = \frac23. \quad\text{Exactly right.}$$
+
+<figure>
+<div class="svgfig" id="parBox"><svg id="parFig" role="img" aria-label="The parabola x squared from minus 1 to 1, three times. Left: the middle gives a strip of height 0, all of the area is missing. Middle: the edges give a strip of height 1, too much by four thirds. Right: one third of the sum of two and one, two thirds, is exact."></svg></div>
+<figcaption>Figure 2. Left: with the height from the middle, the whole area of $\frac23$ is missing (purple). Center: with the edges, there is $\frac43$ too much (red). Right: the mix of two parts and one part has the height $\frac13$ and the right area.</figcaption>
+</figure>
+
+<p>Now the same for the hill. The middles gave 2.22144, the edges gave 1.57080:</p>
+$$\frac{2\cdot2.22144 + 1.57080}{3} = 2.00456.$$
+<p>The errors were 0.22 and 0.43, and now it is <b>0.005</b>. We did not look at a single new place. We only mixed two bad answers.</p>
+
+<h3 id="simpson">1, 4, 1</h3>
+<p>Let us write this mix for one strip of the width $w$, with the heights $l$ on the left, $m$ in the middle and $r$ on the right. The middle gives $w\,m$. The edges give $w\,\frac{l + r}{2}$. So</p>
+<div class="eqbox">
+$$\frac{2\,w\,m + w\,\frac{l + r}{2}}{3} = \frac w6\,\big(l + 4\,m + r\big).$$
+</div>
+<p>This is <b>Simpson's rule</b>. It is an average of three heights, and the middle counts four times. You can also see it in another way: through three points goes exactly one parabola, and this is the area under that parabola.</p>
+<p>There is a gift in it. The rule is exact for $x^2$. But it is also exact for $x^3$: on $-1$ to $1$, the left half of $x^3$ is negative, the right half is positive, and both the true area and the rule say 0. So it is right for every curve that is made of $1$, $x$, $x^2$ and $x^3$.</p>
+
+<figure>
+<div class="svgfig" id="simBox"><svg id="simFig" role="img" aria-label="The hill of the sine with parabolas. Left: one parabola through three points, area 2.094. Right: two parabolas through five points, area 2.0046. They can hardly be told apart from the sine."></svg></div>
+<figcaption>Figure 3. The hill with Simpson's rule. Left: one strip, 3 looks. The dashed parabola is a little too fat, and its area is 2.094. Right: two strips, 5 looks. You can no longer see the difference. The area is 2.0046.</figcaption>
+</figure>
+
+<p>And the barrel? Think of it as a pile of thin round slices. The volume is the sum of their areas, all the way up. Let it be 90 cm high, with the radius 30 cm at both ends and 40 cm in the middle:</p>
+<ul>
+<li>bottom and top: $\pi\cdot30^2 = 2827\ \text{cm}^2$,</li>
+<li>middle: $\pi\cdot40^2 = 5027\ \text{cm}^2$,</li>
+<li>Simpson: $\frac{90}{6}\,(2827 + 4\cdot5027 + 2827) \approx 386{,}000\ \text{cm}^3$. This is 386 liters.</li>
+</ul>
+<p>If the side of the barrel is a parabola, the exact volume is 383 liters. Three numbers, and the error is 1%. In German, this rule is still called "Kepler's barrel rule". (Thomas Simpson lived a hundred years later.)</p>
+
+<figure>
+<div class="svgfig" id="barBox"><svg id="barFig" role="img" aria-label="Left: a barrel, 90 cm high, with the radius 30 cm at the ends and 40 cm in the middle. Right: the area of the slice at each height, with the three looks."></svg></div>
+<figcaption>Figure 4. Left: the barrel from the side, to scale, with its three slices. Right: the area of the slice at each height. The volume is the area under this curve, and the dots are the three looks.</figcaption>
+</figure>
+
+<h2 id="3">3. How fast does it get better?</h2>
+
+<p>Cut the hill into more and more strips, and write down only the errors:</p>
+<div class="tablewrap"><table>
+<tr><th>Strips</th><th>Middle</th><th>Edges</th><th>Simpson</th></tr>
+<tr><td>1</td><td>+1.142</td><td>−2.000</td><td>+0.094</td></tr>
+<tr><td>2</td><td>+0.221</td><td>−0.429</td><td>+0.0046</td></tr>
+<tr><td>4</td><td>+0.052</td><td>−0.104</td><td>+0.00027</td></tr>
+<tr><td>8</td><td>+0.013</td><td>−0.026</td><td>+0.000017</td></tr>
+</table></div>
+<p>Go down a column. With twice as many strips, the error of the first two becomes about <b>4 times</b> smaller, and Simpson's about <b>16 times</b>. (And you see it again: "edges" is about twice as wrong as "middle", with the other sign.)</p>
+<p>Why 4? Look at the small piece between the curve and the straight line in one strip. Make the strip half as wide. The bow of the curve is then only a quarter as high. Half as wide and a quarter as high is an eighth of the area. But now there are twice as many strips. Two times one eighth is a <b>quarter</b>.</p>
+
+<figure>
+<div class="svgfig" id="sliBox"><svg id="sliFig" role="img" aria-label="A bow over a straight line. Left: one strip, the area between is 1. Right: two strips of half the width, each area between is one eighth."></svg></div>
+<figcaption>Figure 5. Left: one strip. The purple area between the curve and the straight line is missing. Right: two strips. Each purple area is half as wide and a quarter as high, so it is one eighth. Together they are a quarter.</figcaption>
+</figure>
+
+<p>With Simpson's rule, $x^2$ and $x^3$ are already right. The first part that it gets wrong is $x^4$. By the same thinking, half as wide means $\frac{1}{32}$ of the error in each strip, and with twice as many strips it is $\frac{1}{16}$.</p>
+
+<h3 id="error">How wrong am I, if I do not know the answer?</h3>
+<p>In real life nobody tells you the true value. But you can calculate twice and compare. With the middles, two strips gave 2.2214 and four strips gave 2.0523. If each doubling makes the error 4 times smaller, the first error is 4 parts and the second one is 1 part. So the change between the two answers is 3 parts:</p>
+$$2.2214 - 2.0523 = 0.1691 = 3\text{ parts}, \qquad 1\text{ part} = 0.056.$$
+<p>So the second answer should still be wrong by about 0.056. The truth is 0.052. Very good, and we did not use the true value anywhere. You can even subtract it: $2.0523 - 0.056 = 1.996$, which is better than both.</p>
+<div class="callout">
+<b>Always do this.</b> Calculate once with $n$ strips and once with $2n$. If the two answers agree in the digits that you need, you are done. If they do not, believe neither of them.
+</div>
+
+<h2 id="4">4. Where should you look?</h2>
+
+<p>So far the places were given: the start, the middle, the end. What if you may choose them? Carl Friedrich Gauss asked this in 1814. Look at the strip from $-1$ to $1$, and allow only <b>two looks</b>. Where are the best two places?</p>
+
+<h3 id="two">Two looks</h3>
+<p>It should not matter which side is left and which is right. So put them at $-p$ and $+p$, with the same weight $W$ for both. We want the rule to be exact for as many simple curves as possible:</p>
+<ul>
+<li>$f = 1$: the true area is 2. The rule gives $W + W$. So $W = 1$.</li>
+<li>$f = x$: the true area is 0. The rule gives $-p + p = 0$. Right for every $p$.</li>
+<li>$f = x^2$: the true area is $\frac23$. The rule gives $p^2 + p^2 = 2p^2$. So $p^2 = \frac13$, and
+$$p = \frac{1}{\sqrt3} = 0.5774.$$</li>
+<li>$f = x^3$: the true area is 0. The rule gives $-p^3 + p^3 = 0$. Right again, for free.</li>
+</ul>
+<p>Two looks are exact for $1$, $x$, $x^2$ and $x^3$. Simpson's rule needs <b>three</b> looks for the same. The reason is simple. Two looks have four numbers that you can choose: two places and two weights. With four numbers you can fulfill four wishes.</p>
+
+<figure>
+<div class="svgfig" id="twoBox"><svg id="twoFig" role="img" aria-label="The curves x squared, x cubed and x to the fourth from minus 1 to 1, each with two looks at plus and minus 0.577 and two bars of the width 1. The areas are right for the first two and too small for the third."></svg></div>
+<figcaption>Figure 6. The two places ±0.577, and a bar of the width 1 for each. Left: $x^2$. The bars have the area 0.667, exactly right. Center: $x^3$. One bar is negative, the sum is 0. Right: $x^4$ is too much for two looks. They find 0.222 instead of 0.4.</figcaption>
+</figure>
+
+<h3 id="three">Three looks</h3>
+<p>Now one look in the middle with the weight $V$, and two at $\pm p$ with the weight $W$. All the odd powers are right by themselves. Three wishes are left:</p>
+<ul>
+<li>$1$: $V + 2W = 2$,</li>
+<li>$x^2$: $2W\,p^2 = \frac23$,</li>
+<li>$x^4$: $2W\,p^4 = \frac25$.</li>
+</ul>
+<p>Divide the third line by the second one: $p^2 = \frac25\cdot\frac32 = \frac35$, so $p = 0.7746$. Then the second line gives $W = \frac{1}{3}\cdot\frac53 = \frac59$, and the first one $V = 2 - \frac{10}{9} = \frac89$. Three looks are exact up to $x^5$.</p>
+<p>Use it for the hill. It goes from 0 to 3.1416, so the middle is at 1.5708, and half of the width is also 1.5708. All places and weights are multiplied by this half width:</p>
+<div class="tablewrap"><table>
+<tr><th>Place</th><th>Height $\sin x$</th><th>Weight</th><th>Weight · height</th></tr>
+<tr><td>$1.5708 - 0.7746\cdot1.5708 = 0.3541$</td><td>0.3467</td><td>$\frac59$</td><td>0.1926</td></tr>
+<tr><td>$1.5708$</td><td>1</td><td>$\frac89$</td><td>0.8889</td></tr>
+<tr><td>$1.5708 + 0.7746\cdot1.5708 = 2.7875$</td><td>0.3467</td><td>$\frac59$</td><td>0.1926</td></tr>
+</table></div>
+<p>The sum is 1.2741, and $1.5708\cdot1.2741 = \mathbf{2.0014}$. With the same three looks, Simpson's rule gave 2.094.</p>
+
+<figure>
+<div class="svgfig" id="thrBox"><svg id="thrFig" role="img" aria-label="Left: the hill of the sine with three looks at 0.354, 1.571 and 2.788. Right: three bars with these heights and the widths five ninths, eight ninths and five ninths of 1.571. Their area is 2.0014."></svg></div>
+<figcaption>Figure 7. Left: the three places for the hill. Right: each height becomes a bar, and the weight is its width. All three together are as wide as the hill, and their area is 2.0014.</figcaption>
+</figure>
+
+<p>In this way, $n$ looks are exact up to the power $2n - 1$. This is called <b>Gauss quadrature</b> ("quadrature" is an old word for finding an area). Nobody calculates the places by hand. You copy them from a table. For five looks, and for an interval from 0 to 1:</p>
+<div class="tablewrap"><table>
+<tr><th>Place</th><td>0.0469101</td><td>0.2307653</td><td>0.5</td><td>0.7692347</td><td>0.9530899</td></tr>
+<tr><th>Weight</th><td>0.1184634</td><td>0.2393143</td><td>0.2844444</td><td>0.2393143</td><td>0.1184634</td></tr>
+</table></div>
+<p>The weights add up to 1, so it is an average. Multiply it by the width of your interval, and you have the area. Here are the errors for the hill, with the same number of looks for everybody:</p>
+<div class="tablewrap"><table>
+<tr><th>Looks</th><th>Middle</th><th>Simpson</th><th>Gauss</th></tr>
+<tr><td>3</td><td>0.094</td><td>0.094</td><td>0.0014</td></tr>
+<tr><td>5</td><td>0.033</td><td>0.0046</td><td>0.00000011</td></tr>
+<tr><td>7</td><td>0.017</td><td>0.00086</td><td>0.0000000000018</td></tr>
+</table></div>
+
+<figure>
+<div class="svgfig" id="errBox"><svg id="errFig" role="img" aria-label="The errors against the number of looks on a logarithmic scale. Middle goes down slowly, Simpson faster, and Gauss falls off a cliff."></svg></div>
+<figcaption>Figure 8. The errors for the hill. Each line of the paper is 100 times less than the one above. Below the dashed line, a 32-bit number cannot show the difference.</figcaption>
+</figure>
+
+<p>Try the rules on four curves. The last two are nasty, and the next sections are about them.</p>
+<figure>
+<div class="svgfig" id="labBox"><svg id="labFig" role="img" aria-label="A curve that can be chosen, with the looks of a rule that can be chosen and the area that the rule finds."></svg></div>
+<div class="ctl">
+  <span class="ctl-l">curve</span>
+  <button id="labC0" type="button">the hill</button>
+  <button id="labC1" type="button">4/(1 + x²)</button>
+  <button id="labC2" type="button">1/√x</button>
+  <button id="labC3" type="button">a jump</button>
+</div>
+<div class="ctl">
+  <span class="ctl-l">rule</span>
+  <button id="labR0" type="button">middle</button>
+  <button id="labR1" type="button">edges</button>
+  <button id="labR2" type="button">Simpson</button>
+  <button id="labR3" type="button">Gauss</button>
+  <label>looks <input id="labN" type="range" min="1" max="15" step="1" value="5"> <b id="labNOut"></b></label>
+</div>
+<div class="panel" id="labRead"></div>
+<figcaption>Figure 9. Four curves and four rules. The dots are the looks, and the orange area is what the rule finds. For Gauss, the area is drawn with one bar for each look, as in figure 7.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Choose $\frac{4}{1 + x^2}$. Its area is exactly $\pi$. How many looks do you need with Gauss for 3.14159?</li>
+<li>Choose $\frac{1}{\sqrt x}$ and add looks. Every rule is slow now, even Gauss. "Edges" and "Simpson" find an infinite area, because they look at the place 0, where the curve is infinitely high.</li>
+</ol>
+
+<h2 id="5">5. A curve that shoots up</h2>
+
+<p>All this worked because the hill is smooth. Now take $\frac{1}{\sqrt x}$ from 0 to 1. At 0 it is infinitely high, but its area is finite: $\big[2\sqrt x\big]_0^1 = 2$ (lesson A5). The rule with the middles never looks at 0, so it can be used. Try 4 strips, each 0.25 wide:</p>
+<div class="tablewrap"><table>
+<tr><th>Strip</th><td>0 to 0.25</td><td>0.25 to 0.5</td><td>0.5 to 0.75</td><td>0.75 to 1</td><th>Sum</th></tr>
+<tr><th>Rectangle</th><td><b>0.707</b></td><td>0.408</td><td>0.316</td><td>0.267</td><td>1.699</td></tr>
+<tr><th>True area</th><td><b>1</b></td><td>0.414</td><td>0.318</td><td>0.268</td><td>2</td></tr>
+</table></div>
+<p>Three strips are fine. The first one is a disaster. And thinner strips do not help it. Say the first strip has the width $w$. Its true area is $2\sqrt w$. The middle is at $\frac w2$, so the rectangle is $\frac{w}{\sqrt{w/2}} = 1.414\sqrt w$. This is always <b>29% too little</b>, no matter how thin the strip is.</p>
+<p>The strip itself gets smaller, of course, but slowly, like $\sqrt w$. With 1000 strips, 0.019 is still missing. For one more digit you need 100 times as many strips.</p>
+
+<h3 id="stretch">Stretch the bad end</h3>
+<p>The remedy is a substitution (lesson A5). Use a new variable $s$ with $x = s^2$. Three things change:</p>
+<ul>
+<li>the function: $\frac{1}{\sqrt x} = \frac1s$,</li>
+<li>the piece: $\dd x = 2s\,\dd s$,</li>
+<li>the start and the end: $0$ and $1$ stay $0$ and $1$.</li>
+</ul>
+$$\int_0^1\frac{\dd x}{\sqrt x} = \int_0^1\frac1s\cdot2s\,\dd s = \int_0^1 2\,\dd s = 2.$$
+<p>The $s$ has canceled. The curve that shot up to infinity has become a <b>flat line</b>. One single look is enough.</p>
+<p>What happened? Take even steps in $s$: 0, 0.25, 0.5, 0.75, 1. In $x$ these are the places 0, 0.0625, 0.25, 0.5625, 1. They crowd together at 0, where the curve is wild. So the substitution sends most of the looks to the place where they are needed.</p>
+
+<figure>
+<div class="svgfig" id="rooBox"><svg id="rooFig" role="img" aria-label="Left: one over the root of x with four rectangles. The first one misses a large part of the area. Right: the same area with the variable s, a flat line at the height 2, cut at the same four pieces."></svg></div>
+<figcaption>Figure 10. Left: the curve with four strips. In the first one, a part of 0.293 is missing (purple), and it goes up without end. Right: the same area after the substitution. Nothing is left that could go wrong.</figcaption>
+</figure>
+
+<h3 id="horizon">How far is the horizon?</h3>
+<p>Here is a real one. You hang on a rope at $r = 2$. How long must the rope be to reach the horizon at $r = 1$? By lesson A14 we have to add up</p>
+$$\int_1^2\frac{\dd r}{\sqrt{1 - 1/r}},$$
+<p>and at $r = 1$ we divide by zero. Use $r = 1 + s^2$, so that $s = 0$ is the horizon. Then</p>
+$$1 - \frac1r = \frac{r - 1}{r} = \frac{s^2}{1 + s^2}, \qquad \frac{1}{\sqrt{1 - 1/r}} = \frac{\sqrt{1 + s^2}}{s}, \qquad \dd r = 2s\,\dd s.$$
+<p>The $s$ cancels again:</p>
+$$\int_1^2\frac{\dd r}{\sqrt{1 - 1/r}} = \int_0^1 2\sqrt{1 + s^2}\;\dd s.$$
+<p>This is a tame curve, and Simpson's rule can do it on paper. At $s = 0$, $\frac12$ and $1$ it has the heights $2$, $2\sqrt{1.25} = 2.2361$ and $2\sqrt2 = 2.8284$:</p>
+$$\tfrac16\,(2 + 4\cdot2.2361 + 2.8284) = \tfrac{13.7728}{6} = 2.2955.$$
+<p>The exact value is <b>2.2956</b>. So three looks by hand are right to four digits. A computer with 1000 strips and without the substitution finds 2.276.</p>
+
+<figure>
+<div class="svgfig" id="horBox"><svg id="horFig" role="img" aria-label="Left: the distance per step of r between 1 and 2. It shoots up at the horizon. Right: the same area with the variable s. The curve rises gently from 2 to 2.83, with three looks."></svg></div>
+<figcaption>Figure 11. The same distance in two pictures. Left: over $r$. At the horizon the curve has no end. Right: over $s$, with the three looks. Both areas are 2.2956.</figcaption>
+</figure>
+
+<div class="callout">
+<b>The recipe.</b> Does the curve go up like $\frac{1}{\sqrt{\text{distance to the end}}}$? Then call this distance $s^2$. The $2s$ of the new piece cancels the root. And if the <i>way</i> is infinitely long, use a variable that is not: $u = \frac1r$ brings infinity to $u = 0$.
+</div>
+
+<h2 id="6">6. How much does a ray bend?</h2>
+
+<h3 id="sum">The sum</h3>
+<p>A ray of light comes from far away with $b = 3$. It passes the black hole and leaves. By how much is it bent? We can follow it step by step, as in lesson A19. But we only want one number, and for this there is a sum.</p>
+<p>Lesson A19 says how fast $u$ changes: $u' = \sqrt{\frac{1}{b^2} - u^2 + u^3}$ for each radian. Turn it around. To change $u$ by the small piece $\dd u$, the ray needs the angle</p>
+$$\dd\phi = \frac{\dd u}{u'} = \frac{\dd u}{\sqrt{\frac{1}{b^2} - u^2 + u^3}}.$$
+<p>Add up these angles from $u = 0$ (infinitely far away) to the closest point. Lesson A21 found it at $r = 2.2267$, so at</p>
+$$u_0 = \frac{1}{2.2267} = 0.4491.$$
+<p>The way out is the mirror image of the way in. So the ray turns around the hole by <b>twice</b> this area. A straight line turns by 180°. The rest is bending:</p>
+<div class="eqbox">
+$$\text{bending} = 2\int_0^{u_0}\frac{\dd u}{\sqrt{\frac{1}{b^2} - u^2 + u^3}} - 180°.$$
+</div>
+
+<figure>
+<div class="svgfig" id="turBox"><svg id="turFig" role="img" aria-label="Left: the ray with b = 3, to scale. From far away to the closest point it turns by 139.3 degrees around the hole. Right: the angle per step of u. The curve shoots up at u = 0.449."></svg></div>
+<figcaption>Figure 12. Left: the ray with $b = 3$, to scale. It comes from the left, and until the closest point it turns by 139.3° around the hole. Right: this angle as an area. At the end the curve goes up without limit.</figcaption>
+</figure>
+
+<h3 id="strips">1000 strips are not enough</h3>
+<p>At the closest point $u'$ is 0, and we divide by it. So the curve shoots up there. The right answer is a bending of <b>98.51°</b>. This is what the rule with the middles finds:</p>
+<div class="tablewrap"><table>
+<tr><th>Strips</th><td>10</td><td>100</td><td>1000</td><td>10 000</td><td>1 000 000</td></tr>
+<tr><th>Bending</th><td>71.31°</td><td>89.93°</td><td>95.80°</td><td>97.66°</td><td>98.43°</td></tr>
+<tr><th>Missing</th><td>27.2°</td><td>8.6°</td><td>2.7°</td><td>0.86°</td><td>0.086°</td></tr>
+</table></div>
+<p>It is the disease of section 5: 100 times as many strips for one more digit. For an error of 0.01° you would need more than 70 million.</p>
+
+<h3 id="smooth">Five looks are enough</h3>
+<p>We know the medicine. But first we have to find the bad part under the root. At the closest point the root is zero, so $\frac{1}{b^2} = u_0^2 - u_0^3$. Put this in:</p>
+$$\frac{1}{b^2} - u^2 + u^3 = (u_0^2 - u^2) - (u_0^3 - u^3).$$
+<p>Both brackets contain $u_0 - u$. For the squares it is $u_0^2 - u^2 = (u_0 - u)(u_0 + u)$. For the cubes it is $u_0^3 - u^3 = (u_0 - u)(u_0^2 + u_0u + u^2)$. (Test it with 3 and 2: $27 - 8 = 19$, and $1\cdot(9 + 6 + 4) = 19$.) So</p>
+$$\frac{1}{b^2} - u^2 + u^3 = (u_0 - u)\cdot q, \qquad q = u_0 + u - u_0^2 - u_0u - u^2.$$
+<p>The bad part is $u_0 - u$, the distance to the end. By the recipe we call it $s^2$, and we add a factor $u_0$, so that $s$ runs from 0 to 1:</p>
+$$u = u_0\,(1 - s^2), \qquad u_0 - u = u_0s^2, \qquad \text{the piece: } 2u_0\,s\,\dd s.$$
+<p>$s = 0$ is the closest point, and $s = 1$ is infinitely far away. Now put everything together, and the $s$ cancels:</p>
+<div class="eqbox">
+$$\dd\phi = \frac{2u_0\,s\,\dd s}{\sqrt{u_0s^2\cdot q}} = 2\sqrt{\frac{u_0}{q}}\;\dd s.$$
+</div>
+<p>Look at the heights of this new curve for $b = 3$:</p>
+<div class="tablewrap"><table>
+<tr><th>$s$</th><th>$u$</th><th>Distance $r$</th><th>$q$</th><th>Height $2\sqrt{u_0/q}$</th></tr>
+<tr><td>0</td><td>0.4491</td><td>2.227</td><td>0.2931</td><td>2.4755</td></tr>
+<tr><td>0.5</td><td>0.3368</td><td>2.969</td><td>0.3195</td><td>2.3711</td></tr>
+<tr><td>1</td><td>0</td><td>infinite</td><td>0.2474</td><td>2.6946</td></tr>
+</table></div>
+<p>It is almost flat! Three looks are enough for Simpson's rule:</p>
+$$\tfrac16\,(2.4755 + 4\cdot2.3711 + 2.6946) = 2.4424\ \text{radians} = 139.94°.$$
+<p>Twice this, minus 180°, is <b>99.9°</b>. This is 1.4° too much. So we have just beaten a computer with 1000 strips, and we did it by hand.</p>
+<p>With the five looks of Gauss from section 4, the result is <b>98.512°</b>. The exact value is 98.514°.</p>
+
+<figure>
+<div class="svgfig" id="smoBox"><svg id="smoFig" role="img" aria-label="Left: the new curve over s from 0 to 1, between 2.37 and 2.69, with the five looks of Gauss. Right: where these five looks are on the ray."></svg></div>
+<figcaption>Figure 13. Left: the same area over $s$. The dots are the five looks of Gauss. Right: the places of these looks on the ray. Four of them are near the hole, where the bending happens. The fifth is at $r = 24$, outside of the picture.</figcaption>
+</figure>
+
+<figure>
+<div class="svgfig" id="misBox"><svg id="misFig" role="img" aria-label="The error of the bending against the number of looks, both on logarithmic scales. Plain strips go down slowly to 0.086 degrees at a million. With the substitution, middles are much better, and Gauss reaches 0.001 degrees with five looks."></svg></div>
+<figcaption>Figure 14. The error of the bending for $b = 3$. Each line of the paper is 10 times more or less than the next one, in both directions. Without the substitution, a million looks are worse than four looks of Gauss with it.</figcaption>
+</figure>
+
+<h3 id="edge">Close to the shadow</h3>
+<p>How long does this go well? Here are five looks for rays that come closer and closer to the edge of the shadow at $b = 2.5981$:</p>
+<div class="tablewrap"><table>
+<tr><th>$b$</th><td>8</td><td>4</td><td>3</td><td>2.7</td><td>2.6</td><td>2.5981</td></tr>
+<tr><th>Bending</th><td>17.8°</td><td>49.2°</td><td>98.5°</td><td>167.3°</td><td>390.2°</td><td>642°</td></tr>
+<tr><th>Error</th><td>0.0004°</td><td>0.0007°</td><td>0.0014°</td><td>0.0016°</td><td>0.24°</td><td>9.5°</td></tr>
+</table></div>
+<p>Only the very last rays are bad. At the closest point we have $q = 2u_0 - 3u_0^2$, and this is zero for $u_0 = \frac23$, which is $r = 1.5$, the photon sphere. Then the height near $s = 0$ grows like $\frac1s$. This is the other kind of infinity from lesson A5, and no substitution can make its area finite. It really is infinite: such a ray circles forever (lesson <a href="A_16_valley_and_hilltop.html#edge">A16</a>).</p>
+
+<figure>
+<div class="svgfig" id="benBox"><svg id="benFig" role="img" aria-label="Left: a ray with the chosen impact parameter. Right: the smooth curve over s with the chosen number of looks of Gauss, drawn as bars."></svg></div>
+<div class="ctl">
+  <label>impact parameter $b$ <input id="benB" type="range" min="2.6" max="6" step="0.01" value="3"> <b id="benBOut"></b></label>
+  <label>looks <input id="benN" type="range" min="1" max="10" step="1" value="5"> <b id="benNOut"></b></label>
+</div>
+<div class="panel" id="benRead"></div>
+<figcaption>Figure 15. Left: the ray, to scale. Right: the curve over $s$ and the bars of Gauss. The ray on the left is traced with thousands of small steps. The number on the right comes from the bars.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Leave $b$ at 3 and take one look, then two, then three. Watch the error.</li>
+<li>Use five looks and move $b$ down to 2.6. The curve grows a horn at $s = 0$, and the error grows with it.</li>
+</ol>
+
+<h3 id="sky">A black hole without a single step</h3>
+<p>For a picture, we need one small change. The camera is not infinitely far away. It is at $r = 10$, say, so at $u = 0.1$. Then the way in does not begin at $u = 0$ but at 0.1. In $s$, this is the place</p>
+$$s_1 = \sqrt{1 - \frac{u}{u_0}}.$$
+<p>So the ray turns by the area from 0 to $s_1$ (camera to the closest point) plus the area from 0 to 1 (closest point to the sky).</p>
+<p>An example: the ray starts 20° away from the direction to the hole. As in lesson <a href="A_19_light_in_one_plane.html#6">A19</a>, this gives $\frac{1}{b^2} = \frac{1}{r^2\sin^2\alpha} - \frac{1}{r^3} = 0.0845$, so $b = 3.44$, and it comes as close as 2.74. The two areas together are 227.1°. A straight line would turn by $180° - 20° = 160°$. So this pixel sees the sky from a direction that is bent by <b>67.1°</b>.</p>
+<p>Do this for every pixel. Each one needs the closest point (about five rounds of Newton) and two times five looks. Nothing is traced:</p>
+<figure>
+<canvas id="skyCanvas" width="960" height="540" role="img" aria-label="A black hole in front of a sky with a colored grid. The grid is bent around the shadow. The picture is calculated with a few looks per pixel." style="display:block;width:100%;height:auto;border-radius:8px"></canvas>
+<div class="ctl">
+  <label>looks <input id="skyN" type="range" min="1" max="10" step="1" value="5"> <b id="skyNOut"></b></label>
+  <label>camera distance <input id="skyR" type="range" min="6" max="30" step="0.5" value="10"> <b id="skyROut"></b></label>
+</div>
+<div class="panel" id="skyRead"></div>
+<figcaption>Figure 16. A black hole in front of a sky with tiles (15° wide). Each pixel is two sums. The tile straight behind the hole is pulled into a ring. Take one look: the picture still looks like a black hole, but the tiles are at the wrong place. From three looks on, you do not see a change.</figcaption>
+</figure>
+<p>This is a very fast way to draw the sky behind a black hole. It has one weakness: it only knows where the ray ends. If there is a disk or a planet on the way, we have to know where the ray <i>passes</i>, and then we need steps again. The next lessons are about them. (Only for a thin disk there is another way. At the end of the chapter, lesson <a href="A_36_sky_without_steps.html#9">A36</a> jumps right onto it.)</p>
+
+<h2 id="7">7. When being clever does not help</h2>
+
+<p>Simpson and Gauss are good because they guess: "between my looks, the curve goes on smoothly." What if it does not? Take a curve that is 1 up to $x = 0.3$ and 0 after that, like the light along a line that leaves a bright disk. The true area is 0.3:</p>
+<div class="tablewrap"><table>
+<tr><th>Looks</th><th>Middle</th><th>Simpson</th><th>Gauss</th></tr>
+<tr><td>3</td><td>0.333</td><td>0.167</td><td>0.278</td></tr>
+<tr><td>5</td><td>0.200</td><td>0.417</td><td>0.358</td></tr>
+<tr><td>8 or 9</td><td>0.250</td><td>0.292</td><td>0.319</td></tr>
+</table></div>
+<p>All three are bad, and nobody is the best. Why? The looks with the middles of 4 strips are at 0.125, 0.375, 0.625 and 0.875. The first one sees 1, the others see 0, so the answer is 0.25. And it is 0.25 for <b>every</b> edge between 0.125 and 0.375. The looks cannot know where the jump is.</p>
+
+<figure>
+<div class="svgfig" id="jumBox"><svg id="jumFig" role="img" aria-label="Left: a curve that is 1 up to 0.3 and then 0, with four looks. Any edge between 0.125 and 0.375 gives the same answer. Right: the same with the cut at the jump: one look on each side is exact."></svg></div>
+<figcaption>Figure 17. Left: four looks. The edge could be anywhere in the red area, and they would see the same. Right: if you know the edge, cut there. Then each side is smooth, and one look on each side is exact.</figcaption>
+</figure>
+
+<p>Two things help:</p>
+<ul>
+<li><b>Cut at the jump.</b> If you know where it is, make two sums, one for each side. Lesson A21 finds such a place with a few halvings.</li>
+<li><b>Shift the looks at random.</b> If you do not know it, use even strips, but begin each time at another place. Each answer is still wrong, but the <b>average</b> of many is right. This is why a march through clouds uses simple, even steps and a random start (lessons <a href="C_06_volumetric_disk.html#4">C6</a> and <a href="C_15_blue_noise.html#2">C15</a>).</li>
+</ul>
+<div class="callout">
+<b>And sums over many directions?</b> A pixel is not a line but a small area. Five looks from left to right and five from top to bottom are $5\cdot5 = 25$. With the time as a third direction (motion blur) it is 125, and with a lens 3125. Here random places win, because their error depends only on the number of looks and not on the number of directions. Films are rendered like this. Lesson <a href="C_13_smooth_edges.html#1">C13</a> does this for the pixel, with one new place in each frame.
+</div>
+
+<h2 id="8">8. In a shader</h2>
+
+<p>The table of Gauss is two small arrays, and the rule is a loop over them. <code>ClosestPoint</code> is the function from lesson A21:</p>
+<div class="codefile">Bending.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// Gauss: five places between 0 and 1, and their weights. The weights add up to 1.
+static const float kPlace[5] = { 0.0469101, 0.2307653, 0.5, 0.7692347, 0.9530899 };
+static const float kWeight[5] = { 0.1184634, 0.2393143, 0.2844444, 0.2393143, 0.1184634 };
+
+// The distance from the horizon to r, measured with a rope. r is at least 1, in units of rs.
+float DistanceFromHorizon(float r)
+{
+    float end = sqrt(r - 1.0); // r = 1 + s * s
+    float sum = 0.0;
+    for (int i = 0; i &lt; 5; i++)
+    {
+        float s = end * kPlace[i];
+        sum += kWeight[i] * 2.0 * sqrt(1.0 + s * s);
+    }
+    return sum * end;
+}
+
+// How far a ray turns around the hole between the distance 1 / u and its closest point 1 / top.
+// In radians. u = 0 is infinitely far away.
+float TurnToClosest(float u, float top)
+{
+    float end = sqrt(saturate(1.0 - u / top));
+    float sum = 0.0;
+    for (int i = 0; i &lt; 5; i++)
+    {
+        float s = end * kPlace[i];
+        float v = top * (1.0 - s * s);
+        float q = top + v - top * top - top * v - v * v;
+        sum += kWeight[i] * 2.0 * sqrt(top / q);
+    }
+    return sum * end;
+}
+
+// The bending of a ray that comes from far away and leaves again, in radians. b is at least 2.5981.
+float BendingAngle(float b)
+{
+    return 2.0 * TurnToClosest(0.0, 1.0 / ClosestPoint(b)) - 3.14159265;
+}
+
+// The direction in which a ray reaches the sky. The hole is at the origin. Units of rs.
+// For a camera outside of 1.5 and a ray that starts toward the hole. Returns false if it falls in.
+bool SkyDirection(float3 cameraPos, float3 rayDirection, out float3 skyDirection)
+{
+    skyDirection = 0.0;
+    float r = length(cameraPos);
+    float3 e1 = cameraPos / r;                                   // from the hole to the camera
+    float3 side = rayDirection - dot(rayDirection, e1) * e1;     // sideways part of the ray
+    float sine = max(length(side), 1e-4);
+    float3 e2 = side / sine;
+    float u = 1.0 / r;
+    float closest = ClosestPoint(1.0 / sqrt(u * u / (sine * sine) - u * u * u));
+    if (closest == 0.0)
+    {
+        return false;
+    }
+    float top = 1.0 / closest;
+    float turn = TurnToClosest(u, top) + TurnToClosest(0.0, top);
+    skyDirection = cos(turn) * e1 + sin(turn) * e2;
+    return true;
+}</code></pre>
+<p>Look at <code>q</code>. We could also write the root of section 6 directly, and then divide by it. But close to the end, $\frac{1}{b^2} - u^2 + u^3$ is the difference of two numbers that are almost equal, and 32 bits are not enough for that (lesson A20). In <code>q</code> the small part is already gone.</p>
+<p><b>Why <code>saturate</code>?</b> If a ray starts exactly sideways, the camera itself is at the closest point, and <code>1.0 - u / top</code> should be 0. But with rounding it can be a tiny bit below 0, and the root of a negative number is NaN. In a test with 4600 distances this happened about 1000 times. <code>saturate</code> turns everything below 0 into 0.</p>
+<p><code>SkyDirection</code> is for rays that start toward the hole. For a ray that starts away from it, the part before the camera has to be taken away and not added. You find it in question 6 below.</p>
+
+<h2 id="9">9. Check yourself</h2>
+
+<p>Answer first, then open. Every solution starts with the result and then goes one step at a time.</p>
+
+<details class="worked"><summary>The area under $\frac{4}{1 + x^2}$ from 0 to 1 is exactly $\pi$. Find it with Simpson's rule, once with one strip and once with two.</summary>
+<p><b>Answer:</b> 3.1333 and 3.14157.</p>
+<p><b>The rule</b> (<a href="#simpson">section 2</a>): $\frac w6\,(l + 4m + r)$ for each strip.</p>
+<p><b>Step 1.</b> One strip, $w = 1$. The heights at 0, 0.5 and 1 are $4$, $\frac{4}{1.25} = 3.2$ and $\frac42 = 2$. So $\frac16\,(4 + 12.8 + 2) = \frac{18.8}{6} = 3.1333$.</p>
+<p><b>Step 2.</b> Two strips, $w = 0.5$. We need two new heights: at 0.25 it is $\frac{4}{1.0625} = 3.76471$, and at 0.75 it is $\frac{4}{1.5625} = 2.56$.</p>
+<p><b>Step 3.</b> Left strip: $4 + 4\cdot3.76471 + 3.2 = 22.25884$. Right strip: $3.2 + 4\cdot2.56 + 2 = 15.44$.</p>
+<p><b>Step 4.</b> $\frac{0.5}{6}\,(22.25884 + 15.44) = \frac{37.69884}{12} = 3.14157$.</p>
+<p><b>Check:</b> $\pi = 3.14159$. Five looks, and the first five digits are right.</p>
+</details>
+
+<details class="worked"><summary>Find $\ln2$, the area under $\frac1x$ from 1 to 2, with two looks of Gauss.</summary>
+<p><b>Answer:</b> 0.6923. The exact value is 0.6931.</p>
+<p><b>The rule</b> (<a href="#two">section 4</a>): the places are the middle of the interval, plus and minus 0.5774 times half of its width. Each weight is half of the width.</p>
+<p><b>Step 1.</b> The middle is 1.5, and half of the width is 0.5. The places are $1.5 - 0.28868 = 1.21132$ and $1.5 + 0.28868 = 1.78868$.</p>
+<p><b>Step 2.</b> The heights are $\frac{1}{1.21132} = 0.8255$ and $\frac{1}{1.78868} = 0.5591$.</p>
+<p><b>Step 3.</b> $0.5\cdot(0.8255 + 0.5591) = 0.6923$.</p>
+<p><b>Compare:</b> lesson A5 used four strips with the middles and found 0.691. Two looks at good places are better than four at simple ones.</p>
+</details>
+
+<details class="worked"><summary>A program uses the middles of its strips. With 50 strips it says 12.40, with 100 strips 12.10. Nobody knows the true value. What do you say?</summary>
+<p><b>Answer:</b> about 12.00.</p>
+<p><b>The rule</b> (<a href="#error">section 3</a>): with twice as many strips, the error is 4 times smaller. So the change is 3 parts, and 1 part is still missing.</p>
+<p><b>Step 1.</b> The change is $12.40 - 12.10 = 0.30$. These are 3 parts.</p>
+<p><b>Step 2.</b> One part is $0.10$. The second answer is still too large by about this.</p>
+<p><b>Step 3.</b> $12.10 - 0.10 = 12.00$.</p>
+<p><b>Careful:</b> this is only true if the error really falls by 4. Calculate with 200 strips, too. You should get about 12.025. If you do not, the curve has a jump or an end that shoots up.</p>
+</details>
+
+<details class="worked"><summary>Find $\displaystyle\int_0^1\frac{\cos x}{\sqrt x}\,\dd x$ with three looks.</summary>
+<p><b>Answer:</b> 1.805. The exact value is 1.809.</p>
+<p><b>The rule</b> (<a href="#stretch">section 5</a>): the curve shoots up at 0 like $\frac{1}{\sqrt x}$, so use $x = s^2$.</p>
+<p><b>Step 1.</b> Change the three things: $\frac{\cos x}{\sqrt x} = \frac{\cos s^2}{s}$, $\dd x = 2s\,\dd s$, and 0 and 1 stay. The $s$ cancels:</p>
+$$\int_0^1 2\cos(s^2)\,\dd s.$$
+<p><b>Step 2.</b> The heights (angles in radians): at 0 it is $2$, at $0.5$ it is $2\cos0.25 = 1.9378$, at 1 it is $2\cos1 = 1.0806$.</p>
+<p><b>Step 3.</b> Simpson: $\frac16\,(2 + 4\cdot1.9378 + 1.0806) = \frac{10.8318}{6} = 1.8053$.</p>
+<p><b>Without the substitution</b> Simpson's rule cannot even begin: at $x = 0$ the height is infinite.</p>
+</details>
+
+<details class="worked"><summary>By how much is a ray with $b = 4$ bent? Use three looks. (Lesson A21 found its closest point: $r = 3.3503$.)</summary>
+<p><b>Answer:</b> 50.4°. The exact value is 49.2°.</p>
+<p><b>The rule</b> (<a href="#smooth">section 6</a>): add up $2\sqrt{u_0/q}$ over $s$ from 0 to 1, with $u = u_0(1 - s^2)$ and $q = u_0 + u - u_0^2 - u_0u - u^2$.</p>
+<p><b>Step 1.</b> $u_0 = \frac{1}{3.3503} = 0.29848$ and $u_0^2 = 0.08909$.</p>
+<p><b>Step 2.</b> At $s = 0$, $u = u_0$: $q = 2\cdot0.29848 - 3\cdot0.08909 = 0.32969$. The height is $2\sqrt{\frac{0.29848}{0.32969}} = 1.9030$.</p>
+<p><b>Step 3.</b> At $s = 0.5$, $u = 0.75\,u_0 = 0.22386$: $q = 0.52234 - 0.08909 - 0.06682 - 0.05011 = 0.31632$. The height is $1.9428$.</p>
+<p><b>Step 4.</b> At $s = 1$, $u = 0$: $q = 0.29848 - 0.08909 = 0.20939$. The height is $2.3879$.</p>
+<p><b>Step 5.</b> Simpson: $\frac16\,(1.9030 + 4\cdot1.9428 + 2.3879) = 2.0104$ radians $= 115.2°$. Twice this is 230.4°, minus 180° is <b>50.4°</b>.</p>
+<p><b>Check</b> with the rule for weak bending, $\frac2b$: 0.5 radians $= 29°$. It is much too small so close to the hole.</p>
+</details>
+
+<details class="worked"><summary>The camera is at $r = 10$. One ray starts 20° away from the direction to the hole, another one exactly in the opposite direction. Both lie on the same bent line. By how much does the second one turn until it reaches the sky?</summary>
+<p><b>Answer:</b> by the area from the closest point to the sky, <b>minus</b> the area from the closest point to the camera.</p>
+<p><b>Step 1.</b> Follow the line from its closest point outward. In <code>TurnToClosest</code> the whole way to the sky is <code>TurnToClosest(0, top)</code>.</p>
+<p><b>Step 2.</b> The camera is on this way, at $u = 0.1$. The part up to the camera is <code>TurnToClosest(0.1, top)</code>. The ray does not need it.</p>
+<p><b>Step 3.</b> For $b = 3.44$ (the example of section 6) the two areas are 123.6° and 103.5°. The first ray turns by $123.6° + 103.5° = 227.1°$. The second one turns by $123.6° - 103.5° = 20.1°$.</p>
+<p><b>Check:</b> the second ray starts 160° away from the direction to the hole. Without the hole it would turn by $180° - 160° = 20°$. So it is bent by only 0.1°. This makes sense, because it flies away from the hole.</p>
+</details>
+
+<h2 id="10">10. Takeaways</h2>
+
+<ul>
+<li>An integral on a computer is a <b>weighted sum of looks</b>. The art is to need few of them.</li>
+<li>Middles and edges make errors with different signs. The mix is <b>Simpson's rule</b>, $\frac w6\,(l + 4m + r)$. It is exact up to $x^3$.</li>
+<li><b>Gauss</b> also chooses the places. $n$ looks are exact up to $x^{2n - 1}$. For a smooth curve, five are usually enough.</li>
+<li>Do not know the answer? Calculate with $n$ and with $2n$ and compare.</li>
+<li>If the curve goes up like $\frac{1}{\sqrt{\text{distance}}}$, call the distance $s^2$. Then the root cancels.</li>
+<li>So the total bending of a ray is a sum of five looks, and a sky behind a black hole needs <b>no steps</b> at all.</li>
+<li>Nothing helps against jumps, except to cut there or to shift the looks at random.</li>
+</ul>
+
+<p class="small">References: W. H. Press, S. A. Teukolsky, W. T. Vetterling and B. P. Flannery, <i>Numerical Recipes</i>, 3rd ed., Cambridge University Press (2007), chapter 4 (Simpson, substitutions for curves that shoot up, and Gauss). P. J. Davis and P. Rabinowitz, <i>Methods of Numerical Integration</i>, 2nd ed., Academic Press (1984). C. F. Gauss, "Methodus nova integralium valores per approximationem inveniendi", <i>Commentationes Societatis Regiae Scientiarum Gottingensis</i> 3 (1814). J. Kepler, <i>Nova stereometria doliorum vinariorum</i>, Linz (1615).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_21_halving_and_newton.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A21 — Where is it zero? Halving and Newton</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_23_odes_and_euler.html" rel="next">A23 — Differential equations and Euler's method <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/integrators.js"></script>
+<script>
+var DEG = Math.PI / 180;
+
+// ---------------------------------------------------------------- the rules
+
+// Places and weights of Gauss for n looks between 0 and 1. The places are found with Newton's method.
+function gaussTable(n) {
+  var places = [];
+  var weights = [];
+  var i;
+  var j;
+  var round;
+  for (i = n - 1; i >= 0; i--) {
+    var z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5));
+    var slope = 1;
+    for (round = 0; round < 30; round++) {
+      var before = 1;
+      var now = z;
+      for (j = 2; j <= n; j++) {
+        var next = ((2 * j - 1) * z * now - (j - 1) * before) / j;
+        before = now;
+        now = next;
+      }
+      slope = n * (z * now - before) / (z * z - 1);
+      z -= now / slope;
+    }
+    places.push(0.5 + 0.5 * z);
+    weights.push(1 / ((1 - z * z) * slope * slope));
+  }
+  return { places: places, weights: weights };
+}
+
+var GAUSS = [null];
+
+function gauss(n) {
+  while (GAUSS.length <= n) {
+    GAUSS.push(gaussTable(GAUSS.length));
+  }
+  return GAUSS[n];
+}
+
+function gaussSum(f, a, b, n) {
+  var t = gauss(n);
+  var sum = 0;
+  var i;
+  for (i = 0; i < n; i++) {
+    sum += t.weights[i] * f(a + (b - a) * t.places[i]);
+  }
+  return sum * (b - a);
+}
+
+function middleSum(f, a, b, n) {
+  var w = (b - a) / n;
+  var sum = 0;
+  var i;
+  for (i = 0; i < n; i++) {
+    sum += f(a + (i + 0.5) * w);
+  }
+  return sum * w;
+}
+
+function edgeSum(f, a, b, n) {
+  var w = (b - a) / n;
+  var sum = 0.5 * (f(a) + f(b));
+  var i;
+  for (i = 1; i < n; i++) {
+    sum += f(a + i * w);
+  }
+  return sum * w;
+}
+
+function simpsonSum(f, a, b, n) {
+  return (2 * middleSum(f, a, b, n) + edgeSum(f, a, b, n)) / 3;
+}
+
+// The parabola through three points with the same distance: l at a, m in the middle, r at b.
+function parabola(x, a, b, l, m, r) {
+  var t = (x - a) / (b - a);
+  return l * (1 - t) * (1 - 2 * t) + m * 4 * t * (1 - t) + r * t * (2 * t - 1);
+}
+
+// ---------------------------------------------------------------- the curves
+
+function hill(x) {
+  return Math.sin(x);
+}
+
+function square(x) {
+  return x * x;
+}
+
+function cube(x) {
+  return x * x * x;
+}
+
+function fourth(x) {
+  return x * x * x * x;
+}
+
+function bow(x) {
+  return 1 - x * x;
+}
+
+function witch(x) {
+  return 4 / (1 + x * x);
+}
+
+function oneOverRoot(x) {
+  return 1 / Math.sqrt(x);
+}
+
+function jump(x) {
+  return x < 0.3 ? 1 : 0;
+}
+
+function two() {
+  return 2;
+}
+
+function room(r) {
+  return 1 / Math.sqrt(1 - 1 / r);
+}
+
+function roomOfS(s) {
+  return 2 * Math.sqrt(1 + s * s);
+}
+
+// ---------------------------------------------------------------- drawing
+
+// The area between the curve f and a straight line that goes from v0 at a to v1 at b.
+// side 1: only where the curve is above the line (missing). side -1: only where the line is above the curve (too much).
+function band(svg, s, f, a, b, v0, v1, side) {
+  var top = [];
+  var bottom = [];
+  var i;
+  for (i = 0; i <= 120; i++) {
+    var x = a + (b - a) * i / 120;
+    var line = v0 + (v1 - v0) * i / 120;
+    var curve = f(x);
+    var high = side > 0 ? Math.max(curve, line) : Math.max(line, curve);
+    var low = side > 0 ? line : curve;
+    top.push([s.x(x), s.y(Math.min(high, 1e4))]);
+    bottom.push([s.x(x), s.y(Math.min(low, 1e4))]);
+  }
+  bottom.reverse();
+  fgPath(svg, top.concat(bottom), { close: true, fill: side > 0 ? 'var(--purple)' : 'var(--red)', fillOpacity: 0.35, stroke: 'none', width: 0 });
+}
+
+// A strip or a bar from the axis up to the height v.
+function strip(svg, s, a, b, v, opacity) {
+  var y0 = s.y(0);
+  var y1 = s.y(v);
+  pnRect(svg, s.x(a), Math.min(y0, y1), s.x(b) - s.x(a), Math.abs(y1 - y0), 'var(--orange)', opacity || 0.28);
+  pnFrame(svg, s.x(a), Math.min(y0, y1), s.x(b) - s.x(a), Math.abs(y1 - y0), 'var(--orange)', 1.5);
+}
+
+function lookDot(svg, s, x, y, radius) {
+  fgCircle(svg, s.x(x), s.y(y), radius || 5.5, { fill: 'var(--orange)', stroke: 'var(--card)', width: 1.5 });
+}
+
+function curveLine(svg, s, f, a, b, color) {
+  fgPath(svg, pnCurve(s, f, a, b), { stroke: color || 'var(--blue)', width: 2.8 });
+}
+
+var SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+
+// The label of a power of ten on a logarithmic axis.
+function powerLabel(e) {
+  if (e >= -2 && e <= 0) {
+    return ['0.01', '0.1', '1'][e + 2];
+  }
+  if (e > 0 && e <= 2) {
+    return String(Math.pow(10, e));
+  }
+  var out = '10';
+  var str = String(e);
+  var i;
+  for (i = 0; i < str.length; i++) {
+    out += SUP[str.charAt(i)];
+  }
+  return out;
+}
+
+// A line with dots through [x, error] on logarithmic paper. xLog: the horizontal axis is logarithmic, too.
+function errorLine(svg, s, list, color, xLog) {
+  var pts = [];
+  var i;
+  for (i = 0; i < list.length; i++) {
+    pts.push([s.x(xLog ? Math.log10(list[i][0]) : list[i][0]), s.y(Math.log10(Math.abs(list[i][1])))]);
+  }
+  fgPath(svg, pts, { stroke: color, width: 2.4 });
+  for (i = 0; i < pts.length; i++) {
+    fgCircle(svg, pts[i][0], pts[i][1], 4.5, { fill: color });
+  }
+}
+
+// ---------------------------------------------------------------- rays
+
+// The closest distance of a ray with the impact parameter b (lesson A21).
+function closestPoint(b) {
+  var r = b;
+  var i;
+  for (i = 0; i < 60; i++) {
+    var way = ((r * r - b * b) * r + b * b) / (3 * r * r - b * b);
+    r -= way;
+    if (way < 1e-13 * r) {
+      break;
+    }
+  }
+  return r;
+}
+
+var ray = { b: 0, top: 0 };
+
+function chooseRay(b) {
+  ray.b = b;
+  ray.top = 1 / closestPoint(b);
+}
+
+// The angle per piece of s, for the chosen ray. s = 0 is the closest point, s = 1 is infinitely far away.
+function turnOfS(s) {
+  var t = ray.top;
+  var u = t * (1 - s * s);
+  return 2 * Math.sqrt(t / (t + u - t * t - t * u - u * u));
+}
+
+// The angle per piece of u, for the chosen ray.
+function turnOfU(u) {
+  return 1 / Math.sqrt(Math.max(1e-12, 1 / (ray.b * ray.b) - u * u + u * u * u));
+}
+
+// Follows a ray that comes from the left, high above the hole, with RK4 in the angle. Returns its points and the total angle.
+function traceRay(b) {
+  var d = 0.002;
+  var u = 0;
+  var w = 1 / b;
+  var phi = 0;
+  var pts = [];
+  var n;
+  for (n = 0; n < 20000; n++) {
+    var k1 = 1.5 * u * u - u;
+    var u2 = u + d / 2 * w;
+    var w2 = w + d / 2 * k1;
+    var k2 = 1.5 * u2 * u2 - u2;
+    var u3 = u + d / 2 * w2;
+    var w3 = w + d / 2 * k2;
+    var k3 = 1.5 * u3 * u3 - u3;
+    var u4 = u + d * w3;
+    var w4 = w + d * k3;
+    var k4 = 1.5 * u4 * u4 - u4;
+    var next = u + d / 6 * (w + 2 * w2 + 2 * w3 + w4);
+    w += d / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
+    if (next <= 0) {
+      phi += d * u / (u - next);
+      break;
+    }
+    u = next;
+    phi += d;
+    pts.push([-Math.cos(phi) / u, Math.sin(phi) / u, u, phi]);
+  }
+  return { pts: pts, total: phi };
+}
+
+// Draws the part of the ray that is inside the clipping group g, with an arrow head where it leaves the picture.
+function drawRay(g, v, trace, x0, x1, y0, y1, color) {
+  var inside = [];
+  var i;
+  for (i = 0; i < trace.pts.length; i++) {
+    var p = trace.pts[i];
+    if (p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1) {
+      inside.push(p);
+    }
+  }
+  pnPath(g, v, inside, { stroke: color, width: 2.8 });
+  var last = inside[inside.length - 1];
+  var k = inside.length - 2;
+  while (k > 0 && Math.hypot(last[0] - inside[k][0], last[1] - inside[k][1]) * v.unit < 14) {
+    k--;
+  }
+  pnArrow(g, v, inside[k][0], inside[k][1], last[0], last[1], color, 2.8, 13);
+}
+
+// ---------------------------------------------------------------- Figure 1: middle and edges
+
+function cutDraw() {
+  var svg = document.getElementById('cutFig');
+  var boxes = pnBoxes(svg, [1, 1], 210, 30);
+  var half = Math.PI / 2;
+  var k;
+  for (k = 0; k < 2; k++) {
+    var s = pnGraph(svg, boxes[k], k === 0 ? 'Middle: 2.221, too much' : 'Edges: 1.571, too little', 0, Math.PI, 0, 1.2, [0, 1.57, 3.14], [0, 0.5, 1], '*x*');
+    if (k === 0) {
+      var m = Math.sin(half / 2);
+      strip(svg, s, 0, half, m, 0.22);
+      strip(svg, s, half, 2 * half, m, 0.22);
+      band(svg, s, hill, 0, 2 * half, m, m, 1);
+      band(svg, s, hill, 0, 2 * half, m, m, -1);
+      curveLine(svg, s, hill, 0, 2 * half);
+      lookDot(svg, s, half / 2, m);
+      lookDot(svg, s, 3 * half / 2, m);
+      pnNote(svg, s, half / 2, 0.3, 0, 0, '1.1107', 'var(--orange)', 'middle');
+      pnNote(svg, s, 3 * half / 2, 0.3, 0, 0, '1.1107', 'var(--orange)', 'middle');
+    } else {
+      var shape = [[s.x(0), s.y(0)], [s.x(half), s.y(1)], [s.x(2 * half), s.y(0)]];
+      fgPath(svg, shape, { close: true, fill: 'var(--orange)', fillOpacity: 0.25, stroke: 'var(--orange)', width: 1.5 });
+      fgLine(svg, s.x(half), s.y(0), s.x(half), s.y(1), 'var(--orange)', 1.5);
+      band(svg, s, hill, 0, half, 0, 1, 1);
+      band(svg, s, hill, half, 2 * half, 1, 0, 1);
+      curveLine(svg, s, hill, 0, 2 * half);
+      lookDot(svg, s, 0, 0);
+      lookDot(svg, s, half, 1);
+      lookDot(svg, s, 2 * half, 0);
+      pnNote(svg, s, half * 0.68, 0.22, 0, 0, '0.7854', 'var(--orange)', 'middle');
+      pnNote(svg, s, half * 1.32, 0.22, 0, 0, '0.7854', 'var(--orange)', 'middle');
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 2: one strip over a parabola
+
+function parDraw() {
+  var svg = document.getElementById('parFig');
+  var boxes = pnBoxes(svg, [1, 1, 1], 190, 14);
+  var titles = ['Middle: 0', 'Edges: 2', 'Mixed 2 to 1: 0.667'];
+  var heights = [0, 1, 1 / 3];
+  var k;
+  for (k = 0; k < 3; k++) {
+    var s = pnGraph(svg, boxes[k], titles[k], -1, 1, 0, 1.15, [-1, 0, 1], [0, 0.5, 1], '*x*');
+    var v = heights[k];
+    strip(svg, s, -1, 1, v, 0.22);
+    band(svg, s, square, -1, 1, v, v, 1);
+    band(svg, s, square, -1, 1, v, v, -1);
+    curveLine(svg, s, square, -1, 1);
+    if (k === 0) {
+      lookDot(svg, s, 0, 0);
+      pnNote(svg, s, 0, 0.5, 0, 0, '⅔ missing', 'var(--purple)', 'middle');
+    } else if (k === 1) {
+      lookDot(svg, s, -1, 1);
+      lookDot(svg, s, 1, 1);
+      pnNote(svg, s, 0, 0.6, 0, 0, '⁴⁄₃ too much', 'var(--red)', 'middle');
+    } else {
+      pnNote(svg, s, 0, 1 / 3, 0, -10, 'height ⅓', 'var(--orange)', 'middle');
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: Simpson on the hill
+
+// One parabola of Simpson's rule over the curve f, filled.
+function simpsonPiece(svg, s, f, a, b) {
+  var l = f(a);
+  var m = f((a + b) / 2);
+  var r = f(b);
+  var pts = [];
+  var i;
+  for (i = 0; i <= 60; i++) {
+    var x = a + (b - a) * i / 60;
+    pts.push([s.x(x), s.y(parabola(x, a, b, l, m, r))]);
+  }
+  var area = pts.slice();
+  area.push([s.x(b), s.y(0)]);
+  area.push([s.x(a), s.y(0)]);
+  fgPath(svg, area, { close: true, fill: 'var(--orange)', fillOpacity: 0.22, stroke: 'none', width: 0 });
+  return pts;
+}
+
+function simDraw() {
+  var svg = document.getElementById('simFig');
+  var boxes = pnBoxes(svg, [1, 1], 210, 30);
+  var k;
+  var i;
+  for (k = 0; k < 2; k++) {
+    var n = k + 1;
+    var w = Math.PI / n;
+    var s = pnGraph(svg, boxes[k], k === 0 ? 'One strip, 3 looks: 2.094' : 'Two strips, 5 looks: 2.0046', 0, Math.PI, 0, 1.2, [0, 1.57, 3.14], [0, 0.5, 1], '*x*');
+    var tops = [];
+    for (i = 0; i < n; i++) {
+      tops.push(simpsonPiece(svg, s, hill, i * w, (i + 1) * w));
+      fgLine(svg, s.x((i + 1) * w), s.y(0), s.x((i + 1) * w), s.y(hill((i + 1) * w)), 'var(--orange)', 1.4);
+    }
+    curveLine(svg, s, hill, 0, Math.PI);
+    for (i = 0; i < n; i++) {
+      fgPath(svg, tops[i], { stroke: 'var(--orange)', width: 2.2, dash: '6 5' });
+    }
+    for (i = 0; i <= 2 * n; i++) {
+      lookDot(svg, s, i * w / 2, hill(i * w / 2));
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 4: the barrel
+
+function barrelRadius(z) {
+  var t = (z - 45) / 45;
+  return 40 - 10 * t * t;
+}
+
+function barrelArea(z) {
+  var r = barrelRadius(z);
+  return Math.PI * r * r;
+}
+
+function barDraw() {
+  var svg = document.getElementById('barFig');
+  var W = pnFree(svg, 320);
+  var unit = 2.6;
+  var cx = 186;
+  var y0 = 286;
+  var left = [];
+  var right = [];
+  var i;
+  pnTitle(svg, { left: 0 }, 'The barrel from the side');
+  for (i = 0; i <= 60; i++) {
+    var z = 90 * i / 60;
+    left.push([cx - barrelRadius(z) * unit, y0 - z * unit]);
+    right.push([cx + barrelRadius(z) * unit, y0 - z * unit]);
+  }
+  right.reverse();
+  fgPath(svg, left.concat(right), { close: true, fill: 'var(--blue)', fillOpacity: 0.1, stroke: 'var(--blue)', width: 2.4 });
+  var at = [0, 45, 90];
+  var names = ['30 cm', '40 cm', '30 cm'];
+  for (i = 0; i < 3; i++) {
+    var r = barrelRadius(at[i]) * unit;
+    var y = y0 - at[i] * unit;
+    fgEl('ellipse', { cx: cx, cy: y, rx: r, ry: 9, fill: 'var(--orange)', 'fill-opacity': 0.3, stroke: 'var(--orange)', 'stroke-width': 1.6 }, svg);
+    fgLine(svg, cx, y, cx + r, y, 'var(--orange)', 2);
+    fgCircle(svg, cx, y, 3, { fill: 'var(--orange)' });
+    pnSay(svg, cx + r / 2, y + (i === 2 ? 26 : -14), names[i], 'var(--orange)', 'middle', 13.5);
+  }
+  pnSpan(svg, cx - 128, y0, cx - 128, y0 - 90 * unit, 'var(--muted)', 1.6);
+  pnSay(svg, cx - 136, y0 - 45 * unit + 5, '90 cm', 'var(--muted)', 'end', 13.5);
+  var box = { x: 400, y: 36, w: W - 430, h: 236, left: 350 };
+  var s = pnGraph(svg, box, 'Area of the slice, in cm²', 0, 90, 0, 6000, [0, 45, 90], [0, 2000, 4000, 6000], 'height in cm');
+  pnArea(svg, s, barrelArea, 0, 90, 'var(--blue)', 0.12);
+  curveLine(svg, s, barrelArea, 0, 90);
+  lookDot(svg, s, 0, 2827);
+  lookDot(svg, s, 45, 5027);
+  lookDot(svg, s, 90, 2827);
+  pnNote(svg, s, 0, 2827, 12, 18, '2827', 'var(--orange)', 'start');
+  pnNote(svg, s, 45, 5027, 0, -13, '5027', 'var(--orange)', 'middle');
+  pnNote(svg, s, 90, 2827, -12, 18, '2827', 'var(--orange)', 'end');
+  pnNote(svg, s, 45, 1800, 0, 0, '386 liters', 'var(--blue)', 'middle', 16);
+}
+
+// ---------------------------------------------------------------- Figure 5: why four times
+
+function sliDraw() {
+  var svg = document.getElementById('sliFig');
+  var W = pnFree(svg, 250);
+  var w = (W - 80) / 2;
+  var k;
+  for (k = 0; k < 2; k++) {
+    var x0 = 10 + k * (w + 60);
+    var s = { x: fgScale(-1, 1, x0, x0 + w), y: fgScale(0, 1, 215, 45) };
+    pnTitle(svg, { left: x0 }, k === 0 ? 'One strip' : 'Two strips');
+    if (k === 0) {
+      band(svg, s, bow, -1, 1, 0, 0, 1);
+      fgLine(svg, s.x(-1), s.y(0), s.x(1), s.y(0), 'var(--orange)', 2.4);
+      pnSpan(svg, s.x(0), s.y(0), s.x(0), s.y(1), 'var(--muted)', 1.5);
+      pnNote(svg, s, 0, 0.45, 10, 0, 'height 1', 'var(--muted)', 'start', 13.5);
+      pnNote(svg, s, -0.38, 0.45, 0, 0, 'area 1', 'var(--ink)', 'middle', 15);
+    } else {
+      band(svg, s, bow, -1, 0, 0, 1, 1);
+      band(svg, s, bow, 0, 1, 1, 0, 1);
+      fgLine(svg, s.x(-1), s.y(0), s.x(0), s.y(1), 'var(--orange)', 2.4);
+      fgLine(svg, s.x(0), s.y(1), s.x(1), s.y(0), 'var(--orange)', 2.4);
+      fgLine(svg, s.x(-1), s.y(0), s.x(1), s.y(0), 'var(--faint)', 1.4);
+      fgLine(svg, s.x(0), s.y(0), s.x(0), s.y(1), 'var(--faint)', 1.4);
+      pnSpan(svg, s.x(-0.5), s.y(0.5), s.x(-0.5), s.y(0.75), 'var(--muted)', 1.5);
+      pnSpan(svg, s.x(0.5), s.y(0.5), s.x(0.5), s.y(0.75), 'var(--muted)', 1.5);
+      pnNote(svg, s, -0.5, 0.5, 8, 30, 'height ¼', 'var(--muted)', 'start', 13.5);
+      pnNote(svg, s, 0.5, 0.5, -8, 30, 'height ¼', 'var(--muted)', 'end', 13.5);
+      pnNote(svg, s, -0.72, 0.62, -6, -8, 'area ⅛', 'var(--ink)', 'end', 15);
+      pnNote(svg, s, 0.72, 0.62, 6, -8, 'area ⅛', 'var(--ink)', 'start', 15);
+    }
+    fgPath(svg, pnCurve(s, bow, -1, 1), { stroke: 'var(--blue)', width: 2.8 });
+  }
+}
+
+// ---------------------------------------------------------------- Figure 6: two looks
+
+function twoDraw() {
+  var svg = document.getElementById('twoFig');
+  var boxes = pnBoxes(svg, [1, 1, 1], 230, 14);
+  var curves = [square, cube, fourth];
+  var titles = ['*x*²: 0.667, exact', '*x*³: 0, exact', '*x*⁴: 0.222, not 0.4'];
+  var texts = [['0.333', '0.333'], ['−0.192', '0.192'], ['0.111', '0.111']];
+  var p = 1 / Math.sqrt(3);
+  var k;
+  for (k = 0; k < 3; k++) {
+    var s = pnGraph(svg, boxes[k], titles[k], -1, 1, -1.1, 1.1, [-1, 0, 1], [-1, 0, 1], '*x*');
+    var f = curves[k];
+    strip(svg, s, -1, 0, f(-p), 0.28);
+    strip(svg, s, 0, 1, f(p), 0.28);
+    fgLine(svg, s.x(-1), s.y(0), s.x(1), s.y(0), 'var(--muted)', 1.3);
+    curveLine(svg, s, f, -1, 1);
+    lookDot(svg, s, -p, f(-p));
+    lookDot(svg, s, p, f(p));
+    pnNote(svg, s, -p, k === 1 ? 0 : 0, 0, k === 1 ? -9 : 20, texts[k][0], 'var(--orange)', 'middle', 13.5);
+    pnNote(svg, s, p, 0, 0, 20, texts[k][1], 'var(--orange)', 'middle', 13.5);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 7: three looks for the hill
+
+function thrDraw() {
+  var svg = document.getElementById('thrFig');
+  var boxes = pnBoxes(svg, [1, 1], 210, 30);
+  var t = gauss(3);
+  var s = pnGraph(svg, boxes[0], 'Three places', 0, Math.PI, 0, 1.2, [0, 1.57, 3.14], [0, 0.5, 1], '*x*');
+  var i;
+  curveLine(svg, s, hill, 0, Math.PI);
+  for (i = 0; i < 3; i++) {
+    var x = Math.PI * t.places[i];
+    fgLine(svg, s.x(x), s.y(0), s.x(x), s.y(hill(x)), 'var(--orange)', 1.6, { dash: '5 4' });
+    lookDot(svg, s, x, hill(x));
+    pnNote(svg, s, x, hill(x), i === 0 ? 12 : i === 2 ? -12 : 0, i === 1 ? -12 : 14, fgFmt(hill(x), i === 1 ? 0 : 3), 'var(--orange)', i === 0 ? 'start' : i === 2 ? 'end' : 'middle', 13.5);
+  }
+  s = pnGraph(svg, boxes[1], 'Three bars: 2.0014', 0, Math.PI, 0, 1.2, [0, 3.14], [0, 0.5, 1], 'width');
+  var from = 0;
+  var names = ['⁵⁄₉', '⁸⁄₉', '⁵⁄₉'];
+  for (i = 0; i < 3; i++) {
+    var w = Math.PI * t.weights[i];
+    var h = hill(Math.PI * t.places[i]);
+    strip(svg, s, from, from + w, h, 0.28);
+    pnNote(svg, s, from + w / 2, h, 0, -10, fgFmt(w * h, 3), 'var(--orange)', 'middle');
+    pnNote(svg, s, from + w / 2, 0, 0, -10, names[i], 'var(--muted)', 'middle', 15);
+    from += w;
+  }
+}
+
+// ---------------------------------------------------------------- Figure 8: errors for the hill
+
+function errDraw() {
+  var svg = document.getElementById('errFig');
+  var W = pnFree(svg, 330);
+  var box = { x: 52, y: 36, w: W - 72, h: 246, left: 0 };
+  var s = pnGraph(svg, box, 'Error for the hill', 1, 15, -13, 0.3, [1, 3, 5, 7, 9, 11, 13, 15], [], 'looks');
+  var middle = [];
+  var simpson = [];
+  var best = [];
+  var n;
+  for (n = -12; n <= 0; n += 2) {
+    fgLine(svg, box.x, s.y(n), box.x + box.w, s.y(n), 'var(--grid)', 1);
+    fgText(svg, box.x - 7, s.y(n) + 4, powerLabel(n), { anchor: 'end', fill: 'var(--muted)', size: 11.5 });
+  }
+  fgLine(svg, box.x, s.y(-6.9), box.x + box.w, s.y(-6.9), 'var(--muted)', 1.5, { dash: '6 5' });
+  pnSay(svg, box.x + box.w - 6, s.y(-6.9) + 17, 'the limit of 32 bits', 'var(--muted)', 'end', 13);
+  for (n = 1; n <= 15; n++) {
+    middle.push([n, middleSum(hill, 0, Math.PI, n) - 2]);
+    if (n >= 3 && n % 2 === 1) {
+      simpson.push([n, simpsonSum(hill, 0, Math.PI, (n - 1) / 2) - 2]);
+    }
+    if (n <= 7) {
+      best.push([n, gaussSum(hill, 0, Math.PI, n) - 2]);
+    }
+  }
+  errorLine(svg, s, middle, 'var(--blue)');
+  errorLine(svg, s, simpson, 'var(--green)');
+  errorLine(svg, s, best, 'var(--orange)');
+  pnNote(svg, s, 11, Math.log10(middle[10][1]), 0, -12, 'middle', 'var(--blue)', 'middle');
+  pnNote(svg, s, 11, Math.log10(simpson[4][1]), 0, 24, 'Simpson', 'var(--green)', 'middle');
+  pnNote(svg, s, 6, Math.log10(Math.abs(best[5][1])), 12, 4, 'Gauss', 'var(--orange)', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 9: try the rules
+
+var LAB_CURVES = [hill, witch, oneOverRoot, jump];
+var LAB_END = [Math.PI, 1, 1, 1];
+var LAB_TOP = [1.25, 4.6, 6, 1.3];
+var LAB_TRUE = [2, Math.PI, 2, 0.3];
+var LAB_TICKS = [[0, 0.5, 1], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5, 6], [0, 0.5, 1]];
+var LAB_NAMES = ['The hill, sin *x*', 'The curve 4/(1 + *x*²)', 'The curve 1/√*x*', 'A jump at 0.3'];
+var lab = { curve: 0, rule: 3 };
+
+function labDraw() {
+  var svg = document.getElementById('labFig');
+  var W = pnFree(svg, 320);
+  var box = { x: 36, y: 34, w: W - 56, h: 240, left: 0 };
+  var f = LAB_CURVES[lab.curve];
+  var end = LAB_END[lab.curve];
+  var xTicks = lab.curve === 0 ? [0, 1.57, 3.14] : [0, 0.25, 0.5, 0.75, 1];
+  var s = pnGraph(svg, box, LAB_NAMES[lab.curve], 0, end, 0, LAB_TOP[lab.curve], xTicks, LAB_TICKS[lab.curve], '*x*');
+  var g = pnClip(svg, 'labClip', box.x, box.y, box.w, box.h);
+  var n = fgValue('labN');
+  var infinite = lab.curve === 2 && (lab.rule === 1 || lab.rule === 2);
+  var start = infinite ? 1e-9 : 0;
+  var found = 0;
+  var i;
+  var w;
+  if (lab.rule === 0) {
+    w = end / n;
+    for (i = 0; i < n; i++) {
+      strip(g, s, i * w, (i + 1) * w, f((i + 0.5) * w), 0.25);
+    }
+    found = middleSum(f, 0, end, n);
+  } else if (lab.rule === 1) {
+    n = Math.max(2, n);
+    w = end / (n - 1);
+    for (i = 0; i < n - 1; i++) {
+      var a = Math.max(start, i * w);
+      fgPath(g, [[s.x(i * w), s.y(0)], [s.x(i * w), s.y(f(a))], [s.x((i + 1) * w), s.y(f((i + 1) * w))], [s.x((i + 1) * w), s.y(0)]], { close: true, fill: 'var(--orange)', fillOpacity: 0.25, stroke: 'var(--orange)', width: 1.4 });
+    }
+    found = infinite ? Infinity : edgeSum(f, 0, end, n - 1);
+  } else if (lab.rule === 2) {
+    n = Math.max(3, n % 2 === 1 ? n : n - 1);
+    w = end / ((n - 1) / 2);
+    for (i = 0; i < (n - 1) / 2; i++) {
+      if (infinite && i === 0) {
+        pnRect(g, s.x(0), box.y, s.x(w) - s.x(0), box.h, 'var(--orange)', 0.22);
+      } else {
+        fgPath(g, simpsonPiece(g, s, f, i * w, (i + 1) * w), { stroke: 'var(--orange)', width: 2, dash: '6 5' });
+      }
+      fgLine(g, s.x((i + 1) * w), s.y(0), s.x((i + 1) * w), s.y(f((i + 1) * w)), 'var(--orange)', 1.2);
+    }
+    found = infinite ? Infinity : simpsonSum(f, 0, end, (n - 1) / 2);
+  } else {
+    var t = gauss(n);
+    var from = 0;
+    for (i = 0; i < n; i++) {
+      w = end * t.weights[i];
+      strip(g, s, from, from + w, f(end * t.places[i]), 0.25);
+      from += w;
+    }
+    found = gaussSum(f, 0, end, n);
+  }
+  if (lab.curve === 3) {
+    fgPath(g, [[s.x(0), s.y(1)], [s.x(0.3), s.y(1)], [s.x(0.3), s.y(0)], [s.x(1), s.y(0)]], { stroke: 'var(--blue)', width: 2.8 });
+  } else if (lab.curve === 2) {
+    curveLine(g, s, f, 0.02, 0.2);
+    curveLine(g, s, f, 0.2, 1);
+  } else {
+    curveLine(g, s, f, 0, end);
+  }
+  for (i = 0; i < n; i++) {
+    var x = end * (lab.rule === 0 ? (i + 0.5) / n : lab.rule === 3 ? gauss(n).places[i] : i / (n - 1));
+    if (f(x) <= LAB_TOP[lab.curve]) {
+      lookDot(svg, s, x, f(x), 5);
+    }
+  }
+  var error = Math.abs(found - LAB_TRUE[lab.curve]);
+  var read = inDuelRow('the rule finds', infinite ? 'infinite' : fgFmt(found, 6));
+  read += inDuelRow('exact', fgFmt(LAB_TRUE[lab.curve], 6));
+  read += inDuelRow('error', infinite ? 'infinite' : error < 1e-13 ? '0' : fgSci(error, 1));
+  read += inDuelRow('looks used', String(n));
+  document.getElementById('labRead').innerHTML = read;
+}
+
+function labCurve(k) {
+  lab.curve = k;
+  labDraw();
+}
+
+function labRule(k) {
+  lab.rule = k;
+  labDraw();
+}
+
+// ---------------------------------------------------------------- Figure 10: one over the root
+
+function rooDraw() {
+  var svg = document.getElementById('rooFig');
+  var boxes = pnBoxes(svg, [1, 1], 250, 30);
+  var s = pnGraph(svg, boxes[0], 'Over *x*: four strips, 1.699', 0, 1, 0, 5, [0, 0.25, 0.5, 0.75, 1], [0, 1, 2, 3, 4, 5], '*x*');
+  var b = boxes[0];
+  var g = pnClip(svg, 'rooClip', b.x, b.y, b.w, b.h);
+  var i;
+  var names = ['0.707', '0.408', '0.316', '0.267'];
+  for (i = 0; i < 4; i++) {
+    var h = oneOverRoot((i + 0.5) / 4);
+    strip(g, s, i / 4, (i + 1) / 4, h, 0.25);
+  }
+  band(g, s, oneOverRoot, 0.0004, 0.25, oneOverRoot(0.125), oneOverRoot(0.125), 1);
+  curveLine(g, s, oneOverRoot, 0.02, 0.2);
+  curveLine(g, s, oneOverRoot, 0.2, 1);
+  for (i = 0; i < 4; i++) {
+    lookDot(svg, s, (i + 0.5) / 4, oneOverRoot((i + 0.5) / 4), 5);
+    pnNote(svg, s, (i + 0.5) / 4, 0.42, 0, 0, names[i], 'var(--orange)', 'middle');
+  }
+  pnNote(svg, s, 0.25, 3.9, 0, 0, '0.293 is missing here', 'var(--purple)', 'start');
+  fgLine(svg, s.x(0.24), s.y(3.9) - 4, s.x(0.055), s.y(3.55), 'var(--purple)', 1.3);
+  s = pnGraph(svg, boxes[1], 'Over *s*: a flat line, 2', 0, 1, 0, 5, [0, 0.25, 0.5, 0.75, 1], [0, 1, 2, 3, 4, 5], '*s*');
+  var areas = ['1', '0.414', '0.318', '0.268'];
+  for (i = 0; i < 4; i++) {
+    strip(svg, s, Math.sqrt(i / 4), Math.sqrt((i + 1) / 4), 2, i % 2 === 0 ? 0.28 : 0.16);
+    pnNote(svg, s, (Math.sqrt(i / 4) + Math.sqrt((i + 1) / 4)) / 2, 0.9, 0, 0, areas[i], 'var(--orange)', 'middle', i === 3 ? 12 : 13.5);
+  }
+  curveLine(svg, s, two, 0, 1);
+}
+
+// ---------------------------------------------------------------- Figure 11: the rope to the horizon
+
+function horDraw() {
+  var svg = document.getElementById('horFig');
+  var boxes = pnBoxes(svg, [1, 1], 240, 30);
+  var s = pnGraph(svg, boxes[0], 'Over *r*', 1, 2, 0, 5, [1, 1.25, 1.5, 1.75, 2], [0, 1, 2, 3, 4, 5], '*r*');
+  var b = boxes[0];
+  var g = pnClip(svg, 'horClip', b.x, b.y, b.w, b.h);
+  var i;
+  pnArea(g, s, room, 1.0005, 1.1, 'var(--blue)', 0.14);
+  pnArea(g, s, room, 1.1, 2, 'var(--blue)', 0.14);
+  curveLine(g, s, room, 1.02, 1.2);
+  curveLine(g, s, room, 1.2, 2);
+  pnNote(svg, s, 1, 4.6, 46, 0, 'horizon: no end', 'var(--red)', 'start');
+  pnNote(svg, s, 1.55, 0.7, 0, 0, '2.2956', 'var(--blue)', 'middle', 16);
+  s = pnGraph(svg, boxes[1], 'Over *s*', 0, 1, 0, 5, [0, 0.5, 1], [0, 1, 2, 3, 4, 5], '*s*');
+  pnArea(svg, s, roomOfS, 0, 1, 'var(--blue)', 0.14);
+  curveLine(svg, s, roomOfS, 0, 1);
+  for (i = 0; i < 3; i++) {
+    lookDot(svg, s, i / 2, roomOfS(i / 2));
+  }
+  pnNote(svg, s, 0, 2, 10, -12, '2', 'var(--orange)', 'start');
+  pnNote(svg, s, 0.5, roomOfS(0.5), 0, -13, '2.2361', 'var(--orange)', 'middle');
+  pnNote(svg, s, 1, roomOfS(1), -6, -13, '2.8284', 'var(--orange)', 'end');
+  pnNote(svg, s, 0.5, 0.7, 0, 0, '2.2956', 'var(--blue)', 'middle', 16);
+}
+
+// ---------------------------------------------------------------- Figure 12: the angle of a ray as an area
+
+// A ray and the hole, to scale, in a picture that reaches from -down to up. Returns the view.
+function rayPanel(svg, b, width, up, down, id) {
+  var unit = 350 / (up + down);
+  var left = 0.595 * width / unit;
+  var v = pnOwn(left * unit, 30 + up * unit, unit);
+  var g = pnClip(svg, id, 0, 30, width, 350);
+  pnHole(svg, v);
+  fgCircle(svg, v.ox, v.oy, 1.5 * unit, { fill: 'none', stroke: 'var(--muted)', width: 1.2, dash: '5 4' });
+  var trace = traceRay(b);
+  drawRay(g, v, trace, -left, width / unit - left, -down, up, 'var(--orange)');
+  return { v: v, g: g, trace: trace };
+}
+
+function turDraw() {
+  var svg = document.getElementById('turFig');
+  var W = pnFree(svg, 380);
+  var i;
+  chooseRay(3);
+  pnTitle(svg, { left: 0 }, 'The ray with *b* = 3');
+  var p = rayPanel(svg, 3, W * 0.485, 3.6, 4.8, 'turClip');
+  var v = p.v;
+  var half = gaussSum(turnOfS, 0, 1, 15);
+  var r0 = 1 / ray.top;
+  var x = -Math.cos(half) * r0;
+  var y = Math.sin(half) * r0;
+  pnLine(svg, v, 0, 0, -5.4, 0, 'var(--muted)', 1.3, { dash: '5 4' });
+  pnLine(svg, v, 0, 0, x, y, 'var(--purple)', 1.8, { dash: '5 4' });
+  fgPath(svg, pnArc(v, 1.9, Math.PI, Math.PI - half), { stroke: 'var(--purple)', width: 2.2 });
+  pnDot(svg, v, x, y, 5.5, 'var(--purple)');
+  pnLabel(svg, v, x, y, 9, 5, 'closest', 'var(--purple)', 13.5, 'start', 700);
+  pnLabel(svg, v, -1.2, 1.62, -6, -3, '139.3°', 'var(--purple)', 14.5, 'end', 700);
+  pnLabel(svg, v, -5.4, 0, 0, 17, 'far away', 'var(--muted)', 13, 'start');
+  var box = { x: W * 0.5 + 62, y: 36, w: W * 0.5 - 82, h: 290, left: W * 0.5 + 26 };
+  var s = pnGraph(svg, box, 'Angle per piece of *u*', 0, 0.5, 0, 14, [0, 0.1, 0.2, 0.3, 0.4, 0.5], [0, 2, 4, 6, 8, 10, 12, 14], '*u* = 1/*r*');
+  var g = pnClip(svg, 'turClip2', box.x, box.y, box.w, box.h);
+  var top = ray.top;
+  pnArea(g, s, turnOfU, 0, 0.42, 'var(--purple)', 0.18);
+  pnArea(g, s, turnOfU, 0.42, top - 1e-6, 'var(--purple)', 0.18);
+  curveLine(g, s, turnOfU, 0, 0.42);
+  curveLine(g, s, turnOfU, 0.42, top - 1e-5);
+  fgLine(svg, s.x(top), box.y, s.x(top), box.y + box.h, 'var(--muted)', 1.3, { dash: '5 4' });
+  pnNote(svg, s, top, 13, -24, 0, '0.4491', 'var(--muted)', 'end', 13.5);
+  pnNote(svg, s, 0.2, 1.3, 0, 0, '2.4305 rad = 139.3°', 'var(--purple)', 'middle');
+}
+
+// ---------------------------------------------------------------- Figure 13: the smooth curve
+
+function smoDraw() {
+  var svg = document.getElementById('smoFig');
+  var W = pnFree(svg, 380);
+  var t = gauss(5);
+  var i;
+  chooseRay(3);
+  var box = { x: 40, y: 36, w: W * 0.5 - 80, h: 290, left: 0 };
+  var s = pnGraph(svg, box, 'Angle per piece of *s*', 0, 1, 0, 3.5, [0, 0.25, 0.5, 0.75, 1], [0, 1, 2, 3], '*s*');
+  pnArea(svg, s, turnOfS, 0, 1, 'var(--purple)', 0.18);
+  curveLine(svg, s, turnOfS, 0, 1);
+  for (i = 0; i < 5; i++) {
+    fgLine(svg, s.x(t.places[i]), s.y(0), s.x(t.places[i]), s.y(turnOfS(t.places[i])), 'var(--orange)', 1.5, { dash: '5 4' });
+    lookDot(svg, s, t.places[i], turnOfS(t.places[i]));
+    pnNote(svg, s, t.places[i], turnOfS(t.places[i]), 0, -13, String(i + 1), 'var(--orange)', 'middle', 13.5);
+  }
+  pnNote(svg, s, 0.64, 1, 0, 0, '139.3°', 'var(--purple)', 'middle', 16);
+  pnHint(svg, s.x(0), 372, 'closest point', 'start');
+  pnHint(svg, s.x(1), 372, 'far away', 'end');
+  var sub = fgEl('g', { transform: 'translate(' + W * 0.5 + ' 0)' }, svg);
+  pnTitle(sub, { left: 0 }, 'The same looks on the ray');
+  var p = rayPanel(sub, 3, W * 0.485, 3.6, 4.8, 'smoClip');
+  for (i = 0; i < 4; i++) {
+    // the angle from the closest point to this look, on the way in
+    var end = t.places[i];
+    var phi = gaussSum(turnOfS, 0, 1, 15) - gaussSum(turnOfS, 0, end, 15);
+    var r = 1 / (ray.top * (1 - end * end));
+    var x = -Math.cos(phi) * r;
+    var y = Math.sin(phi) * r;
+    fgCircle(sub, pnX(p.v, x), pnY(p.v, y), 5.5, { fill: 'var(--orange)', stroke: 'var(--card)', width: 1.5 });
+    pnLabel(sub, p.v, x, y, i === 0 ? 13 : 2, i === 0 ? 8 : -11, String(i + 1), 'var(--ink)', 13.5, 'middle', 700);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 14: errors of the bending
+
+function misDraw() {
+  var svg = document.getElementById('misFig');
+  var W = pnFree(svg, 350);
+  var box = { x: 52, y: 36, w: W - 72, h: 262, left: 0 };
+  var s = pnGraph(svg, box, 'Error of the bending, in degrees', 0, 6, -4, 2, [], [], 'looks');
+  var plain = [[1, 86.737], [10, 27.201], [100, 8.582], [1000, 2.713], [10000, 0.858], [100000, 0.271], [1000000, 0.086]];
+  var middle = [];
+  var best = [];
+  var i;
+  for (i = 0; i <= 6; i++) {
+    fgLine(svg, s.x(i), box.y, s.x(i), box.y + box.h, 'var(--grid)', 1);
+    fgText(svg, s.x(i), box.y + box.h + 17, ['1', '10', '100', '1000', '10 000', '100 000', '1 000 000'][i], { anchor: i === 6 ? 'end' : 'middle', fill: 'var(--muted)', size: 11.5 });
+  }
+  for (i = -4; i <= 2; i++) {
+    fgLine(svg, box.x, s.y(i), box.x + box.w, s.y(i), 'var(--grid)', 1);
+    fgText(svg, box.x - 7, s.y(i) + 4, powerLabel(i), { anchor: 'end', fill: 'var(--muted)', size: 11.5 });
+  }
+  chooseRay(3);
+  var exact = 2 * gaussSum(turnOfS, 0, 1, 15) / DEG;
+  for (i = 1; i <= 256; i *= 2) {
+    middle.push([i, 2 * middleSum(turnOfS, 0, 1, i) / DEG - exact]);
+  }
+  for (i = 1; i <= 6; i++) {
+    best.push([i, 2 * gaussSum(turnOfS, 0, 1, i) / DEG - exact]);
+  }
+  errorLine(svg, s, plain, 'var(--red)', true);
+  errorLine(svg, s, middle, 'var(--blue)', true);
+  errorLine(svg, s, best, 'var(--orange)', true);
+  pnNote(svg, s, 4, Math.log10(0.858), 6, -14, 'plain strips', 'var(--red)', 'start');
+  pnNote(svg, s, Math.log10(64), Math.log10(0.0031), 14, 0, 'with the substitution, middles', 'var(--blue)', 'start');
+  pnNote(svg, s, Math.log10(5), Math.log10(0.00139), -12, 6, 'Gauss', 'var(--orange)', 'end');
+}
+
+// ---------------------------------------------------------------- Figure 15: any ray
+
+function benDraw() {
+  var svg = document.getElementById('benFig');
+  var W = pnFree(svg, 380);
+  var b = fgValue('benB');
+  var n = fgValue('benN');
+  var t = gauss(n);
+  var i;
+  chooseRay(b);
+  pnTitle(svg, { left: 0 }, 'The ray with *b* = ' + fgFmt(b, 2));
+  var p = rayPanel(svg, b, W * 0.485, 6.6, 4.6, 'benClip');
+  var traced = p.trace.total / DEG - 180;
+  var box = { x: W * 0.5 + 62, y: 36, w: W * 0.5 - 82, h: 290, left: W * 0.5 + 26 };
+  var s = pnGraph(svg, box, 'Angle per piece of *s*', 0, 1, 0, 10, [0, 0.25, 0.5, 0.75, 1], [0, 2, 4, 6, 8, 10], '*s*');
+  var from = 0;
+  for (i = 0; i < n; i++) {
+    strip(svg, s, from, from + t.weights[i], turnOfS(t.places[i]), 0.25);
+    from += t.weights[i];
+  }
+  curveLine(svg, s, turnOfS, 0, 1);
+  for (i = 0; i < n; i++) {
+    lookDot(svg, s, t.places[i], turnOfS(t.places[i]), 5);
+  }
+  var found = 2 * gaussSum(turnOfS, 0, 1, n) / DEG - 180;
+  var error = Math.abs(found - traced);
+  var read = inDuelRow('bending, from the bars', fgFmt(found, 3) + '°');
+  read += inDuelRow('bending, from the traced ray', fgFmt(traced, 3) + '°');
+  read += inDuelRow('error', error < 0.0005 ? 'less than 0.001°' : fgFmt(error, 3) + '°');
+  read += inDuelRow('distance of the closest point', fgFmt(1 / ray.top, 3));
+  document.getElementById('benRead').innerHTML = read;
+}
+
+// ---------------------------------------------------------------- Figure 16: the sky without steps
+
+var SKY_COLORS = [[28, 44, 92], [58, 36, 98], [24, 76, 96], [92, 44, 76], [36, 62, 120], [78, 62, 40]];
+var sky = { places: [], weights: [], n: 0, out: [0, 0, 0] };
+
+// The angle between the distance 1 / u and the closest point 1 / top, with n looks.
+function skyTurn(u, top) {
+  var end = Math.sqrt(1 - u / top);
+  var sum = 0;
+  var i;
+  for (i = 0; i < sky.n; i++) {
+    var s = end * sky.places[i];
+    var v = top * (1 - s * s);
+    sum += sky.weights[i] * Math.sqrt(top / (top + v - top * top - top * v - v * v));
+  }
+  return 2 * sum * end;
+}
+
+// The total angle of a ray from the camera at 1 / u to the sky. Returns -1 if it falls in.
+function skyAngle(u, sine) {
+  var b = 1 / Math.sqrt(u * u / (sine * sine) - u * u * u);
+  if (b < 2.5981) {
+    return -1;
+  }
+  var top = 1 / closestPoint(b);
+  return skyTurn(u, top) + skyTurn(0, top);
+}
+
+// The color of the sky in the direction (x, y, z). The camera looks along -z.
+function skyColor(x, y, z) {
+  // shifted by half a tile, so that the middle of a tile is straight behind the hole
+  var lon = Math.atan2(x, -z) / DEG + 187.5;
+  var lat = Math.asin(fgClamp(y, -1, 1)) / DEG + 97.5;
+  var i = Math.floor(lon / 15);
+  var j = Math.floor(lat / 15);
+  var dx = Math.abs(lon / 15 - Math.round(lon / 15)) * 15 * Math.cos((lat - 97.5) * DEG);
+  var dy = Math.abs(lat / 15 - Math.round(lat / 15)) * 15;
+  var c = SKY_COLORS[(i * 5 + j * 2) % 6];
+  var light = (i + j) % 2 === 0 ? 1.25 : 0.85;
+  var line = fgClamp((0.5 - Math.min(dx, dy)) / 0.15, 0, 1);
+  sky.out[0] = c[0] * light + (235 - c[0] * light) * line;
+  sky.out[1] = c[1] * light + (205 - c[1] * light) * line;
+  sky.out[2] = c[2] * light + (150 - c[2] * light) * line;
+}
+
+function skyPaint() {
+  var canvas = document.getElementById('skyCanvas');
+  var c = canvas.getContext('2d');
+  var w = canvas.width;
+  var h = canvas.height;
+  var image = c.createImageData(w, h);
+  var r = fgValue('skyR');
+  var u = 1 / r;
+  var zoom = Math.tan(30 * DEG) * 2 / h;
+  var i;
+  var j;
+  var a;
+  var b;
+  var t = gauss(fgValue('skyN'));
+  sky.places = t.places;
+  sky.weights = t.weights;
+  sky.n = t.places.length;
+  // the edge of the shadow on the screen, as the tangent of its angle
+  var edgeSine = Math.sqrt(1 / (r * r * (4 / 27 + u * u * u)));
+  var edge = Math.tan(Math.asin(edgeSine));
+  for (j = 0; j < h; j++) {
+    for (i = 0; i < w; i++) {
+      var x = (i + 0.5 - w / 2) * zoom;
+      var y = (h / 2 - j - 0.5) * zoom;
+      var d = Math.sqrt(x * x + y * y);
+      // more rays per pixel close to the shadow, where the grid is squeezed
+      var n = d > 0.9 * edge && d < 1.25 * edge ? 3 : 1;
+      var red = 0;
+      var green = 0;
+      var blue = 0;
+      for (a = 0; a < n; a++) {
+        for (b = 0; b < n; b++) {
+          var px = x + ((a + 0.5) / n - 0.5) * zoom;
+          var py = y + ((b + 0.5) / n - 0.5) * zoom;
+          var q = Math.max(1e-6, Math.sqrt(px * px + py * py));
+          var angle = skyAngle(u, q / Math.sqrt(1 + q * q));
+          if (angle >= 0) {
+            var side = Math.sin(angle) / q;
+            skyColor(side * px, side * py, Math.cos(angle));
+            red += sky.out[0];
+            green += sky.out[1];
+            blue += sky.out[2];
+          }
+        }
+      }
+      var at = 4 * (j * w + i);
+      image.data[at] = red / (n * n);
+      image.data[at + 1] = green / (n * n);
+      image.data[at + 2] = blue / (n * n);
+      image.data[at + 3] = 255;
+    }
+  }
+  c.putImageData(image, 0, 0);
+  // one ray, 5 degrees outside of the shadow, against the best value
+  var test = Math.sin(Math.asin(edgeSine) + 5 * DEG);
+  var mine = skyAngle(u, test);
+  t = gauss(15);
+  sky.places = t.places;
+  sky.weights = t.weights;
+  sky.n = 15;
+  var error = Math.abs(mine - skyAngle(u, test)) / DEG;
+  var read = inDuelRow('looks per ray', '2 · ' + fgValue('skyN') + ' = ' + 2 * fgValue('skyN'));
+  read += inDuelRow('radius of the shadow', fgFmt(Math.asin(edgeSine) / DEG, 1) + '°');
+  read += inDuelRow('error 5° outside of the shadow', error < 0.0005 ? 'less than 0.001°' : fgFmt(error, 3) + '°');
+  document.getElementById('skyRead').innerHTML = read;
+}
+
+// ---------------------------------------------------------------- Figure 17: a jump
+
+function jumDraw() {
+  var svg = document.getElementById('jumFig');
+  var boxes = pnBoxes(svg, [1, 1], 200, 30);
+  var k;
+  var i;
+  for (k = 0; k < 2; k++) {
+    var s = pnGraph(svg, boxes[k], k === 0 ? 'Four looks: 0.25' : 'Cut at the jump: 0.3', 0, 1, 0, 1.25, k === 0 ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.3, 1], [0, 0.5, 1], '*x*');
+    if (k === 0) {
+      strip(svg, s, 0, 0.25, 1, 0.28);
+      pnRect(svg, s.x(0.125), s.y(1.12), s.x(0.375) - s.x(0.125), s.y(0) - s.y(1.12), 'var(--red)', 0.14);
+      pnNote(svg, s, 0.4, 0.62, 0, 0, 'the edge could be', 'var(--red)', 'start', 13.5);
+      pnNote(svg, s, 0.4, 0.62, 0, 18, 'anywhere in here', 'var(--red)', 'start', 13.5);
+    } else {
+      strip(svg, s, 0, 0.3, 1, 0.28);
+      pnNote(svg, s, 0.15, 0.45, 0, 0, '0.3 · 1', 'var(--orange)', 'middle');
+      pnNote(svg, s, 0.65, 0.12, 0, 0, '0.7 · 0', 'var(--orange)', 'middle');
+    }
+    fgPath(svg, [[s.x(0), s.y(1)], [s.x(0.3), s.y(1)], [s.x(0.3), s.y(0)], [s.x(1), s.y(0)]], { stroke: 'var(--blue)', width: 2.8 });
+    if (k === 0) {
+      for (i = 0; i < 4; i++) {
+        lookDot(svg, s, (i + 0.5) / 4, i === 0 ? 1 : 0);
+      }
+    } else {
+      lookDot(svg, s, 0.15, 1);
+      lookDot(svg, s, 0.65, 0);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- start
+
+function degreesText(v) {
+  return fgFmt(v, 2);
+}
+
+function init() {
+  fgOnResize(document.getElementById('cutBox'), cutDraw);
+  fgOnResize(document.getElementById('parBox'), parDraw);
+  fgOnResize(document.getElementById('simBox'), simDraw);
+  fgOnResize(document.getElementById('barBox'), barDraw);
+  fgOnResize(document.getElementById('sliBox'), sliDraw);
+  fgOnResize(document.getElementById('twoBox'), twoDraw);
+  fgOnResize(document.getElementById('thrBox'), thrDraw);
+  fgOnResize(document.getElementById('errBox'), errDraw);
+  fgButtons(['labC0', 'labC1', 'labC2', 'labC3'], labCurve, 0);
+  fgButtons(['labR0', 'labR1', 'labR2', 'labR3'], labRule, 3);
+  fgRange('labN', null, labDraw);
+  fgOnResize(document.getElementById('labBox'), labDraw);
+  fgOnResize(document.getElementById('rooBox'), rooDraw);
+  fgOnResize(document.getElementById('horBox'), horDraw);
+  fgOnResize(document.getElementById('turBox'), turDraw);
+  fgOnResize(document.getElementById('smoBox'), smoDraw);
+  fgOnResize(document.getElementById('misBox'), misDraw);
+  fgRange('benB', degreesText, benDraw);
+  fgRange('benN', null, benDraw);
+  fgOnResize(document.getElementById('benBox'), benDraw);
+  fgRange('skyN', null, skyPaint);
+  fgRange('skyR', null, skyPaint);
+  skyPaint();
+  fgOnResize(document.getElementById('jumBox'), jumDraw);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

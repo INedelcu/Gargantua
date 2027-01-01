@@ -32,7 +32,7 @@
 <ul>
 <li><b>Acceleration of light</b> (<a href="B_09_acceleration_3d.html#1">B9</a>): $\vect a = -\frac32r_sh^2\,\vect r/r^5$. It points to the black hole. $\vect r$ is the position of the ray, $r$ its distance, and $\vect v$ its velocity on our map.</li>
 <li><b>Angular momentum</b> (<a href="A_01_vectors_and_derivatives.html#3">A1</a>): $h = |\vect r\times\vect v|$. It never changes along a ray.</li>
-<li><b>Verlet</b> (<a href="A_14_stormer_verlet.html#2">A14</a>): a way to follow a point in small steps. Move it, calculate the new acceleration, then change the velocity with the average of the old and the new one.</li>
+<li><b>Verlet</b> (<a href="A_24_stormer_verlet.html#2">A24</a>): a way to follow a point in small steps. Move it, calculate the new acceleration, then change the velocity with the average of the old and the new one.</li>
 <li><b>Step</b> $\Delta\lambda$ (<a href="A_03_metric_tensor.html#4">A3</a>): $\lambda$ (lambda) counts how far we have followed the ray. Read it as a time.</li>
 <li><b>Impact parameter</b> $b$ (<a href="B_08_light_around_black_hole.html#1">B8</a>): by how much the ray would miss the center if it went straight. Rays below $b_c = 2.598$ fall in.</li>
 <li><b>One ray per pixel</b> (<a href="C_01_unity_setup.html#5">C1</a>): <code>CameraRayDirection</code> gives its direction.</li>
@@ -62,7 +62,7 @@ So $h = 3.2$ and $h^2 = 10.24$. This number stays the same for the whole ray.</l
 <figcaption>Figure 1. The step on paper, seen from above ($x$ to the right, $z$ up). Left: step 1. The velocity has the length 1, so $h = 3.2$ is the distance at which the straight line would pass the center. Middle: steps 2 to 4, enlarged. The red arrows are the acceleration at both ends, on a scale of their own. They point to the black hole. Right: step 5. The turn of $0.3°$ is drawn 10 times larger here.</figcaption>
 </figure>
 
-<p>These are the three lines of Verlet from lesson A14:</p>
+<p>These are the three lines of Verlet from lesson A24:</p>
 <div class="eqbox">
 $$\begin{aligned}
 \vect r_\text{new} &= \vect r + \vect v\,\Delta\lambda + \tfrac12\,\vect a\,\Delta\lambda^2, \\
@@ -70,7 +70,7 @@ $$\begin{aligned}
 \vect v_\text{new} &= \vect v + \tfrac12\left(\vect a + \vect a_\text{new}\right)\Delta\lambda.
 \end{aligned}$$
 </div>
-<p>Why Verlet? It needs only one new acceleration per step, because the last one of this step is the first one of the next. And it does not lose or gain energy over many steps (lesson A14). For the first version that is perfect.</p>
+<p>Why Verlet? It needs only one new acceleration per step, because the last one of this step is the first one of the next. And it does not lose or gain energy over many steps (lesson A24). For the first version that is perfect.</p>
 
 <h2 id="2">2. When do we stop?</h2>
 
@@ -166,7 +166,7 @@ void CSMain(uint3 id : SV_DispatchThreadID)
             break;
         }
 
-        // velocity Verlet (lesson A14)
+        // velocity Verlet (lesson A24)
         pos += vel * kStepSize + (0.5 * kStepSize * kStepSize) * acc;
         float3 accNew = GetAcceleration(pos, h2);
         vel += (0.5 * kStepSize) * (acc + accNew);

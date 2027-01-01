@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H6 — A grid that fits the disk — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="H_05_a_million_particles.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H5 — A million particles</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_07_moving_paint.html" rel="next">H7 — Moving paint <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>A grid that fits the disk</h1>
+<p class="sub">Cells that are small where the disk is small and large where it is large. 1024 around, 262 across, and every one of them is a square. On this grid a ring is as easy as a sheet of paper.</p>
+
+<p class="lead">From now on, the gas lives on a grid. Each cell stores one number: how much gas there is. Before we can move this gas, we must decide where the cells are. This sounds like a boring detail. But the right choice makes everything after it easier: it saves nine tenths of the memory, it makes the turning trivial, and all the formulas of the coming lessons will look as if the disk were a flat, straight strip.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Angle of a point</b> (<a href="A_02_coordinates_and_bases.html">A2</a>): <code>atan2(y, x)</code> gives it, from $-\pi$ to $\pi$. Add $2\pi$ if it is negative.</li>
+<li><b>Natural logarithm</b> (<a href="A_05_integrals_and_logarithm.html">A5</a>): its derivative is $\frac1r$. Equal steps of $\ln r$ are equal factors of $r$.</li>
+<li><b>Rows and cells</b> (<a href="H_03_puffs_that_are_born_and_die.html#1">H3</a>): with the angle and $\ln r$ as coordinates, the cells on the disk are squares. We used it for 14 puffs.</li>
+<li><b>The size of a streak</b> (<a href="H_03_puffs_that_are_born_and_die.html#8">H3</a>): the finest clouds near the inner edge are about 0.04 thick.</li>
+<li><b>Chain rule</b> (<a href="A_01_vectors_and_derivatives.html">A1</a>): if $s$ depends on $r$, then $\frac{\dd f}{\dd r} = \frac{\dd f}{\dd s}\cdot\frac{\dd s}{\dd r}$.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Count the columns with the angle and the rows with $\ln r$, both with the same step $d = \frac{2\pi}{1024}$: then every cell is a square with the side $r\,d$, 268 thousand of them cover the disk, and every slope on the disk is the slope on a flat sheet, divided by $r$.
+</div>
+
+<h2 id="1">1. Three grids</h2>
+
+<p>The finest streaks are at the inner edge, and they are about 0.04 thick. To draw them, we want about three cells across: 0.012 per cell. Three grids come to mind.</p>
+<p><b>A flat square grid</b>, like a texture that lies on the disk. The disk is 20 wide, so we need $\frac{20}{0.0123} = 1630$ cells in each direction. Together that is 2.66 million. Most of them are wasted: at $r = 10$ the streaks are five times as thick, but the cells there are as fine as inside.</p>
+<p><b>A polar grid with equal rows.</b> 1024 cells around the disk. At $r = 2$ such a cell is $\frac{2\pi\cdot2}{1024} = 0.0123$ long. Rows with the same width 0.0123 need $\frac{8}{0.0123} = 652$ rows, and together 667 thousand cells. Better. But at $r = 10$ a cell is 0.061 long and still 0.0123 wide. It is five times as long as wide.</p>
+<p><b>A polar grid with growing rows.</b> Let the rows grow with the radius, so that every cell is as wide as it is long.</p>
+
+<figure>
+<div class="svgfig" id="thrBox"><svg id="thrFig" role="img" aria-label="Three grids on the same disk, each with about 256 cells: flat squares, rings of equal width with cells that are long outside, and rings that grow with the radius with square cells everywhere."></svg></div>
+<figcaption>Figure 1. The disk with three coarse grids of 256 cells each. Left: flat. Middle: 32 around, 8 equal rows. Right: 32 around, 8 growing rows. Only the right one has square cells everywhere, small ones inside and large ones outside.</figcaption>
+</figure>
+
+<h2 id="2">2. Rows that grow</h2>
+
+<p>Let $d$ be the angle of one cell. With 1024 cells around the disk, $d = \frac{2\pi}{1024} = 0.006136$. A cell at the radius $r$ is $r\,d$ long. It shall also be $r\,d$ wide. So from one row to the next, the radius grows by the factor $1 + d$, always the same. Equal factors are equal steps of the logarithm. So the row number is</p>
+$$\text{row} = \frac{\ln(r/2)}{d}.$$
+<p>How many rows do we need to come from 2 to 10? $\ln5 = 1.609$, and $\frac{1.609}{0.006136} = 262$.</p>
+<div class="tablewrap"><table>
+<tr><th>Row</th><td class="num">0</td><td class="num">66</td><td class="num">132</td><td class="num">198</td><td class="num">261</td></tr>
+<tr><th>Radius of its middle</th><td class="num">2.01</td><td class="num">3.01</td><td class="num">4.51</td><td class="num">6.76</td><td class="num">9.95</td></tr>
+<tr><th>Side of its cells</th><td class="num">0.0123</td><td class="num">0.0185</td><td class="num">0.0277</td><td class="num">0.0415</td><td class="num">0.0611</td></tr>
+</table></div>
+<p>Together these are $1024\cdot262 = 268{,}288$ cells. That is one tenth of the flat grid, with the same detail at the inner edge. With 4 bytes for each number it is 1 MB. Half of all rows lie inside $r = 4.5$, where most of the light comes from, and where the gas is the fastest.</p>
+
+<h2 id="3">3. From a place to a cell</h2>
+
+<p>Let us do it once by hand, with the coarse grid of Figure 1: 32 cells around. So $d = \frac{2\pi}{32} = 0.196$. In which cell is the point $x = 3.1$, $y = -1.7$?</p>
+<ol>
+<li><b>Radius:</b> $r = \sqrt{3.1^2 + 1.7^2} = \sqrt{12.5} = 3.54$.</li>
+<li><b>Row:</b> $\ln\frac{3.54}{2} = 0.570$, and $\frac{0.570}{0.196} = 2.90$. So it is row 2, almost at its outer side.</li>
+<li><b>Angle:</b> $\operatorname{atan2}(-1.7,\ 3.1) = -0.502$. Add a full turn: 5.78.</li>
+<li><b>Column:</b> $\frac{5.78}{0.196} = 29.4$. So it is column 29, a little before its middle.</li>
+</ol>
+
+<figure>
+<div class="svgfig" id="mapBox"><svg id="mapFig" role="img" aria-label="Left: the disk with the coarse grid, the example point in row 2 and column 29, and the letter F at three radii, small inside and large outside. Right: the unrolled grid, where the point is at 29.4 and 2.9, and all three letters have the same size."></svg></div>
+<figcaption>Figure 2. Left: the disk. Right: the unrolled grid. The orange point is our example. The three letters F have the same size on the sheet. On the disk they have different sizes, but their shape is the same, also their right angles.</figcaption>
+</figure>
+
+<p>The way back is just as short: $r = 2\,e^{\text{row}\cdot d}$, and the angle is $\text{column}\cdot d$.</p>
+
+<h2 id="4">4. A ring becomes a sheet of paper</h2>
+
+<p>Look at the letters in Figure 2. They get larger toward the outside, but they are not squeezed. A small circle stays a circle, and a right angle stays a right angle. Maps of this kind are called <b>conformal</b>. You have seen one in every classroom: the map of Mercator, where Greenland is much too large, but every coast has the right shape.</p>
+<p>Why is this so useful? All the physics of the next lessons is made of slopes: how fast does something change from one cell to the next? With $s = \ln r$ we have $\frac{\dd s}{\dd r} = \frac1r$. So the two slopes on the disk are</p>
+$$\text{outward:}\quad\frac{\partial f}{\partial r} = \frac1r\,\frac{\partial f}{\partial s},\qquad\text{along the orbit:}\quad\frac1r\,\frac{\partial f}{\partial\varphi}.$$
+<p>(Along the orbit, a small angle $\dd\varphi$ is the way $r\,\dd\varphi$. That is where the $\frac1r$ comes from.) Both have the same factor. So we can calculate everything as on a flat sheet with square cells, and at the end we divide by $r$. With the other two grids, the two directions would need different factors, or the cells around a place would not even lie in rows.</p>
+<p>One example is the rule of lesson H4. There we said without much explanation that the whirls can be calculated in the unrolled picture, as if it were flat. This is the reason.</p>
+
+<details class="worked"><summary>The Laplacian, for later</summary>
+<p>In lesson H10 we need the sum of the second derivatives, the <b>Laplacian</b>. In polar coordinates it is</p>
+$$\frac{\partial^2f}{\partial r^2} + \frac1r\,\frac{\partial f}{\partial r} + \frac{1}{r^2}\,\frac{\partial^2f}{\partial\varphi^2}.$$
+<p>That looks unpleasant. Now put in $\frac{\partial f}{\partial r} = \frac1r\,\frac{\partial f}{\partial s}$. For the second derivative we need the product rule:</p>
+$$\frac{\partial}{\partial r}\left(\frac1r\,\frac{\partial f}{\partial s}\right) = -\frac{1}{r^2}\,\frac{\partial f}{\partial s} + \frac{1}{r^2}\,\frac{\partial^2f}{\partial s^2}.$$
+<p>The term in the middle of the Laplacian is $\frac1r\cdot\frac1r\,\frac{\partial f}{\partial s}$. It cancels the first part. What remains is</p>
+$$\frac{1}{r^2}\left(\frac{\partial^2f}{\partial s^2} + \frac{\partial^2f}{\partial\varphi^2}\right).$$
+<p>So it is the Laplacian of a flat sheet, divided by $r^2$.</p>
+</details>
+
+<h2 id="5">5. See the difference</h2>
+
+<figure>
+<div id="grd" role="img" aria-label="A live picture of the procedural disk, stored in cells of three kinds of grids, with a slider for the number of cells."></div>
+<div class="ctl">
+  <button id="grdM0" type="button">flat squares</button>
+  <button id="grdM1" type="button">equal rows</button>
+  <button id="grdM2" type="button">growing rows</button>
+  <label><input id="grdB" type="checkbox"> blend between the cells</label>
+</div>
+<div class="ctl">
+  <label>cells around the disk <input id="grdN" type="range" min="5" max="11" step="0.5" value="7"> <b id="grdNOut"></b></label>
+  <button id="grdZ0" type="button">whole disk</button>
+  <button id="grdZ1" type="button">inner edge</button>
+  <button id="grdRun" type="button">pause</button>
+</div>
+<div class="panel" id="grdRead"></div>
+<figcaption>Figure 3. Live. The disk of lesson H3, stored in cells. All three grids have the same number of cells. Go to the inner edge and switch between them. Then raise the number of cells until the blocks disappear.</figcaption>
+</figure>
+
+<p>At the inner edge, the growing rows are far better than the flat grid with the same memory. And "blend between the cells" is how we will always read the grid: not the value of one cell, but a mix of the four nearest ones. Your graphics card does this for free when you read a texture.</p>
+
+<h2 id="6">6. Edges and seams</h2>
+
+<p><b>Around the disk</b> there is no edge. To the right of column 1023 lies column 0 again. In code this is a remainder (<code>%</code>), or the wrap mode <b>Repeat</b> of a texture.</p>
+<p><b>Inside and outside</b> the grid ends. Whoever asks for row $-1$ gets row 0, and whoever asks for row 262 gets row 261. For a texture this is the wrap mode <b>Clamp</b>. In our pictures the gas fades out at both edges anyway.</p>
+<p><b>Half a cell.</b> Where exactly is the value of a cell? For the rows we say: in the middle of the cell. So row 0 has its value at $\ln(r/2) = 0.5\,d$, and when we read, we subtract 0.5. For the columns it does not matter, because a disk has no marked starting point. We put the value of column $j$ at the angle $j\,d$.</p>
+
+<h2 id="7">7. The code</h2>
+
+<pre><code class="language-hlsl">#define kCellsAround 1024
+#define kCellsAcross 262             // ln(10 / 2) / kCellSize
+#define kCellSize (2.0 * PI / kCellsAround)
+
+RWTexture2D&lt;float&gt; g_GasOut;
+Texture2D&lt;float&gt; g_Gas;
+SamplerState sampler_g_Gas;          // Repeat around the disk, Clamp across it, bilinear
+
+// The radius of the middle of a row.
+float RowRadius(float row)
+{
+    return 2.0 * exp((row + 0.5) * kCellSize);
+}
+
+// Once per frame: the disk of lesson H3, stored in cells. Groups: 128 x 33.
+[numthreads(8, 8, 1)]
+void PaintFromFormula(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y &lt; kCellsAcross)
+    {
+        g_GasOut[id.xy] = GasDensity(RowRadius(id.y), id.x * kCellSize, g_GasTime);
+    }
+}
+
+// The density at a place of the disk, blended between the four nearest cells.
+float ReadGas(float2 pos)
+{
+    float r = length(pos);
+    float column = atan2(pos.y, pos.x) / kCellSize;
+    float row = log(r / 2.0) / kCellSize;
+    float2 uv = float2((column + 0.5) / kCellsAround, row / kCellsAcross);
+    return g_Gas.SampleLevel(sampler_g_Gas, uv, 0);
+}</code></pre>
+<p><code>PaintFromFormula</code> is a first use, and a good one. It stores the disk of lesson H3 in a texture once per frame. After that, a light ray does not calculate 72 puffs at every sample, but reads one value. With 268 thousand cells, this costs about as much as a picture of 1000 × 268 pixels. For a thick disk, where each ray takes dozens of samples, this is a big gain.</p>
+<p>In C#, the texture is created with</p>
+<pre><code class="language-csharp">gas = new RenderTexture(1024, 262, 0, RenderTextureFormat.RFloat);
+gas.enableRandomWrite = true;
+gas.filterMode = FilterMode.Bilinear;
+gas.wrapModeU = TextureWrapMode.Repeat;
+gas.wrapModeV = TextureWrapMode.Clamp;
+gas.Create();</code></pre>
+<p>The sampler of this texture must repeat in one direction and clamp in the other. That is what <code>wrapModeU</code> and <code>wrapModeV</code> do.</p>
+
+<h2 id="8">8. How many cells?</h2>
+
+<p>The camera decides. A cell should not be much larger than a pixel. From a camera at the distance 11, a pixel is 0.012 wide on the disk (lesson <a href="C_14_pixel_footprint.html#1">C14</a>). The cells with 1024 around are 0.012 at the inner edge and 0.061 at the outer one. So inside they match, and outside the cells are coarser than the pixels, but there the clouds are larger, too.</p>
+<div class="tablewrap"><table>
+<tr><th>Around</th><th>Rows</th><th>Cells</th><th>Memory</th><th>Side at $r = 2$</th></tr>
+<tr><td class="num">512</td><td class="num">131</td><td class="num">67 thousand</td><td class="num">0.26 MB</td><td class="num">0.025</td></tr>
+<tr><td class="num">1024</td><td class="num">262</td><td class="num">268 thousand</td><td class="num">1.05 MB</td><td class="num">0.012</td></tr>
+<tr><td class="num">2048</td><td class="num">525</td><td class="num">1.08 million</td><td class="num">4.2 MB</td><td class="num">0.006</td></tr>
+</table></div>
+<p>We take 1024 for the gas. For the whirls, which are larger and smoother, 512 will be enough (lesson <a href="H_10_pressure.html">H10</a>). And the smallest puffs need not be on the grid at all. Lesson <a href="H_16_coarse_gas_fine_noise.html">H16</a> adds them with noise.</p>
+
+<h2 id="9">9. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>In which row is r = 6, if there are 1024 cells around the disk? How large are its cells?</summary>
+<p><b>Answer:</b> row 179, and the cells are 0.037 wide and long.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): the row is $\frac{\ln(r/2)}{d}$ with $d = 0.006136$, and the side is $r\,d$.</p>
+<p><b>Step 1.</b> $\ln3 = 1.0986$, and $\frac{1.0986}{0.006136} = 179.04$. So it is row 179.</p>
+<p><b>Step 2.</b> $6\cdot0.006136 = 0.0368$.</p>
+<p><b>Check with the table:</b> row 132 is at 4.5 and row 198 at 6.8. Row 179 at 6 lies between them.</p>
+</details>
+
+<details class="worked"><summary>Your disk shall reach from 3 to 30. How many rows do you need, with 1024 cells around?</summary>
+<p><b>Answer:</b> 376.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): only the ratio of the two radii counts.</p>
+<p><b>Step 1.</b> $\ln\frac{30}{3} = \ln10 = 2.303$.</p>
+<p><b>Step 2.</b> $\frac{2.303}{0.006136} = 375.3$. Round up: 376.</p>
+</details>
+
+<details class="worked"><summary>In the unrolled picture, a value grows by 0.1 from one row to the next, at r = 4. How fast does it grow on the disk, per length?</summary>
+<p><b>Answer:</b> 4.1 per $r_s$.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>): the slope on the sheet, divided by $r$.</p>
+<p><b>Step 1.</b> On the sheet: $\frac{0.1}{0.006136} = 16.3$ per unit of $s$.</p>
+<p><b>Step 2.</b> On the disk: $\frac{16.3}{4} = 4.07$.</p>
+<p><b>Check:</b> at $r = 4$ a cell is $4\cdot0.006136 = 0.0245$ wide, and $\frac{0.1}{0.0245} = 4.07$.</p>
+</details>
+
+<h2 id="10">10. Takeaways</h2>
+<ul>
+<li>Columns count the angle, and rows count $\ln r$, with the same step $d$. Every cell is a square with the side $r\,d$.</li>
+<li>1024 × 262 cells cover the disk from 2 to 10. A flat grid with the same detail inside needs ten times as many.</li>
+<li>The map keeps shapes. Slopes on the disk are slopes on the sheet divided by $r$, the same in both directions.</li>
+<li>Around the disk the columns repeat. At the inner and outer edge, the last row counts.</li>
+<li>A formula that is painted into this grid once per frame can be read by every light ray for the price of one texture read.</li>
+</ul>
+
+<p class="small">References: F. Masset, "FARGO: A fast Eulerian transport algorithm for differentially rotating disks", <i>Astronomy and Astrophysics Supplement</i> <b>141</b>, 165 (2000) (polar grids for disks). J. P. Snyder, <i>Map Projections: A Working Manual</i> (US Geological Survey, 1987) (Mercator and other conformal maps).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="H_05_a_million_particles.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H5 — A million particles</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_07_moving_paint.html" rel="next">H7 — Moving paint <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/computeview.js"></script>
+<script src="assets/gas.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: three grids with 256 cells each
+
+var TURN = 2 * Math.PI;
+
+function rim(svg, v) {
+  fgCircle(svg, v.ox, v.oy, 10 * v.unit, { fill: 'var(--orange)', fillOpacity: 0.13, stroke: 'none' });
+  fgCircle(svg, v.ox, v.oy, 2 * v.unit, { fill: 'var(--card)', stroke: 'none' });
+}
+
+// Spokes and rings: some columns, and the radii of the rings in a list.
+function polarGrid(svg, v, columns, radii) {
+  var i;
+  for (i = 0; i < radii.length; i++) {
+    fgCircle(svg, v.ox, v.oy, radii[i] * v.unit, { fill: 'none', stroke: 'var(--muted)', width: 0.9 });
+  }
+  for (i = 0; i < columns; i++) {
+    var a = i * TURN / columns;
+    pnLine(svg, v, 2 * Math.cos(a), 2 * Math.sin(a), 10 * Math.cos(a), 10 * Math.sin(a), 'var(--muted)', 0.9);
+  }
+}
+
+function thrDraw() {
+  var svg = document.getElementById('thrFig');
+  var W = pnFree(svg, 290);
+  var names = ['Flat squares', 'Equal rows', 'Growing rows'];
+  var third = W / 3;
+  var i;
+  for (i = 0; i < 3; i++) {
+    var v = pnOwn(third * (i + 0.5), 158, Math.min(third / 2 - 6, 122) / 10);
+    pnSay(svg, v.ox, 17, names[i], 'var(--ink)', 'middle', 14.5);
+    rim(svg, v);
+    var k;
+    if (i === 0) {
+      for (k = -8; k <= 8; k++) {
+        var x = k * 1.25;
+        pnLine(svg, v, x, -10, x, 10, 'var(--muted)', 0.9);
+        pnLine(svg, v, -10, x, 10, x, 'var(--muted)', 0.9);
+      }
+    } else {
+      var radii = [];
+      for (k = 0; k <= 8; k++) {
+        radii.push(i === 1 ? 2 + k : 2 * Math.exp(k * Math.log(5) / 8));
+      }
+      polarGrid(svg, v, 32, radii);
+    }
+    pnHole(svg, v, 1);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 2: a point and three letters
+
+var LETTER = [[0, 0], [0.45, 0], [0.45, 0.9], [1.2, 0.9], [1.2, 1.3], [0.45, 1.3], [0.45, 2], [1.5, 2], [1.5, 2.4], [0, 2.4]];
+
+// Corners of the letter at a cell, with points between them so that the sides can bend.
+function letterPoints(col, row) {
+  var pts = [];
+  var i;
+  var k;
+  for (i = 0; i < LETTER.length; i++) {
+    var a = LETTER[i];
+    var b = LETTER[(i + 1) % LETTER.length];
+    for (k = 0; k < 8; k++) {
+      pts.push([col + a[0] + (b[0] - a[0]) * k / 8, row + a[1] + (b[1] - a[1]) * k / 8]);
+    }
+  }
+  return pts;
+}
+
+function mapDraw() {
+  var svg = document.getElementById('mapFig');
+  var W = pnFree(svg, 372);
+  var v = pnOwn(176, 198, 16.4);
+  var d = TURN / 32;
+  var radii = [];
+  var i;
+  var k;
+  pnSay(svg, 0, 17, 'On the disk', 'var(--ink)', 'start', 14.5);
+  for (k = 0; k <= 8; k++) {
+    radii.push(2 * Math.exp(k * d));
+  }
+  rim(svg, v);
+  polarGrid(svg, v, 32, radii);
+  pnHole(svg, v, 1);
+  var x0 = 400;
+  var u = (W - x0 - 4) / 32;
+  var y0 = 250;
+  pnSay(svg, x0, 17, 'Unrolled', 'var(--ink)', 'start', 14.5);
+  pnRect(svg, x0, y0 - 8 * u, 32 * u, 8 * u, 'var(--orange)', 0.13);
+  for (k = 0; k <= 8; k++) {
+    fgLine(svg, x0, y0 - k * u, x0 + 32 * u, y0 - k * u, 'var(--muted)', 0.9);
+  }
+  for (k = 0; k <= 32; k++) {
+    fgLine(svg, x0 + k * u, y0, x0 + k * u, y0 - 8 * u, 'var(--muted)', 0.9);
+  }
+  var places = [[6, 0.4], [9.5, 2.8], [13, 5.2]];
+  for (i = 0; i < 3; i++) {
+    var pts = letterPoints(places[i][0], places[i][1]);
+    var flat = [];
+    var bent = [];
+    for (k = 0; k < pts.length; k++) {
+      flat.push([x0 + pts[k][0] * u, y0 - pts[k][1] * u]);
+      var r = 2 * Math.exp(pts[k][1] * d);
+      bent.push([pnX(v, r * Math.cos(pts[k][0] * d)), pnY(v, r * Math.sin(pts[k][0] * d))]);
+    }
+    fgPath(svg, flat, { close: true, fill: 'var(--blue)', fillOpacity: 0.85, stroke: 'none', width: 0 });
+    fgPath(svg, bent, { close: true, fill: 'var(--blue)', fillOpacity: 0.85, stroke: 'none', width: 0 });
+  }
+  fgCircle(svg, pnX(v, 3.1), pnY(v, -1.7), 5.5, { fill: 'var(--orange)', stroke: 'var(--card)', width: 1.5 });
+  fgCircle(svg, x0 + 29.45 * u, y0 - 2.9 * u, 5.5, { fill: 'var(--orange)', stroke: 'var(--card)', width: 1.5 });
+  pnHint(svg, x0, y0 + 20, 'column 0', 'start');
+  pnHint(svg, x0 + 32 * u, y0 + 20, '31', 'end');
+  pnSay(svg, x0 + 29.45 * u, y0 + 20, '29.4', 'var(--orange)', 'end');
+  pnHint(svg, x0 - 8, y0 - 3, 'row 0', 'end');
+  pnHint(svg, x0 - 8, y0 - 7 * u - 2, '7', 'end');
+  pnSay(svg, x0 - 8, y0 - 2.9 * u + 5, '2.9', 'var(--orange)', 'end');
+}
+
+// ---------------------------------------------------------------- Figure 3: the disk in cells
+
+var grd = { r: null };
+
+var GRD_CODE = [
+  'fn formula(r: f32, phi: f32) -> f32 {',
+  '  if (r < R_IN * 0.97 || r > R_OUT * 1.03) {',
+  '    return 0.0;',
+  '  }',
+  '  let t = u.clock;',
+  '  let s = gasPuffs(r, phi, t, 14, 0.5, 1) + 0.6 * gasPuffs(r, phi, t, 28, 0.5, 2)',
+  '    + 0.36 * gasPuffs(r, phi, t, 56, 0.5, 3) + 0.22 * gasPuffs(r, phi, t, 112, 0.5, 4);',
+  '  return clamp(0.55 + 0.55 * s, 0.0, 1.5);',
+  '}',
+  '// The value of one cell: the formula at its middle.',
+  'fn cellValue(c: vec2f) -> f32 {',
+  '  let d = TURN / u.around;',
+  '  if (u.kind < 0.5) {',
+  '    let p = (c + 0.5) * u.side;',
+  '    return formula(length(p), atan2(p.y, p.x));',
+  '  }',
+  '  let rows = round(1.60944 / d);',
+  '  if (u.kind < 1.5) {',
+  '    return formula(R_IN + (clamp(c.y, 0.0, rows - 1.0) + 0.5) * 8.0 / rows, (c.x + 0.5) * d);',
+  '  }',
+  '  return formula(R_IN * exp((clamp(c.y, 0.0, rows - 1.0) + 0.5) * 1.60944 / rows), (c.x + 0.5) * d);',
+  '}',
+  'fn gasAt(r: f32, phi: f32) -> f32 {',
+  '  let d = TURN / u.around;',
+  '  let rows = round(1.60944 / d);',
+  '  var q = vec2f(cos(phi), sin(phi)) * r / u.side;',
+  '  if (u.kind > 1.5) {',
+  '    q = vec2f(phi / d, log(r / R_IN) / 1.60944 * rows);',
+  '  } else if (u.kind > 0.5) {',
+  '    q = vec2f(phi / d, (r - R_IN) / 8.0 * rows);',
+  '  }',
+  '  if (u.soft < 0.5) {',
+  '    return cellValue(floor(q));',
+  '  }',
+  '  let c = floor(q - 0.5);',
+  '  let f = q - 0.5 - c;',
+  '  return mix(mix(cellValue(c), cellValue(c + vec2f(1.0, 0.0)), f.x),',
+  '    mix(cellValue(c + vec2f(0.0, 1.0)), cellValue(c + vec2f(1.0, 1.0)), f.x), f.y);',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  if (u.near > 0.5) {',
+  '    return gasTop(ndc * 0.15 + vec2f(0.0, 0.26), 10.4);',
+  '  }',
+  '  return gasTop(ndc, 10.4);',
+  '}',
+  ''
+].join('\n');
+
+function grdInfo() {
+  var n = grd.r.v.around;
+  var kind = grd.r.v.kind;
+  var rows = Math.round(Math.log(5) * n / TURN);
+  var d = TURN / n;
+  var inner = kind === 0 ? [grd.r.v.side, grd.r.v.side] : [2 * d, kind === 1 ? 8 / rows : 2 * d];
+  var outer = kind === 0 ? [grd.r.v.side, grd.r.v.side] : [10 * d, kind === 1 ? 8 / rows : 10 * d];
+  document.getElementById('grdRead').innerHTML = gasRow('cells', (n * rows).toLocaleString('en-US')) +
+    gasRow('a cell at <i>r</i> = 2', inner[0].toFixed(3) + ' × ' + inner[1].toFixed(3)) +
+    gasRow('a cell at <i>r</i> = 10', outer[0].toFixed(3) + ' × ' + outer[1].toFixed(3));
+}
+
+function grdKind(k) {
+  grd.r.set({ kind: k });
+  grdInfo();
+}
+
+function grdCells(k) {
+  var n = Math.round(Math.pow(2, k));
+  var rows = Math.round(Math.log(5) * n / TURN);
+  grd.r.set({ around: n, side: 20 / Math.sqrt(n * rows) });
+  grdInfo();
+}
+
+function grdName(k) {
+  return String(Math.round(Math.pow(2, k)));
+}
+
+function grdBlend() {
+  grd.r.set({ soft: document.getElementById('grdB').checked ? 1 : 0 });
+}
+
+function grdNear(k) {
+  grd.r.set({ near: k });
+}
+
+function grdInit() {
+  grd.r = new FragView(document.getElementById('grd'), {
+    aspect: 16 / 9, uniforms: ['clock', 'bent', 'thick', 'falloff', 'kind', 'around', 'side', 'soft', 'near'],
+    values: { clock: 300, bent: 0, thick: 6, falloff: 1.5, kind: 2, around: 128, side: 0.3, soft: 0, near: 0 },
+    code: GAS_LIB + GRD_CODE, key: false
+  });
+  gasPlay(grd.r, 20);
+  gasPause('grdRun', grd.r);
+  fgButtons(['grdM0', 'grdM1', 'grdM2'], grdKind, 2);
+  fgButtons(['grdZ0', 'grdZ1'], grdNear, 0);
+  fgRange('grdN', grdName, grdCells);
+  document.getElementById('grdB').addEventListener('change', grdBlend);
+  grdCells(7);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('thrBox'), thrDraw);
+  fgOnResize(document.getElementById('mapBox'), mapDraw);
+  grdInit();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

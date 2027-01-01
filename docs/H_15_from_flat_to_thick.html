@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H15 — From flat to thick — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="H_14_a_box_of_magnetic_gas.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H14 — A box of magnetic gas</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_16_coarse_gas_fine_noise.html" rel="next">H16 — Coarse gas, fine noise <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>From flat to thick</h1>
+<p class="sub">Our gas lives on a flat grid, and the disk on the screen has a height. How thick gas gets by itself, how a flat number becomes a cloud, and why not to stretch it into curtains.</p>
+
+<p class="lead">Look at our gas from the side, and it disappears. It has no height at all! A grid with a height would be the honest solution, but 50 layers would cost 50 times as much. So we keep the flat grid and add the height afterwards. For this, we need to know two things: how high does gas pile up by itself? And how do you turn one number on the ground into a cloud above it?</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The grid</b> (<a href="H_06_a_grid_that_fits_the_disk.html">H6</a> to <a href="H_10_pressure.html">H10</a>): one number for the gas in each cell, about 0 to 1.5. <code>ReadGas</code> looks it up.</li>
+<li><b>Orbits</b> (<a href="H_01_how_a_puff_becomes_a_streak.html#1">H1</a>): $\Omega = \frac{1}{\sqrt{2r^3}}$ and $v = \Omega\,r$.</li>
+<li><b>Light in fog</b> (<a href="C_06_volumetric_disk.html#2">C6</a>): walk along the ray in small steps. Each step adds light and lets the part $e^{-\text{density}\,\cdot\,\text{length}}$ through.</li>
+<li><b>A random start</b> (<a href="C_15_blue_noise.html#2">C15</a>): the first step of each pixel starts somewhere else, so that you see no bands.</li>
+<li><b>Logarithm</b> (<a href="A_05_integrals_and_logarithm.html">A5</a>): if $\frac{\text{change of }\rho}{\rho}$ is $-y$ times something, the solution is a bell curve.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Gas in a disk piles up to the height $H = \frac{c_\text{sound}}{\Omega}$ with a bell curve above and below the middle; so take the flat number from the grid, multiply it by the bell, and cut off everything below a threshold: places with much gas become high, round clouds, and places with little gas become holes.
+</div>
+
+<h2 id="1">1. What pulls the gas down</h2>
+
+<p>Gas on its orbit does not fall into the hole. But what holds it together in a <b>flat</b> disk? Gravity again. If a piece of gas is a little above the middle, then the hole pulls it inward and also a little bit <b>down</b>.</p>
+<p>How strong is that? Take $r = 4.5$ and a height $y = 0.45$. The pull of the hole is $\frac{1}{2r^2} = 0.0247$. The line to the hole goes down by 0.45 on a way of 4.5, so by one tenth. So one tenth of the pull goes down: 0.00247.</p>
+<p>In general, this is $\Omega^2\,y$. (Check: $\Omega = 0.0741$, and $0.0741^2\cdot0.45 = 0.00247$.) So it is a spring: the higher you are, the more it pulls down.</p>
+
+<h2 id="2">2. What holds it up</h2>
+
+<p>The pressure of the gas pushes back. Below, the gas is denser than above, so it pushes up more than the gas above pushes down. After a short time, the two are in balance. In this balance, the density follows a <b>bell curve</b>:</p>
+$$\rho(y) = \rho_0\;e^{-\frac{y^2}{2H^2}},\qquad H = \frac{c_\text{sound}}{\Omega}.$$
+
+<details class="worked"><summary>Why a bell?</summary>
+<p>Look at a thin layer with the thickness $dy$. Its weight is density times pull times thickness: $\rho\,\Omega^2y\,dy$. The pressure must fall by this amount from its bottom to its top: $dp = -\rho\,\Omega^2y\,dy$.</p>
+<p>For gas with the same temperature everywhere, the pressure is $p = c_\text{sound}^2\,\rho$. Put this in and divide by $\rho$:</p>
+$$\frac{d\rho}{\rho} = -\frac{\Omega^2}{c_\text{sound}^2}\,y\,dy = -\frac{y\,dy}{H^2}.$$
+<p>Add up both sides from the middle to the height $y$ (lesson <a href="A_05_integrals_and_logarithm.html">A5</a>): $\ln\frac{\rho}{\rho_0} = -\frac{y^2}{2H^2}$.</p>
+</details>
+
+<div class="tablewrap"><table>
+<tr><th>Height</th><td class="num">0</td><td class="num">$\frac12H$</td><td class="num">$H$</td><td class="num">$2H$</td><td class="num">$3H$</td></tr>
+<tr><th>Density</th><td class="num">1</td><td class="num">0.88</td><td class="num">0.61</td><td class="num">0.14</td><td class="num">0.01</td></tr>
+</table></div>
+
+<figure>
+<div class="svgfig" id="balBox"><svg id="balFig" role="img" aria-label="Left: the hole, the middle plane and a piece of gas above it. The pull toward the hole is split into a large part inward and a small part down, and pressure pushes up. Right: the bell curve of the density against the height."></svg></div>
+<figcaption>Figure 1. Left: the hole pulls inward and a little down (blue), and the pressure pushes up (red). Right: the density above and below the middle.</figcaption>
+</figure>
+
+<h2 id="3">3. How thick is a disk?</h2>
+
+<p>Since $v = \Omega\,r$, we can write the height in a way that is easy to remember:</p>
+$$\frac Hr = \frac{c_\text{sound}}{v}.$$
+<p>If the speed of sound is 6% of the orbital speed, the disk is 6% as high as its radius. That is $H = 0.12$ at $r = 2$, 0.27 at 4.5, and 0.6 at 10. So the disk becomes thicker outward, like a wedge.</p>
+<p>Hot gas has a fast sound. So <b>a hot disk is a thick disk</b>. The disks of bright quasars are thin, 1% or even less: seen from the side, they are like a sheet of paper. Around quiet black holes, like the ones in the first photos, the gas is so hot that the disk becomes nearly a ball, with 30% and more. We are free to choose. About 4 to 8% looks good, because then you see the clouds, and the front edge does not hide the hole.</p>
+
+<h2 id="4">4. First try: stretch it</h2>
+
+<p>Now we have a flat number $q$ from our grid, and we need a density for each height. The simplest idea is to use the same density at all heights, up to a fixed top. This is like cookies: cut out of flat dough, with straight walls.</p>
+<p>From above, you do not notice. But from the side, you see walls and a flat roof, as if somebody had hung up curtains.</p>
+
+<figure>
+<div class="svgfig" id="upBox"><svg id="upFig" role="img" aria-label="Three cuts through the same gas. Top: stretched, columns with straight walls and a flat roof. Middle: with the bell, soft above, still columns. Bottom: with the bell and a threshold, round hills of different heights, with holes between them."></svg></div>
+<figcaption>Figure 2. The same flat numbers, and three ways to make them thick, cut from $r$ = 2 to $r$ = 10. Dark means dense. The heights are drawn to scale for $\frac Hr$ = 0.06.</figcaption>
+</figure>
+
+<h2 id="5">5. Hills</h2>
+
+<p>With the bell curve it is better: the roof is soft. But everything still has the same height, and there is thin fog everywhere.</p>
+<p>The trick is a <b>threshold</b>. We multiply by the bell, and then we subtract a fixed number, for example 0.15. What falls below 0 is empty:</p>
+$$\text{density} = \max\left(0,\;q\;e^{-\frac{y^2}{2H^2}} - 0.15\right).$$
+<p>How high is the cloud now? Up to the height where $q\,e^{-y^2/2H^2}$ has fallen to 0.15:</p>
+<div class="tablewrap"><table>
+<tr><th>Flat number $q$</th><td class="num">0.1</td><td class="num">0.2</td><td class="num">0.5</td><td class="num">1.0</td><td class="num">1.5</td></tr>
+<tr><th>Top of the cloud</th><td class="num">empty</td><td class="num">0.76 $H$</td><td class="num">1.55 $H$</td><td class="num">1.95 $H$</td><td class="num">2.15 $H$</td></tr>
+</table></div>
+<p>Now a place with much gas is a high hill, a place with little gas is a low one, and where there is almost nothing, you can look through. Between them, the surface is round. And we got all this from one number per column!</p>
+<p>This is also honest. What you see of a cloud is not its last atom, but the height at which it becomes dense enough to hide what is behind it. Where there is more gas, this height is higher up.</p>
+
+<h2 id="6">6. How bright?</h2>
+
+<p>You could think: the brightness of a point is its density. But then every cloud would have a dark skin, because the density is small near its surface. And the surface is all you see.</p>
+<p>So we take the brightness from the <b>flat number</b>: $0.08 + 0.92\,q$, for the whole column. A column with much gas makes more heat, and this heat must come out at the top. So its surface is bright.</p>
+
+<h2 id="7">7. Walk through it</h2>
+
+<p>We follow the bent light path as always. Where it enters the wedge of the disk, we walk in small steps, like in lesson C6. Three rules make it fast:</p>
+<ol>
+<li><b>Above the gas, jump.</b> The highest gas is at $2.2\,H$. If we are higher by some distance, we can go nearly this far without looking.</li>
+<li><b>Steps grow with the disk.</b> One step is a part of $H$, not a fixed length. Inside, where the disk is thin, the steps are short.</li>
+<li><b>Stop when it is opaque.</b> If less than 0.3% of the light comes through, nothing behind it matters.</li>
+</ol>
+<p>How long may a step be? We compared with a picture with very short steps, $\frac{H}{32}$. (1080p, RTX 5070, $\frac Hr$ = 0.06.)</p>
+<div class="tablewrap"><table>
+<tr><th>Step</th><td class="num">$H$</td><td class="num">$\frac H2$</td><td class="num">$\frac H4$</td><td class="num">$\frac H8$</td><td class="num">$\frac H{16}$</td></tr>
+<tr><th>Mean error (of 255)</th><td class="num">1.36</td><td class="num">0.37</td><td class="num">0.08</td><td class="num">0.03</td><td class="num">0.01</td></tr>
+<tr><th>Time per picture</th><td class="num">–</td><td class="num">3.3 ms</td><td class="num">3.8 ms</td><td class="num">5.6 ms</td><td class="num">7.3 ms</td></tr>
+</table></div>
+<p>A quarter of $H$ is a good choice. For comparison: the flat disk takes 1.1 ms. So the height costs 2.7 ms, and it does not matter how the gas was made.</p>
+
+<h2 id="8">8. See it</h2>
+
+<figure>
+<div id="thick" role="img" aria-label="A live picture of the simulated disk with a height, seen through the curved space around the black hole."></div>
+<div class="ctl">
+  <label>height <select id="thickWay"><option value="2">hills</option><option value="1">bell</option><option value="0">stretched</option><option value="-1">flat</option></select></label>
+  <label>$\frac Hr$ <input id="thickRatio" type="range" min="0.01" max="0.12" step="0.01" value="0.06"> <b id="thickRatioOut"></b></label>
+  <label>threshold <input id="thickCut" type="range" min="0" max="0.4" step="0.01" value="0.15"> <b id="thickCutOut"></b></label>
+  <button id="thickRun" type="button">pause</button>
+</div>
+<figcaption>Figure 3. Live. The gas of lesson H10, with a height. Drag to go around it, and go close to the surface. Compare "stretched" and "hills".</figcaption>
+</figure>
+
+<p>Go down until you look over the surface. The hills cover each other, and you see the hole through the gaps. Something is still missing, though: the walls of the holes are smooth, and all shapes are large. The next lesson adds the small puffs.</p>
+
+<h2 id="9">9. The code</h2>
+
+<p><code>DiskColor(r)</code> stands for the color of the gas at a radius, for example from lesson <a href="C_05_thin_disk.html">C5</a> or <a href="E_07_temperature_color.html">E7</a>. Everything else is here:</p>
+<pre><code class="language-hlsl">#define kThickness 0.06      // H / r
+#define kCloudTop 2.2        // no gas above so many H
+#define kCloudCut 0.15       // the threshold
+#define kCloudStep 0.25      // length of a step, in H
+#define kCloudOpacity 6.0
+
+// x: how dense the gas is, y: how bright it glows.
+float2 CloudAt(float3 pos)
+{
+    float r = length(pos.xz);
+    float height = pos.y / (kThickness * r);
+    float gas = ReadGas(pos.xz);
+    float density = max(0.0, gas * exp(-0.5 * height * height) - kCloudCut);
+    return float2(density, 0.08 + 0.92 * gas);
+}
+
+// One straight piece of the light path. left: the part of a step that is left from the piece before.
+void MarchCloud(float3 start, float3 end, inout float left, inout float3 color, inout float open)
+{
+    float far = length(end - start);
+    float3 way = (end - start) / max(far, 1e-6);
+    float s = 0.0;
+    for (int i = 0; i &lt; 200; i++)
+    {
+        float3 pos = start + way * s;
+        float r = length(pos.xz);
+        float scale = kThickness * r;
+        float gap = max(abs(pos.y) - kCloudTop * scale, max(2.0 - r, r - 10.0));
+        if (gap &gt; 0.0)
+        {
+            s += max(0.8 * gap, 0.05 * scale);              // above the gas: jump
+            if (s &gt;= far)
+            {
+                return;
+            }
+            continue;
+        }
+        float stepSize = kCloudStep * scale;
+        if (s + left * stepSize &gt;= far)
+        {
+            left -= (far - s) / stepSize;                   // the next piece goes on from here
+            return;
+        }
+        s += left * stepSize;
+        left = 1.0;
+        pos = start + way * s;
+        float2 cloud = CloudAt(pos);
+        float through = exp(-cloud.x * kCloudOpacity * kCloudStep);
+        color += open * (1.0 - through) * cloud.y * DiskColor(length(pos.xz));
+        open *= through;
+        if (open &lt; 0.003)
+        {
+            return;
+        }
+    }
+}</code></pre>
+<p>The light path calls <code>MarchCloud</code> for each of its pieces. <code>left</code> starts with a random number from 0 to 1 and travels from piece to piece. So the steps do not notice where one piece ends and the next one begins.</p>
+
+<h2 id="10">10. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>The speed of sound is 2% of the speed of light, and it is the same everywhere. How high is the disk at r = 2 and at r = 8?</summary>
+<p><b>Answer:</b> 0.08 and 0.64.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): $H = \frac{c_\text{sound}}{\Omega}$.</p>
+<p><b>Step 1.</b> At $r = 2$, $\Omega = 0.25$: $\frac{0.02}{0.25} = 0.08$.</p>
+<p><b>Step 2.</b> At $r = 8$, $\Omega = \frac{1}{32}$: $0.02\cdot32 = 0.64$.</p>
+<p><b>Look:</b> 4 times as far out, 8 times as high. With the same temperature everywhere, the disk opens like a trumpet.</p>
+</details>
+
+<details class="worked"><summary>The threshold is 0.3. How high is a cloud with q = 1, and from which q on is there a cloud at all?</summary>
+<p><b>Answer:</b> 1.55 $H$, and from $q = 0.3$ on.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>): the top is where $q\,e^{-y^2/2H^2}$ is equal to the threshold.</p>
+<p><b>Step 1.</b> $\frac{y^2}{2H^2} = \ln\frac{1}{0.3} = 1.204$.</p>
+<p><b>Step 2.</b> $y = \sqrt{2\cdot1.204}\,H = 1.55\,H$.</p>
+<p><b>Look:</b> this is the same height as for $q = 0.5$ and the threshold 0.15. Only the ratio of the two counts.</p>
+</details>
+
+<details class="worked"><summary>A ray goes straight down through the disk at r = 10 with H/r = 0.06. How many steps of H/4 does it need?</summary>
+<p><b>Answer:</b> at most 18.</p>
+<p><b>The rule</b> (<a href="#7">section 7</a>): there is gas up to $2.2\,H$ above and below the middle.</p>
+<p><b>Step.</b> This is $4.4\,H$. Divided by $\frac H4$: 17.6 steps.</p>
+<p><b>Look:</b> $H$ does not appear in the answer. At $r = 2$, it is the same number of steps. This is the good thing about steps that grow with the disk.</p>
+</details>
+
+<h2 id="11">11. Takeaways</h2>
+<ul>
+<li>Gravity pulls gas toward the middle of the disk with $\Omega^2y$, and pressure holds it up. The result is a bell curve with the height $H = \frac{c_\text{sound}}{\Omega}$.</li>
+<li>$\frac Hr$ is the speed of sound divided by the orbital speed. Hot disks are thick.</li>
+<li>Do not stretch flat gas to a fixed height. That makes curtains.</li>
+<li>Flat number times bell minus threshold: this makes round hills, different heights, and holes.</li>
+<li>Take the brightness from the column, not from the density at the point.</li>
+<li>Steps of $\frac H4$ are enough. The height costs 2.7 ms in our test.</li>
+</ul>
+
+<p class="small">References: N. I. Shakura and R. A. Sunyaev, "Black holes in binary systems. Observational appearance", <i>Astronomy and Astrophysics</i> <b>24</b>, 337 (1973). J. Frank, A. King and D. Raine, <i>Accretion Power in Astrophysics</i>, 3rd edition, Cambridge University Press (2002), chapter 5. A. Schneider, "The real-time volumetric cloudscapes of Horizon: Zero Dawn", <i>Advances in Real-Time Rendering, SIGGRAPH</i> (2015) (clouds from a flat map, a height profile and a threshold).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="H_14_a_box_of_magnetic_gas.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H14 — A box of magnetic gas</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_16_coarse_gas_fine_noise.html" rel="next">H16 — Coarse gas, fine noise <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/computeview.js"></script>
+<script src="assets/gas.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: balance and bell
+
+function balDraw() {
+  var svg = document.getElementById('balFig');
+  var W = pnFree(svg, 290);
+  var v = pnOwn(52, 200, 58);
+  pnSay(svg, 0, 17, 'A piece of gas above the middle', 'var(--ink)', 'start', 14.5);
+  fgLine(svg, 0, v.oy, 400, v.oy, 'var(--muted)', 1.2, { dash: '5 5' });
+  pnHint(svg, 400, v.oy + 20, 'middle of the disk', 'end');
+  pnHole(svg, v, 0.55);
+  var gx = pnX(v, 5.2);
+  var gy = pnY(v, 1.5);
+  fgLine(svg, gx, gy, v.ox, v.oy, 'var(--line)', 1.4);
+  var ux = (v.ox - gx) / Math.hypot(v.ox - gx, v.oy - gy);
+  var uy = (v.oy - gy) / Math.hypot(v.ox - gx, v.oy - gy);
+  fgArrow(svg, gx, gy, gx + 190 * ux, gy + 190 * uy, 'var(--muted)', 2, 11);
+  fgArrow(svg, gx, gy, gx, gy + 190 * uy, 'var(--blue)', 3.2, 12);
+  fgArrow(svg, gx, gy, gx, gy - 190 * uy, 'var(--red)', 3.2, 12);
+  fgLine(svg, gx, gy + 190 * uy, gx + 190 * ux, gy + 190 * uy, 'var(--muted)', 1, { dash: '4 4' });
+  fgCircle(svg, gx, gy, 8, { fill: 'var(--orange)', stroke: 'var(--card)', width: 1.5 });
+  pnSay(svg, gx + 12, gy + 44, 'down', 'var(--blue)', 'start', 13.5);
+  pnSay(svg, gx + 12, gy - 32, 'pressure', 'var(--red)', 'start', 13.5);
+  pnSay(svg, gx - 150, gy + 18, 'pull of the hole', 'var(--muted)', 'middle', 13.5);
+  var s = pnGraph(svg, { x: 500, y: 32, w: W - 522, h: 212 }, '', -3, 3, 0, 1.08, [-3, -2, -1, 0, 1, 2, 3], [0, 0.5, 1], 'height, in H');
+  pnSay(svg, 472, 17, 'Density', 'var(--ink)', 'start', 14.5);
+  var c = pnCurve(s, bell, -3, 3);
+  fgPath(svg, c.concat([[s.x(3), s.y(0)], [s.x(-3), s.y(0)]]), { close: true, fill: 'var(--orange)', opacity: 0.25, stroke: 'none' });
+  fgPath(svg, c, { stroke: 'var(--orange)', width: 2.8, fill: 'none' });
+  var marks = [[1, '0.61'], [2, '0.14']];
+  var i;
+  for (i = 0; i < 2; i++) {
+    fgCircle(svg, s.x(marks[i][0]), s.y(bell(marks[i][0])), 5, { fill: 'var(--orange)', stroke: 'var(--card)', width: 1.5 });
+    pnSay(svg, s.x(marks[i][0]) + 9, s.y(bell(marks[i][0])) - 6, marks[i][1], 'var(--ink)', 'start', 13.5);
+  }
+}
+
+function bell(z) {
+  return Math.exp(-0.5 * z * z);
+}
+
+// ---------------------------------------------------------------- Figure 2: three ways up
+
+function flatNumber(r) {
+  var v = 0.5 + 0.42 * Math.sin(3.1 * r + 0.6) + 0.3 * Math.sin(7.3 * r + 1.9) + 0.14 * Math.sin(13 * r);
+  return Math.max(0.02, Math.min(1.4, v));
+}
+
+function upDensity(way, q, z) {
+  if (way === 0) {
+    return z < 1.55 ? 0.8 * q : 0;
+  }
+  if (way === 1) {
+    return q * bell(z);
+  }
+  return 1.25 * Math.max(0, q * bell(z) - 0.15);
+}
+
+// One tile on whole pixels, so that there are no seams between them.
+function upTile(svg, x0, x1, y0, y1, d) {
+  var x = Math.round(x0);
+  var y = Math.round(y0);
+  pnRect(svg, x, y, Math.round(x1) - x, Math.round(y1) - y, 'var(--orange)', Math.min(1, d));
+}
+
+function upDraw() {
+  var svg = document.getElementById('upFig');
+  var W = pnFree(svg, 652);
+  var names = ['Stretched: curtains', 'With the bell: soft, but fog everywhere', 'Bell minus threshold: hills'];
+  var unit = (W - 20) / 8;
+  var nx = 162;
+  var ny = 13;
+  var way;
+  var i;
+  var k;
+  for (way = 0; way < 3; way++) {
+    var y0 = 112 + 210 * way;
+    pnSay(svg, 0, y0 - 80, names[way], 'var(--ink)', 'start', 14.5);
+    for (i = 0; i < nx; i++) {
+      var r = 2 + 8 * (i + 0.5) / nx;
+      var q = flatNumber(r);
+      var h = 0.06 * r * unit;
+      for (k = -ny; k < ny; k++) {
+        var z = Math.abs(k + 0.5) / ny * 2.3;
+        var d = upDensity(way, q, z);
+        if (d > 0.015) {
+          upTile(svg, 10 + 8 * i / nx * unit, 10 + 8 * (i + 1) / nx * unit, y0 + k / ny * 2.3 * h, y0 + (k + 1) / ny * 2.3 * h, d);
+        }
+      }
+    }
+    fgLine(svg, 10, y0, W - 10, y0, 'var(--muted)', 1, { dash: '5 5' });
+  }
+  for (i = 2; i <= 10; i++) {
+    pnHint(svg, 10 + (i - 2) * unit, 646, i === 2 ? 'r = 2' : String(i), i === 2 ? 'start' : i === 10 ? 'end' : 'middle');
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: live
+
+var thick = { r: null };
+
+var THICK_PICTURE = [
+  'fn cloudTop() -> f32 {',
+  '  return 2.2;',
+  '}',
+  'fn cloudAt(r: f32, phi: f32, y: f32, h: f32) -> vec2f {',
+  '  let z = abs(y) / h;',
+  '  let q = gridFast(r, phi);',
+  '  let glow = 0.08 + 0.92 * q;',
+  '  let hill = exp(-0.5 * z * z);',
+  '  if (u.way < 0.5) {',
+  '    return vec2f(0.4 * q * step(z, 1.25), glow);',
+  '  }',
+  '  if (u.way < 1.5) {',
+  '    return vec2f(0.4 * q * hill, glow);',
+  '  }',
+  '  return vec2f(max(0.0, q * hill - u.cut), glow);',
+  '}',
+  'fn gasAt(r: f32, phi: f32) -> f32 {',
+  '  return gridAt(r, phi);',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  if (u.way < -0.5) {',
+  '    return gasBent(ndc);',
+  '  }',
+  '  return gasCloud(ndc, px);',
+  '}',
+  ''
+].join('\n');
+
+function thickWay() {
+  thick.r.v.way = parseFloat(document.getElementById('thickWay').value);
+  thick.r.requestDraw();
+}
+
+function thickRatio(v) {
+  thick.r.v.ratio = v;
+  thick.r.requestDraw();
+}
+
+function thickCut(v) {
+  thick.r.v.cut = v;
+  thick.r.requestDraw();
+}
+
+function fmtTwo(v) {
+  return v.toFixed(2);
+}
+
+function thickInit() {
+  thick.r = new GasDisk(document.getElementById('thick'), {
+    fluid: true, code: GAS_CLOUD + THICK_PICTURE, fresh: GAS_FRESH, uniforms: ['way', 'cut', 'ratio', 'stride'],
+    values: { way: 2, cut: 0.15, ratio: 0.06, stride: 0.25, stir: 0.05 }, camera: { yaw: 0.3, pitch: 0.25, dist: 13, fov: 50 }
+  });
+  document.getElementById('thickWay').addEventListener('change', thickWay);
+  fgRange('thickRatio', fmtTwo, thickRatio);
+  fgRange('thickCut', fmtTwo, thickCut);
+  gasPause('thickRun', thick.r);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('balBox'), balDraw);
+  fgOnResize(document.getElementById('upBox'), upDraw);
+  thickInit();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

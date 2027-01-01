@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H5 — A million particles — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="H_04_swirls_from_a_formula.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H4 — Swirls from a formula</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_06_a_grid_that_fits_the_disk.html" rel="next">H6 — A grid that fits the disk <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>A million particles</h1>
+<p class="sub">Give every grain of gas its own orbit, let a compute shader move a million of them, and count them into a grid. It is simple, it is fast, and it looks like sand.</p>
+
+<p class="lead">A formula has no memory. Here is the most direct way to get one: particles. Each grain remembers where it is, and every push that it gets stays with it. There is no blur, no grid that fits badly, and no equation to solve. Almost everybody who starts to simulate gas starts here. In this lesson we build it, we measure it, and we find out why a million is a surprisingly small number.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Gas turns at its own speed</b> (<a href="H_01_how_a_puff_becomes_a_streak.html#1">H1</a>): $\Omega = \frac{1}{\sqrt{2r^3}}$.</li>
+<li><b>Squares add up</b> (<a href="H_02_two_clocks.html#3">H2</a>): if you add independent random numbers with the average 0, the squares of their spreads add up.</li>
+<li><b>Cells on the disk</b> (<a href="H_03_puffs_that_are_born_and_die.html#1">H3</a>): count with the angle and with $\ln r$, and all cells are square.</li>
+<li><b>Whirls</b> (<a href="H_04_swirls_from_a_formula.html">H4</a>): <code>Swirl</code> gives a velocity that does not pile up the gas.</li>
+<li><b>Compute shader</b> (<a href="C_01_unity_setup.html">C1</a>): a program that runs in thousands of threads at once. Each thread knows its number.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Each grain moves by its own angle per step and adds itself to the cell it is in; with $n$ grains per cell the picture is rough by $\frac{1}{\sqrt n}$, so a million grains on a fine grid still look like sand, and grains are better for sparks than for smooth gas.
+</div>
+
+<h2 id="1">1. One grain</h2>
+
+<p>A grain is four numbers: the radius (we store $s = \ln(r/2)$), the angle, the age, and a weight, which tells how much gas it carries. In one frame, a short time $\Delta t$ passes. Say $\Delta t = 0.05$. What does a grain at $r = 4.5$ do?</p>
+<ul>
+<li>It turns by $\Omega\,\Delta t = 0.0741\cdot0.05 = 0.0037$ radians. On its circle this is a way of $0.0037\cdot4.5 = 0.017$.</li>
+<li>Its age grows by the same angle, divided by the angle of a whole life. For half a turn this is $\frac{0.0037}{3.14} = 0.0012$.</li>
+<li>If a whirl pushes it, it also moves a little outward and along the orbit.</li>
+</ul>
+<p>When the age reaches 1, the grain is born again at another random place. That is all. There are no forces here. We know the orbit, so we do not have to calculate it.</p>
+
+<h2 id="2">2. From grains to gas</h2>
+
+<p>A light ray cannot do much with a list of grains. When it crosses the disk at some place, it wants to know how much gas there is. To search a million grains for the near ones would take forever. So we turn it around: the grains report to the place.</p>
+<p>Cut the disk into cells. In every frame, set all cells to 0. Then let each grain add its weight to the cell it is in. After that, each cell knows its gas, and the ray simply reads it.</p>
+
+<figure>
+<div class="svgfig" id="cntBox"><svg id="cntFig" role="img" aria-label="Left: 160 grains at random places in 16 cells. Right: the number of grains in each cell, between 5 and 14, where 10 are expected."></svg></div>
+<figcaption>Figure 1. 160 grains in 16 cells. On average, 10 grains are in a cell. But look at the numbers.</figcaption>
+</figure>
+
+<h2 id="3">3. Why it looks like sand</h2>
+
+<p>The grains in Figure 1 lie evenly, in the sense that no place is preferred. Still, one cell has 14 grains and another one only 5. On average, the numbers are wrong by 3. That is chance, and there is a simple law for it:</p>
+$$\text{if } n \text{ grains are expected, the number is off by about } \sqrt n.$$
+<p>For $n = 10$ this is 3.2. In percent of 10 it is 32%. We call it the <b>roughness</b> of the picture:</p>
+$$\text{roughness} = \frac{\sqrt n}{n} = \frac{1}{\sqrt n}.$$
+
+<details class="worked"><summary>Where the root comes from</summary>
+<p>Cut the $N$ grains into single throws. Each throw hits our cell with a small chance $p$. So it adds 1 with the chance $p$, and otherwise 0. On average it adds $p$.</p>
+<p>What is the average of the squared error of one throw? With the chance $p$ the error is $1 - p$, which is almost 1. With the chance $1 - p$ the error is $-p$, and its square is tiny. So the average of the square is about $p\cdot1 = p$.</p>
+<p>The throws know nothing of each other, so their squares add up (lesson H2). For $N$ throws this gives $Np$. And $Np$ is just the expected number $n$. So the square of the spread is $n$, and the spread is $\sqrt n$. This is the law of Poisson. The dots of lesson H4 and the photons of a camera follow it, too.</p>
+</details>
+
+<p>Now the real numbers. A good grid for the disk has 1024 cells around and 262 across (lesson <a href="H_06_a_grid_that_fits_the_disk.html">H6</a> explains why). That makes 268,288 cells. A million grains are only 3.7 for each cell!</p>
+<div class="tablewrap"><table>
+<tr><th>Grains</th><th>per cell</th><th>roughness</th><th>memory (16 bytes each)</th></tr>
+<tr><td class="num">100 thousand</td><td class="num">0.37</td><td class="num">164%</td><td class="num">1.6 MB</td></tr>
+<tr><td class="num">1 million</td><td class="num">3.7</td><td class="num">52%</td><td class="num">16 MB</td></tr>
+<tr><td class="num">4 million</td><td class="num">14.9</td><td class="num">26%</td><td class="num">64 MB</td></tr>
+<tr><td class="num">27 million</td><td class="num">100</td><td class="num">10%</td><td class="num">430 MB</td></tr>
+</table></div>
+
+<figure>
+<div class="svgfig" id="rouBox"><svg id="rouFig" role="img" aria-label="The roughness over the number of grains per cell. It falls fast at first and then slowly: 52 percent for 3.7, 26 percent for 14.9 and 10 percent for 100 grains per cell."></svg></div>
+<figcaption>Figure 2. Four times as many grains make the picture only twice as smooth. The first improvements are cheap, and the last ones are very expensive.</figcaption>
+</figure>
+
+<h2 id="4">4. Soft grains</h2>
+
+<p>There is a cheaper way than more grains. Let each grain cover not one cell, but a small spot. We can do this when we read the grid: take the cell with the weight 4, its four neighbors with 2, and the four corners with 1, and divide by 16.</p>
+<p>How much does it help? The squares add up, so the roughness is multiplied by</p>
+$$\frac{\sqrt{1\cdot4^2 + 4\cdot2^2 + 4\cdot1^2}}{16} = \frac{\sqrt{36}}{16} = 0.375.$$
+<p>So a million grains come from 52% down to 19%. The price is sharpness, because everything is smeared over three cells. And if you make the spots larger and larger, with fewer and fewer grains, you arrive at the puffs of lesson H3. A puff is just a very large, very soft grain. That is why 200 of them could make a cloud, and a million of these cannot.</p>
+
+<figure>
+<div id="gra" role="img" aria-label="A live picture of the disk made of up to four million grains on their own orbits, counted into a grid."></div>
+<div class="ctl">
+  <label>grains <input id="graN" type="range" min="14" max="22" step="1" value="20"> <b id="graNOut"></b></label>
+  <label><input id="graS" type="checkbox"> soft grains</label>
+  <label><input id="graW" type="checkbox" checked> swirls</label>
+</div>
+<div class="ctl">
+  <button id="graRun" type="button">pause</button>
+  <button id="graC0" type="button">from above</button>
+  <button id="graC1" type="button">camera</button>
+  <button id="graT" type="button">measure the time</button>
+  <b id="graTOut" class="small"></b>
+</div>
+<div class="panel" id="graRead"></div>
+<figcaption>Figure 3. Live. Every grain flies on its own orbit and is counted in every frame. Start at the left end of the slider and go to the right: from dust to sand to gas.</figcaption>
+</figure>
+
+
+<h2 id="5">5. Who makes the clouds?</h2>
+
+<p>If all grains were born at random places with the same weight, we would see an even, gray disk of sand, and nothing else. The rotation and the whirls do not make clumps out of evenly spread grains. (That was the whole point of lesson H4.) So the clouds must be there at the birth.</p>
+<p>In Figure 3, a new grain looks up the formula of lesson H3 at its place, and takes the density it finds there as its weight. From then on it keeps this weight and flies on. That is the memory. A whirl that pulls out a thread leaves it pulled out, for as long as these grains live. Of course you can also give birth to the grains somewhere else: only at the outer edge, like gas that flows in from a star, or in a few hundred clumps.</p>
+
+<h2 id="6">6. The code</h2>
+
+<pre><code class="language-hlsl">#define kGrains (1 &lt;&lt; 20)
+#define kCellsAround 1024            // the grid of lesson H6
+#define kCellsAcross 262
+#define kCellSize (2.0 * PI / kCellsAround)
+
+struct Grain
+{
+    float s;                         // ln(r / 2)
+    float phi;
+    float age;                       // 0 at the birth, 1 at the end
+    float weight;
+};
+
+RWStructuredBuffer&lt;Grain&gt; g_Grains;
+RWStructuredBuffer&lt;uint&gt; g_Cells;
+
+[numthreads(256, 1, 1)]
+void EmptyCells(uint3 id : SV_DispatchThreadID)
+{
+    g_Cells[id.x] = 0;               // 1048 groups: one thread for each of the 268288 cells
+}
+
+[numthreads(256, 1, 1)]
+void MoveGrains(uint3 id : SV_DispatchThreadID)
+{
+    Grain g = g_Grains[id.x];
+    float r = 2.0 * exp(g.s);
+    if (g_Frame == 0 || g.age &gt;= 1.0)
+    {
+        float4 h = GasHash(int4(id.x, g_Frame, 5, 9));
+        g.s = h.x * log(5.0);                                // from r = 2 to r = 10
+        g.phi = h.y * 2.0 * PI;
+        g.age = g_Frame == 0 ? h.z : 0.0;
+        g.weight = GasDensity(2.0 * exp(g.s), g.phi, g_GasTime);
+    }
+    else
+    {
+        float angle = Omega(r) * g_GasStep;                  // the way in this step
+        float2 v = kSwirlSpeed * Swirl(r, g.phi, g_GasTime, 14, 21);
+        g.s += v.x * angle;
+        g.phi = frac((g.phi + (1.0 + v.y) * angle) / (2.0 * PI)) * 2.0 * PI;
+        g.age += angle / (kGasLife * 2.0 * PI);
+    }
+    g_Grains[id.x] = g;
+
+    int row = (int)floor(g.s / kCellSize);
+    if (row &gt;= 0 &amp;&amp; row &lt; kCellsAcross)
+    {
+        int col = (int)(g.phi / kCellSize) % kCellsAround;
+        uint amount = (uint)(256.0 * g.weight * sin(PI * saturate(g.age)));
+        InterlockedAdd(g_Cells[row * kCellsAround + col], amount);
+    }
+}</code></pre>
+<p>Two things are new here.</p>
+<ul>
+<li><b><code>InterlockedAdd</code>.</b> Thousands of grains are counted at the same moment, and several of them may be in the same cell. With a plain <code>+=</code>, two threads could both read 5, both add 1, and both write 6. One grain is lost. <code>InterlockedAdd</code> makes them wait for each other.</li>
+<li><b>Whole numbers.</b> It works only for whole numbers. So we multiply the weight by 256 and round it, and the reader divides by 256 again. The largest number in a <code>uint</code> is 4.3 billion, so a cell has room for about 11 million grains.</li>
+</ul>
+<p>The script calls <code>EmptyCells</code> with 1048 groups, and then <code>MoveGrains</code> with $\frac{1048576}{256} = 4096$ groups. The reader divides by the average, $\frac{\text{grains}}{\text{cells}}\cdot\frac2\pi$, because $\frac2\pi = 0.64$ is the average of $\sin(\pi a)$ over a life.</p>
+
+<h2 id="7">7. What it costs</h2>
+
+<p>Measured on an RTX 5070, without the picture itself:</p>
+<div class="tablewrap"><table>
+<tr><th>Grains</th><th>on circles only</th><th>with whirls</th></tr>
+<tr><td class="num">1 million</td><td class="num">0.1 ms</td><td class="num">0.3 ms</td></tr>
+<tr><td class="num">4 million</td><td class="num">–</td><td class="num">1.5 ms</td></tr>
+</table></div>
+<p>To move grains is almost free. Most of the time goes into the whirls, which are 72 puffs for every grain.</p>
+
+<h2 id="8">8. What grains are good for</h2>
+
+<p>For the smooth body of the gas, grains are the wrong tool. A grid of 268 thousand cells stores the same picture without any roughness, and the next lessons show how to move gas on a grid. But there are things that grains do better than anything else:</p>
+<ul>
+<li><b>Sharp things.</b> A grain never blurs, however long it flies. Sparks, glowing splinters, or the bright hot spots of lesson H3 are natural grains. A few thousand are enough, drawn on top of the gas.</li>
+<li><b>Things with a history.</b> A grain can carry a temperature, a color, or a date of birth, and cool down on its way.</li>
+<li><b>Things that fall.</b> Inside $r = 3$, gas leaves its circle and plunges into the hole (lesson <a href="E_04_disk_motion.html">E4</a>). A grain can follow this path exactly, and the picture there is torn and grainy anyway.</li>
+</ul>
+
+<h2 id="9">9. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>You have 2 million grains and a grid of 512 × 131 cells. How rough is the picture?</summary>
+<p><b>Answer:</b> 18%.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): the roughness is $\frac{1}{\sqrt n}$, where $n$ is the number of grains per cell.</p>
+<p><b>Step 1.</b> Cells: $512\cdot131 = 67{,}072$.</p>
+<p><b>Step 2.</b> Grains per cell: $\frac{2{,}000{,}000}{67{,}072} = 29.8$.</p>
+<p><b>Step 3.</b> $\frac{1}{\sqrt{29.8}} = 0.18$.</p>
+</details>
+
+<details class="worked"><summary>You want to halve the roughness. How many more grains do you need?</summary>
+<p><b>Answer:</b> 4 times as many.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): the root of the number counts. $\frac{1}{\sqrt{4n}} = \frac12\cdot\frac{1}{\sqrt n}$.</p>
+<p><b>Check with the table:</b> from 1 million (52%) to 4 million (26%).</p>
+</details>
+
+<details class="worked"><summary>A grain is at r = 2. How many frames does it live at 60 frames per second, if the time runs 2.5 per second and the lifetime is half a turn?</summary>
+<p><b>Answer:</b> about 302 frames, or 5 seconds.</p>
+<p><b>Step 1.</b> One turn at $r = 2$ takes 25.1 (lesson H1). Half of it is 12.6.</p>
+<p><b>Step 2.</b> $\frac{12.6}{2.5} = 5.0$ seconds.</p>
+<p><b>Step 3.</b> $5.0\cdot60 = 302$ frames, if we do not round before.</p>
+</details>
+
+<h2 id="10">10. Takeaways</h2>
+<ul>
+<li>A grain is a place, an age and a weight. Per step it turns by $\Omega\,\Delta t$, and what pushes it stays in its memory.</li>
+<li>Grains report to cells, with <code>InterlockedAdd</code> and whole numbers. Light rays read the cells.</li>
+<li>With $n$ grains per cell, the picture is rough by $\frac{1}{\sqrt n}$. A million grains on a fine grid give 52%.</li>
+<li>Soft grains are smoother and blurrier. In the end they are puffs.</li>
+<li>Use grains for what must stay sharp or must leave the circles, and a grid for the body of the gas.</li>
+</ul>
+
+<p class="small">References: R. W. Hockney and J. W. Eastwood, <i>Computer Simulation Using Particles</i> (Taylor &amp; Francis, 1988) (particles that are counted into cells, and soft shapes for them). W. T. Reeves, "Particle systems: a technique for modeling a class of fuzzy objects", <i>ACM Transactions on Graphics</i> <b>2</b>, 91 (1983) (the first particle systems in film).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="H_04_swirls_from_a_formula.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H4 — Swirls from a formula</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_06_a_grid_that_fits_the_disk.html" rel="next">H6 — A grid that fits the disk <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/computeview.js"></script>
+<script src="assets/gas.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: grains in cells
+
+var TURN = 2 * Math.PI;
+
+// Random numbers from 0 to 1 that are the same on every visit.
+function dicer(seed) {
+  var a = seed;
+  function next() {
+    a = (a + 0x6D2B79F5) | 0;
+    var v = Math.imul(a ^ (a >>> 15), 1 | a);
+    v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v;
+    return ((v ^ (v >>> 14)) >>> 0) / 4294967296;
+  }
+  return next;
+}
+
+function cntDraw() {
+  var svg = document.getElementById('cntFig');
+  var W = pnFree(svg, 330);
+  var size = 280;
+  var cell = size / 4;
+  var x0 = 2;
+  var x1 = W * 0.5 + 10;
+  var y0 = 34;
+  var next = dicer(14);
+  var counts = [];
+  var i;
+  pnSay(svg, 0, 17, '160 grains at random places', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, x1, 17, 'Grains in each cell', 'var(--ink)', 'start', 14.5);
+  for (i = 0; i < 16; i++) {
+    counts.push(0);
+  }
+  for (i = 0; i < 160; i++) {
+    var x = next() * 4;
+    var y = next() * 4;
+    counts[Math.floor(y) * 4 + Math.floor(x)]++;
+    fgCircle(svg, x0 + x * cell, y0 + y * cell, 2.6, { fill: 'var(--orange)' });
+  }
+  for (i = 0; i < 16; i++) {
+    var cx = x1 + (i % 4) * cell;
+    var cy = y0 + Math.floor(i / 4) * cell;
+    pnRect(svg, cx, cy, cell, cell, 'var(--orange)', Math.min(0.9, counts[i] / 18));
+    pnSay(svg, cx + cell / 2, cy + cell / 2 + 6, String(counts[i]), 'var(--ink)', 'middle', 16);
+  }
+  for (i = 0; i <= 4; i++) {
+    fgLine(svg, x0 + i * cell, y0, x0 + i * cell, y0 + size, 'var(--muted)', 1);
+    fgLine(svg, x0, y0 + i * cell, x0 + size, y0 + i * cell, 'var(--muted)', 1);
+    fgLine(svg, x1 + i * cell, y0, x1 + i * cell, y0 + size, 'var(--muted)', 1);
+    fgLine(svg, x1, y0 + i * cell, x1 + size, y0 + i * cell, 'var(--muted)', 1);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 2: how rough the picture is
+
+function rough(n) {
+  return 100 / Math.sqrt(n);
+}
+
+function rouDraw() {
+  var svg = document.getElementById('rouFig');
+  var boxes = pnBoxes(svg, [1], 250, 40);
+  var b = boxes[0];
+  var s = pnGraph(svg, b, 'Roughness in percent', 0, 110, 0, 110, [0, 20, 40, 60, 80, 100], [0, 25, 50, 75, 100], 'grains per cell, on average');
+  var pts = [];
+  var n;
+  for (n = 0.9; n <= 110; n *= 1.03) {
+    pts.push([s.x(n), s.y(rough(n))]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2.6 });
+  var marks = [[3.73, '1 million grains: 3.7 per cell, 52%'], [14.9, '4 million: 14.9 per cell, 26%'], [100, '27 million: 100, 10%']];
+  var i;
+  for (i = 0; i < 3; i++) {
+    fgCircle(svg, s.x(marks[i][0]), s.y(rough(marks[i][0])), 5, { fill: 'var(--orange)' });
+    pnSay(svg, s.x(marks[i][0]) + (i === 2 ? 30 : 12), s.y(rough(marks[i][0])) - (i === 2 ? 14 : 8), marks[i][1], 'var(--orange)', i === 2 ? 'end' : 'start', 13.5);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: the grains, live
+
+var GRA_MAX = 4194304;
+var gra = { r: null };
+
+var GRA_READ = [
+  'const GN = 1024;',
+  'const GR = 262;',
+  'const GD = 0.00613592315;',
+  ''
+].join('\n');
+
+var GRA_STEPS = [
+  '@compute @workgroup_size(256) fn empty(@builtin(global_invocation_id) id: vec3u) {',
+  '  if (id.x < 268288u) {',
+  '    atomicStore(&bins[id.x], 0u);',
+  '  }',
+  '}',
+  '@compute @workgroup_size(256) fn fly(@builtin(global_invocation_id) id: vec3u) {',
+  '  let i = id.x + id.y * 65536u;',
+  '  if (i >= u32(u.grains)) {',
+  '    return;',
+  '  }',
+  '  var g = grain[i];',
+  '  if (u.turns < 0.5 || g.z >= 1.0) {',
+  '    let h = gasHash(i32(i), i32(u.turns), 5, 9);',
+  '    g = vec4f(h.x * 1.60944, h.y * TURN, 0.0, 0.0);',
+  '    if (u.turns < 0.5) {',
+  '      g.z = h.z;',
+  '    }',
+  '    let r = R_IN * exp(g.x);',
+  '    var s = 0.0;',
+  '    var w = 0.55;',
+  '    for (var k = 0; k < 4; k++) {',
+  '      s += w * gasPuffs(r, g.y, u.clock, 14 << u32(k), 0.5, k + 1);',
+  '      w *= 0.6;',
+  '    }',
+  '    g.w = clamp(0.55 + s, 0.0, 1.5);',
+  '  } else {',
+  '    let r = R_IN * exp(g.x);',
+  '    let a = omega(r) * u.dt;',
+  '    var v = vec2f(0.0);',
+  '    if (u.swirl > 0.0) {',
+  '      v = gasSwirl(r, g.y, u.clock, 14, 0.5, 21) * u.swirl;',
+  '    }',
+  '    g.x += v.x * a;',
+  '    g.y += (1.0 + v.y) * a;',
+  '    g.y -= TURN * floor(g.y / TURN);',
+  '    g.z += a / (0.5 * TURN);',
+  '  }',
+  '  grain[i] = g;',
+  '  let row = i32(floor(g.x / GD));',
+  '  if (row >= 0 && row < GR) {',
+  '    let col = i32(g.y / TURN * f32(GN)) & (GN - 1);',
+  '    atomicAdd(&bins[row * GN + col], u32(256.0 * g.w * sin(PI * clamp(g.z, 0.0, 1.0))));',
+  '  }',
+  '}',
+  ''
+].join('\n');
+
+var GRA_SHADE = [
+  'fn binAt(row: i32, col: i32) -> f32 {',
+  '  return f32(bins[clamp(row, 0, GR - 1) * GN + (col & (GN - 1))]);',
+  '}',
+  'fn gasAt(r: f32, phi: f32) -> f32 {',
+  '  let y = log(r / R_IN) / GD;',
+  '  let x = phi / TURN * f32(GN);',
+  '  let row = i32(floor(y));',
+  '  let col = i32(floor(x + f32(GN)));',
+  '  var s = binAt(row, col);',
+  '  if (u.soft > 0.5) {',
+  '    s = 4.0 * s + 2.0 * (binAt(row + 1, col) + binAt(row - 1, col) + binAt(row, col + 1) + binAt(row, col - 1));',
+  '    s += binAt(row + 1, col + 1) + binAt(row - 1, col - 1) + binAt(row + 1, col - 1) + binAt(row - 1, col + 1);',
+  '    s /= 16.0;',
+  '  }',
+  '  return s / 256.0 / (0.6366 * u.grains / 268288.0);',
+  '}',
+  ''
+].join('\n');
+
+function graTick(seconds) {
+  var v = gra.r;
+  var d = v.lastTime ? Math.min(0.05, seconds - v.lastTime) : 0;
+  v.lastTime = seconds;
+  v.hold = !v.running;
+  if (v.running) {
+    v.v.dt = d * 2.51;
+    v.v.clock += v.v.dt;
+  }
+  return true;
+}
+
+function graName(k) {
+  var n = Math.pow(2, k);
+  return n >= 1000000 ? (n / 1000000).toFixed(1) + ' million' : Math.round(n / 1000) + ' thousand';
+}
+
+function graInfo() {
+  var n = gra.r.v.grains / 268288;
+  var soft = gra.r.v.soft > 0.5;
+  document.getElementById('graRead').innerHTML = gasRow('grains per cell, on average', n.toFixed(2)) +
+    gasRow('roughness', (rough(n) * (soft ? 0.375 : 1)).toFixed(0) + '%');
+}
+
+function graCount(k) {
+  gra.r.v.grains = Math.pow(2, k);
+  gra.r.opts.steps[1].groups[0] = Math.min(256, Math.ceil(gra.r.v.grains / 256));
+  gra.r.opts.steps[1].groups[1] = Math.ceil(gra.r.v.grains / 65536);
+  gra.r.recount();
+  graInfo();
+}
+
+function graSoft() {
+  gra.r.set({ soft: document.getElementById('graS').checked ? 1 : 0 });
+  graInfo();
+}
+
+function graSwirl() {
+  gra.r.v.swirl = document.getElementById('graW').checked ? 0.08 : 0;
+}
+
+function graCamera(k) {
+  gra.r.set({ bent: k });
+}
+
+function graTimed(ms) {
+  document.getElementById('graTOut').textContent = ms.toFixed(2) + ' ms per frame, with the picture';
+}
+
+function graMeasure() {
+  gra.r.hold = false;
+  gra.r.timeIt(60, graTimed);
+}
+
+function graInit() {
+  gra.r = new CompView(document.getElementById('gra'), {
+    aspect: 16 / 9, uniforms: ['clock', 'dt', 'grains', 'swirl', 'soft', 'bent', 'thick', 'falloff'],
+    values: { clock: 300, dt: 0.04, grains: 1048576, swirl: 0.08, soft: 0, bent: 0, thick: 6, falloff: 1.5 },
+    buffers: [{ name: 'grain', count: GRA_MAX, type: 'vec4f' }, { name: 'bins', count: 268288, type: 'u32', atomic: true }],
+    compute: GAS_LIB.slice(0, GAS_LIB.indexOf('// Color of glowing gas')) + GRA_READ + GRA_STEPS,
+    code: GAS_LIB + GRA_READ + GRA_SHADE + GAS_SHADE, camera: GAS_CAMERA,
+    steps: [{ entry: 'empty', groups: [1048, 1, 1] }, { entry: 'fly', groups: [256, 16, 1] }]
+  });
+  gra.r.running = true;
+  gra.r.lastTime = 0;
+  gra.r.animate(graTick);
+  gasPause('graRun', gra.r);
+  fgRange('graN', graName, graCount);
+  fgButtons(['graC0', 'graC1'], graCamera, 0);
+  document.getElementById('graS').addEventListener('change', graSoft);
+  document.getElementById('graW').addEventListener('change', graSwirl);
+  document.getElementById('graT').addEventListener('click', graMeasure);
+  graInfo();
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('cntBox'), cntDraw);
+  fgOnResize(document.getElementById('rouBox'), rouDraw);
+  graInit();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

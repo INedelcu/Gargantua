@@ -32,8 +32,8 @@
 <ul>
 <li><b>The loop</b> (<a href="C_02_bending_rays.html#3">C2</a>): <code>pos</code> and <code>vel</code> are the position and the velocity of the ray. In each step, <code>GetAcceleration</code> bends the velocity. The loop ends inside $r = 1$ (black) or outside $r = 50$ (sky).</li>
 <li><b>Angular momentum</b> $h = |\vect r\times\vect v|$ (<a href="B_09_acceleration_3d.html#1">B9</a>): it is calculated once at the camera, and it is nearly the same number as the impact parameter $b$.</li>
-<li><b>RK4</b> (<a href="A_15_runge_kutta.html#2">A15</a>): one step looks at the slope at four places and uses their average, with the weights 1, 2, 2, 1. Half the step gives about 16 times less error.</li>
-<li><b>Adaptive steps</b> (<a href="A_16_adaptive_steps.html#2">A16</a>): small steps where the path bends strongly, large ones where it is nearly straight.</li>
+<li><b>RK4</b> (<a href="A_25_runge_kutta.html#2">A25</a>): one step looks at the slope at four places and uses their average, with the weights 1, 2, 2, 1. Half the step gives about 16 times less error.</li>
+<li><b>Adaptive steps</b> (<a href="A_27_adaptive_steps.html#2">A27</a>): small steps where the path bends strongly, large ones where it is nearly straight.</li>
 <li><b>Photon sphere</b> (<a href="B_08_light_around_black_hole.html#2">B8</a>): at $r = 1.5$ light can circle, and every error grows quickly.</li>
 </ul>
 </div>
@@ -88,7 +88,7 @@ $$r_\text{eff} = \min\big(\max(r, h),\ 1.5\,r\big).$$
 <figcaption>Figure 3. Which distance goes into the rule? The gray line is the rule itself, near the photon sphere. Blue: with $h$, as if the ray were far out. Orange: with the limit $1.5\,r$. Gray dot: the real distance, which would give much smaller steps than needed. Left: the ray with $b = 2.60$ at its closest point. Right: the ray that falls in.</figcaption>
 </figure>
 
-<p>Do not expect to see a difference in the picture. The errors above were calculated with 64-bit numbers, so they come only from the steps. The shader has 32-bit numbers, and each operation rounds a little (lesson <a href="A_17_floating_point.html">A17</a>). We ran the shader in Unity for 512 rays with $b = 2.60$. The typical error was 0.66 pixels with the limit, and 0.71 without it. So here the rounding is worse than the steps. The limit is a cheap precaution: on average, a ray takes 86.2 steps instead of 85.9.</p>
+<p>Do not expect to see a difference in the picture. The errors above were calculated with 64-bit numbers, so they come only from the steps. The shader has 32-bit numbers, and each operation rounds a little (lesson <a href="A_20_floating_point.html">A20</a>). We ran the shader in Unity for 512 rays with $b = 2.60$. The typical error was 0.66 pixels with the limit, and 0.71 without it. So here the rounding is worse than the steps. The limit is a cheap precaution: on average, a ray takes 86.2 steps instead of 85.9.</p>
 <details class="worked"><summary>Why does the limit do nothing outside of 1.8?</summary>
 <p>Lesson <a href="B_08_light_around_black_hole.html#1">B8</a> has this equation for every ray (with $r_s = 1$ and $u = \frac1r$):</p>
 $$\left(\frac{\dd u}{\dd\phi}\right)^2 = \frac1{b^2} - u^2(1 - u).$$
@@ -147,11 +147,11 @@ float GetStepSize(float3 pos, float h)
 <figcaption>Figure 5. Rays from the camera at $r = 10.98$. The points on the orange ray are its steps: far apart outside, close together near the photon sphere. Compare the rules, and look at the number of steps and the error below the figure. To see what the limit does, put the angle to 13.67°.</figcaption>
 </figure>
 
-<p>This rule is not derived from a theorem. It was found by trying and measuring. There are methods that choose the step by themselves (lesson A16). They need no tuning, but every step costs more, and on a GPU neighboring rays then do different things and have to wait for each other.</p>
+<p>This rule is not derived from a theorem. It was found by trying and measuring. There are methods that choose the step by themselves (lesson A27). They need no tuning, but every step costs more, and on a GPU neighboring rays then do different things and have to wait for each other.</p>
 
 <h2 id="2">2. RK4: more out of every step</h2>
 
-<p>Verlet's best property was that energy does not drift. This holds only if all steps have the same size (lesson A16). Now they do not, so nothing keeps us with Verlet.</p>
+<p>Verlet's best property was that energy does not drift. This holds only if all steps have the same size (lesson A27). Now they do not, so nothing keeps us with Verlet.</p>
 <p>RK4 looks at the acceleration four times in each step: at the start, twice in the middle, and at the end. Then it mixes the four with the weights 1, 2, 2, 1. Is it worth it? Let a ray start at $r = 3$ and fly past the black hole for a stretch of 2, and compare the direction at the end:</p>
 <div class="tablewrap"><table>
 <tr><th>Step</th><td class="num">1</td><td class="num">0.5</td><td class="num">0.25</td><td class="num">0.125</td></tr>

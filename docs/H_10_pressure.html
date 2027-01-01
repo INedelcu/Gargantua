@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H10 — Pressure — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="H_09_stir_feed_fade.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H9 — Stir, feed, fade</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_11_storms_in_the_disk.html" rel="next">H11 — Storms in the disk <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Pressure</h1>
+<p class="sub">Gas does not pile up, because it pushes back. Count what flows into a cell and what flows out, find the pressure that stops the pile, and repeat ten times.</p>
+
+<p class="lead">In lesson H4 we had whirls from a formula. They look good, but they are actors who follow a script. They fade in and out, and they never notice each other. Now we let the gas itself decide how it moves. Every cell gets a velocity, and the velocity is carried along like paint. There is only one thing in our way: if each cell just runs wherever it wants, the gas piles up at one place and is missing at another. Real gas prevents that with pressure. In this lesson we learn to calculate it, and then we have a real fluid simulation.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Square cells</b> (<a href="H_06_a_grid_that_fits_the_disk.html#4">H6</a>): on our grid, we can calculate as on a flat sheet. Slopes on the disk are slopes on the sheet, divided by $r$.</li>
+<li><b>Looking back</b> (<a href="H_07_moving_paint.html">H7</a>): each cell reads the old grid at the place where its gas came from.</li>
+<li><b>Marks and neighbors</b> (<a href="H_08_turn_the_rings_first.html#3">H8</a>): each ring has its own mark. The neighbor on the next ring lies at the same angle, but in another column.</li>
+<li><b>Stir, move, feed, turn</b> (<a href="H_09_stir_feed_fade.html#4">H9</a>): the loop for the gas. It does not care where the whirls come from.</li>
+<li><b>Angular momentum</b> (<a href="B_07_orbits_of_matter.html">B7</a>): gas that is moved outward keeps $r^2\Omega$, so it falls behind its new neighbors.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> In each step, carry the velocities along, count for every cell how much more gas comes in than goes out (the pile $P$), sweep ten times over $p = \frac14\left(\text{sum of the four neighbors} + P\right)$, and let the pressure push from high to low: then the gas flows around every obstacle and forms whirls by itself.
+</div>
+
+<h2 id="1">1. Count the gas</h2>
+
+<p>Look at one cell. Gas flows through its four sides. Say, per second 3 units come in on the left, and 5 go out on the right. At the bottom 1 comes in, and at the top 1 goes out. Altogether 4 come in and 6 go out. So the cell loses 2 units in each second. Soon it is empty.</p>
+<p>In another cell, 6 come in and 2 go out. There, 4 units pile up in each second. Let us call this number the <b>pile</b> $P$: what comes in minus what goes out.</p>
+
+<figure>
+<div class="svgfig" id="celBox"><svg id="celFig" role="img" aria-label="Three cells with arrows for the flow through their sides. The first loses 2, the second piles up 4, the third is balanced with the pile 0."></svg></div>
+<figcaption>Figure 1. Three cells and the flows through their sides. Only the right one can go on like this forever.</figcaption>
+</figure>
+
+<p>Real gas does not do the first two things, at least not for long. Where more comes in, the gas gets denser, it pushes harder, and the push drives it out again. This goes on with the speed of sound. Our whirls are slower than that. So before a pile becomes noticeable, it is gone already. We make it simple: we demand that the pile is zero in every cell and at every moment.</p>
+
+<h2 id="2">2. The push that removes a pile</h2>
+
+<p>Give each cell a number $p$, its <b>pressure</b>. It changes the flow through each side: from the cell with the higher pressure to the one with the lower, by the difference of the two. If our cell has 4 and the neighbor has 1, then 3 more units flow out through this side.</p>
+<p>A cell has four sides. So the pressure drives out, all together,</p>
+$$(p - p_1) + (p - p_2) + (p - p_3) + (p - p_4) = 4p - (p_1 + p_2 + p_3 + p_4).$$
+<p>This must be equal to the pile $P$, so that nothing is left. Solve it for $p$:</p>
+$$p = \frac{p_1 + p_2 + p_3 + p_4 + P}{4}.$$
+<p>This is easy, if you know the pressure of the neighbors. But they ask the same question, and they wait for us.</p>
+
+<h2 id="3">3. Ten sweeps</h2>
+
+<p>The way out: guess. Start with 0 everywhere. Let every cell calculate its $p$ from the old values of its neighbors. Then do it again with the new values, and again. This is the method of <b>Jacobi</b>, and it was made for graphics cards: every cell does the same work, and no cell has to wait.</p>
+<p>Try it in a narrow tube with three cells. Here a cell has only two neighbors, so the rule is $p = \frac{p_1 + p_2 + P}{2}$. In the middle cell, 4 units pile up. Outside of the tube the pressure is 0.</p>
+<div class="tablewrap"><table>
+<tr><th>Sweep</th><td class="num">0</td><td class="num">1</td><td class="num">2</td><td class="num">3</td><td class="num">4</td><td class="num">5</td><td class="num">…</td><td class="num">end</td></tr>
+<tr><th>Left</th><td class="num">0</td><td class="num">0</td><td class="num">1</td><td class="num">1</td><td class="num">1.5</td><td class="num">1.5</td><td class="num"></td><td class="num">2</td></tr>
+<tr><th>Middle</th><td class="num">0</td><td class="num">2</td><td class="num">2</td><td class="num">3</td><td class="num">3</td><td class="num">3.5</td><td class="num"></td><td class="num">4</td></tr>
+<tr><th>Right</th><td class="num">0</td><td class="num">0</td><td class="num">1</td><td class="num">1</td><td class="num">1.5</td><td class="num">1.5</td><td class="num"></td><td class="num">2</td></tr>
+</table></div>
+<p>Check the end. From the middle, $4 - 2 = 2$ units flow to the left, and 2 to the right. Together this is 4, so the pile is gone. And the left cell? 2 units come in from the middle, and $2 - 0 = 2$ leave at the end of the tube. So nothing piles up there either.</p>
+
+<figure>
+<div class="svgfig" id="swpBox"><svg id="swpFig" role="img" aria-label="Bars for the pressure of three cells after 1, 2, 4 and 8 sweeps and at the end: 0 2 0, then 1 2 1, then 1.5 3 1.5, then 1.9 3.8 1.9, then 2 4 2. At the end, arrows show that 2 units flow out on each side."></svg></div>
+<figcaption>Figure 2. The pressure in the tube after 1, 2, 4 and 8 sweeps, and at the end. The pile of 4 units in the middle leaves with 2 units on each side.</figcaption>
+</figure>
+
+<p>You see a weakness, too: in each sweep, the news travels only one cell. Our flow grid has 512 × 131 cells. To get from the inner to the outer edge, it would take 131 sweeps. But there is a simple trick: do not start with 0. <b>Start with the pressure of the last step.</b> In one step, the gas hardly moves, so the old pressure is almost right already. We measured how much of a pile is left, compared with the speed of the whirls:</p>
+<div class="tablewrap"><table>
+<tr><th>Sweeps per step</th><td class="num">2</td><td class="num">4</td><td class="num">6</td><td class="num">10</td><td class="num">40</td></tr>
+<tr><th>Pile that is left, per cell</th><td class="num">0.24%</td><td class="num">0.12%</td><td class="num">0.09%</td><td class="num">0.09%</td><td class="num">0.09%</td></tr>
+</table></div>
+<p>So 10 sweeps are more than enough. (The last 0.09% do not go away, no matter how often we sweep. They come from a small inaccuracy: to count the gas, we use the cells on both sides of a cell, and so we cannot see a zigzag from cell to cell. Nobody will see it in the picture.)</p>
+
+<h2 id="4">4. The same on the disk</h2>
+
+<p>On the disk, a cell outside is longer than a cell inside. So more gas flows through its side at the same speed. A side has the length $r\,d$. So we store the velocity of the whirls times $r$:</p>
+$$U = r\cdot u.$$
+<p>Then $U$ is what flows through a side (up to the same factor $d$ for all cells), and we can count as on a flat sheet, without any $r$. For a cell with the neighbors outside, inside, ahead and behind:</p>
+$$P = -\frac{U_\text{outside} - U_\text{inside} + V_\text{ahead} - V_\text{behind}}{2}.$$
+<p>Here $U$ is the outward part and $V$ the part along the orbit. The factor $\frac12$ comes from the fact that the two neighbors are two cells apart. The neighbors on the other rings are found with the marks, as in lesson H8. At the inner and outer edge, no gas shall flow through the border. So there we take $-U$ of the cell itself as the value behind the border.</p>
+
+<h2 id="5">5. Wind carries wind</h2>
+
+<p>What moves the whirls? They do it themselves. A piece of gas that flies outward keeps its velocity and takes it along. So we carry the velocity from cell to cell just like the density, by looking back.</p>
+<p>And there is one force that we must not forget. The whirls live on a turning disk. Gas that moves outward falls behind, because it keeps its angular momentum. Gas that is faster than its orbit drifts outward. Both together make each velocity swing:</p>
+$$u'_\text{out} = 2\,\Omega\,u_\text{along},\qquad u'_\text{along} = -\tfrac12\,\Omega\,u_\text{out}.$$
+<p>For one step with the angle $a = \Omega\,\Delta t$, this has an exact solution:</p>
+$$u_\text{out} \leftarrow u_\text{out}\cos a + 2\,u_\text{along}\sin a,\qquad u_\text{along} \leftarrow u_\text{along}\cos a - \tfrac12\,u_\text{out}\sin a.$$
+<p>Try a quarter turn, $a = 90^\circ$: a piece with $u_\text{along} = 0.1$ becomes one with $u_\text{out} = 0.2$. After half a turn it is $-0.1$, and after a full turn everything is as before. Lesson <a href="H_12_why_a_disk_should_be_calm.html">H12</a> shows where the 2 and the $\frac12$ come from, and why this swing is the reason that disks are so calm.</p>
+
+<h2 id="6">6. Two brakes</h2>
+
+<p>Our first version had only these parts. For four turns it looked wonderful. Then the speeds grew and grew, and after five turns they were far above the speed of the orbits. What had happened?</p>
+<p>Take a wave with 10 crests around the disk. On a ring with 512 cells, one wave is 51 cells long. After one turn, the next ring lies 9.4 columns behind. After 2.7 turns it is 25 columns: now a crest lies next to a trough. That is the finest pattern that a grid can hold. And after 5.4 turns it is 51 columns: crest next to crest. For the grid, the wave looks as if it had never been wound up! You know this from films, when the wheels of a car seem to turn backward. This reborn wave gets energy from the shear again, and so on, with every round.</p>
+<p>In real gas, this cannot happen, because fine patterns are rubbed away. Neighbors with different speeds drag each other along. This is <b>viscosity</b>. So we add it: each cell is pulled a little toward its four neighbors.</p>
+$$u \leftarrow u + \Omega\,\Delta t\cdot\left(u_1 + u_2 + u_3 + u_4 - 4u\right).$$
+<p>At $r = 2$ this is 1% per step and neighbor. A zigzag from cell to cell is gone after 25 steps, but a whirl with the size of 30 cells lives for several turns.</p>
+<p>The second brake is for the large whirls. In a flat fluid, whirls merge and get larger and larger, and nothing eats them. So we slow down all of them a little, by the factor $e^{-0.1\,\Omega\,\Delta t}$. In a real disk, the gas above and below does something like that.</p>
+
+<figure>
+<div class="svgfig" id="runBox"><svg id="runFig" role="img" aria-label="Typical speed of the whirls over 16 turns. Without brakes it grows slowly to 0.9 in four turns and then jumps to 7 and more. With both brakes it stays near 0.3 all the time."></svg></div>
+<figcaption>Figure 3. The typical speed of the whirls (times $r$), measured in our simulation. On this scale, the orbits have 1.0 at the inner and 2.2 at the outer edge.</figcaption>
+</figure>
+
+<h2 id="7">7. See it</h2>
+
+<figure>
+<div id="prs" role="img" aria-label="A live fluid simulation of the disk, with a choice between the gas and its whirls, and a slider for the pressure sweeps."></div>
+<div class="ctl">
+  <button id="prsV0" type="button">gas</button>
+  <button id="prsV1" type="button">whirls</button>
+  <label>stirring <input id="prsS" type="range" min="0" max="0.1" step="0.01" value="0.05"> <b id="prsSOut"></b></label>
+  <label>sweeps <input id="prsN" type="range" min="0" max="10" step="2" value="10"> <b id="prsNOut"></b></label>
+</div>
+<div class="ctl">
+  <button id="prsRun" type="button">pause</button>
+  <button id="prsAgain" type="button">start again</button>
+</div>
+<div class="panel" id="prsRead"></div>
+<figcaption>Figure 4. Live. A real fluid on 512 × 131 cells, and the gas on 1024 × 262. Red whirls turn with the disk, blue ones against it. Give it half a minute. Then set the sweeps to 0, and you see why pressure is needed.</figcaption>
+</figure>
+
+<p>Look for hooks, curls, and arms that roll up. No formula has put them there. We still stir a little: in each step, a few weak pushes from the formula of lesson H4. Without them, the brakes would stop everything after a few turns. Why a real disk keeps moving without a spoon is the question of lessons H12 to H14.</p>
+
+<h2 id="8">8. The code</h2>
+
+<p>The flow has a grid of its own, with half the resolution. Each kernel reads the old textures and writes new ones, and the script swaps them after each dispatch.</p>
+<pre><code class="language-hlsl">#define kFlowAround 512
+#define kFlowAcross 131
+#define kFlowSize (2.0 * PI / kFlowAround)
+
+Texture2D&lt;float2&gt; g_Flow;             // r x velocity of the whirls: outward, along the orbit
+RWTexture2D&lt;float2&gt; g_FlowOut;
+Texture2D&lt;float&gt; g_Pile;
+RWTexture2D&lt;float&gt; g_PileOut;
+Texture2D&lt;float&gt; g_Press;
+RWTexture2D&lt;float&gt; g_PressOut;
+StructuredBuffer&lt;float&gt; g_FlowMark;   // the marks of the 131 rings of this grid, in turns
+
+float FlowRadius(float row)
+{
+    return 2.0 * exp((row + 0.5) * kFlowSize);
+}
+
+int2 FlowCell(int column, int ring)
+{
+    return int2(column &amp; (kFlowAround - 1), clamp(ring, 0, kFlowAcross - 1));
+}
+
+// The column on another ring that lies at the same angle as `column` on `ring`.
+float ColumnBeside(int column, int ring, int other)
+{
+    other = clamp(other, 0, kFlowAcross - 1);
+    return column + (g_FlowMark[ring] - g_FlowMark[other]) * kFlowAround;
+}
+
+float2 FlowBeside(int column, int ring, int other)
+{
+    float place = ColumnBeside(column, ring, other);
+    int left = (int)floor(place);
+    return lerp(g_Flow[FlowCell(left, other)], g_Flow[FlowCell(left + 1, other)], place - left);
+}
+
+float PressBeside(int column, int ring, int other)
+{
+    float place = ColumnBeside(column, ring, other);
+    int left = (int)floor(place);
+    return lerp(g_Press[FlowCell(left, other)], g_Press[FlowCell(left + 1, other)], place - left);
+}</code></pre>
+<p>First the whirls are carried along. This is the longest kernel, because everything that changes a velocity happens here:</p>
+<pre><code class="language-hlsl">#define kStir 0.05
+#define kRub 1.0
+#define kBrake 0.1
+
+// The old flow at an angle (in turns) and a row, from 4 x 4 cells.
+float2 ReadFlowSharp(float turns, float row)
+{
+    int first = (int)floor(row) - 1;
+    float4 wy = CubicWeights(row - floor(row));
+    float2 sum = 0.0;
+    for (int i = 0; i &lt; 4; i++)
+    {
+        int ring = clamp(first + i, 0, kFlowAcross - 1);
+        float column = (turns - g_FlowMark[ring]) * kFlowAround;
+        int left = (int)floor(column);
+        float4 wx = CubicWeights(column - left);
+        for (int j = 0; j &lt; 4; j++)
+        {
+            sum += wy[i] * wx[j] * g_Flow[FlowCell(left + j - 1, ring)];
+        }
+    }
+    return sum;
+}
+
+[numthreads(8, 8, 1)]
+void CarryWhirls(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y &lt; kFlowAcross)
+    {
+        int column = id.x;
+        int ring = id.y;
+        float r = FlowRadius(ring);
+        float turns = (float)column / kFlowAround + g_FlowMark[ring];
+        float2 here = g_Flow[id.xy];
+
+        // Look back. The direction "outward" turns along the way.
+        float2 way = here * g_GasStep / (r * r);                          // radians
+        float row = clamp(ring - way.x / kFlowSize, 0.0, kFlowAcross - 1.0);
+        float2 u = ReadFlowSharp(turns - way.y / (2.0 * PI), row) / FlowRadius(row);
+        u = float2(u.x * cos(way.y) + u.y * sin(way.y), u.y * cos(way.y) - u.x * sin(way.y));
+
+        // Rub against the four neighbors.
+        float a = Omega(r) * g_GasStep;
+        float2 near = g_Flow[FlowCell(column + 1, ring)] + g_Flow[FlowCell(column - 1, ring)];
+        near += FlowBeside(column, ring, ring + 1) + FlowBeside(column, ring, ring - 1);
+        u += kRub * a * (near - 4.0 * here) / r;
+
+        // Swing, stir, brake.
+        u = float2(u.x * cos(a) + 2.0 * u.y * sin(a), u.y * cos(a) - 0.5 * u.x * sin(a));
+        float2 push = Swirl(r, turns * 2.0 * PI, g_GasTime, 12, 91);
+        u += kStir * a * r * Omega(r) * push;
+        u *= exp(-kBrake * a);
+        g_FlowOut[id.xy] = u * r;
+    }
+}</code></pre>
+<p>Then the pressure. <code>SweepPressure</code> is dispatched 10 times:</p>
+<pre><code class="language-hlsl">// What comes in minus what goes out.
+[numthreads(8, 8, 1)]
+void FindPiles(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y &lt; kFlowAcross)
+    {
+        int column = id.x;
+        int ring = id.y;
+        float here = g_Flow[id.xy].x;
+        float outside = ring &lt; kFlowAcross - 1 ? FlowBeside(column, ring, ring + 1).x : -here;
+        float inside = ring &gt; 0 ? FlowBeside(column, ring, ring - 1).x : -here;
+        float ahead = g_Flow[FlowCell(column + 1, ring)].y;
+        float behind = g_Flow[FlowCell(column - 1, ring)].y;
+        g_PileOut[id.xy] = -0.5 * (outside - inside + ahead - behind);
+    }
+}
+
+// One sweep: a quarter of the four neighbors and the pile.
+[numthreads(8, 8, 1)]
+void SweepPressure(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y &lt; kFlowAcross)
+    {
+        int column = id.x;
+        int ring = id.y;
+        float sum = g_Press[FlowCell(column + 1, ring)] + g_Press[FlowCell(column - 1, ring)];
+        sum += PressBeside(column, ring, ring + 1) + PressBeside(column, ring, ring - 1);
+        g_PressOut[id.xy] = 0.25 * (sum + g_Pile[id.xy]);
+    }
+}
+
+// From high pressure to low.
+[numthreads(8, 8, 1)]
+void PushWhirls(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y &lt; kFlowAcross)
+    {
+        int column = id.x;
+        int ring = id.y;
+        float outward = PressBeside(column, ring, ring - 1) - PressBeside(column, ring, ring + 1);
+        float along = g_Press[FlowCell(column - 1, ring)] - g_Press[FlowCell(column + 1, ring)];
+        g_FlowOut[id.xy] = g_Flow[id.xy] + 0.5 * float2(outward, along);
+    }
+}
+
+// For the gas on 1024 x 262 cells: cells per time, along the orbit and outward.
+[numthreads(8, 8, 1)]
+void FillWhirls(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y &lt; kCellsAcross)
+    {
+        float r = RowRadius(id.y);
+        float2 flow = ReadFlowSharp((float)id.x / kCellsAround + g_Mark[id.y], 0.5 * id.y - 0.25);
+        g_WhirlOut[id.xy] = flow.yx / (r * r * kCellSize);
+    }
+}</code></pre>
+<p>At the end, <code>FillWhirls</code> translates the flow into cells per time for the grid of the gas. The kernel <code>MoveGas</code> of lesson H9 stays as it is.</p>
+<p>Altogether, a step with fluid and gas takes 0.19 ms in the browser on an RTX 5070. The ten sweeps are only 0.02 ms of it. Even 40 sweeps would cost just 0.07 ms.</p>
+
+<h2 id="9">9. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>Into a cell flow 2 units from the left and 3 from below. 4 flow out on the right. How much must flow out at the top, so that nothing piles up?</summary>
+<p><b>Answer:</b> 1 unit.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): what comes in must go out.</p>
+<p><b>Step.</b> In: $2 + 3 = 5$. Out: $4 + ?$. So 1 is missing.</p>
+</details>
+
+<details class="worked"><summary>A cell has the pile 6, and its neighbors have the pressures 1, 2, 0 and 3. What is its new pressure? Do you get rid of the pile with it?</summary>
+<p><b>Answer:</b> 3, and yes, if the neighbors stay as they are.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): $p = \frac{\text{sum} + P}{4}$.</p>
+<p><b>Step 1.</b> $\frac{1 + 2 + 0 + 3 + 6}{4} = \frac{12}{4} = 3$.</p>
+<p><b>Check:</b> through the four sides flow $3 - 1 = 2$, $3 - 2 = 1$, $3 - 0 = 3$ and $3 - 3 = 0$. Together 6.</p>
+</details>
+
+<details class="worked"><summary>A piece of gas at r = 4.5 moves outward with 0.04 and has no extra speed along the orbit. What is its velocity a quarter turn later, if nothing else pushes it?</summary>
+<p><b>Answer:</b> 0 outward and $-0.02$ along the orbit. It lags behind.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>), with $a = 90^\circ$, so $\cos a = 0$ and $\sin a = 1$.</p>
+<p><b>Step 1.</b> Outward: $0.04\cdot0 + 2\cdot0\cdot1 = 0$.</p>
+<p><b>Step 2.</b> Along: $0\cdot0 - \frac12\cdot0.04\cdot1 = -0.02$.</p>
+<p><b>Look:</b> it does not matter that it was $r = 4.5$. Only the angle counts.</p>
+</details>
+
+<h2 id="10">10. Takeaways</h2>
+<ul>
+<li>Gas that is slower than sound does not pile up. In every cell, as much must go out as comes in.</li>
+<li>The pressure drives gas from high to low. In each cell it is a quarter of its four neighbors plus the pile.</li>
+<li>Solve it with sweeps over all cells, and start with the pressure of the last step. Then 10 sweeps are enough.</li>
+<li>Store $r\cdot u$, and all the counting is done as on a flat sheet.</li>
+<li>The velocity is carried by itself, and it swings once per orbit.</li>
+<li>Wound-up waves come back on a grid as new ones. A little friction between neighbor cells is necessary, or the simulation blows up after a few turns.</li>
+</ul>
+
+<p class="small">References: J. Stam, "Stable fluids", <i>Proc. SIGGRAPH 99</i> (1999) (carry, then push). A. J. Chorin, "Numerical solution of the Navier–Stokes equations", <i>Mathematics of Computation</i> <b>22</b>, 745 (1968) (pressure as a correction). R. Bridson, <i>Fluid Simulation for Computer Graphics</i>, 2nd ed. (CRC Press, 2015). O. M. Umurhan and O. Regev, "Hydrodynamic stability of rotationally supported flows", <i>Astronomy and Astrophysics</i> <b>427</b>, 855 (2004) (waves that are wound up and come back on a grid).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="H_09_stir_feed_fade.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H9 — Stir, feed, fade</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_11_storms_in_the_disk.html" rel="next">H11 — Storms in the disk <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/computeview.js"></script>
+<script src="assets/gas.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: three cells
+
+function oneCell(svg, cx, cy, s, flows, pile, color) {
+  pnRect(svg, cx - s / 2, cy - s / 2, s, s, color, 0.18);
+  pnFrame(svg, cx - s / 2, cy - s / 2, s, s, 'var(--muted)', 1.4);
+  var sides = [[-1, 0], [1, 0], [0, 1], [0, -1]];       // left, right, bottom, top
+  var i;
+  for (i = 0; i < 4; i++) {
+    var f = flows[i];
+    if (f === 0) {
+      continue;
+    }
+    var dx = sides[i][0];
+    var dy = sides[i][1];
+    var near = s / 2 - 8;
+    var far = s / 2 + 34;
+    var a = f > 0 ? far : near;            // positive: into the cell
+    var b = f > 0 ? near : far;
+    fgArrow(svg, cx + dx * a, cy + dy * a, cx + dx * b, cy + dy * b, 'var(--blue)', 1.2 + 0.9 * Math.abs(f), 9 + Math.abs(f));
+    if (dx !== 0) {
+      pnSay(svg, cx + dx * (s / 2 + 20), cy - 14, String(Math.abs(f)), 'var(--blue)', 'middle');
+    } else {
+      pnSay(svg, cx + 12, cy + dy * (s / 2 + 20) + 5, String(Math.abs(f)), 'var(--blue)', 'start');
+    }
+  }
+  pnSay(svg, cx, cy + 6, pile, 'var(--ink)', 'middle', 17);
+}
+
+function celDraw() {
+  var svg = document.getElementById('celFig');
+  var W = pnFree(svg, 226);
+  var s = 86;
+  oneCell(svg, W / 6, 92, s, [3, -5, 1, -1], '−2', 'var(--blue)');
+  oneCell(svg, W / 2, 92, s, [4, -1, 2, -1], '+4', 'var(--orange)');
+  oneCell(svg, W * 5 / 6, 92, s, [3, -2, 1, -2], '0', 'var(--green)');
+  pnSay(svg, W / 6, 208, 'in 4, out 6: it gets empty', 'var(--ink)', 'middle');
+  pnSay(svg, W / 2, 208, 'in 6, out 2: a pile', 'var(--ink)', 'middle');
+  pnSay(svg, W * 5 / 6, 208, 'in 4, out 4: good', 'var(--ink)', 'middle');
+}
+
+// ---------------------------------------------------------------- Figure 2: sweeps in a tube
+
+function sweepTube(times) {
+  var p = [0, 0, 0];
+  var i;
+  for (i = 0; i < times; i++) {
+    p = [p[1] / 2, (p[0] + p[2] + 4) / 2, p[1] / 2];
+  }
+  return p;
+}
+
+function swpDraw() {
+  var svg = document.getElementById('swpFig');
+  var W = pnFree(svg, 226);
+  var list = [1, 2, 4, 8, 60];
+  var u = 38;
+  var fifth = W / 5;
+  var i;
+  var k;
+  for (i = 0; i < 5; i++) {
+    var p = sweepTube(list[i]);
+    var x0 = fifth * (i + 0.5) - 1.5 * u;
+    var base = 160;
+    pnSay(svg, x0 + 1.5 * u, 17, i === 4 ? 'the end' : list[i] + (i === 0 ? ' sweep' : ' sweeps'), 'var(--ink)', 'middle');
+    for (k = 0; k < 3; k++) {
+      var h = p[k] * 27;
+      pnRect(svg, x0 + k * u + 2, base - h, u - 4, h, 'var(--orange)', 0.7);
+      pnSay(svg, x0 + (k + 0.5) * u, base - h - 6, String(Math.round(p[k] * 10) / 10), 'var(--ink)', 'middle', 13);
+      pnFrame(svg, x0 + k * u, base, u, 24, 'var(--muted)', 1);
+    }
+    fgLine(svg, x0, base, x0 + 3 * u, base, 'var(--muted)', 1.2);
+    if (i === 4) {
+      fgArrow(svg, x0 + 1.4 * u, base + 12, x0 + 0.6 * u, base + 12, 'var(--blue)', 2.4, 9);
+      fgArrow(svg, x0 + 1.6 * u, base + 12, x0 + 2.4 * u, base + 12, 'var(--blue)', 2.4, 9);
+      fgArrow(svg, x0 + 0.35 * u, base + 12, x0 - 0.45 * u, base + 12, 'var(--blue)', 2.4, 9);
+      fgArrow(svg, x0 + 2.65 * u, base + 12, x0 + 3.45 * u, base + 12, 'var(--blue)', 2.4, 9);
+      pnSay(svg, x0 - 0.1 * u, base + 46, '2', 'var(--blue)', 'middle');
+      pnSay(svg, x0 + 3.1 * u, base + 46, '2', 'var(--blue)', 'middle');
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: with and without brakes (measured)
+
+var RUN_FREE = [[0, 0], [1, 0.387], [2, 0.638], [3, 0.759], [4, 0.89], [5, 7.33], [6, 8.81], [7, 10.4], [8, 10.5]];
+var RUN_HELD = [[0, 0], [1, 0.242], [2, 0.297], [3, 0.262], [4, 0.317], [5, 0.333], [6, 0.287], [7, 0.276], [8, 0.289], [9, 0.301],
+  [10, 0.26], [11, 0.269], [12, 0.276], [13, 0.312], [14, 0.286], [15, 0.286], [16, 0.331]];
+
+function runDraw() {
+  var svg = document.getElementById('runFig');
+  var W = pnFree(svg, 250);
+  var s = pnGraph(svg, { x: 44, y: 30, w: W - 190, h: 176 }, 'Typical speed × r', 0, 16, 0, 12, [0, 4, 8, 12, 16], [0, 4, 8, 12], 'turns at r = 4.5');
+  pnRect(svg, s.x(0), s.y(2.24), s.x(16) - s.x(0), s.y(1) - s.y(2.24), 'var(--muted)', 0.25);
+  var all = [[RUN_FREE, 'var(--red)'], [RUN_HELD, 'var(--blue)']];
+  var i;
+  var k;
+  for (i = 0; i < 2; i++) {
+    var pts = [];
+    for (k = 0; k < all[i][0].length; k++) {
+      pts.push([s.x(all[i][0][k][0]), s.y(all[i][0][k][1])]);
+    }
+    fgPath(svg, pts, { stroke: all[i][1], width: 2.6, fill: 'none' });
+    for (k = 0; k < pts.length; k++) {
+      fgCircle(svg, pts[k][0], pts[k][1], 3.5, { fill: all[i][1] });
+    }
+  }
+  pnSay(svg, s.x(8) + 12, s.y(10.5) + 5, 'without brakes', 'var(--red)', 'start');
+  pnSay(svg, s.x(16) + 10, s.y(0.33) + 5, 'with brakes', 'var(--blue)', 'start');
+  pnHint(svg, s.x(16) + 10, s.y(1.6) - 2, 'speed of the orbits', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 4: the fluid
+
+var prs = { r: null };
+
+var PRS_CODE = [
+  'fn gasAt(r: f32, phi: f32) -> f32 {',
+  '  return clamp(0.6 + u.more * (gridAt(r, phi) - 0.6), 0.0, 1.8);',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let p = ndc * vec2f(u.aspect, 1.0) * 10.4;',
+  '  let r = length(p);',
+  '  if (u.show < 0.5 || r < R_IN || r > R_OUT) {',
+  '    return gasTop(ndc, 10.4);',
+  '  }',
+  '  let w = 0.8 * spinAt(r, atan2(p.y, p.x));',
+  '  let c = mix(vec3f(0.02), vec3f(1.1, 0.12, 0.05), clamp(w, 0.0, 1.0));',
+  '  return mix(c, vec3f(0.05, 0.3, 1.3), clamp(-w, 0.0, 1.0));',
+  '}',
+  ''
+].join('\n');
+
+function prsShow(f) {
+  var n = 512 * 131;
+  var base = (prs.r.passes & 1) * n * 2;
+  var s = 0;
+  var i;
+  for (i = 0; i < 2 * n; i++) {
+    s += f[base + i] * f[base + i];
+  }
+  var speed = Math.sqrt(s / n);
+  document.getElementById('prsRead').innerHTML = gasRow('turns at <i>r</i> = 4.5', (prs.r.v.clock / 84.82).toFixed(2)) +
+    gasRow('typical speed × <i>r</i>', isFinite(speed) ? (speed < 100 ? speed.toFixed(2) : speed.toExponential(1)) : 'too large');
+}
+
+function prsWatch() {
+  var box = document.getElementById('prs').getBoundingClientRect();
+  if (prs.r.gpu && prs.r.running && box.bottom > 0 && box.top < window.innerHeight) {
+    prs.r.read('flow', prsShow);
+  }
+}
+
+function prsView(k) {
+  prs.r.set({ show: k });
+}
+
+function prsStir(v) {
+  prs.r.v.stir = v;
+}
+
+function prsSweeps(v) {
+  prs.r.v.sweeps = v;
+}
+
+function prsAgain() {
+  prs.r.begin();
+}
+
+function prsInit() {
+  prs.r = new GasDisk(document.getElementById('prs'), {
+    code: PRS_CODE, fresh: GAS_FRESH, fluid: true, uniforms: ['more', 'show'], key: false,
+    values: { stir: 0.05, fade: 0.5, more: 1.8, show: 0 }
+  });
+  gasPause('prsRun', prs.r);
+  fgButtons(['prsV0', 'prsV1'], prsView, 0);
+  fgRange('prsS', fmtPush, prsStir);
+  fgRange('prsN', fgFmt0, prsSweeps);
+  document.getElementById('prsAgain').addEventListener('click', prsAgain);
+  setInterval(prsWatch, 500);
+}
+
+function fmtPush(v) {
+  return v === 0 ? 'none' : v.toFixed(2);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('celBox'), celDraw);
+  fgOnResize(document.getElementById('swpBox'), swpDraw);
+  fgOnResize(document.getElementById('runBox'), runDraw);
+  prsInit();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A34 — Taylor steps: as many orders as you like — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_33_numerov.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A33 — Numerov: a method with a memory</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_35_exact_step.html" rel="next">A35 — The step without an error <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Taylor steps: as many orders as you like</h1>
+<p class="sub">Why stop at order 4? For light, the equation itself tells us the next term of the Taylor series, and the one after that, and so on. One look can become a step of order 8 or 20.</p>
+
+<p class="lead">All methods so far feel their way forward. They take a small step, look, correct, take another look. But we know the law of the ray exactly. Someone who knows the law could sit down and work out the whole curve from one place: how fast it goes, how fast it bends, how fast the bending changes, and so on. That sounds like endless work. For light around a black hole, it is only one short line of multiplications per term. In lesson A1 we made predictions with the first terms of a Taylor series. Now we take as many terms as we like.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Taylor series</b> (<a href="A_01_vectors_and_derivatives.html#6">A1</a>): near a known place, a curve can be written as a sum of powers of the step, $c_0 + c_1s + c_2s^2 + \dots$. Every new term makes the prediction better.</li>
+<li><b>Light in its plane</b> (<a href="A_19_light_in_one_plane.html#5">A19</a>): $u'' = \tfrac32u^2 - u$, where $u = r_s/r$ and the angle takes the place of time.</li>
+<li><b>Embedded pairs</b> (<a href="A_28_embedded_pairs.html">A28</a>): they make a step, estimate its error, and throw the step away if it is too bad.</li>
+<li><b>Rounding</b> (<a href="A_20_floating_point.html">A20</a>): 32 bit numbers keep about 7 digits.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Put the series $u = c_0 + c_1s + c_2s^2 + \dots$ into the equation of light and compare the powers of $s$: each new coefficient follows from the ones before it, so a step can have any order; the last coefficient tells how long the step may be, and the series gives the ray at every point in between.
+</div>
+
+<h2 id="1">1. The equation tells the next term</h2>
+
+<p>We take the ray of lesson A19 once more. It is at $u = 0.2$ and moves inward with $u' = 0.2$. We want to know $u$ after a further angle $s$. We write it as a sum of powers, with numbers $c_n$ that we do not know yet:</p>
+$$u(s) = c_0 + c_1\,s + c_2\,s^2 + c_3\,s^3 + c_4\,s^4 + \dots$$
+<p>The first two are easy. At $s = 0$ only $c_0$ is left, so $c_0 = 0.2$. And $c_1$ is the slope at the start, so $c_1 = 0.2$.</p>
+<p>For the others we use the law $u'' = \frac32u^2 - u$. First its left side. The derivative of $s^n$ is $n\,s^{n-1}$, and we need it twice:</p>
+$$u'' = 2\cdot1\,c_2 + 3\cdot2\,c_3\,s + 4\cdot3\,c_4\,s^2 + \dots$$
+<p>Now the right side needs $u^2$. We multiply the sum with itself and collect the powers:</p>
+$$u^2 = c_0^2 \;+\; (2c_0c_1)\,s \;+\; (2c_0c_2 + c_1^2)\,s^2 + \dots$$
+<p>The two sides are equal for <b>every</b> small $s$. This is only possible if each power has the same number in front of it on both sides. So we go power by power.</p>
+<ol>
+<li><b>Without $s$:</b> $2c_2 = \frac32c_0^2 - c_0 = 0.06 - 0.2 = -0.14$. So $c_2 = \mathbf{-0.07}$.</li>
+<li><b>With $s$:</b> $6c_3 = \frac32\,(2\cdot0.2\cdot0.2) - 0.2 = 0.12 - 0.2 = -0.08$. So $c_3 = \mathbf{-0.013333}$.</li>
+<li><b>With $s^2$:</b> $12c_4 = \frac32\,(2\cdot0.2\cdot(-0.07) + 0.04) + 0.07 = \frac32\cdot0.012 + 0.07 = 0.088$. So $c_4 = \mathbf{0.007333}$.</li>
+<li><b>With $s^3$:</b> $20c_5 = \frac32\,(2c_0c_3 + 2c_1c_2) - c_3 = \frac32\cdot(-0.033333) + 0.013333 = -0.036667$. So $c_5 = \mathbf{-0.001833}$.</li>
+</ol>
+<p>And so on. We always need only the numbers that we already have. The rule for all of them in one line:</p>
+<div class="eqbox">
+$$c_{n+2} = \frac{\tfrac32\left(c_0c_n + c_1c_{n-1} + \dots + c_nc_0\right) - c_n}{(n+1)(n+2)}.$$
+</div>
+
+<h2 id="2">2. Add them up</h2>
+
+<p>Now one step of $s = 0.5$, which is 29° around the black hole. Each term is $c_n$ times $0.5^n$:</p>
+<div class="tablewrap"><table>
+<tr><th>$n$</th><th>$c_n$</th><th>term $c_n\cdot0.5^n$</th><th>sum so far</th><th>error</th></tr>
+<tr><td>0</td><td>0.2</td><td>0.2</td><td>0.2</td><td>−0.081</td></tr>
+<tr><td>1</td><td>0.2</td><td>0.1</td><td>0.3</td><td>+0.019</td></tr>
+<tr><td>2</td><td>−0.07</td><td>−0.0175</td><td>0.2825</td><td>+0.0013</td></tr>
+<tr><td>3</td><td>−0.013333</td><td>−0.0016667</td><td>0.2808333</td><td>−0.0004</td></tr>
+<tr><td>4</td><td>0.007333</td><td>+0.0004583</td><td>0.2812917</td><td>+0.00006</td></tr>
+<tr><td>5</td><td>−0.001833</td><td>−0.0000573</td><td>0.2812344</td><td>+0.0000006</td></tr>
+<tr><td>6</td><td>−0.000119</td><td>−0.0000019</td><td>0.2812325</td><td>−0.0000013</td></tr>
+<tr><td>8</td><td>−0.000042</td><td>−0.0000002</td><td>0.2812338</td><td>−0.000000001</td></tr>
+</table></div>
+<p>The true value is 0.2812338. RK4 looked four times for this step and got 0.2812418. With order 8, we are more than 5000 times closer.</p>
+
+<figure>
+<div class="svgfig" id="sumBox"><svg id="sumFig" role="img" aria-label="Bars for the terms number 1 to 8 at a step of 0.5 on a logarithmic scale, and the errors after each of them."></svg></div>
+<figcaption>Figure 1. The size of every term (gold) and the error that is left after adding it (red). Each line of the scale is a factor of 100. The error is about as large as the next term.</figcaption>
+</figure>
+
+<p>In the picture, one more term always brings about one more digit. (Now and then a term is small by chance, like number 6. Then the digits come in pairs.)</p>
+
+<h2 id="3">3. How far does it reach?</h2>
+
+<p>With more terms we can take larger steps. How large? Try it:</p>
+
+<figure>
+<div class="svgfig" id="polBox"><svg id="polFig" role="img" aria-label="The true curve of u against the angle, and the Taylor series of the chosen order, which follows it for a while and then leaves it."></svg></div>
+<div class="ctl">
+  <label>order <input id="polN" type="range" min="1" max="30" step="1" value="4"> <b id="polNOut"></b></label>
+</div>
+<div class="panel" id="polRead"></div>
+<div class="legend">
+  <span><i class="swatch dash" style="border-color:var(--ink)"></i> true ray</span>
+  <span><i class="swatch" style="border-color:var(--gold)"></i> Taylor series</span>
+</div>
+<figcaption>Figure 2. The series from section 1, continued to many terms. All its numbers come from the one place at the left. The ray comes closer, turns back and leaves. Where $u$ is 0, it is infinitely far away. The shaded region starts at $s = 4.05$.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Order 2 is a parabola. It turns back, too, but too late, and it comes too close to the hole.</li>
+<li>At order 30, one single step follows the ray from $r = 5$ around the hole for 183° of its 189°.</li>
+<li>Move the slider slowly from 10 to 30. On the left side of the shaded region, the series gets better and better. Inside it, it only gets wilder.</li>
+</ol>
+
+<p>So there is a <b>wall</b>. Beyond a certain step, more terms do not help. For this ray, the wall is at $s = 4.05$. Where does it come from? For some rays the solution runs to infinity somewhere (these are rays that end in the center, at $r = 0$). A series "feels" the nearest such place, even if it is not on our own path. It cannot reach farther than that.</p>
+<p>In practice we stay far away from the wall. A good step is about one seventh of the way to it.</p>
+
+<h2 id="4">4. The step size, before the step</h2>
+
+<p>An embedded pair has to make a step before it knows whether the step was too long. Here we know it earlier. Look at figure 1: the error is about as large as the last term or smaller. So we ask for a last term that is as large as the error we allow. We call this limit $T$:</p>
+$$|c_N|\cdot s^N = T \qquad\Longrightarrow\qquad \boxed{\;s = \left(\frac{T}{|c_N|}\right)^{1/N}}$$
+<p>With order $N = 8$, $c_8 = -0.0000415$ and the limit $T = 0.000001$:</p>
+<ol>
+<li>$\frac{0.000001}{0.0000415} = 0.0241$.</li>
+<li>The eighth root: $0.0241^{1/8} = \mathbf{0.628}$. (Press the square root key three times.)</li>
+</ol>
+<p>So we may turn by 0.628, or 36°, in one step. The true error of this step is 0.00000002, clearly below the limit. And no step is ever thrown away.</p>
+<p>One word of care. Sometimes the last number is small by chance, like $c_6$ above. Then the step would be too long. Real programs look at the last <b>two</b> numbers and take the shorter step.</p>
+
+<h2 id="5">5. A gift: every point in between</h2>
+
+<p>All other methods give us only the end of the step. The series is the whole curve. We can ask for any place in between, without a new look. A renderer needs this all the time. Where does the ray cross the disk?</p>
+<p>In the plane of the ray, the disk is a straight line through the center, at a fixed angle. Say we take one step of $s = 1$, and the disk is at $s = 0.7$. Then we just put $0.7$ into the series:</p>
+$$u(0.7) = 0.2 + 0.2\cdot0.7 - 0.07\cdot0.49 - \dots = 0.30258, \qquad r = \frac{1}{0.30258} = \mathbf{3.305}.$$
+<p>In lesson C5 we drew a straight line between two steps and cut it with the disk. This is fine for small steps. For this large one, the straight line would give $r = 3.16$. (Other methods can have this gift, too, at least in part: the cubic curve of lesson <a href="A_29_inside_a_step.html#4">A29</a> gives 3.303 for this step.)</p>
+
+<figure>
+<div class="svgfig" id="disBox"><svg id="disFig" role="img" aria-label="A large step around the black hole. The disk line at an angle of 0.7 is crossed by the curve at distance 3.305 and by the straight line between the ends at distance 3.16."></svg></div>
+<figcaption>Figure 3. One step of 57° from $r = 5$ to $r = 3.10$. The series (gold) crosses the disk at $r = 3.305$. The straight line between the two ends (red) crosses it too close to the hole, at 3.16.</figcaption>
+</figure>
+
+<h2 id="6">6. What does it cost?</h2>
+
+<p>There is no free lunch: for the number $c_{n+2}$ we need a sum of $n + 1$ products. (Many are there twice, like $c_0c_1$ and $c_1c_0$, so half of them are enough.) The more orders, the longer the sums. So many multiplications are needed for one step, about:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>Chin</th><th>RK4</th><th>Taylor 4</th><th>Taylor 8</th><th>Dormand–Prince</th><th>Taylor 16</th></tr>
+<tr><td>multiplications per step</td><td>10</td><td>18</td><td>18</td><td>46</td><td>52</td><td>126</td></tr>
+</table></div>
+<p>So a high order is only worth it if the steps get much longer. We let all of them follow the ray with $b = 3$ from $r = 11$ to the sky, and count all multiplications:</p>
+
+<figure>
+<div class="svgfig" id="wrkBox"><svg id="wrkFig" role="img" aria-label="Error against the number of multiplications for one ray, for RK4, Chin, Dormand–Prince, Taylor 8 and Taylor 16."></svg></div>
+<figcaption>Figure 4. The error of the outgoing direction against the work, for one ray, in 64 bit. Up to a hundredth of a pixel, Chin's method is the cheapest. The more digits we want, the higher the best order.</figcaption>
+</figure>
+
+<p>For a hundredth of a pixel, order 8 needs 11 steps and about 500 multiplications. Chin needs 180. But for an error of $10^{-11}$, Chin needs 5650, and a Taylor series of order 16 only 1130, in 9 steps.</p>
+<p>There is a rule of thumb for the best order, by Àngel Jorba and Maorong Zou: for $D$ correct digits, take about $1.15\,D + 1$ terms. With 5 digits this is order 7, with 11 digits it is order 14, and with 16 digits it is about 19.</p>
+
+<h2 id="7">7. On the graphics card</h2>
+<div class="tablewrap"><table>
+<tr><th>Method</th><th>Step</th><th>Error, middle pixel</th><th>Error, worst 1%</th><th>Time</th></tr>
+<tr><td>Taylor 8</td><td>0.8</td><td>0.034 pixels</td><td>2.2 pixels</td><td>0.068 ms</td></tr>
+<tr><td>Taylor 8</td><td>0.4</td><td>0.00013 pixels</td><td>0.010 pixels</td><td>0.113 ms</td></tr>
+<tr><td>Chin</td><td>0.2</td><td>0.0017 pixels</td><td>0.0043 pixels</td><td>0.073 ms</td></tr>
+<tr><td>Chin</td><td>0.1</td><td>0.0002 pixels</td><td>0.0021 pixels</td><td>0.128 ms</td></tr>
+<tr><td>RK4</td><td>0.1</td><td>0.0009 pixels</td><td>0.0013 pixels</td><td>0.203 ms</td></tr>
+</table></div>
+<p>With a step of 0.4, which is 23°, order 8 is already at the limit of 32 bit numbers. More orders cannot help here. It is about as good as Chin's method and nearly twice as fast as RK4 at this precision. But nobody can see a thousandth of a pixel.</p>
+<p>So for pictures, Taylor steps are not needed. They are the tool for <b>very many digits</b>: the paths of planets over millions of years, or spacecraft. And they work for every equation that is made of plus, minus, times, divide and roots, also for a rotating black hole. There, each of these operations gets its own small rule for the series. Programs like <i>taylor</i> and <i>heyoka</i> write these rules by themselves.</p>
+
+<h2 id="8">8. The code</h2>
+<div class="codefile">TaylorStep.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">#define kTaylorOrder 8
+
+// The Taylor series of a light ray around the place u with the slope w = du/dphi, for r_s = 1.
+void TaylorSeries(float u, float w, out float c[kTaylorOrder + 1])
+{
+    c[0] = u;
+    c[1] = w;
+    [unroll]
+    for (int n = 0; n + 2 &lt;= kTaylorOrder; n++)
+    {
+        float square = 0.0;                          // the number in front of s^n in u * u
+        [unroll]
+        for (int k = 0; k &lt;= n; k++)
+        {
+            square += c[k] * c[n - k];
+        }
+        c[n + 2] = (1.5 * square - c[n]) / float((n + 1) * (n + 2));
+    }
+}
+
+// u after the angle s. Also works for a place inside the step, for example on the disk.
+float TaylorPlace(float c[kTaylorOrder + 1], float s)
+{
+    float sum = c[kTaylorOrder];
+    [unroll]
+    for (int n = kTaylorOrder - 1; n &gt;= 0; n--)
+    {
+        sum = sum * s + c[n];
+    }
+    return sum;
+}
+
+// du/dphi after the angle s.
+float TaylorVelocity(float c[kTaylorOrder + 1], float s)
+{
+    float sum = kTaylorOrder * c[kTaylorOrder];
+    [unroll]
+    for (int n = kTaylorOrder - 1; n &gt;= 1; n--)
+    {
+        sum = sum * s + n * c[n];
+    }
+    return sum;
+}
+
+// The longest step whose last two terms stay below the limit.
+float TaylorStepSize(float c[kTaylorOrder + 1], float limit)
+{
+    float a = pow(limit / max(abs(c[kTaylorOrder]), 1e-20), 1.0 / kTaylorOrder);
+    float b = pow(limit / max(abs(c[kTaylorOrder - 1]), 1e-20), 1.0 / (kTaylorOrder - 1));
+    return min(a, b);
+}
+</code></pre>
+<p>The sums are written from the back: $c_0 + s\,(c_1 + s\,(c_2 + \dots))$. This is Horner's rule. It saves the powers of $s$.</p>
+<p><code>[unroll]</code> tells the compiler to write out the loops. For order 8 the result is a plain list of multiplications without any jumps.</p>
+
+<h2 id="9">9. Check yourself</h2>
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>For the spring, the law is $x'' = -x$. Find the series from $x = 1$, $v = 0$ up to $s^4$.</summary>
+<p><b>Answer:</b> $1 - \frac12s^2 + \frac1{24}s^4$. This is the start of the cosine.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): compare the powers on both sides. Here $(n+1)(n+2)\,c_{n+2} = -c_n$.</p>
+<p><b>Step 1.</b> $c_0 = 1$ and $c_1 = 0$.</p>
+<p><b>Step 2.</b> $2c_2 = -1$, so $c_2 = -\frac12$. And $6c_3 = 0$.</p>
+<p><b>Step 3.</b> $12c_4 = -c_2 = \frac12$, so $c_4 = \frac1{24}$.</p>
+</details>
+
+<details class="worked"><summary>A ray sits exactly on the photon sphere: $u = \frac23$, $u' = 0$. What are $c_2$ and $c_3$?</summary>
+<p><b>Answer:</b> both are 0, and so are all the others.</p>
+<p><b>Step 1.</b> $2c_2 = \frac32\cdot\frac49 - \frac23 = \frac23 - \frac23 = 0$.</p>
+<p><b>Step 2.</b> $6c_3 = \frac32\cdot2c_0c_1 - c_1 = 0$, because $c_1 = 0$.</p>
+<p>The ray stays at $r = 1.5$, on the circle. (Lesson B8)</p>
+</details>
+
+<details class="worked"><summary>We want the limit $T$ to be 256 times smaller. How much shorter do the steps of order 8 get?</summary>
+<p><b>Answer:</b> half as long.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>): $s = \left(\frac{T}{|c_N|}\right)^{1/N}$.</p>
+<p>The eighth root of $\frac1{256}$ is $\frac12$, because $2^8 = 256$. With order 4 the steps would have to be 4 times shorter, because $4^4 = 256$.</p>
+</details>
+
+<details class="worked"><summary>What does the series of section 1 give for $s = 0.1$ with only the terms up to $c_3$?</summary>
+<p><b>Answer:</b> 0.219287.</p>
+<p><b>Step 1.</b> $0.2 + 0.2\cdot0.1 = 0.22$.</p>
+<p><b>Step 2.</b> $-0.07\cdot0.01 = -0.0007$ and $-0.013333\cdot0.001 = -0.0000133$.</p>
+<p><b>Step 3.</b> $0.22 - 0.0007 - 0.0000133 = 0.2192867$. The next term is $0.0073\cdot0.0001 = 0.0000007$. So about six digits are right.</p>
+</details>
+
+<h2 id="10">10. Takeaways</h2>
+<ul>
+<li>Put a power series into $u'' = \frac32u^2 - u$ and compare the powers. Every coefficient follows from the earlier ones.</li>
+<li>This gives steps of <b>any order</b>. The last term tells the step size in advance, and no step is thrown away.</li>
+<li>There is a wall that no order can pass. Good steps are about one seventh of the way to it.</li>
+<li>The series gives the ray at <b>every</b> point of the step, for example on the disk.</li>
+<li>High orders pay for very high precision. For a picture in 32 bit, order 8 with steps of 23° already reaches the limit, and cheaper methods are good enough.</li>
+</ul>
+
+<p class="small">References: À. Jorba and M. Zou, "A software package for the numerical integration of ODEs by means of high-order Taylor methods", <i>Experimental Mathematics</i> 14, 99 (2005). F. Biscani and D. Izzo, "Revisiting high-order Taylor methods for astrodynamics and celestial mechanics", <i>Monthly Notices of the Royal Astronomical Society</i> 504, 2614 (2021), arXiv:2105.00800. The times and errors were measured for this lesson.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_33_numerov.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A33 — Numerov: a method with a memory</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_35_exact_step.html" rel="next">A35 — The step without an error <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/integrators.js"></script>
+<script>
+// ---------------------------------------------------------------- the series of u = 0.2, u' = 0.2
+
+function serMake(u, w, order) {
+  var c = [u, w];
+  var n;
+  var k;
+  for (n = 0; n + 2 <= order; n++) {
+    var sum = 0;
+    for (k = 0; k <= n; k++) {
+      sum += c[k] * c[n - k];
+    }
+    c.push((1.5 * sum - c[n]) / ((n + 1) * (n + 2)));
+  }
+  return c;
+}
+
+function serAt(c, order, s) {
+  var v = 0;
+  var i;
+  for (i = Math.min(order, c.length - 1); i >= 0; i--) {
+    v = v * s + c[i];
+  }
+  return v;
+}
+
+var SER = serMake(0.2, 0.2, 30);
+var SER_START = { u: 0.2, w: 0.2, E: 0.072 };
+
+function serTrue(s) {
+  return inTrue(SER_START, s).u;
+}
+
+// ---------------------------------------------------------------- Figure 1: terms and errors
+
+function sumDraw() {
+  var svg = document.getElementById('sumFig');
+  var W = pnFree(svg, 320);
+  var x0 = 64;
+  var top = 34;
+  var bottom = 268;
+  var wide = (W - x0 - 20) / 8;
+  var truth = serTrue(0.5);
+  var i;
+  function yy(v) {
+    return top + (bottom - top) * (-Math.log10(v)) / 10;
+  }
+  for (i = 0; i <= 10; i += 2) {
+    var y = top + (bottom - top) * i / 10;
+    fgLine(svg, x0, y, W - 20, y, 'var(--grid)', 1);
+    pnHint(svg, x0 - 8, y + 4, i === 0 ? '1' : fgSci(Math.pow(10, -i), 0).replace('1×', ''), 'end');
+  }
+  for (i = 1; i <= 8; i++) {
+    var gx = x0 + (i - 1) * wide;
+    var term = Math.abs(SER[i]) * Math.pow(0.5, i);
+    var err = Math.abs(serAt(SER, i, 0.5) - truth);
+    pnRect(svg, gx + wide * 0.14, yy(term), wide * 0.32, bottom - yy(term), 'var(--gold)', 0.5);
+    pnRect(svg, gx + wide * 0.52, yy(err), wide * 0.32, bottom - yy(err), 'var(--red)', 0.5);
+    pnHint(svg, gx + wide * 0.5, bottom + 20, 'term ' + i, 'middle');
+  }
+  fgLine(svg, x0, bottom, W - 20, bottom, 'var(--axis)', 1.6);
+  pnSay(svg, W - 20, 17, 'gold: the term, red: the error after it', 'var(--ink)', 'end', 13);
+}
+
+// ---------------------------------------------------------------- Figure 2: how far the series reaches
+
+function polFmt(v) {
+  return String(v);
+}
+
+function polDraw() {
+  var svg = document.getElementById('polFig');
+  var W = pnFree(svg, 350);
+  var order = fgValue('polN');
+  var box = { x: 46, y: 30, w: W - 70, h: 270, left: 0 };
+  var s = pnGraph(svg, box, '*u* against the angle', 0, 5, -0.12, 0.4, [0, 1, 2, 3, 4, 5], [0, 0.1, 0.2, 0.3, 0.4], 'angle *s*');
+  pnRect(svg, s.x(4.05), box.y, s.x(5) - s.x(4.05), box.h, 'var(--muted)', 0.16);
+  fgLine(svg, s.x(4.05), box.y, s.x(4.05), box.y + box.h, 'var(--muted)', 1.6);
+  pnHint(svg, s.x(4.52), box.y + 18, 'behind the wall', 'middle');
+  fgLine(svg, s.x(0), s.y(0), s.x(5), s.y(0), 'var(--faint)', 1.6);
+  pnHint(svg, s.x(0.05), s.y(0) + 18, '*u* = 0: infinitely far away');
+  var end = inEnd(0.2, 0.2);
+  fgPath(svg, pnCurve(s, serTrue, 0, end), { stroke: 'var(--ink)', width: 2.2, dash: '6 5' });
+  var g = pnClip(svg, 'polClip', box.x, box.y, box.w, box.h);
+  var pts = [];
+  var i;
+  for (i = 0; i <= 250; i++) {
+    pts.push([s.x(i / 50), fgClamp(s.y(serAt(SER, order, i / 50)), box.y - 400, box.y + box.h + 400)]);
+  }
+  fgPath(g, pts, { stroke: 'var(--gold)', width: 2.8 });
+  fgCircle(svg, s.x(0), s.y(0.2), 5.5, { fill: 'var(--gold)' });
+  var good = 0;
+  while (good < end && Math.abs(serAt(SER, order, good) - serTrue(good)) < 0.001) {
+    good += 0.01;
+  }
+  good = Math.min(good, end);
+  fgCircle(svg, s.x(good), s.y(serTrue(good)), 6, { fill: 'none', stroke: 'var(--teal)', width: 2.6 });
+  document.getElementById('polRead').innerHTML =
+    inDuelRow('the error stays below 0.001 up to', good >= end ? 'the end of the ray' : fgFmt(good, 2) + ' (' + fgFmt(good * 180 / Math.PI, 0) + '°)') +
+    inDuelRow('the ray leaves to infinity at', fgFmt(end, 2) + ' (' + fgFmt(end * 180 / Math.PI, 0) + '°)');
+}
+
+// ---------------------------------------------------------------- Figure 3: the disk inside a step
+
+function disDraw() {
+  var svg = document.getElementById('disFig');
+  var W = pnFree(svg, 380);
+  var v = pnOwn(W * 0.22, 284, 80);
+  var i;
+  pnHole(svg, v);
+  var pts = [];
+  for (i = 0; i <= 40; i++) {
+    var a = i / 40;
+    var r = 1 / serAt(SER, 8, a);
+    pts.push([pnX(v, r * Math.cos(a)), pnY(v, r * Math.sin(a))]);
+  }
+  pnLine(svg, v, Math.cos(0.7), Math.sin(0.7), 5.1 * Math.cos(0.7), 5.1 * Math.sin(0.7), 'var(--orange)', 5, { opacity: 0.4 });
+  pnLabel(svg, v, 4.6 * Math.cos(0.7), 4.6 * Math.sin(0.7), 12, 22, 'disk', 'var(--orange)', 15, 'start', 700);
+  fgLine(svg, pts[0][0], pts[0][1], pts[40][0], pts[40][1], 'var(--red)', 2, { dash: '6 5' });
+  fgPath(svg, pts, { stroke: 'var(--gold)', width: 3 });
+  fgCircle(svg, pts[0][0], pts[0][1], 5.5, { fill: 'var(--ink)' });
+  fgCircle(svg, pts[40][0], pts[40][1], 5.5, { fill: 'var(--ink)' });
+  pnLabel(svg, v, 5, 0, 0, 26, 'start: *r* = 5', 'var(--ink)', 14, 'middle', 700);
+  pnLabel(svg, v, 3.104 * Math.cos(1), 3.104 * Math.sin(1), -14, -8, 'end: *r* = 3.10', 'var(--ink)', 14, 'end', 700);
+  fgCircle(svg, pnX(v, 3.305 * Math.cos(0.7)), pnY(v, 3.305 * Math.sin(0.7)), 6, { fill: 'var(--gold)' });
+  fgCircle(svg, pnX(v, 3.1555 * Math.cos(0.7)), pnY(v, 3.1555 * Math.sin(0.7)), 6, { fill: 'var(--red)' });
+  pnLabel(svg, v, 3.305 * Math.cos(0.7), 3.305 * Math.sin(0.7), 14, -6, '3.305', 'var(--gold)', 15, 'start', 700);
+  pnLabel(svg, v, 3.1555 * Math.cos(0.7), 3.1555 * Math.sin(0.7), -12, 16, '3.16', 'var(--red)', 15, 'end', 700);
+}
+
+// ---------------------------------------------------------------- Figure 4: error against work
+
+var WRK_STEPS = [2, 3, 4, 5, 6, 7, 8, 10, 12, 16, 20, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024];
+
+function wrkTaylor(start, total, n, order) {
+  var u = start.u;
+  var w = start.w;
+  var d = total / n;
+  var i;
+  var k;
+  for (i = 0; i < n; i++) {
+    var c = serMake(u, w, order);
+    var slope = 0;
+    for (k = order; k >= 1; k--) {
+      slope = slope * d + k * c[k];
+    }
+    u = serAt(c, order, d);
+    w = slope;
+  }
+  return Math.abs(u / w);
+}
+
+function wrkLine(start, total, id, order, price) {
+  var list = [];
+  var i;
+  for (i = 0; i < WRK_STEPS.length; i++) {
+    var n = WRK_STEPS[i];
+    var err = id ? inError(id, start, total, n) : wrkTaylor(start, total, n, order);
+    if (err < 0.1 && err > 1e-13 && n * price <= 12000 && n * price >= 40) {
+      list.push([n * price, err]);
+    }
+    if (err < 3e-13) {
+      break;
+    }
+  }
+  return list;
+}
+
+function wrkDraw() {
+  var svg = document.getElementById('wrkFig');
+  var W = pnFree(svg, 370);
+  var box = { x: 62, y: 36, w: W - 90, h: 282 };
+  var g = inLogGraph(svg, box, {
+    x0: 40, x1: 12000, y0: 1e-13, y1: 0.1, xTicks: [100, 300, 1000, 3000, 10000], yTicks: [1e-12, 1e-10, 1e-8, 1e-6, 1e-4, 1e-2],
+    xFmt: String, xLabel: 'multiplications for one ray', yLabel: 'error (radians)'
+  });
+  fgLine(svg, box.x, g.y(1.07e-5), box.x + box.w, g.y(1.07e-5), 'var(--ink)', 1.4, { dash: '6 5' });
+  pnHint(svg, box.x + box.w - 4, g.y(1.07e-5) - 7, 'a hundredth of a pixel', 'end', 'var(--ink)');
+  var start = inStart(11, 3);
+  var total = inEnd(start.u, start.w);
+  wrkAdd(svg, g, wrkLine(start, total, 'rk4', 0, 18), 'var(--blue)', 'RK4', -1, 0, -12, 'middle');
+  wrkAdd(svg, g, wrkLine(start, total, 'chin', 0, 10), 'var(--red)', 'Chin', 5, -10, 16, 'end');
+  wrkAdd(svg, g, wrkLine(start, total, 'dp5', 0, 52), 'var(--purple)', 'Dormand–Prince', 1, 12, -4, 'start');
+  wrkAdd(svg, g, wrkLine(start, total, '', 8, 46), 'var(--gold)', 'Taylor 8', -1, 10, -6, 'start');
+  wrkAdd(svg, g, wrkLine(start, total, '', 16, 126), 'var(--teal)', 'Taylor 16', -2, -12, 8, 'end');
+}
+
+// at: which point carries the name, counted from the end when negative
+function wrkAdd(svg, g, list, color, text, at, dx, dy, anchor) {
+  inLogLine(svg, g, list, color, { text: text, at: at < 0 ? list.length + at : at, dx: dx, dy: dy, anchor: anchor });
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('sumBox'), sumDraw);
+  fgRange('polN', polFmt, polDraw);
+  fgOnResize(document.getElementById('polBox'), polDraw);
+  fgOnResize(document.getElementById('disBox'), disDraw);
+  fgOnResize(document.getElementById('wrkBox'), wrkDraw);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

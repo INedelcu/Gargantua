@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A26 — A better clock — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_25_runge_kutta.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A25 — Runge–Kutta methods and RK4</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_27_adaptive_steps.html" rel="next">A27 — Choosing the step size <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>A better clock</h1>
+<p class="sub">You can walk along the same path and look at a different clock. That sounds like a small thing. But with the right clock, a comet needs 48 steps instead of 10,000, and a light ray near a black hole 11 instead of 71.</p>
+
+<p class="lead">Halley's comet needs about 75 years for one trip around the Sun. Most of this time it is a dark lump of ice far outside. Then it rushes in, grows a tail, swings around the Sun, and is gone again after a few months. Suppose you make a film of it, with one photo per month. You get about 900 photos, and nearly all of them show nothing. The few that matter are too far apart. What went wrong? Not the camera. The <b>clock</b> that triggers it. A program that follows a path in equal time steps has the same problem. In this lesson we give it a better clock.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Angular momentum</b> (<a href="A_15_symmetries_conserved.html#1">A15</a>): $r^2\dot\phi = h$ stays the same along the path. Close to the center, a thing turns faster.</li>
+<li><b>Light in one plane</b> (<a href="A_19_light_in_one_plane.html#5">A19</a>): with $u = \frac1r$ and a prime for "per radian", $u'' = \frac32u^2 - u$. (Lengths are in units of $r_s$.)</li>
+<li><b>RK4</b> (<a href="A_25_runge_kutta.html">A25</a>): one step that looks at the slope four times.</li>
+<li><b>The even clock $\lambda$</b> (<a href="A_10_geodesics.html#5">A10</a>): the geodesic equation works with a clock that ticks evenly along the path. For light it is not the time of any real clock.</li>
+<li><b>Hamilton's equations</b> (<a href="A_18_hamiltonian_mechanics.html#6">A18</a>): $\dot q = \pd Hp$ and $\dot p = -\pd Hq$. For light, $H = 0$ along the whole ray.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> To change the clock, multiply every slope with the same number $K$, the piece of old time that passes in one tick of the new clock; the path stays the same, but a good pair of clock and variable, such as the angle $\phi$ with $u = \frac1r$, makes every tick equally easy; and for light, any factor in front of the metric is nothing but another clock.
+</div>
+
+<h2 id="1">1. A film of a comet</h2>
+
+<p>Here are the numbers of the comet. We measure in AU. One AU is the distance from the Earth to the Sun.</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>Distance $r$</th><th>Speed</th><th>It turns around the Sun by</th></tr>
+<tr><th>Closest point</th><td class="num">0.586 AU</td><td class="num">54.6 km/s</td><td class="num">3.1° per <b>day</b></td></tr>
+<tr><th>Farthest point</th><td class="num">35.1 AU</td><td class="num">0.91 km/s</td><td class="num">0.31° per <b>year</b></td></tr>
+</table></div>
+<p>At the far end it is 60 times farther away. There it is 60 times slower, because at both points it flies exactly sideways, and $h = r\cdot\text{speed}$ is the same. And it turns $60\cdot60 = 3600$ times more slowly, because $\dot\phi = \frac{h}{r^2}$.</p>
+<p>Make a film with 24 photos for one trip.</p>
+<ul>
+<li><b>By time.</b> One photo every 3.14 years. Say that the first photo shows the comet at the closest point. Then the second one shows it at 10.7 AU, farther out than Saturn. The turn around the Sun happens between two photos.</li>
+<li><b>By angle.</b> One photo each time when the comet has turned by 15° around the Sun. Now every photo shows something new. 13 of the 24 are closer than Mars.</li>
+</ul>
+
+<figure>
+<div class="svgfig" id="halBox"><svg id="halFig" role="img" aria-label="The long thin orbit of Halley's comet, to scale, twice. Above with 24 points at equal times: nearly all are far from the Sun. Below with 24 points at equal angles: most are close to the Sun."></svg></div>
+<figcaption>Figure 1. The orbit of Halley's comet, to scale, with 24 photos. Above: equal times. Below: equal angles. The path is the same. Only the clock that triggers the camera is different. (The circle is the orbit of Jupiter.)</figcaption>
+</figure>
+
+<p>In the lower film, the first two photos are 4.9 days apart. The two before the far end are 31 years apart. The comet does not care. And each photo can have its date printed on it, so nothing is lost.</p>
+
+<h2 id="2">2. How to change the clock</h2>
+
+<p>A program knows how fast things change: $\dot x$ is the change of $x$ per unit of the old time $t$. Now we want the change per tick of a new clock. We call it $\sigma$ (sigma).</p>
+<p>We need only one number: <b>how much old time passes in one tick of the new clock?</b> Call it $K$:</p>
+$$K = \frac{\dd t}{\dd\sigma}.$$
+<p>If $x$ changes by 3 per second, and a tick takes 5 seconds, then $x$ changes by 15 per tick. So the new speed is the old speed times $K$. (This is the chain rule of lesson A1, $\frac{\dd x}{\dd\sigma} = \frac{\dd x}{\dd t}\cdot\frac{\dd t}{\dd\sigma}$.)</p>
+
+<div class="eqbox">
+$$\text{change per tick} = K\cdot\text{change per old time}$$
+<p style="margin:0;text-align:center">for <b>every</b> number that the program carries, with the <b>same</b> $K$.</p>
+</div>
+
+<p>$K$ may be different at each place. That is the whole point. The only condition is that it is positive, so that both clocks run forward.</p>
+
+<h3 id="line">A ray that flies straight past</h3>
+<p>Let us do it once. A ray flies on a straight line past a point, with the speed 1 and at the distance 1. We start the time when it is closest. So at the time $t$ it is at $x = t$, and its distance from the point is $r = \sqrt{1 + x^2}$.</p>
+<p>The new clock is the angle $\phi$ around the point, counted from the closest place. How much time passes in one radian? From $\dot\phi = \frac{h}{r^2}$, with $h = 1\cdot1 = 1$, one unit of time brings $\frac{1}{r^2}$ radians. So one radian takes $r^2$ units of time:</p>
+$$K = \frac{\dd t}{\dd\phi} = \frac{r^2}{h} = 1 + x^2.$$
+<p>Old rule: $\dot x = 1$. New rule: $x' = 1 + x^2$. Follow it in ticks of 15°:</p>
+<div class="tablewrap"><table>
+<tr><th>Angle $\phi$</th><td class="num">0°</td><td class="num">15°</td><td class="num">30°</td><td class="num">45°</td><td class="num">60°</td><td class="num">75°</td></tr>
+<tr><th>Place $x$</th><td class="num">0</td><td class="num">0.268</td><td class="num">0.577</td><td class="num">1</td><td class="num">1.732</td><td class="num">3.732</td></tr>
+<tr><th>$K = 1 + x^2$</th><td class="num">1</td><td class="num">1.07</td><td class="num">1.33</td><td class="num">2</td><td class="num">4</td><td class="num">14.9</td></tr>
+</table></div>
+<p>The first tick brings the ray 0.27 farther, the last one 2.00. Close to the point, the clock ticks often. Far away, it ticks rarely.</p>
+<p>Check one tick with Euler's method (lesson <a href="A_23_odes_and_euler.html">A23</a>). At 30° we have $x = 0.577$ and $K = 1.333$. A tick of 15° is 0.2618 radians:</p>
+$$x = 0.577 + 0.2618\cdot1.333 = 0.926.$$
+<p>The true value is 1. That is the usual error of Euler. One step of RK4 gives 1.000005.</p>
+
+<figure>
+<div class="svgfig" id="linBox"><svg id="linFig" role="img" aria-label="The same straight line past a point, twice. Above: marks at equal times, the angles between them get smaller and smaller. Below: marks at equal angles of 15 degrees, the distances between them grow."></svg></div>
+<figcaption>Figure 2. The same ray with two clocks, to scale. Above: a mark for each unit of time. The distances are equal, and the angles get smaller. Below: a mark every 15°. The angles are equal, and the distances grow.</figcaption>
+</figure>
+
+<h3 id="row">Where has the time gone?</h3>
+<p>Sometimes we still need the old time: when did the comet pass the Sun, how long did the light fly? Then the program carries one more number. The old time also "changes per tick", and we know by how much. It is $K$ itself:</p>
+$$t' = K.$$
+<p>That is one more row in the state, next to the place and the speed. The integrator adds it up on the way, like everything else.</p>
+
+<h2 id="3">3. What is a good clock?</h2>
+
+<p>An integrator likes curves that are smooth, and equally smooth everywhere. So do not ask "which clock is the right one?" All of them are right. Ask: <b>which clock makes my curve easy?</b></p>
+<p>Take a light ray with $b = 3$. It comes from $r = 11$, swings around the black hole and leaves again. Look at $u = \frac1r$, once against the even clock $\lambda$ and once against the angle:</p>
+
+<figure>
+<div class="svgfig" id="bmpBox"><svg id="bmpFig" role="img" aria-label="Left: u against lambda. Flat for a long time, then a high narrow bump, then flat again. Right: u against the angle: one wide smooth wave. Both have 11 marks at equal ticks."></svg></div>
+<figcaption>Figure 3. The same ray twice, with marks at 11 equal ticks. Left: with the clock $\lambda$, it is a bump. In the first tick, the ray turns by 4° around the hole, in the one at the top by 71°. Right: with the angle as the clock, it is one wide wave, and every tick is 22°.</figcaption>
+</figure>
+
+<p>On the left, most ticks are spent where the ray flies almost straight, and too few where it bends. The wave on the right is no accident. Without a black hole the equation is $u'' = -u$, and its solution is a sine. No part of a sine is harder than another. The hole only adds the small term $\frac32u^2$.</p>
+
+<h3 id="comet">The comet, counted</h3>
+<p>For the comet there is a similar equation, $u'' = \text{constant} - u$ (see the box). It is a pure wave around a constant. We let RK4 follow the comet once around and ask: how far away from the true place does it arrive, compared with the 35.1 AU?</p>
+<div class="tablewrap"><table>
+<tr><th>Equal times</th><td class="num">1000 steps</td><td class="num">3000 steps</td><td class="num">10,000 steps</td></tr>
+<tr><th>Error</th><td class="num">lost</td><td class="num">2%</td><td class="num">0.005%</td></tr>
+<tr><th>Equal angles, with $u$</th><td class="num">12 steps</td><td class="num">24 steps</td><td class="num">48 steps</td></tr>
+<tr><th>Error of the distance</th><td class="num">5%</td><td class="num">0.2%</td><td class="num">0.005%</td></tr>
+</table></div>
+<p>48 steps are as good as 10,000. "Lost" means that after the turn around the Sun the comet flies off in a wrong direction, because a step of four weeks is too long there.</p>
+<p>To be fair: the date is harder than the shape. With 48 steps, the extra row $t' = K$ says 75.03 years instead of 75.37, an error of 0.5%. With 100 steps it is 0.02%.</p>
+
+<details class="worked"><summary>Where the equation of the comet comes from</summary>
+<p>The energy of the comet per mass is $\frac12v^2 - \frac{GM}{r}$, and it stays constant. In lesson <a href="A_19_light_in_one_plane.html#2">A19</a> we found for the speed on any path in a plane: the sideways part is $r\dot\phi = hu$, and the outward part is $\dot r = -hu'$. So $v^2 = h^2(u'^2 + u^2)$, and</p>
+$$\tfrac12h^2(u'^2 + u^2) - GM\,u = \text{constant}.$$
+<p>Take the slope of both sides with the angle as the clock. The right side gives 0:</p>
+$$h^2(u'u'' + u\,u') - GM\,u' = 0.$$
+<p>Divide by $h^2u'$:</p>
+$$u'' = \frac{GM}{h^2} - u.$$
+<p>The first term is a constant. So $u$ swings around it like a sine. This is the ellipse of Kepler.</p>
+</details>
+
+<h3 id="pair">A clock and a variable belong together</h3>
+<p>Now a warning. You have a working renderer that moves <code>pos</code> and <code>vel</code> in 3D. You multiply all slopes by $K = \frac{r^2}{h}$, so that the angle is the clock. Is it better now? No! It is even a bit worse. We counted the steps for the ray with $b = 3$, from $r = 11$ until it leaves. The direction at the end has to be right to 0.01°, which is about a sixth of a pixel:</p>
+<div class="tablewrap"><table>
+<tr><th>Clock</th><th>What the program follows</th><th>Steps of RK4</th></tr>
+<tr><td>even clock $\lambda$</td><td>place and velocity</td><td class="num">71</td></tr>
+<tr><td>angle $\phi$</td><td>place and velocity</td><td class="num">76</td></tr>
+<tr><td>distance, $K = r$</td><td>place and velocity</td><td class="num">44</td></tr>
+<tr><td><b>angle $\phi$</b></td><td><b>$u = \frac1r$ and $u'$</b></td><td class="num"><b>11</b></td></tr>
+</table></div>
+<p>For the place and the velocity, a clock that ticks with the distance is the better one. But nothing in the table comes close to the last row.</p>
+<p>Why? Look back at the straight line. With the angle as the clock, $x$ goes 0, 0.27, 0.58, 1, 1.7, 3.7, and at 90° it is infinite. We have made the clock better and the curve worse. But $u = \frac1r$ of the same line is $1, 0.97, 0.87, 0.71, 0.50, 0.26$, and at 90° it is simply 0. It is $\cos\phi$.</p>
+
+<figure>
+<div class="svgfig" id="parBox"><svg id="parFig" role="img" aria-label="Three graphs for the straight line. Left: the distance x against the angle shoots up toward 90 degrees. Middle: u against the time is a bump. Right: u against the angle is a quarter of a cosine wave."></svg></div>
+<figcaption>Figure 4. The straight ray from section 2. Left: the place $x$ over the angle shoots up at 90°. Center: $u$ over the time is a bump with long flat tails. Right: $u$ over the angle is a cosine. Only the pair on the right is tame.</figcaption>
+</figure>
+
+<p>So choose the two together. The angle compresses an endless way into a few ticks. Then the variable must stay finite at the end of this way, and $\frac1r$ does.</p>
+<p>You have seen this trick before. In lesson <a href="A_22_integrals_by_computer.html#smooth">A22</a>, a sum climbed to infinity at one end, and we used another variable, $s$, to count the pieces. That was a better clock, too. There it was for a sum, and here it is for an equation that we follow step by step.</p>
+
+<figure>
+<div class="svgfig" id="clkBox"><svg id="clkFig" role="img" aria-label="Left: a light ray around the black hole with marks at equal ticks of the chosen clock. Right: u against this clock, with the same marks."></svg></div>
+<div class="ctl">
+  <span class="small">clock</span>
+  <button id="clkA" type="button">even clock λ</button>
+  <button id="clkB" type="button">distance</button>
+  <button id="clkC" type="button">angle</button>
+  <label>ticks <input id="clkN" type="range" min="4" max="40" step="1" value="14"> <b id="clkNOut"></b></label>
+  <label>impact parameter $b$ <input id="clkR" type="range" min="2.6" max="6" step="0.01" value="3"> <b id="clkROut"></b></label>
+</div>
+<div class="panel" id="clkRead"></div>
+<figcaption>Figure 5. Choose a clock. Left: the ray, with a mark at every tick. Right: $u$ against this clock, with the same marks. "Distance" is a clock with $K = r$. It ticks each time when the ray has flown a fixed part of its distance from the hole. Lesson <a href="A_27_adaptive_steps.html#2">A27</a> is about it.</figcaption>
+</figure>
+
+<p>Try this:</p>
+<ol>
+<li>Choose $b = 2.6$ and the clock $\lambda$. The ray goes once around the hole. On the graph, this whole trip is a narrow peak. Now switch to the angle, and the peak becomes wide.</li>
+<li>Stay at $b = 2.6$ and compare how many marks are close to the hole for each clock.</li>
+</ol>
+
+<h2 id="4">4. Light does not notice a factor</h2>
+
+<p>So far, we changed the clock by hand. Now comes something more surprising. It works only for light.</p>
+<p>Lesson <a href="A_18_hamiltonian_mechanics.html#3">A18</a> describes a ray with one function, $H = \frac12g^{ij}p_ip_j$, and the slopes of $H$ give the motion. Take any positive function of the place, for example $r^2$, and call it $K$. Multiply the whole $H$ by it. Which motion comes out?</p>
+
+<h3 id="proof">The proof</h3>
+<p><b>The place.</b> $K$ contains no momentum. So it is just a factor:</p>
+$$\pd{(K\,H)}{p} = K\,\pd Hp = K\,\dot q.$$
+<p><b>The momentum.</b> Here both $K$ and $H$ depend on the place. The product rule gives two terms:</p>
+$$-\pd{(K\,H)}{q} = -K\,\pd Hq - H\,\pd Kq = K\,\dot p - H\,\pd Kq.$$
+<p>But for light, $H = 0$ along the whole ray. So the last term is zero, and we are left with $K\,\dot p$.</p>
+<p>Every slope got the same factor $K$. This is exactly the rule of section 2! So the new motion is the old path, with another clock.</p>
+<p>Here $q$ stands for all coordinates, and one of them is the time $t$. So $K$ may also change with time.</p>
+<p>What does this mean for the metric? $H$ contains the <b>inverse</b> metric. If the inverse gets the factor $K$, the metric itself is divided by $K$. So:</p>
+
+<div class="eqbox">
+<p style="margin:0;text-align:center">You may multiply or divide the whole metric by any positive function of the place and the time.<br>The paths of light do not change. Only the clock $\lambda$ does.</p>
+</div>
+
+<h3 id="planet">With numbers, and why a planet does notice</h3>
+<p>Lesson A18 calculated one point of a ray with $b = 3$: at $r = 3$, with $f = 1 - \frac1r = \frac23$, $p_\phi = 3$ and $p_r = -0.866$. The slopes were $\dot r = -0.577$, $\dot\phi = 0.333$ and $\dot p_r = 0.167$.</p>
+<p>Now take the factor $K = r^2$. At this place it is 9, and its own slope is $2r = 6$.</p>
+<p>We also put a planet there, with the same $p_r$ and $p_\phi$. What is $H$ for a planet? Its even clock $\lambda$ is the time $\tau$ on its own wristwatch, and such a watch measures $\dd\tau^2 = -\dd s^2$. So $g_{ij}\dot x^i\dot x^j = -1$, and $H$ is half of this, $-\frac12$.</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>$\dot r$</th><th>$\dot\phi$</th><th>$\dot p_r$</th></tr>
+<tr><th>Light, old</th><td class="num">−0.577</td><td class="num">0.333</td><td class="num">0.167</td></tr>
+<tr><th>Light, with the factor</th><td class="num">−5.196</td><td class="num">3</td><td class="num">$9\cdot0.167 - 0\cdot6 = 1.5$</td></tr>
+<tr><th>Planet, old</th><td class="num">−0.577</td><td class="num">0.333</td><td class="num">0.083</td></tr>
+<tr><th>Planet, with the factor</th><td class="num">−5.196</td><td class="num">3</td><td class="num">$9\cdot0.083 + \frac12\cdot6 = 3.75$</td></tr>
+</table></div>
+<p>For light, all three numbers are 9 times as large. It is the same motion, 9 times as fast by the new clock. For the planet, the last number should be 0.75, but it is 3.75. It is pushed outward five times too strongly. So it leaves its path.</p>
+
+<figure>
+<div class="svgfig" id="fctBox"><svg id="fctFig" role="img" aria-label="Bars for the three slopes, before and after the factor. For light all three grow by the factor 9. For the planet the third bar is five times longer than it should be."></svg></div>
+<figcaption>Figure 6. The table as bars. Blue: 9 times the old slope. This is what another clock would give. Orange: what really comes out. For light they agree. For the planet, the last one does not.</figcaption>
+</figure>
+
+<p>This makes sense. A factor in the metric makes all rulers and clocks longer or shorter, a little differently at each place. A planet carries a clock, so it can feel this. Light has no clock of its own. There is nothing that it could notice.</p>
+
+<figure>
+<div class="svgfig" id="pthBox"><svg id="pthFig" role="img" aria-label="A black hole with a light ray and a planet's orbit. With a factor in the metric, the light ray stays on its path and only its marks move, but the planet leaves its orbit."></svg></div>
+<div class="ctl">
+  <span class="small">factor $K$</span>
+  <button id="pthA" type="button">none</button>
+  <button id="pthB" type="button">r²</button>
+  <button id="pthC" type="button">1 − 1/r</button>
+  <button id="pthD" type="button">waves</button>
+  <label>strength <input id="pthS" type="range" min="0" max="1" step="0.05" value="1"> <b id="pthSOut"></b></label>
+</div>
+<div class="panel" id="pthRead"></div>
+<figcaption>Figure 7. Blue: light with $b = 3$. Green: a planet between $r = 3.5$ and $r = 6.5$. The marks are equal ticks. Both paths are calculated from $K\,H$, and the shading shows how large $K$ is. The thin gray curve is the planet's path without a factor. There is also one for the light, but it is hidden under the blue one. "Waves" is a factor that goes up and down all over the picture. Light does not care, not even about this one.</figcaption>
+</figure>
+
+<h3 id="uses">Three useful factors</h3>
+<ul>
+<li><b>$K = r^2$.</b> In $H = \frac12\left(-\frac{E^2}{f} + f\,p_r^2 + \frac{p_\phi^2}{r^2}\right)$ the last term becomes $\frac12p_\phi^2$. Then $\phi' = p_\phi = h$, a constant. So the angle grows evenly. This is our clock from section 3, only with $h$ radians in each tick.</li>
+<li><b>$K = f$.</b> In the same $H$, the first term becomes $-\frac12E^2$, without any $r$. Then the time $t$ of a clock far away grows evenly. The metric is divided by $f$: it becomes $-\dd t^2 + \frac{\dd r^2}{f^2} + \frac{r^2\dd\phi^2}{f}$. Time is simple now, and all of gravity is in the space part. That is why lesson <a href="A_11_calculus_of_variations.html#6">A11</a> can treat a black hole as a ball of glass.</li>
+<li><b>The growing universe</b> (lesson <a href="G_21_the_growing_universe.html">G21</a>). Its metric is $-\dd t^2 + a^2(\dd x^2 + \dd y^2 + \dd z^2)$, where $a$ grows with the time. Use a clock $\eta$ with $\dd t = a\,\dd\eta$. Then $a^2$ stands in front of everything: $a^2(-\dd\eta^2 + \dd x^2 + \dd y^2 + \dd z^2)$. Leave it out, and what remains is flat spacetime. So on the map of the universe, light flies in straight lines.</li>
+</ul>
+
+<h2 id="5">5. The clock of the spinning hole</h2>
+
+<p>A hole that spins is much harder. A ray no longer stays in one plane. Its distance $r$ changes, and at the same time it swings up and down. The angle from the axis is called $\theta$. And both motions are mixed, as in a machine where every wheel touches every other one.</p>
+<p>Lesson <a href="D_06_carter_constant.html">D6</a> takes the machine apart. It shows that $H$ has this form:</p>
+$$H = \frac{A(r, p_r) + B(\theta, p_\theta)}{\Sigma}, \qquad \Sigma = r^2 + a^2\cos^2\theta.$$
+<p>$a$ is the spin. We do not need to know $A$ and $B$ here. What matters is who appears where. $A$ knows only $r$. $B$ knows only $\theta$. Only the number below, $\Sigma$ (capital sigma), knows both, and it spoils everything: because of it, the slopes of $r$ depend on $\theta$, and the other way around.</p>
+<p>But for light we know what to do. $\Sigma$ is a positive function of the place. So multiply by $K = \Sigma$, and it is gone:</p>
+$$K\,H = A(r, p_r) + B(\theta, p_\theta).$$
+<p>Now take the slopes. $r' = \pd A{p_r}$ and $p_r' = -\pd Ar$ contain only $r$ and $p_r$. And $\theta' = \pd B{p_\theta}$, $p_\theta' = -\pd B\theta$ contain only $\theta$ and $p_\theta$. The machine has become two separate machines that share one clock. Yasushi Mino used this clock in 2003, and it is called <b>Mino time</b>.</p>
+
+<figure>
+<div class="svgfig" id="minBox"><svg id="minFig" role="img" aria-label="The up and down swing of a light ray around a spinning hole. Left: against the old clock, the swings have the lengths 13.9, 3.8 and 4.9. Right: against Mino's clock, all three have the same length, 0.798."></svg></div>
+<figcaption>Figure 8. A light ray around a hole with the spin 0.9, the same ray as in lesson D6. We look only at its height above the equator, $\cos\theta$. Left: with the even clock $\lambda$, the three swings last 13.9, 3.8 and 4.9 (in the units of chapter D, half of $r_s$). Right: with Mino's clock, each lasts exactly 0.798. This swing does not notice that the ray comes in, goes around the hole, and leaves again.</figcaption>
+</figure>
+
+<p>And without spin? Then $a = 0$ and $\Sigma = r^2$. This is the factor that gave us the angle. So Mino's clock is nothing strange. It is what the angle clock becomes when the hole spins.</p>
+
+<h2 id="6">6. When a clock fails</h2>
+
+<p>Three things can go wrong, and a renderer can meet all of them.</p>
+<ul>
+<li><b>It never gets there.</b> Take the time $t$ of a clock far away, and let light fall straight into the hole from $r = 2$. After $t = 5$ its distance to the horizon is 0.018, after 10 it is 0.00012, and after 20 it is 0.000000006. By this clock the light never arrives, and the loop never ends (lesson <a href="B_06_horizon_and_infall.html">B6</a> tells more about it).</li>
+<li><b>It stands still.</b> A ray that flies straight away from the hole does not turn at all. The angle never ticks. And if it flies <i>almost</i> straight, half a degree off, then the whole way to infinity is half a degree long. One tick of 0.1 radians is 5.7°. So the first step already lands beyond infinity: from $u = 0.167$ it goes to $u = -1.74$.</li>
+<li><b>It turns around.</b> You could think of $r$ itself as a clock. But on the way in, $r$ falls, and on the way out, it grows. At the closest point, this clock stops and runs backward. In lesson A22 we had to split the sum there.</li>
+</ul>
+
+<figure>
+<div class="svgfig" id="trpBox"><svg id="trpFig" role="img" aria-label="Three small pictures. Left: light falls toward the horizon, its marks at equal times of the far clock crowd in front of the horizon. Middle: a ray that flies almost straight away from the hole, its whole way is a very thin wedge of half a degree, one tick of 5.7 degrees is far wider. Right: the distance against the angle has a lowest point, so each distance appears twice."></svg></div>
+<figcaption>Figure 9. Left: light falls toward the horizon, with a mark for each unit of the far time. The marks never reach it. Center: a ray that starts at $r = 6$, half a degree away from "straight out". Its whole way fits into the thin wedge. One tick of the angle clock is the wide one. Right: the distance $r$ of a ray that passes the hole. Every value appears twice, so $r$ cannot be the clock.</figcaption>
+</figure>
+
+<p>For the second one, there is a simple cure: <b>mix two clocks</b>. Let a tick be 0.1 radians, but never so long that $u$ would change by more than a half. $u'$ is the change per radian, so the longest tick is $\frac{u}{2|u'|}$. A ray that passes the hole ticks by the angle. A ray that flies away ticks each time when its distance has doubled.</p>
+
+<h2 id="7">7. In a shader</h2>
+<p>Here is everything together: the angle as the clock, $u$ as the variable, the mixed tick, and one extra row for the time of a far clock. Lesson A15 gives $\dot t = \frac Ef$ and $\dot\phi = \frac{h}{r^2}$, so the time per radian is</p>
+$$K = \frac{\dd t}{\dd\phi} = \frac{E/f}{h/r^2} = \frac{r^2}{b\,f} = \frac{1}{b\,u^2(1 - u)}, \qquad b = \frac hE.$$
+<div class="codefile">RayClock.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">#define kTick 0.1           // the longest tick, in radians around the hole
+
+// Light in the plane of its path, with the angle phi as the clock. Units of rs.
+// state.x = u = 1 / r, state.y = du / dphi, state.z = time on a clock far away from the hole.
+// b = impact parameter. Returns how much each number changes per radian.
+float3 SlopesPerRadian(float3 state, float b)
+{
+    float u = state.x;
+    float timePerRadian = 1.0 / (b * u * u * (1.0 - u));        // the K of the far clock
+    return float3(state.y, u * (1.5 * u - 1.0), timePerRadian);
+}
+
+// How long may the next tick be? Usually kTick. But a ray that flies almost straight away from
+// the hole hardly turns. For such a ray the distance is the clock: u changes by at most a half.
+float NextTick(float3 state)
+{
+    return min(kTick, 0.5 * state.x / max(abs(state.y), 1e-6));
+}
+
+// One step of RK4 (lesson A25). The step is a tick of the clock.
+float3 StepRay(float3 state, float b, float tick)
+{
+    float3 k1 = SlopesPerRadian(state, b);
+    float3 k2 = SlopesPerRadian(state + 0.5 * tick * k1, b);
+    float3 k3 = SlopesPerRadian(state + 0.5 * tick * k2, b);
+    float3 k4 = SlopesPerRadian(state + tick * k3, b);
+    return state + tick / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
+}
+
+// How far the ray flies in this tick, on the map. A march through a disk needs it.
+float LengthOfTick(float3 state, float tick)
+{
+    return tick * length(state.xy) / (state.x * state.x);
+}
+
+// Follows a ray until it is farther out than escapeRadius. state holds u, du / dphi and 0 at the
+// camera, and the last values at the end. phi is the angle around the hole from start to end.
+// Returns false if the ray falls in.
+bool FollowRay(inout float3 state, float b, float escapeRadius, out float phi)
+{
+    phi = 0.0;
+    for (int i = 0; i &lt; 300; i++)
+    {
+        if (state.x &gt;= 1.0)
+        {
+            return false;       // inside the horizon
+        }
+        if (state.x * escapeRadius &lt; 1.0 &amp;&amp; state.y &lt; 0.0)
+        {
+            return true;        // far away, and on its way out
+        }
+        float tick = NextTick(state);
+        state = StepRay(state, b, tick);
+        phi += tick;
+    }
+    return false;
+}</code></pre>
+<p>Try it on paper for $b = 3$ at $r = 10$, so $u = 0.1$. One radian takes $\frac{1}{3\cdot0.01\cdot0.9} = 37$ units of time, so a tick of 0.1 takes 3.7. At the closest point, $u = 0.449$, it takes only 0.3. The clock does what we wanted: near the hole it ticks twelve times as often.</p>
+<p>The ray from $r = 10$ around the hole and back out to $r = 10$ needs about 42 ticks. It turns by 243.64°, and the light is on its way for 28.424 units of time. The exact value is 28.423. On a straight line it would be 19.1. Lesson <a href="E_13_light_needs_time.html">E13</a> uses this delay to show old light next to new light.</p>
+<p>A word about <code>LengthOfTick</code>. In one radian, the ray moves sideways by $r = \frac1u$. And its distance $\frac1u$ changes by $\frac{|u'|}{u^2}$ (the chain rule). With Pythagoras, the way per radian is $\sqrt{\frac{1}{u^2} + \frac{u'^2}{u^4}} = \frac{\sqrt{u^2 + u'^2}}{u^2}$.</p>
+<p>How far out should a ray go? At $r = 20$ the hole still bends it a little, by up to 0.17° when the camera is at $r = 10$. By this angle the sky would be at the wrong place. So choose a large <code>escapeRadius</code>. The mixed clock makes this cheap, because each tick doubles the distance: with 1000 instead of 20, a ray needs 20 ticks on average instead of 14, and the error is below 0.001°.</p>
+<p>And how does a ray start? With the values of lesson <a href="A_19_light_in_one_plane.html#6">A19</a>, $u = \frac1r$ and $u' = \frac{\cos\alpha}{r\sin\alpha}$. If the ray points exactly at the hole or exactly away from it, $\sin\alpha$ is zero. So keep it at 0.001 or more.</p>
+<p>What does the far clock do to a ray that falls in? Its $K$ becomes infinite at the horizon. But only the third row is affected. The path in the first two rows does not use it. So do not read the time of a ray that fell in.</p>
+
+<h3 id="live">The same number of steps, two clocks</h3>
+
+<figure>
+<canvas id="skyCanvas" width="960" height="480" style="width:100%;border-radius:8px;display:block" role="img" aria-label="A black hole in front of a sky with tiles, split in the middle. Left half: even clock. Right half: angle clock. With few steps the left half is full of errors near the shadow, and the right half is correct."></canvas>
+<div class="ctl">
+  <label>steps for one ray, about <input id="skyN" type="range" min="4" max="80" step="1" value="12"> <b id="skyNOut"></b></label>
+</div>
+<div class="panel" id="skyRead"></div>
+<figcaption>Figure 10. One picture, two clocks, RK4 on both sides. The camera is at $r = 10$. Left half: even clock $\lambda$, place and velocity. Right half: the angle with $u$. Both halves use about the same number of steps per ray. A correct picture is the same on both sides of the line. The error is the average for directions 1° to 5° outside of the shadow.</figcaption>
+</figure>
+
+<p>Try this:</p>
+<ol>
+<li>Start with 12 steps. On the left, the shadow is almost gone. One step is 2.6 long there, so most rays jump over the hole and fly on. On the right, everything is in its place.</li>
+<li>Add steps until both sides fit together at the line. Even with 60 steps, there are still thin wrong rings inside the shadow on the left. Those rays came too close to the center and were thrown out again.</li>
+<li>Go down to 4 steps. Even then, the right side is wrong by only a third of a degree.</li>
+</ol>
+<p>In a full renderer the gain is smaller, because the disk needs small steps anyway. Lesson <a href="A_37_integrator_race.html#6">A37</a> measures it on a graphics card: the light path alone becomes three times faster, and the whole picture 13% to 28%.</p>
+
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open. Every solution starts with the result and then goes one step at a time.</p>
+
+<details class="worked"><summary>At $r = 4$, a ray has the speeds $\dot r = -0.6$ and $\dot\phi = 0.2$. Use the clock with $K = r$. What are the changes per tick?</summary>
+<p><b>Answer:</b> $r' = -2.4$ and $\phi' = 0.8$.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): multiply every slope with the same $K$.</p>
+<p><b>Step 1.</b> Here $K = r = 4$.</p>
+<p><b>Step 2.</b> $r' = 4\cdot(-0.6) = -2.4$ and $\phi' = 4\cdot0.2 = 0.8$.</p>
+<p><b>Check:</b> the path is the same if the angle per distance is the same. Old: $\frac{0.2}{-0.6} = -\frac13$. New: $\frac{0.8}{-2.4} = -\frac13$.</p>
+</details>
+
+<details class="worked"><summary>Halley's comet is at its farthest point, 35.1 AU, with the speed 0.911 km/s. This is 0.192 AU per year. How long does one tick of 15° take there? Use one step of Euler.</summary>
+<p><b>Answer:</b> about 48 years. In truth it is 31.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): $K = \frac{r^2}{h}$ years per radian.</p>
+<p><b>Step 1.</b> It flies sideways, so $h = r\cdot\text{speed} = 35.1\cdot0.192 = 6.74$.</p>
+<p><b>Step 2.</b> $K = \frac{35.1^2}{6.74} = \frac{1232}{6.74} = 183$ years per radian.</p>
+<p><b>Step 3.</b> 15° is 0.2618 radians. So $0.2618\cdot183 = 48$ years.</p>
+<p><b>Why is it so wrong?</b> Euler looks at $K$ only once, at the start, where it is largest. At the end of this tick the comet is at 17.5 AU, and there $K$ is only a quarter as large. The time row $t' = K$ is an ordinary row, and it needs a good integrator like the others.</p>
+</details>
+
+<details class="worked"><summary>A stone falls toward a mass with the speed $\frac{1}{\sqrt r}$. How long does it need from $r = 4$ to $r = 1$? Use the distance itself as the clock.</summary>
+<p><b>Answer:</b> $\frac{14}{3} = 4.67$.</p>
+<p><b>Is this clock allowed?</b> Yes. The stone only falls, so $r$ never turns around (<a href="#6">section 6</a>).</p>
+<p><b>Step 1.</b> In one unit of time it falls by $\frac{1}{\sqrt r}$. So one unit of distance takes $K = \sqrt r$.</p>
+<p><b>Step 2.</b> The time row is $t' = K = \sqrt r$. On the right side there is no $t$, so we do not need an integrator. It is an area: $t = \int_1^4\sqrt r\,\dd r$.</p>
+<p><b>Step 3.</b> By lesson A5, a function with the slope $\sqrt r$ is $\frac23r^{3/2}$. At 4 it is $\frac23\cdot8 = \frac{16}{3}$, at 1 it is $\frac23$.</p>
+<p><b>Step 4.</b> $\frac{16}{3} - \frac23 = \frac{14}{3} = 4.67$.</p>
+<p><b>Check:</b> at the start the speed is 0.5, at the end 1. The way is 3 long. So the time is between 3 and 6.</p>
+</details>
+
+<details class="worked"><summary>Somebody gives you the metric $\dd s^2 = e^x\,(-\dd t^2 + \dd x^2 + \dd y^2)$. How does light move in it?</summary>
+<p><b>Answer:</b> in straight lines on the map, with the speed 1.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>): a positive factor in front of the whole metric does not change the paths of light.</p>
+<p><b>Step 1.</b> $e^x$ is positive everywhere, and it multiplies all three terms. So we may leave it out.</p>
+<p><b>Step 2.</b> What remains is $-\dd t^2 + \dd x^2 + \dd y^2$, flat spacetime. There, light flies straight.</p>
+<p><b>Careful:</b> this is not true for a planet. And it is not true if the factor stands only in front of $\dd x^2$. Then the rulers change, but the clocks do not.</p>
+</details>
+
+<details class="worked"><summary>A ray is at $u = 0.05$ and has $u' = -0.4$. How long is the next tick of <code>NextTick</code>? Where is the ray after it?</summary>
+<p><b>Answer:</b> 0.0625 radians. It goes from $r = 20$ to about $r = 40$.</p>
+<p><b>The rule</b> (<a href="#6">section 6</a>): the smaller one of 0.1 and $\frac{u}{2|u'|}$.</p>
+<p><b>Step 1.</b> $\frac{0.05}{2\cdot0.4} = \frac{0.05}{0.8} = 0.0625$. This is smaller than 0.1, so the distance is the clock here.</p>
+<p><b>Step 2.</b> In this tick, $u$ changes by about $0.0625\cdot(-0.4) = -0.025$. The new value is $0.05 - 0.025 = 0.025$.</p>
+<p><b>Step 3.</b> $r = \frac{1}{0.05} = 20$ before, and $\frac{1}{0.025} = 40$ after. The distance has doubled.</p>
+</details>
+
+<details class="worked"><summary>Your disk is 0.1 thick. The ray with $b = 3$ is at $r = 10$, and the tick is 0.1. Can you look at the disk once per tick?</summary>
+<p><b>Answer:</b> no. The tick is 3.3 long there. It can jump over the whole disk.</p>
+<p><b>The rule</b> is in <code>LengthOfTick</code> (<a href="#7">section 7</a>): $\text{tick}\cdot\frac{\sqrt{u^2 + u'^2}}{u^2}$.</p>
+<p><b>Step 1.</b> $u = 0.1$. From $u'^2 = \frac{1}{b^2} - u^2 + u^3$ we get $u'^2 = 0.1111 - 0.0100 + 0.0010 = 0.1021$.</p>
+<p><b>Step 2.</b> $\sqrt{0.0100 + 0.1021} = 0.335$, and divided by $u^2 = 0.01$ it is 33.5. Times 0.1 is 3.35.</p>
+<p><b>What to do:</b> keep the long ticks for the path, because the path is right. But cut each tick into small pieces for the gas. Lesson <a href="C_06_volumetric_disk.html">C6</a> does this.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+
+<ul>
+<li>A path has no clock of its own. You choose one. To change it, multiply <b>every</b> slope with the same $K$, the old time per tick.</li>
+<li>A good clock ticks often where much happens, and rarely where nothing happens.</li>
+<li>The angle around the center is such a clock: $K = \frac{r^2}{h}$. Use it <b>together with</b> $u = \frac1r$. With the place and the velocity it does not help.</li>
+<li>For light, a factor in front of the whole metric is only another clock. For planets this is not true.</li>
+<li>So the factor $\Sigma$ of a spinning hole can go away. Then $r$ and $\theta$ move independently. This is <b>Mino time</b>, and without spin it is the angle.</li>
+<li>A clock must always run forward. If it may stand still, mix it with another one.</li>
+<li>If you need the old time, carry it along as one more row, $t' = K$.</li>
+</ul>
+
+<p class="small">References: E. Hairer, C. Lubich and G. Wanner, <i>Geometric Numerical Integration</i>, 2nd ed., Springer (2006), chapter VIII (other clocks for integrators). Y. Mino, "Perturbative approach to an orbital evolution around a supermassive black hole", <i>Physical Review D</i> 67, 084027 (2003). R. M. Wald, <i>General Relativity</i>, University of Chicago Press (1984), appendix D (a factor in front of the metric). S. Chandrasekhar, <i>The Mathematical Theory of Black Holes</i>, Oxford University Press (1983), chapter 3 (light with $u$ and the angle).</p>
+
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_25_runge_kutta.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A25 — Runge–Kutta methods and RK4</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_27_adaptive_steps.html" rel="next">A27 — Choosing the step size <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/integrators.js"></script>
+<script>
+var DEG = Math.PI / 180;
+
+// ---------------------------------------------------------------- the comet: distances in AU, times in years
+
+var COMET = { near: 0.586, far: 35.1, half: 17.843, e: 0.96716, period: 75.37 };
+
+// The place of the comet at the angle nu from its closest point. The Sun is at the origin, the far end on the right.
+function cometAt(nu) {
+  var r = COMET.half * (1 - COMET.e * COMET.e) / (1 + COMET.e * Math.cos(nu));
+  return [-r * Math.cos(nu), r * Math.sin(nu)];
+}
+
+// The angle from the closest point at the time t (Kepler's equation, solved with Newton's method).
+function cometAngle(t) {
+  var m = 2 * Math.PI * t / COMET.period;
+  var x = Math.PI;
+  var i;
+  for (i = 0; i < 60; i++) {
+    x -= (x - COMET.e * Math.sin(x) - m) / (1 - COMET.e * Math.cos(x));
+  }
+  return 2 * Math.atan2(Math.sqrt(1 + COMET.e) * Math.sin(x / 2), Math.sqrt(1 - COMET.e) * Math.cos(x / 2));
+}
+
+// ---------------------------------------------------------------- light around the hole, lengths in units of rs
+
+// u'' for light
+function bend(u) {
+  return 1.5 * u * u - u;
+}
+
+// One step of RK4 in the angle: [u, du/dphi]
+function angleStep(u, w, d) {
+  var k1 = bend(u);
+  var u2 = u + d / 2 * w;
+  var w2 = w + d / 2 * k1;
+  var k2 = bend(u2);
+  var u3 = u + d / 2 * w2;
+  var w3 = w + d / 2 * k2;
+  var k3 = bend(u3);
+  var u4 = u + d * w3;
+  var w4 = w + d * k3;
+  return [u + d / 6 * (w + 2 * w2 + 2 * w3 + w4), w + d / 6 * (k1 + 2 * k2 + 2 * k3 + bend(u4))];
+}
+
+// A ray from the distance r0 on the left, over the hole, until it is back at r0.
+// Each point: x, y, u, the angle, the even clock, and the clock that ticks with the distance.
+function traceRay(b, r0) {
+  var d = 0.002;
+  var start = 1 / r0;
+  var s = [start, Math.sqrt(1 / (b * b) - start * start + start * start * start)];
+  var phi = 0;
+  var even = 0;
+  var far = 0;
+  var pts = [[-r0, 0, start, 0, 0, 0]];
+  var n;
+  for (n = 0; n < 20000; n++) {
+    var next = angleStep(s[0], s[1], d);
+    var share = 1;
+    if (next[0] < start && next[1] < 0) {
+      share = (s[0] - start) / (s[0] - next[0]);
+      next = angleStep(s[0], s[1], d * share);
+    }
+    var mid = (s[0] + next[0]) / 2;
+    even += d * share / (b * mid * mid);
+    far += d * share / (b * mid);
+    phi += d * share;
+    s = next;
+    pts.push([-Math.cos(phi) / s[0], Math.sin(phi) / s[0], s[0], phi, even, far]);
+    if (share < 1) {
+      break;
+    }
+  }
+  return pts;
+}
+
+// The points of a ray at equal ticks of the clock in column k.
+function tickPoints(pts, k, ticks) {
+  var total = pts[pts.length - 1][k];
+  var out = [pts[0]];
+  var i = 0;
+  var n;
+  for (n = 1; n < ticks; n++) {
+    var goal = total * n / ticks;
+    while (pts[i + 1][k] < goal) {
+      i++;
+    }
+    var t = (goal - pts[i][k]) / (pts[i + 1][k] - pts[i][k]);
+    var p = [];
+    var c;
+    for (c = 0; c < 6; c++) {
+      p.push(pts[i][c] + t * (pts[i + 1][c] - pts[i][c]));
+    }
+    out.push(p);
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+
+// ---------------------------------------------------------------- drawing
+
+function mark(svg, x, y, color, radius) {
+  fgCircle(svg, x, y, radius || 5, { fill: color, stroke: 'var(--card)', width: 1.4 });
+}
+
+// A curve through columns i and k of the points, and a mark at each tick.
+function graphOf(svg, s, pts, i, k, factor, marks, color) {
+  var line = [];
+  var n;
+  for (n = 0; n < pts.length; n++) {
+    line.push([s.x(pts[n][i] * factor), s.y(pts[n][k])]);
+  }
+  fgPath(svg, line, { stroke: color, width: 2.8 });
+  for (n = 0; n < marks.length; n++) {
+    mark(svg, s.x(marks[n][i] * factor), s.y(marks[n][k]), 'var(--orange)');
+  }
+}
+
+// ---------------------------------------------------------------- Figure 1: a film of a comet
+
+function halDraw() {
+  var svg = document.getElementById('halFig');
+  var W = pnFree(svg, 488);
+  var unit = (W - 22) / 40.5;
+  var k;
+  var i;
+  for (k = 0; k < 2; k++) {
+    var v = pnOwn(5.2 * unit + 8, 28 + 246 * k + 5.2 * unit + 6, unit);
+    fgText(svg, 0, 17 + 246 * k, k === 0 ? 'Equal times: one photo every 3.14 years' : 'Equal angles: one photo every 15°', { fill: 'var(--ink)', size: 14.5, weight: 700 });
+    fgCircle(svg, v.ox, v.oy, 5.2 * unit, { fill: 'none', stroke: 'var(--muted)', width: 1.2, dash: '5 4' });
+    var line = [];
+    for (i = 0; i <= 720; i++) {
+      line.push(cometAt(i * 0.5 * DEG));
+    }
+    pnPath(svg, v, line, { stroke: 'var(--blue)', width: 1.8 });
+    for (i = 0; i < 24; i++) {
+      var p = cometAt(k === 0 ? cometAngle(i * COMET.period / 24) : i * 15 * DEG);
+      if (k === 1) {
+        pnLine(svg, v, 0, 0, p[0], p[1], 'var(--faint)', 1);
+      }
+      mark(svg, pnX(v, p[0]), pnY(v, p[1]), 'var(--orange)', 4.5);
+    }
+    fgCircle(svg, v.ox, v.oy, 5, { fill: 'var(--red)' });
+    pnHint(svg, v.ox + 2.6 * unit, v.oy - 5 * unit, 'Jupiter\'s orbit', 'start');
+    if (k === 0) {
+      pnSay(svg, v.ox + 2.2 * unit, v.oy + 5, 'Sun', 'var(--red)', 'middle', 13.5);
+      pnHint(svg, v.ox + 18 * unit, v.oy + 5, 'most photos show a dark lump of ice, far away', 'middle');
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 2: a straight line with two clocks
+
+function linDraw() {
+  var svg = document.getElementById('linFig');
+  var W = pnFree(svg, 420);
+  var unit = W / 6.95;
+  var k;
+  var i;
+  for (k = 0; k < 2; k++) {
+    var v = pnOwn(0.45 * unit, 28 + 212 * k + 1.32 * unit, unit);
+    fgText(svg, 0, 17 + 212 * k, k === 0 ? 'Equal times' : 'Equal angles', { fill: 'var(--ink)', size: 14.5, weight: 700 });
+    for (i = 0; i <= (k === 0 ? 6 : 5); i++) {
+      var x = k === 0 ? i : Math.tan(i * 15 * DEG);
+      pnLine(svg, v, 0, 0, x, 1, 'var(--muted)', 1.2, { dash: '5 4' });
+    }
+    pnArrow(svg, v, -0.45, 1, 6.48, 1, 'var(--blue)', 2.8, 13);
+    for (i = 0; i <= (k === 0 ? 6 : 5); i++) {
+      var place = k === 0 ? i : Math.tan(i * 15 * DEG);
+      mark(svg, pnX(v, place), pnY(v, 1), 'var(--orange)', 5.5);
+      var text = k === 0 ? '*t* = ' + i : i * 15 + '°';
+      pnSay(svg, pnX(v, place), pnY(v, 1) - 13, text, 'var(--ink)', 'middle', 13.5);
+    }
+    pnDot(svg, v, 0, 0, 5.5, 'var(--purple)');
+    if (k === 0) {
+      pnHint(svg, pnX(v, 3.1), pnY(v, 0.1), 'the angle grows by 45°, 18°, 8°, 4°, 3°, 2°', 'start');
+    } else {
+      pnHint(svg, pnX(v, 3.1), pnY(v, 0.1), 'the ray moves by 0.27, 0.31, 0.42, 0.73, 2.00', 'start');
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: a bump and a wave
+
+function bmpDraw() {
+  var svg = document.getElementById('bmpFig');
+  var boxes = pnBoxes(svg, [1, 1], 230, 30);
+  var pts = traceRay(3, 11);
+  var total = pts[pts.length - 1];
+  var ticks = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
+  var s = pnGraph(svg, boxes[0], '*u* with the even clock λ', 0, total[4], 0, 0.5, [0, 5, 10, 15, 20], ticks, 'λ');
+  graphOf(svg, s, pts, 4, 2, 1, tickPoints(pts, 4, 11), 'var(--blue)');
+  s = pnGraph(svg, boxes[1], '*u* with the angle as the clock', 0, total[3] / DEG, 0, 0.5, [0, 60, 120, 180, 240], ticks, 'angle in degrees');
+  graphOf(svg, s, pts, 3, 2, 1 / DEG, tickPoints(pts, 3, 11), 'var(--blue)');
+}
+
+// ---------------------------------------------------------------- Figure 4: the clock and the variable
+
+function tanOfDegrees(x) {
+  return Math.tan(x * DEG);
+}
+
+function cosOfDegrees(x) {
+  return Math.cos(x * DEG);
+}
+
+function oneOverDistance(t) {
+  return 1 / Math.sqrt(1 + t * t);
+}
+
+function parDraw() {
+  var svg = document.getElementById('parFig');
+  var boxes = pnBoxes(svg, [1, 1, 1], 190, 26);
+  var angles = [-90, -45, 0, 45, 90];
+  var i;
+  var s = pnGraph(svg, boxes[0], '*x* over the angle', -90, 90, -6, 6, angles, [-6, -3, 0, 3, 6], 'angle in degrees');
+  fgPath(svg, pnCurve(s, tanOfDegrees, -80.5, 80.5), { stroke: 'var(--red)', width: 2.8 });
+  for (i = -5; i <= 5; i++) {
+    mark(svg, s.x(15 * i), s.y(tanOfDegrees(15 * i)), 'var(--orange)', 4);
+  }
+  s = pnGraph(svg, boxes[1], '*u* over the time', -6, 6, 0, 1.1, [-6, -3, 0, 3, 6], [0, 0.5, 1], '*t*');
+  fgPath(svg, pnCurve(s, oneOverDistance, -6, 6), { stroke: 'var(--red)', width: 2.8 });
+  for (i = -6; i <= 6; i++) {
+    mark(svg, s.x(i), s.y(oneOverDistance(i)), 'var(--orange)', 4);
+  }
+  s = pnGraph(svg, boxes[2], '*u* over the angle', -90, 90, 0, 1.1, angles, [0, 0.5, 1], 'angle in degrees');
+  fgPath(svg, pnCurve(s, cosOfDegrees, -90, 90), { stroke: 'var(--blue)', width: 2.8 });
+  for (i = -6; i <= 6; i++) {
+    mark(svg, s.x(15 * i), s.y(cosOfDegrees(15 * i)), 'var(--orange)', 4);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 5: choose a clock
+
+var clockKind = 0;
+var CLOCK_COLUMN = [4, 5, 3];
+
+function clkDraw() {
+  var svg = document.getElementById('clkFig');
+  var W = pnFree(svg, 360);
+  var ticks = fgValue('clkN');
+  var pts = traceRay(fgValue('clkR'), 11);
+  var column = CLOCK_COLUMN[clockKind];
+  var marks = tickPoints(pts, column, ticks);
+  var unit = W * 0.49 / 18.6;
+  var v = pnOwn(11.3 * unit, 32 + 7 * unit, unit);
+  var i;
+  pnTitle(svg, { left: 0 }, 'The ray');
+  var g = pnClip(svg, 'clkClip', 0, 28, W * 0.49, 322);
+  pnHole(svg, v);
+  pnPath(g, v, pts, { stroke: 'var(--blue)', width: 2.2 });
+  var close = 0;
+  var largest = 0;
+  for (i = 0; i < marks.length; i++) {
+    mark(g, pnX(v, marks[i][0]), pnY(v, marks[i][1]), 'var(--orange)', 4.5);
+    if (marks[i][2] > 1 / 3) {
+      close++;
+    }
+    if (i > 0) {
+      largest = Math.max(largest, marks[i][3] - marks[i - 1][3]);
+    }
+  }
+  var total = pts[pts.length - 1][column];
+  var factor = column === 3 ? 1 / DEG : 1;
+  var end = total * factor;
+  var step = end > 400 ? 120 : end > 90 ? 60 : end > 12 ? 5 : 1;
+  var xTicks = [];
+  for (i = 0; i * step <= end; i++) {
+    xTicks.push(i * step);
+  }
+  var box = { x: W * 0.5 + 46, y: 32, w: W * 0.5 - 60, h: 270, left: W * 0.5 + 10 };
+  var s = pnGraph(svg, box, '*u* = 1/*r* against this clock', 0, end, 0, 0.7, xTicks, [0, 0.2, 0.4, 0.6], column === 3 ? 'angle in degrees' : 'clock');
+  graphOf(svg, s, pts, column, 2, factor, marks, 'var(--blue)');
+  var read = inDuelRow('marks closer than *r* = 3'.replace(/\*/g, ''), close + ' of ' + marks.length);
+  read += inDuelRow('largest turn in one tick', fgFmt(largest / DEG, 1) + '°');
+  document.getElementById('clkRead').innerHTML = read;
+}
+
+function clkChoose(k) {
+  clockKind = k;
+  clkDraw();
+}
+
+// ---------------------------------------------------------------- Figure 6: the factor with numbers
+
+function fctDraw() {
+  var svg = document.getElementById('fctFig');
+  var W = pnFree(svg, 212);
+  var titles = ['Light', 'Planet'];
+  var names = ['distance', 'angle', 'momentum'];
+  var clock = [[-5.196, 3, 1.5], [-5.196, 3, 0.75]];
+  var real = [[-5.196, 3, 1.5], [-5.196, 3, 3.75]];
+  var half = W / 2;
+  var unit = (half - 170) / 9.6;
+  var k;
+  var i;
+  for (k = 0; k < 2; k++) {
+    var left = k * half;
+    var zero = left + 78 + 5.4 * unit;
+    fgText(svg, left, 17, titles[k], { fill: 'var(--ink)', size: 14.5, weight: 700 });
+    fgLine(svg, zero, 28, zero, 204, 'var(--muted)', 1.3);
+    for (i = 0; i < 3; i++) {
+      var y = 36 + i * 58;
+      pnHint(svg, left, y + 25, names[i], 'start');
+      var a = clock[k][i] * unit;
+      var b = real[k][i] * unit;
+      pnRect(svg, Math.min(zero, zero + a), y, Math.abs(a), 19, 'var(--blue)', 0.9);
+      pnRect(svg, Math.min(zero, zero + b), y + 21, Math.abs(b), 19, 'var(--orange)', 0.9);
+      var same = Math.abs(a - b) < 1e-9;
+      var side = a < 0 ? -1 : 1;
+      var digits = i === 0 ? 3 : 2;
+      if (same) {
+        pnSay(svg, a < 0 ? zero + 10 : zero + a + 9, y + 25, fgFmt(real[k][i], digits), 'var(--ink)', 'start', 13.5);
+      } else {
+        pnSay(svg, zero + a + 9 * side, y + 14, fgFmt(clock[k][i], digits), 'var(--blue)', 'start', 13.5);
+        pnSay(svg, zero + b + 9 * side, y + 36, fgFmt(real[k][i], digits), 'var(--orange)', 'start', 13.5);
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 7: paths with a factor
+
+var factorKind = 1;
+var PLANET_H2 = ((1 - 1 / 6.5) - (1 - 1 / 3.5)) / ((1 - 1 / 3.5) / 12.25 - (1 - 1 / 6.5) / 42.25);
+
+// The factor at a place, and its slopes outward and around: [K, dK/dr, dK/dphi]
+function factorAt(r, phi, strength) {
+  var k = [1, 0, 0];
+  switch (factorKind) {
+    case 1: {
+      k = [r * r / 9, 2 * r / 9, 0];
+      break;
+    }
+    case 2: {
+      k = [1 - 1 / r, 1 / (r * r), 0];
+      break;
+    }
+    case 3: {
+      var x = r * Math.cos(phi);
+      var y = r * Math.sin(phi);
+      var sx = Math.sin(1.9 * x);
+      var cx = Math.cos(1.9 * x);
+      var sy = Math.sin(1.9 * y);
+      var cy = Math.cos(1.9 * y);
+      var kx = 0.6 * 1.9 * cx * cy;
+      var ky = -0.6 * 1.9 * sx * sy;
+      k = [1 + 0.6 * sx * cy, kx * Math.cos(phi) + ky * Math.sin(phi), -kx * y + ky * x];
+      break;
+    }
+    default: {
+      break;
+    }
+  }
+  return [1 + strength * (k[0] - 1), strength * k[1], strength * k[2]];
+}
+
+// Hamilton's equations for the function K H. state: r, phi, p_r, p_phi, and the even clock.
+function factorSlopes(state, e2, strength) {
+  var r = state[0];
+  var f = 1 - 1 / r;
+  var pr = state[2];
+  var pf = state[3];
+  var k = factorAt(r, state[1], strength);
+  var h = 0.5 * (-e2 / f + f * pr * pr + pf * pf / (r * r));
+  var pull = -0.5 * (e2 / (r * r * f * f) + pr * pr / (r * r) - 2 * pf * pf / (r * r * r));
+  return [k[0] * f * pr, k[0] * pf / (r * r), k[0] * pull - h * k[1], -h * k[2], k[0]];
+}
+
+function factorStep(state, e2, strength, d) {
+  var looks = [];
+  var where = state;
+  var share = [0, 0.5, 0.5, 1];
+  var n;
+  var c;
+  for (n = 0; n < 4; n++) {
+    if (n > 0) {
+      where = [];
+      for (c = 0; c < 5; c++) {
+        where.push(state[c] + d * share[n] * looks[n - 1][c]);
+      }
+    }
+    looks.push(factorSlopes(where, e2, strength));
+  }
+  var out = [];
+  for (c = 0; c < 5; c++) {
+    out.push(state[c] + d / 6 * (looks[0][c] + 2 * looks[1][c] + 2 * looks[2][c] + looks[3][c]));
+  }
+  return out;
+}
+
+// Follows a path. Returns its points: x, y, new clock. turn: the angle after which it ends. far: the distance where it ends.
+// size: how long a step is, as a part of the distance from the hole.
+function factorPath(state, e2, strength, turn, far, size) {
+  var pts = [];
+  var start = state[1];
+  var sigma = 0;
+  var n;
+  for (n = 0; n < 9000; n++) {
+    var r = state[0];
+    pts.push([r * Math.cos(state[1]), r * Math.sin(state[1]), sigma]);
+    if (r < 1.02 || r > far || Math.abs(state[1] - start) > turn) {
+      break;
+    }
+    // small steps, measured in the old clock
+    var d = size * r / factorAt(r, state[1], strength)[0];
+    state = factorStep(state, e2, strength, d);
+    sigma += d;
+  }
+  return pts;
+}
+
+// The largest distance of a path from another one.
+function largestGap(a, b) {
+  var largest = 0;
+  var i;
+  var j;
+  for (i = 0; i < a.length; i += 3) {
+    var least = 1e9;
+    for (j = 1; j < b.length; j++) {
+      var dx = b[j][0] - b[j - 1][0];
+      var dy = b[j][1] - b[j - 1][1];
+      var t = fgClamp(((a[i][0] - b[j - 1][0]) * dx + (a[i][1] - b[j - 1][1]) * dy) / (dx * dx + dy * dy + 1e-30), 0, 1);
+      least = Math.min(least, Math.hypot(a[i][0] - b[j - 1][0] - t * dx, a[i][1] - b[j - 1][1] - t * dy));
+    }
+    largest = Math.max(largest, least);
+  }
+  return largest;
+}
+
+function lightStart() {
+  var u = 1 / 11.5;
+  var f = 1 - u;
+  // moves inward, and clockwise over the hole
+  return [11.5, Math.PI, -Math.sqrt(1 / 9 - u * u * f) * 3 / f, -3, 0];
+}
+
+function planetStart() {
+  return [6.5, 0.35, 0, Math.sqrt(PLANET_H2), 0];
+}
+
+function pathMarks(g, v, pts, ticks, color) {
+  var total = pts[pts.length - 1][2];
+  var n = 1;
+  var i;
+  for (i = 1; i < pts.length; i++) {
+    if (pts[i][2] >= total * n / ticks) {
+      mark(g, pnX(v, pts[i][0]), pnY(v, pts[i][1]), color, 4.2);
+      n++;
+    }
+  }
+}
+
+function pthDraw() {
+  var svg = document.getElementById('pthFig');
+  var H = 456;
+  var W = pnFree(svg, H);
+  var unit = W / 24;
+  var v = pnOwn(W / 2, H / 2, unit);
+  var g = pnClip(svg, 'pthClip', 0, 0, W, H);
+  var strength = fgValue('pthS');
+  var far = 12.6;
+  var i;
+  var j;
+  var cell = 12;
+  for (j = 0; j * cell < H; j++) {
+    for (i = 0; i * cell < W; i++) {
+      var x = ((i + 0.5) * cell - v.ox) / unit;
+      var y = (v.oy - (j + 0.5) * cell) / unit;
+      var r = Math.max(1.01, Math.hypot(x, y));
+      var k = factorAt(r, Math.atan2(y, x), strength)[0];
+      var tile = pnRect(g, i * cell, j * cell, cell, cell, 'var(--purple)', 0.02 + 0.3 * fgClamp(0.5 + 0.5 * Math.log(k), 0, 1));
+      tile.setAttribute('shape-rendering', 'crispEdges');
+    }
+  }
+  pnHole(g, v);
+  var planetE2 = (1 - 1 / 6.5) * (1 + PLANET_H2 / 42.25);
+  var kind = factorKind;
+  factorKind = 0;
+  var lightOld = factorPath(lightStart(), 1, 0, 20, far, 0.008);
+  var planetOld = factorPath(planetStart(), planetE2, 0, 4 * Math.PI, far, 0.02);
+  factorKind = kind;
+  var light = factorPath(lightStart(), 1, strength, 20, far, 0.008);
+  var planet = factorPath(planetStart(), planetE2, strength, 4 * Math.PI, far, 0.02);
+  pnPath(g, v, planetOld, { stroke: 'var(--muted)', width: 1.5 });
+  pnPath(g, v, planet, { stroke: 'var(--green)', width: 2.4 });
+  pathMarks(g, v, planet, 30, 'var(--green)');
+  pnPath(g, v, lightOld, { stroke: 'var(--muted)', width: 1.5 });
+  pnPath(g, v, light, { stroke: 'var(--blue)', width: 3 });
+  pathMarks(g, v, light, 18, 'var(--blue)');
+  pnLabel(g, v, -9.6, 0.5, 0, -12, 'light', 'var(--blue)', 14, 'middle', 700);
+  pnLabel(g, v, planetOld[0][0], planetOld[0][1], 11, 14, 'planet, start', 'var(--green)', 14, 'start', 700);
+  var end = planet[planet.length - 1];
+  var endR = Math.hypot(end[0], end[1]);
+  var gapLight = largestGap(light, lightOld);
+  var gapPlanet = largestGap(planet, planetOld);
+  var read = inDuelRow('light leaves its path by', gapLight < 0.001 ? 'less than 0.001' : fgFmt(gapLight, 3));
+  var text = gapPlanet < 0.001 ? 'less than 0.001' : fgFmt(gapPlanet, 2);
+  if (endR < 1.1) {
+    text += ', it falls in';
+  } else if (endR > far - 0.3) {
+    text += ', it flies away';
+  } else if (planet.length >= 9000) {
+    text += ', it is caught';
+  }
+  read += inDuelRow('the planet by', text);
+  document.getElementById('pthRead').innerHTML = read;
+}
+
+function pthChoose(k) {
+  factorKind = k;
+  pthDraw();
+}
+
+// ---------------------------------------------------------------- Figure 8: the clock of the spinning hole
+
+// The ray of lesson D6, here in units where the mass is 1: spin 0.9, L = 1.744, Q = 12.3, from r = 12.
+var SPIN = { a2: 0.81, k: 0.844 * 0.844 + 12.3, s: 1.744 * 1.744 + 12.3 - 0.81, q: 12.3 };
+
+function spinSlopes(y) {
+  var u = y[0];
+  var w = y[2];
+  return [
+    y[1],
+    -SPIN.s * u + 3 * SPIN.k * u * u - 2 * SPIN.a2 * SPIN.q * u * u * u,
+    y[3],
+    -SPIN.s * w - 2 * SPIN.a2 * w * w * w,
+    1 / (u * u) + SPIN.a2 * w * w
+  ];
+}
+
+function spinStep(y, d) {
+  var looks = [];
+  var share = [0, 0.5, 0.5, 1];
+  var n;
+  var c;
+  for (n = 0; n < 4; n++) {
+    var at = y.slice();
+    for (c = 0; c < 5 && n > 0; c++) {
+      at[c] += d * share[n] * looks[n - 1][c];
+    }
+    looks.push(spinSlopes(at));
+  }
+  var out = [];
+  for (c = 0; c < 5; c++) {
+    out.push(y[c] + d / 6 * (looks[0][c] + 2 * looks[1][c] + 2 * looks[2][c] + looks[3][c]));
+  }
+  return out;
+}
+
+// Points: Mino's clock, the even clock, cos(theta), and the crossings of the equator.
+function spinRay() {
+  var u = 1 / 12;
+  var d = 0.002;
+  var y = [u, Math.sqrt(1 - SPIN.s * u * u + 2 * SPIN.k * u * u * u - SPIN.a2 * SPIN.q * u * u * u * u), 0, Math.sqrt(SPIN.q), 0];
+  var pts = [[0, 0, 0]];
+  var cross = [[0, 0]];
+  var n;
+  for (n = 1; n < 3000; n++) {
+    var next = spinStep(y, d);
+    if (next[2] * y[2] < 0) {
+      var t = y[2] / (y[2] - next[2]);
+      cross.push([(n - 1 + t) * d, y[4] + t * (next[4] - y[4])]);
+    }
+    y = next;
+    pts.push([n * d, y[4], y[2]]);
+    if (y[0] < u && y[1] < 0) {
+      break;
+    }
+  }
+  return { pts: pts, cross: cross };
+}
+
+function minDraw() {
+  var svg = document.getElementById('minFig');
+  var boxes = pnBoxes(svg, [1, 1], 240, 30);
+  var spin = spinRay();
+  var end = spin.pts[spin.pts.length - 1];
+  var k;
+  var i;
+  for (k = 0; k < 2; k++) {
+    var c = k === 0 ? 1 : 0;
+    var s = pnGraph(svg, boxes[k], k === 0 ? 'Height with the even clock λ' : 'Height with Mino\'s clock', 0, end[c], -1.45, 1.3,
+      k === 0 ? [0, 10, 20, 30] : [0, 0.5, 1, 1.5, 2, 2.5], [-1, -0.5, 0, 0.5, 1], 'clock');
+    fgLine(svg, s.x(0), s.y(0), s.x(end[c]), s.y(0), 'var(--muted)', 1.3);
+    var line = [];
+    for (i = 0; i < spin.pts.length; i++) {
+      line.push([s.x(spin.pts[i][c]), s.y(spin.pts[i][2])]);
+    }
+    fgPath(svg, line, { stroke: 'var(--blue)', width: 2.8 });
+    for (i = 0; i < 4; i++) {
+      mark(svg, s.x(spin.cross[i][c]), s.y(0), 'var(--orange)');
+      if (i > 0) {
+        var x0 = s.x(spin.cross[i - 1][c]);
+        var x1 = s.x(spin.cross[i][c]);
+        var gap = spin.cross[i][c] - spin.cross[i - 1][c];
+        var low = s.y(i === 2 ? 1.0 : -1.0);
+        pnSpan(svg, x0, low, x1, low, 'var(--orange)', 1.8);
+        pnSay(svg, (x0 + x1) / 2, low + (i === 2 ? -9 : 19), fgFmt(gap, k === 0 ? 1 : 3), 'var(--orange)', 'middle', 13.5);
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 9: three clocks that fail
+
+// The distance of light that falls straight in from r = 2, after the time t of a clock far away.
+function fallPlace(t) {
+  var low = 1;
+  var high = 2;
+  var i;
+  for (i = 0; i < 80; i++) {
+    var mid = (low + high) / 2;
+    if (mid + Math.log(mid - 1) > 2 - t) {
+      high = mid;
+    } else {
+      low = mid;
+    }
+  }
+  return high;
+}
+
+function trpDraw() {
+  var svg = document.getElementById('trpFig');
+  var W = pnFree(svg, 290);
+  var col = (W - 48) / 3;
+  var i;
+  // left: the far clock
+  pnTitle(svg, { left: 0 }, 'It never gets there');
+  var unit = col - 74;
+  var v = pnOwn(50 - unit, 150, unit);
+  var g = pnClip(svg, 'trpClip', 0, 30, col, 250);
+  pnHole(g, v);
+  pnLine(g, v, 2, 0, 1, 0, 'var(--blue)', 2.6);
+  for (i = 0; i <= 12; i++) {
+    var x = pnX(v, fallPlace(i));
+    mark(g, x, v.oy, 'var(--orange)', 4.5);
+    if (i <= 2) {
+      pnSay(svg, x, v.oy - 13, '*t* = ' + i, 'var(--ink)', 'middle', 12.5);
+    }
+  }
+  pnOn(svg, 8, 154, 'hole', '#fff', 'start', 13);
+  pnHint(svg, pnX(v, 1.08), 196, 'after 5: 0.018 away', 'start');
+  pnHint(svg, pnX(v, 1.08), 216, 'after 10: 0.00012 away', 'start');
+  // center: the angle clock
+  var left = col + 24;
+  pnTitle(svg, { left: left }, 'It stands still');
+  var ox = left + 30;
+  var oy = 210;
+  var long = col - 42;
+  fgCircle(svg, ox, oy, 15, { fill: '#000', stroke: 'var(--muted)', width: 1.4 });
+  pnHint(svg, ox, oy + 36, 'hole', 'middle');
+  var wide = 0.1;
+  fgPath(svg, [[ox, oy], [ox + long, oy], [ox + long * Math.cos(wide), oy - long * Math.sin(wide)]], { close: true, fill: 'var(--orange)', fillOpacity: 0.3, stroke: 'none', width: 0 });
+  var thin = 0.5 * DEG;
+  fgPath(svg, [[ox, oy], [ox + long, oy], [ox + long * Math.cos(thin), oy - long * Math.sin(thin)]], { close: true, fill: 'var(--blue)', fillOpacity: 1, stroke: 'var(--blue)', width: 0.8 });
+  pnSay(svg, ox + long, oy - long * wide - 12, 'one tick: 5.7°', 'var(--orange)', 'end', 13.5);
+  pnSay(svg, ox + long, oy + 21, 'the whole way: 0.5°', 'var(--blue)', 'end', 13.5);
+  // right: the distance
+  left = 2 * (col + 24);
+  var box = { x: left + 30, y: 32, w: col - 40, h: 205, left: left };
+  var pts = traceRay(3, 11);
+  var line = [];
+  var most = pts[pts.length - 1][3] / DEG;
+  var s = pnGraph(svg, box, 'It turns around', 0, most, 0, 12, [0, 120, 240], [0, 4, 8, 12], 'angle in degrees');
+  for (i = 0; i < pts.length; i++) {
+    line.push([s.x(pts[i][3] / DEG), s.y(1 / pts[i][2])]);
+  }
+  fgPath(svg, line, { stroke: 'var(--blue)', width: 2.8 });
+  fgLine(svg, s.x(0), s.y(6), s.x(most), s.y(6), 'var(--muted)', 1.3, { dash: '5 4' });
+  for (i = 1; i < pts.length; i++) {
+    if ((1 / pts[i][2] - 6) * (1 / pts[i - 1][2] - 6) <= 0) {
+      mark(svg, s.x(pts[i][3] / DEG), s.y(6), 'var(--orange)');
+    }
+  }
+  pnNote(svg, s, most / 2, 6, 0, -10, '*r* = 6, twice', 'var(--orange)', 'middle', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 10: one picture, two clocks
+
+var SKY_COLORS = [[58, 90, 150], [150, 86, 60], [70, 130, 96], [140, 120, 56], [112, 76, 140], [60, 126, 138]];
+var sky = { out: [0, 0, 0], steps: 0 };
+
+// The color of the sky in the direction (x, y, z). The camera looks along -z.
+function skyColor(x, y, z) {
+  // shifted by half a tile, so that the middle of a tile is straight behind the hole
+  var lon = Math.atan2(x, -z) / DEG + 187.5;
+  var lat = Math.asin(fgClamp(y, -1, 1)) / DEG + 97.5;
+  var i = Math.floor(lon / 15);
+  var j = Math.floor(lat / 15);
+  var dx = Math.abs(lon / 15 - Math.round(lon / 15)) * 15 * Math.cos((lat - 97.5) * DEG);
+  var dy = Math.abs(lat / 15 - Math.round(lat / 15)) * 15;
+  var c = SKY_COLORS[(i * 5 + j * 2) % 6];
+  var light = (i + j) % 2 === 0 ? 1.25 : 0.85;
+  var line = fgClamp((0.5 - Math.min(dx, dy)) / 0.15, 0, 1);
+  sky.out[0] = c[0] * light + (235 - c[0] * light) * line;
+  sky.out[1] = c[1] * light + (205 - c[1] * light) * line;
+  sky.out[2] = c[2] * light + (150 - c[2] * light) * line;
+}
+
+var SKY_R = 10;
+var SKY_FAR = 20;
+
+// The direction of a ray after its way, as an angle from the view axis. -1 if it falls in.
+// Even clock: place and velocity, equal steps d. The camera is at (-10, 0), alpha is the angle from the direction to the hole.
+function evenRay(alpha, d) {
+  var x = -SKY_R;
+  var y = 0;
+  var vx = Math.cos(alpha);
+  var vy = Math.sin(alpha);
+  var h2 = SKY_R * vy * SKY_R * vy;
+  var n;
+  sky.steps = 0;
+  for (n = 0; n < 3000; n++) {
+    var r2 = x * x + y * y;
+    if (r2 < 1) {
+      return -1;
+    }
+    if (r2 > SKY_FAR * SKY_FAR && x * vx + y * vy > 0) {
+      break;
+    }
+    var k = -1.5 * h2 / (r2 * r2 * Math.sqrt(r2));
+    var ax1 = k * x;
+    var ay1 = k * y;
+    var x2 = x + d / 2 * vx;
+    var y2 = y + d / 2 * vy;
+    var vx2 = vx + d / 2 * ax1;
+    var vy2 = vy + d / 2 * ay1;
+    r2 = x2 * x2 + y2 * y2;
+    k = -1.5 * h2 / (r2 * r2 * Math.sqrt(r2));
+    var ax2 = k * x2;
+    var ay2 = k * y2;
+    var x3 = x + d / 2 * vx2;
+    var y3 = y + d / 2 * vy2;
+    var vx3 = vx + d / 2 * ax2;
+    var vy3 = vy + d / 2 * ay2;
+    r2 = x3 * x3 + y3 * y3;
+    k = -1.5 * h2 / (r2 * r2 * Math.sqrt(r2));
+    var ax3 = k * x3;
+    var ay3 = k * y3;
+    var x4 = x + d * vx3;
+    var y4 = y + d * vy3;
+    var vx4 = vx + d * ax3;
+    var vy4 = vy + d * ay3;
+    r2 = x4 * x4 + y4 * y4;
+    k = -1.5 * h2 / (r2 * r2 * Math.sqrt(r2));
+    x += d / 6 * (vx + 2 * vx2 + 2 * vx3 + vx4);
+    y += d / 6 * (vy + 2 * vy2 + 2 * vy3 + vy4);
+    vx += d / 6 * (ax1 + 2 * ax2 + 2 * ax3 + k * x4);
+    vy += d / 6 * (ay1 + 2 * ay2 + 2 * ay3 + k * y4);
+    sky.steps++;
+  }
+  return Math.atan2(vy, vx);
+}
+
+// Angle clock: u and du/dphi, ticks of d, the same end.
+function angleRay(alpha, d) {
+  var u = 1 / SKY_R;
+  var w = Math.cos(alpha) / (SKY_R * Math.sin(alpha));
+  var phi = 0;
+  var n;
+  sky.steps = 0;
+  for (n = 0; n < 3000; n++) {
+    if (u >= 1) {
+      return -1;
+    }
+    if (u * SKY_FAR < 1 && w < 0) {
+      break;
+    }
+    var tick = Math.min(d, 0.5 * u / Math.max(Math.abs(w), 1e-6));
+    var next = angleStep(u, w, tick);
+    u = next[0];
+    w = next[1];
+    phi += tick;
+    sky.steps++;
+  }
+  // the direction of motion: outward -w, sideways u
+  var out = [-Math.cos(phi), Math.sin(phi)];
+  var side = [Math.sin(phi), Math.cos(phi)];
+  return Math.atan2(-w * out[1] + u * side[1], -w * out[0] + u * side[0]);
+}
+
+// The table of one half: the angle behind each distance from the center of the picture, and the mean number of steps.
+function skyTable(ray, d, zoom, count, fine) {
+  var angles = new Float64Array(count);
+  var sum = 0;
+  var n = 0;
+  var i;
+  for (i = 0; i < count; i++) {
+    angles[i] = ray(Math.atan((i + 0.5) / fine * zoom), d);
+    if (angles[i] !== -1) {
+      sum += sky.steps * i;
+      n += i;
+    }
+  }
+  return { angles: angles, steps: sum / n };
+}
+
+// The mean error in degrees between 1 and 5 degrees outside of the shadow.
+function skyError(ray, d) {
+  var edge = Math.asin(Math.sqrt(1 / (SKY_R * SKY_R * (4 / 27 + 1 / (SKY_R * SKY_R * SKY_R)))));
+  var sum = 0;
+  var i;
+  for (i = 0; i < 41; i++) {
+    var alpha = edge + (1 + i * 0.1) * DEG;
+    var gap = ray(alpha, d) - angleRay(alpha, 0.01);
+    sum += Math.abs(Math.atan2(Math.sin(gap), Math.cos(gap))) / DEG;
+  }
+  return sum / 41;
+}
+
+function skyPaint() {
+  var canvas = document.getElementById('skyCanvas');
+  var c = canvas.getContext('2d');
+  var w = canvas.width;
+  var h = canvas.height;
+  var image = c.createImageData(w, h);
+  var zoom = Math.tan(30 * DEG) * 2 / h;
+  var steps = fgValue('skyN');
+  var fine = 4;
+  var count = Math.ceil(Math.hypot(w / 2 + 1, h / 2 + 1) * fine) + 1;
+  var evenTick = 31 / steps;
+  var angleTick = 2.75 / (steps - 1);
+  var half = [skyTable(evenRay, evenTick, zoom, count, fine), skyTable(angleRay, angleTick, zoom, count, fine)];
+  var i;
+  var j;
+  var a;
+  var b;
+  for (j = 0; j < h; j++) {
+    for (i = 0; i < w; i++) {
+      var x = i + 0.5 - w / 2;
+      var y = h / 2 - j - 0.5;
+      var table = half[i < w / 2 ? 0 : 1].angles;
+      var red = 0;
+      var green = 0;
+      var blue = 0;
+      for (a = 0; a < 2; a++) {
+        for (b = 0; b < 2; b++) {
+          var px = x + (a - 0.5) * 0.5;
+          var py = y + (b - 0.5) * 0.5;
+          var q = Math.sqrt(px * px + py * py);
+          var angle = table[Math.floor(q * fine)];
+          if (angle !== -1) {
+            var side = Math.sin(angle) / q;
+            skyColor(side * px, side * py, -Math.cos(angle));
+            red += sky.out[0];
+            green += sky.out[1];
+            blue += sky.out[2];
+          }
+        }
+      }
+      var at = 4 * (j * w + i);
+      image.data[at] = red / 4;
+      image.data[at + 1] = green / 4;
+      image.data[at + 2] = blue / 4;
+      image.data[at + 3] = 255;
+    }
+  }
+  c.putImageData(image, 0, 0);
+  c.fillStyle = '#fff';
+  c.fillRect(w / 2 - 1, 0, 2, h);
+  c.font = '700 19px system-ui, sans-serif';
+  c.shadowColor = '#000';
+  c.shadowBlur = 6;
+  c.textAlign = 'left';
+  c.fillText('even clock', 16, 30);
+  c.textAlign = 'right';
+  c.fillText('angle', w - 16, 30);
+  c.shadowBlur = 0;
+  var read = inDuelRow('steps per ray, left and right', fgFmt(half[0].steps, 1) + ' and ' + fgFmt(half[1].steps, 1));
+  read += inDuelRow('even clock: error near the shadow', errorText(skyError(evenRay, evenTick)));
+  read += inDuelRow('angle: error near the shadow', errorText(skyError(angleRay, angleTick)));
+  document.getElementById('skyRead').innerHTML = read;
+}
+
+function errorText(e) {
+  return e < 0.0005 ? 'less than 0.001°' : fgFmt(e, e < 1 ? 3 : 1) + '°';
+}
+
+// ---------------------------------------------------------------- start
+
+function twoDigits(v) {
+  return fgFmt(v, 2);
+}
+
+function init() {
+  fgOnResize(document.getElementById('halBox'), halDraw);
+  fgOnResize(document.getElementById('linBox'), linDraw);
+  fgOnResize(document.getElementById('bmpBox'), bmpDraw);
+  fgOnResize(document.getElementById('parBox'), parDraw);
+  fgButtons(['clkA', 'clkB', 'clkC'], clkChoose, 0);
+  fgRange('clkN', null, clkDraw);
+  fgRange('clkR', twoDigits, clkDraw);
+  fgOnResize(document.getElementById('clkBox'), clkDraw);
+  fgOnResize(document.getElementById('fctBox'), fctDraw);
+  fgButtons(['pthA', 'pthB', 'pthC', 'pthD'], pthChoose, 1);
+  fgRange('pthS', twoDigits, pthDraw);
+  fgOnResize(document.getElementById('pthBox'), pthDraw);
+  fgOnResize(document.getElementById('minBox'), minDraw);
+  fgOnResize(document.getElementById('trpBox'), trpDraw);
+  fgRange('skyN', null, skyPaint);
+  skyPaint();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

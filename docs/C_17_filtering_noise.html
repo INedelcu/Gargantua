@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C17 — Clouds finer than a pixel: filtering 3D noise without moving the surface — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>.c17lay{width:100%;height:auto;display:block;image-rendering:pixelated;border-radius:6px}.c17cap{text-align:center;margin:6px 0 0}#tcL canvas,#tcR canvas{image-rendering:pixelated;pointer-events:none}</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_16_huge_black_hole.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C16 — A black hole as large as Gargantua</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_18_noise_on_a_ring.html" rel="next">C18 — Noise on a ring: round puffs, no copies, no seam <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Clouds finer than a pixel: filtering 3D noise without moving the surface</h1>
+<p class="sub">From far away, one pixel covers many small puffs, and the clouds of the disk flicker. The usual cure, smaller copies of the noise with averages, makes it worse: the clouds shrink, and the small ones disappear. This lesson shows why, and repairs it with one more number per texel.</p>
+
+<p class="lead">Lesson C14 cured the streaks of the disk, but it also reported a failure: "We also tried the same with the 3D noise of the clouds. It did not help." The reason is not the noise. It is what we do with it <i>after</i> we have read it. We begin with four columns of gas that you can calculate in your head.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Clouds</b> (<a href="C_07_procedural_noise.html#5">C7</a>): a 3D noise $n$ pushes the surface of the disk up and down. At the height $y$, the gas is $\text{depth} = 1 - \frac{|y|}{H} + 1.6\,(n - 0.63)$ below the surface. $H$ is half the thickness of the disk, and 0.63 is the average of the noise.</li>
+<li><b>Density</b> (<a href="C_07_procedural_noise.html#5">C7</a>): $\rho = \text{saturate}(4\cdot\text{depth})$. Above the surface it is 0, a quarter of $H$ below it the gas is full, and in between it rises evenly. <code>saturate</code> cuts everything below 0 and above 1.</li>
+<li><b>Two reads</b> (<a href="C_07_procedural_noise.html#5">C7</a>): the noise of a cloud is 65% of a coarse read and 35% of a read that is 5 times as fine.</li>
+<li><b>Mip level</b> (<a href="C_14_pixel_footprint.html#2">C14</a>): a texture is stored in several sizes. From level to level, a texel becomes twice as wide, and it holds the average. For a pixel that covers $n$ texels, we read the level $\log_2n$.</li>
+<li><b>The pixel as two arrows</b> (<a href="C_14_pixel_footprint.html#8">C14</a>): at every point of the ray, <code>s_PixelSide</code> and <code>s_PixelPlane</code> show how wide the pixel is there, across the ray.</li>
+<li><b>$e$ and $\ln$</b> (<a href="A_05_integrals_and_logarithm.html#6">A5</a>): $\ln$ undoes $e^x$, so $\ln(e^x) = x$, and $\ln1 = 0$.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The density of the average noise is not the average of the densities, so store next to each average also the spread of the noise that it has swallowed, and make the surface of the cloud softer by exactly this much; then clouds that are finer than a pixel keep their gas, and stop flickering.
+</div>
+
+<h2 id="1">1. Four columns of gas</h2>
+
+<p>One pixel looks at a piece of the disk, and in this piece there are four columns of gas side by side. Their noise values are 0.9, 0.5, 0.7 and 0.5. We look at the height $y = H$, exactly where the surface of a smooth disk would be. There $1 - \frac{|y|}{H} = 0$, and only the noise decides.</p>
+<p>The first column: $1.6\cdot(0.9 - 0.63) = 1.6\cdot0.27 = 0.432$. We are 0.432 below its surface. Times 4 is 1.73, and <code>saturate</code> cuts this to 1. So here the gas is full. All four:</p>
+<div class="tablewrap"><table>
+<tr><th>Noise $n$</th><td class="num">0.9</td><td class="num">0.5</td><td class="num">0.7</td><td class="num">0.5</td></tr>
+<tr><th>Depth, $1.6\,(n - 0.63)$</th><td class="num">0.432</td><td class="num">−0.208</td><td class="num">0.112</td><td class="num">−0.208</td></tr>
+<tr><th>Density</th><td class="num">1</td><td class="num">0</td><td class="num">0.45</td><td class="num">0</td></tr>
+</table></div>
+<p>The pixel sees all four. So the right density is their average, $\frac{1 + 0 + 0.45 + 0}{4} = 0.36$.</p>
+<p>Now with a mip level. The texel stores the average of the noise, $\frac{0.9 + 0.5 + 0.7 + 0.5}{4} = 0.65$. We put it into the same formula: the depth is $1.6\cdot(0.65 - 0.63) = 0.032$, and the density is $4\cdot0.032 = 0.13$.</p>
+<p>0.13 instead of 0.36. Almost two thirds of the gas are gone.</p>
+
+<figure>
+<div class="svgfig" id="colBox"><svg id="colFig" role="img" aria-label="Left: four columns of gas with the noise 0.9, 0.5, 0.7 and 0.5. Their surfaces are at 1.43, 0.79, 1.11 and 0.79 half thicknesses. At the height H their densities are 1, 0, 0.45 and 0, on average 0.36. Right: one column with the average noise 0.65. Its surface is at 1.03, and the density at the height H is 0.13."></svg></div>
+<figcaption>Figure 1. The upper half of the disk from the side. Left: the four columns. The gas gets softer toward the top, as in lesson C7. Right: one column with the average noise. Dashed is the height $y = H$ at which we look. On the left, one column reaches far above it. On the right, the average column hardly reaches it.</figcaption>
+</figure>
+
+<h2 id="2">2. First the shape, then the average</h2>
+
+<p>Where did the gas go? Let us do the same without <code>saturate</code>, so with density $= 4\cdot\text{depth}$ alone. The four columns give 1.728, −0.832, 0.448 and −0.832. Their average is $\frac{0.512}{4} = 0.128$. And the average column gives $4\cdot0.032 = 0.128$. The same!</p>
+<p>So a straight line does not care about the order. "First the average, then the line" and "first the line, then the average" give the same result. The difference comes only from the two cuts. <code>saturate</code> has lifted the two −0.832 to 0 and lowered the 1.728 to 1, and the average column knows nothing about this.</p>
+<div class="callout key">
+<b>The rule.</b> What a pixel shows is the average of the <i>finished</i> values. If the formula between the texture and the picture has a bend or a corner, it makes a difference whether we average before it or after it. After it is right.
+</div>
+
+<figure>
+<div class="svgfig" id="ordBox"><svg id="ordFig" role="img" aria-label="Left: the straight line 4 times depth with the four columns on it. Their average lies on the line too, at 0.128. Right: the same with saturate. The line is flat below 0 and above 1. The average of the four points is at 0.36, far above the line, which has 0.13 there."></svg></div>
+<figcaption>Figure 2. The density over the depth. Blue: the four columns (two are at the same place). Green: their average. Left, without <code>saturate</code>, the average lies on the line. Right, with <code>saturate</code>, it lies above the line, and the average column (red) sits too low.</figcaption>
+</figure>
+
+<p>For the streaks of lesson C14, this was no problem, because the brightness of a streak goes into the picture almost directly. (Almost. Section 10 comes back to this.) In the clouds, the noise decides <i>where the surface is</i>, and a surface is a sharp thing.</p>
+<p>It goes wrong in both directions. At $y = 0.8\,H$, deeper in the cloud, the four densities are 1, 0, 1 and 0, on average 0.50. The average column says 0.93. So outside, the average cloud has too little gas, and inside it has too much. Its surface is <b>too sharp</b>. The four columns together have a rough surface, and from far away, rough looks soft.</p>
+
+<h2 id="3">3. What the average has swallowed</h2>
+
+<p>Take another pixel, with the noise 0.65, 0.65, 0.65 and 0.65. The average is 0.65 again. But here the four densities are all 0.13, and 0.13 is right. So two pixels with the same average need different answers. No formula can find them from the average alone. We need to know how much the values <b>spread</b> around it.</p>
+<p>How do we measure this? The distances from the average are $+0.25$, $-0.15$, $+0.05$, $-0.15$. Their average is zero, as always, because plus and minus cancel. So square them first. Then nothing can cancel:</p>
+$$\frac{0.0625 + 0.0225 + 0.0025 + 0.0225}{4} = \frac{0.11}{4} = 0.0275.$$
+<p>The root brings it back to the size of the noise: $\sqrt{0.0275} = 0.166$. This is the <b>standard deviation</b>, written $\sigma$ ("sigma"). It is the typical distance from the average. We call it the <b>spread</b>.</p>
+<p>There is a shortcut that needs no distances. Average the squares of the values, and subtract the square of the average:</p>
+<div class="eqbox">
+$$\sigma^2 = \text{average of }n^2 - (\text{average of }n)^2.$$
+</div>
+<p>Check it: the squares are 0.81, 0.25, 0.49 and 0.25, and their average is $\frac{1.80}{4} = 0.45$. The square of the average is $0.65^2 = 0.4225$. The difference is 0.0275, as before.</p>
+
+<figure>
+<div class="svgfig" id="sprBox"><svg id="sprFig" role="img" aria-label="Two lines from 0.4 to 1. On the first, the values 0.5, 0.5, 0.7 and 0.9 with the average 0.65 and a bar of 0.166 to both sides. On the second, all four values are at 0.65, and the spread is zero."></svg></div>
+<figcaption>Figure 3. Two pixels with the same average, 0.65 (green line). Above, the values spread by 0.166 (orange). Below, they do not spread at all.</figcaption>
+</figure>
+
+<details class="worked"><summary>Why does the shortcut give the same?</summary>
+<p>Call the average $m$. A distance is $n - m$, and its square is $n^2 - 2mn + m^2$. Now average this over all values, one piece at a time:</p>
+<ul>
+<li>$n^2$ gives the average of the squares.</li>
+<li>$-2mn$ gives $-2m$ times the average of $n$. But the average of $n$ is $m$, so this is $-2m^2$.</li>
+<li>$m^2$ is the same for all values, so it stays $m^2$.</li>
+</ul>
+<p>Together: average of $n^2$, minus $2m^2$, plus $m^2$. That is the average of $n^2$ minus $m^2$.</p>
+</details>
+
+<h2 id="4">4. A softer surface</h2>
+
+<p>Now we know two numbers: the average depth, 0.032, and its spread. The noise is multiplied by 1.6 in the depth, so the spread is too: $1.6\cdot0.166 = 0.265$. We look for the average density of many columns whose depths are spread around 0.032 like this.</p>
+<p>The density has two corners. Take them apart. One corner alone is the function $\max(0, x)$: zero on the left, and from 0 on it rises with the slope 1. The ramp of the density is made of two of them:</p>
+$$\text{saturate}(4x) = 4\cdot\big(\max(0,\,x) - \max(0,\,x - \tfrac14)\big).$$
+<p>The first corner starts the rise at 0. The second one stops it at $\frac14$. Check it with the depth 0.432: $4\cdot(0.432 - 0.182) = 4\cdot0.25 = 1$. And with 0.112: $4\cdot(0.112 - 0) = 0.448$. Both are right.</p>
+<p>What happens to a corner if the depths spread? Take two columns, one 0.1 above and one 0.1 below the corner. They have $\max(0,\,-0.1) = 0$ and $\max(0,\,0.1) = 0.1$, on average 0.05. Exactly at the corner, the function itself is 0. So the average <b>rounds</b> the corner. Far away from it, all columns are on the same side, and nothing changes. There is a handy formula for such a rounded corner:</p>
+<div class="eqbox">
+$$\text{corner}(x) = s\,\ln\!\big(1 + e^{x/s}\big), \qquad s = 0.55\cdot\text{spread}.$$
+</div>
+<p>Try it out with $s = 0.1$:</p>
+<div class="tablewrap"><table>
+<tr><th>$x$</th><td class="num">−0.4</td><td class="num">−0.2</td><td class="num">0</td><td class="num">0.2</td><td class="num">0.4</td></tr>
+<tr><th>sharp corner</th><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0.2</td><td class="num">0.4</td></tr>
+<tr><th>rounded corner</th><td class="num">0.002</td><td class="num">0.013</td><td class="num">0.069</td><td class="num">0.213</td><td class="num">0.402</td></tr>
+</table></div>
+<p>Far to the left, $e^{x/s}$ is almost 0, and $\ln1 = 0$. Far to the right, the 1 does not matter, and $s\ln(e^{x/s}) = x$. In the middle the formula passes smoothly from one to the other.</p>
+
+<details class="worked"><summary>Where do this formula and the 0.55 come from?</summary>
+<p><b>Step 1. The slope of the average.</b> We have many columns. Each has the depth $x + z$, where $z$ is its own distance from the average. Move all of them up by a little, so increase $x$. A column with a positive depth follows with the slope 1. A column with a negative depth stays at 0. So the slope of the average is <i>the share of the columns that have a positive depth</i>.</p>
+<p><b>Step 2. How large is this share?</b> Far to the left it is 0, far to the right it is 1, and in between it rises in the shape of an S. How exactly depends on the values. Most often they crowd around the average and get rare farther out, like a bell. For one such bell, the share is a very simple function:</p>
+$$\text{share}(x) = \frac{1}{1 + e^{-x/s}}.$$
+<p>At $x = 0$ it is $\frac12$: half of the columns are above. The number $s$ says how wide the S is.</p>
+<p><b>Step 3. Which function has this slope?</b> Ours. Take the slope of $s\ln(1 + e^{x/s})$ with the chain rule. The slope of $\ln(\ldots)$ is one over the bracket, and the slope of the bracket is $\frac1s\,e^{x/s}$:</p>
+$$s\cdot\frac{1}{1 + e^{x/s}}\cdot\frac1s\,e^{x/s} = \frac{e^{x/s}}{1 + e^{x/s}} = \frac{1}{e^{-x/s} + 1}.$$
+<p>In the last step we divided the top and the bottom by $e^{x/s}$. And far to the left our function is 0, as it must be.</p>
+<p><b>Step 4. The area in the corner.</b> We still need $s$ for a given spread. For this, look at the area between the rounded and the sharp corner. For two columns at $\pm z$, the average is zero up to $-z$, and then rises with the slope $\frac12$ until it meets the sharp corner at $+z$. That leaves a triangle. Its width is $2z$, and its height in the middle is $\frac z2$. So its area is $\frac12\cdot2z\cdot\frac z2 = \frac{z^2}{2}$. With many columns, we get the average of $\frac{z^2}{2}$, and this is $\frac{\sigma^2}{2}$.</p>
+<p><b>Step 5. The same area for our formula.</b> On both sides of the corner, the distance to the sharp one is $s\ln(1 + e^{-|x|/s})$. With $t = \frac{|x|}{s}$, the area of both sides is $2s^2\int_0^\infty\ln(1 + e^{-t})\,\dd t$. Strips of the width 0.5 give 0.82 for the integral (lesson <a href="A_05_integrals_and_logarithm.html#2">A5</a>; exactly, it is $\frac{\pi^2}{12}$). So the area is $1.645\,s^2$.</p>
+<p><b>Step 6. Both must be equal:</b> $\frac{\sigma^2}{2} = 1.645\,s^2$, so $s^2 = 0.304\,\sigma^2$ and $s = 0.551\,\sigma$.</p>
+</details>
+
+<p>Back to our pixel. The spread is 0.265, so $s = 0.55\cdot0.265 = 0.146$. The first corner at the average depth, 0.032:</p>
+$$0.146\cdot\ln\!\big(1 + e^{0.032/0.146}\big) = 0.146\cdot\ln(1 + 1.245) = 0.146\cdot0.809 = 0.118.$$
+<p>The second one at $0.032 - 0.25 = -0.218$:</p>
+$$0.146\cdot\ln\!\big(1 + e^{-0.218/0.146}\big) = 0.146\cdot\ln(1 + 0.225) = 0.146\cdot0.203 = 0.030.$$
+<p>The density is $4\cdot(0.118 - 0.030) = 0.35$. The right value was 0.36, and the average alone gave 0.13.</p>
+
+<figure>
+<div class="svgfig" id="sofBox"><svg id="sofFig" role="img" aria-label="Left: a sharp corner and the corner rounded with s = 0.1, which is 0.069 high at the corner. Right: the ramp of the density with sharp corners and the same with s = 0.146. At the depth 0.032 the sharp ramp is at 0.13 and the soft one at 0.35. The right value is 0.36."></svg></div>
+<figcaption>Figure 4. Left: one corner, sharp (red) and rounded with $s = 0.1$ (green). Right: the density, made of two corners. At the depth of our pixel, 0.032, the soft ramp almost hits the right value (blue).</figcaption>
+</figure>
+
+<p>It is not always so close. At $y = 0.8\,H$ the right value is 0.50, and the soft ramp gives 0.67. That is better than 0.93, but not perfect, because four columns are not a bell. Real pixels have many more columns. Let us try it with the real noise:</p>
+
+<figure>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+<div><canvas id="layA" class="c17lay" width="64" height="64" role="img" aria-label="One layer of the cloud: the right average of the density in each pixel"></canvas><p class="small c17cap">right: the average of the gas</p></div>
+<div><canvas id="layB" class="c17lay" width="64" height="64" role="img" aria-label="The same layer: the density of the average noise"></canvas><p class="small c17cap">the gas of the average noise</p></div>
+<div><canvas id="layC" class="c17lay" width="64" height="64" role="img" aria-label="The same layer: the density of the average noise with a softer surface"></canvas><p class="small c17cap">the same with a softer surface</p></div>
+</div>
+<div class="ctl">
+  <span class="small">one pixel covers</span>
+  <button id="layP0" type="button">1 texel</button>
+  <button id="layP1" type="button">2 × 2</button>
+  <button id="layP2" type="button">4 × 4</button>
+  <button id="layP3" type="button">8 × 8</button>
+  <button id="layP4" type="button">16 × 16</button>
+</div>
+<div class="ctl">
+  <label>height $y/H$ <input id="layY" type="range" min="0.4" max="1.5" step="0.05" value="1"> <b id="layYOut"></b></label>
+</div>
+<div class="panel" id="layRead"></div>
+<figcaption>Figure 5. One layer of the clouds from above, calculated from the real noise of this page. Bright is full gas. Make the pixels larger. In the middle picture, the clouds shrink and get hard edges, and higher up, at $y/H = 1.2$, they disappear. In the right picture they stay.</figcaption>
+</figure>
+
+<h2 id="5">5. Where does the spread come from?</h2>
+
+<p>We cannot calculate it in the shader. For that, we would have to read all the texels under the pixel, and this is what we want to avoid. But we can prepare it, exactly like the averages. Every texel of every mip level gets <b>two</b> numbers: the average of the noise, and the spread of all the full-size texels that lie below it.</p>
+<p>Here is a small example with our four values:</p>
+<ul>
+<li><b>Level 0</b>: 0.9, 0.5, 0.7, 0.5.</li>
+<li><b>Level 1</b>: 0.9 and 0.5 have the average 0.7 and the spread 0.2. The pair 0.7 and 0.5 has the average 0.6 and the spread 0.1.</li>
+<li><b>Level 2</b>: the average of all is 0.65, and the spread is 0.166, as in section 3.</li>
+</ul>
+<p>Be careful with the last step. The average of the two spreads, $\frac{0.2 + 0.1}{2} = 0.15$, is too small. It forgets that the two averages, 0.7 and 0.6, are different themselves. Right is a sum of squares. The squares of the spreads have the average $\frac{0.04 + 0.01}{2} = 0.025$. The averages are 0.05 away from their middle, and $0.05^2 = 0.0025$. Together this is 0.0275, and its root is 0.166.</p>
+<div class="callout key">
+<b>Spreads add as squares.</b> $(\text{whole spread})^2 = (\text{spread inside the parts})^2 + (\text{spread between the parts})^2$. If the parts have different spreads, take the average of their squares. We need this rule two more times in this lesson.
+</div>
+
+<figure>
+<div class="svgfig" id="pyrBox"><svg id="pyrFig" role="img" aria-label="Three levels. Level 0 has the values 0.9, 0.5, 0.7 and 0.5. Level 1 has the average 0.7 with the spread 0.2 and the average 0.6 with the spread 0.1. Level 2 has the average 0.65 with the spread 0.166."></svg></div>
+<figcaption>Figure 6. Three mip levels. Each texel stores its average (green line) and its spread (orange bar around it). The bar of level 2 contains both bars of level 1, and also the step between their green lines.</figcaption>
+</figure>
+
+<p>In the program it is even simpler. We make a second list with the <i>squares</i> of the noise and halve both lists in the same way, level by level. At each level, the shortcut of section 3 gives the spread. Change the end of the generator of lesson <a href="C_07_procedural_noise.html#3">C7</a>, from <code>byte[] bytes</code> on:</p>
+<div class="codefile">BillowNoiseGenerator.cs, the end of Generate()</div>
+<pre class="language-csharp"><code class="language-csharp">        double sum = 0.0;
+        for (int i = 0; i &lt; count; i++)
+        {
+            sum += billow[i];
+        }
+        Debug.Log("Billow noise mean (kBillowMean): " + (sum / count).ToString("F3"));
+
+        // Two channels of 8 bits: red = average, green = twice the spread.
+        Texture3D texture = new Texture3D(kSize, kSize, kSize, TextureFormat.RG16, true);
+        texture.wrapMode = TextureWrapMode.Repeat;
+        texture.filterMode = FilterMode.Trilinear;
+        WriteLevels(texture, billow);
+        texture.Apply(false);                          // keep our levels, do not make new ones
+        AssetDatabase.CreateAsset(texture, "Assets/Textures/BillowNoise.asset");
+    }</code></pre>
+<p>and add these functions to the class:</p>
+<pre class="language-csharp"><code class="language-csharp">    // Fills all mip levels with the average and the spread of the texels below each texel.
+    static void WriteLevels(Texture3D texture, float[] mean)
+    {
+        float[] square = new float[mean.Length];
+        for (int i = 0; i &lt; mean.Length; i++)
+        {
+            square[i] = mean[i] * mean[i];
+        }
+
+        // Level 0: half of the spread of the texel above it in level 1.
+        float[] nextMean = Halve(mean, kSize);
+        float[] nextSquare = Halve(square, kSize);
+        float[] spread = new float[mean.Length];
+        for (int i = 0; i &lt; mean.Length; i++)
+        {
+            int x = i % kSize / 2;
+            int y = i / kSize % kSize / 2;
+            int z = i / (kSize * kSize) / 2;
+            int above = (z * (kSize / 2) + y) * (kSize / 2) + x;
+            spread[i] = 0.5f * Spread(nextMean[above], nextSquare[above]);
+        }
+        WriteLevel(texture, 0, mean, spread);
+
+        int size = kSize;
+        for (int level = 1; level &lt; texture.mipmapCount; level++)
+        {
+            mean = Halve(mean, size);
+            square = Halve(square, size);
+            size /= 2;
+            spread = new float[mean.Length];
+            for (int i = 0; i &lt; mean.Length; i++)
+            {
+                spread[i] = Spread(mean[i], square[i]);
+            }
+            WriteLevel(texture, level, mean, spread);
+        }
+    }
+
+    // The shortcut: average of the squares minus square of the average.
+    static float Spread(float mean, float square)
+    {
+        return Mathf.Sqrt(Mathf.Max(0.0f, square - mean * mean));
+    }
+
+    static void WriteLevel(Texture3D texture, int level, float[] mean, float[] spread)
+    {
+        byte[] bytes = new byte[2 * mean.Length];
+        for (int i = 0; i &lt; mean.Length; i++)
+        {
+            bytes[2 * i] = (byte)Mathf.RoundToInt(mean[i] * 255.0f);
+            bytes[2 * i + 1] = (byte)Mathf.RoundToInt(2.0f * spread[i] * 255.0f);
+        }
+        texture.SetPixelData(bytes, level);
+    }
+
+    // Averages blocks of 2 x 2 x 2 values. size: values along one edge before.
+    static float[] Halve(float[] values, int size)
+    {
+        int half = size / 2;
+        float[] result = new float[half * half * half];
+        for (int i = 0; i &lt; values.Length; i++)
+        {
+            int x = i % size / 2;
+            int y = i / size % size / 2;
+            int z = i / (size * size) / 2;
+            result[(z * half + y) * half + x] += values[i] / 8.0f;
+        }
+        return result;
+    }</code></pre>
+<p>Three details:</p>
+<ul>
+<li><b>Two channels.</b> <code>RG16</code> has 8 bits of red for the average and 8 bits of green for the spread. The spread of values between 0 and 1 is never larger than 0.5 (half of them 0, half of them 1). So we store it times 2 and use the whole range.</li>
+<li><b>Why not store the average of $n^2$?</b> Then the graphics card could make the levels itself. But we would have to subtract two almost equal numbers, such as 0.4500 and 0.4225. An 8-bit channel has steps of 0.004. A spread of 0.03 has the square 0.0009, and it would be lost completely.</li>
+<li><b>Level 0.</b> A single texel has no spread that we could calculate. But inside a texel the noise is not constant either, because the graphics card blends from one texel to the next. We write half of the spread of level 1 there. This is a good guess: a cube half as wide contains about half of the differences.</li>
+</ul>
+
+<h2 id="6">6. How large is the pixel in the noise?</h2>
+
+<p>In lesson C14 we had to slide the pixel along the ray onto the flat texture, and a pixel became a long, thin patch. Here it is easier. The noise fills the space, and the ray walks through it. Along the ray, the many steps of the march do the average. So we only need the size of the pixel <b>across</b> the ray, and that is exactly what the two arrows of C14 are.</p>
+<p>How long is a texel? The noise texture has 128 texels along each edge. One copy of it is 1.7 high, and $\frac83 = 2.67$ wide from the inside to the outside (3 copies between 2 and 10). Around the disk, 6 copies share the circumference. That is 2.1 per copy at the inner edge and 10.5 at the outer edge. So a texel is not a cube:</p>
+<div class="tablewrap"><table>
+<tr><th>Size of a texel</th><th>around the disk</th><th>outward</th><th>upward</th></tr>
+<tr><td>at the inner edge, $r = 2$</td><td class="num">0.016</td><td class="num">0.021</td><td class="num">0.013</td></tr>
+<tr><td>at the outer edge, $r = 10$</td><td class="num">0.082</td><td class="num">0.021</td><td class="num">0.013</td></tr>
+</table></div>
+
+<figure>
+<div class="svgfig" id="texBox"><svg id="texFig" role="img" aria-label="Boxes to scale. A texel at the inner edge is 0.016 by 0.021 by 0.013. At the outer edge it is 0.082 by 0.021 by 0.013. Next to them a cube with the edge 0.020, and a pixel at the distance 40, a square with the side 0.043."></svg></div>
+<figcaption>Figure 7. To scale: a texel at the inner and at the outer edge, our cube for all of them, and a pixel.</figcaption>
+</figure>
+
+<p>A mip level is a cube of texels, so it cannot follow these shapes anyway. We take one number for all: 0.020. A cube with this edge has the same volume as a texel at $r = 3.5$, in the bright inner part of the disk. (We also tried the exact volume at every radius. It made almost no difference.) Lesson <a href="C_18_noise_on_a_ring.html">C18</a> lays the noise on the disk in other ways, so that the texels have the same shape everywhere.</p>
+<p>The pixel is a rectangle with the sides <code>s_PixelSide</code> and <code>s_PixelPlane</code>. Its area is the product of the two lengths. We take the square with the same area. Its side is the root of the product.</p>
+<p>Now some numbers. In empty space, a pixel is 0.00107 times the distance wide (lesson <a href="C_14_pixel_footprint.html#1">C14</a>):</p>
+<div class="tablewrap"><table>
+<tr><th>Distance</th><th>Pixel</th><th>Texels, coarse read</th><th>Level</th><th>Texels, fine read</th><th>Level</th></tr>
+<tr><td class="num">4</td><td class="num">0.0043</td><td class="num">0.21</td><td class="num">0</td><td class="num">1.1</td><td class="num">0.1</td></tr>
+<tr><td class="num">11</td><td class="num">0.012</td><td class="num">0.59</td><td class="num">0</td><td class="num">2.9</td><td class="num">1.6</td></tr>
+<tr><td class="num">40</td><td class="num">0.043</td><td class="num">2.1</td><td class="num">1.1</td><td class="num">10.7</td><td class="num">3.4</td></tr>
+</table></div>
+<p>The fine read is 5 times as fine, so it covers 5 times as many texels. In levels, this is $\log_25 = 2.32$ more. You see: for our camera at the distance 11, the coarse noise is no problem at all. Only the small puffs are finer than the pixels. But in the arch above the shadow, the pixels are stretched, and from far away the large clouds get too fine, too.</p>
+<p>The two reads are mixed with the weights 0.65 and 0.35. How do we mix their spreads? They have nothing to do with each other: where the coarse noise is high, the fine noise can be high or low. So they add as squares:</p>
+$$\text{spread} = \sqrt{(0.65\,\sigma_\text{coarse})^2 + (0.35\,\sigma_\text{fine})^2}.$$
+
+<h2 id="7">7. Another place for every sample</h2>
+
+<p>One thing is still missing. A texel of a mip level sits on a fixed grid, and it is a cube. Our pixel is somewhere between the texels and may be long and thin. In lesson C14 we let every gas sample look at another place in the pixel, and the ray added them up. That works here, too.</p>
+<p>Each sample moves to a new place in the pixel, across the ray. The places come from the sequence of lesson <a href="C_13_smooth_edges.html#5">C13</a>: 0.7549 to one side, 0.5698 to the other, and only the part after the decimal point counts. They fill the pixel evenly at any time.</p>
+<p>If the samples already cover the pixel, each one may be smaller. We take half of the pixel's width. How far may they move then? Widths are spreads too, so they add as squares. The samples have the width $\frac12$, and the places the width $w$. Together they should be as wide as the pixel:</p>
+$$\big(\tfrac12\big)^2 + w^2 = 1, \qquad w = \sqrt{0.75} = 0.866.$$
+<p>So the places go over 0.866 of the pixel, from $-0.433$ to $+0.433$.</p>
+
+<figure>
+<div class="svgfig" id="plcBox"><svg id="plcFig" role="img" aria-label="Left: a pixel as a square, with the first 16 places in it, evenly spread over the inner 0.866 of the pixel. Around one of them a square half as wide as the pixel. Right: a ray from the side. The samples do not lie on the ray, but jump to the left and the right of it inside the pixel."></svg></div>
+<figcaption>Figure 8. Left: the pixel, seen along the ray, with the first 16 places. The blue square is what one sample reads. Right: the same from the side. The pixel is a thin beam, and the samples (orange) jump from place to place in it, while the ray goes on.</figcaption>
+</figure>
+
+<h2 id="8">8. The code</h2>
+
+<p>The shader needs the two arrows of lesson C14, section 8. These functions come next to them:</p>
+<div class="codefile">BillowFilter.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">Texture3D&lt;float2&gt; g_BillowTex;      // red: average, green: twice the spread
+static float2 s_Place;              // two numbers, 0 to 1: a place in the pixel
+
+#define kBillowTexel 0.020          // the edge of a texel of the noise, in kRs
+
+// max(0, x), averaged over many values around x.
+float SoftCorner(float x, float s)
+{
+    return max(x, 0.0) + s * log(1.0 + exp(-abs(x) / s));
+}
+
+// BillowSurfaceDensity of lesson C7, averaged over a pixel that is so many texels wide.
+float BillowDensityFiltered(float y, float u, float v, float halfThickness, float texels)
+{
+    float3 coord = float3(u * kBillowTilesAround, v * kBillowTilesRadial, y / kBillowTileHeight);
+    float3 fineCoord = coord * kBillowDetailScale;
+    float level = log2(max(texels, 0.001));
+    float fineLevel = log2(max(texels, 0.001) * kBillowDetailScale);
+    float2 big = g_BillowTex.SampleLevel(sampler_g_BillowTex, coord, max(level, 0.0));
+    float2 fine = g_BillowTex.SampleLevel(sampler_g_BillowTex, fineCoord, max(fineLevel, 0.0));
+
+    // The average depth, as in lesson C7.
+    float noise = lerp(big.r, fine.r, kBillowDetailWeight);
+    float depth = 1.0 - abs(y) / halfThickness + kBillowAmplitude * (noise - kBillowMean);
+
+    // The spreads add as squares. A pixel smaller than a texel has less of it.
+    float a = (1.0 - kBillowDetailWeight) * 0.5 * big.g * exp2(min(level, 0.0));
+    float b = kBillowDetailWeight * 0.5 * fine.g * exp2(min(fineLevel, 0.0));
+    float s = max(0.55 * kBillowAmplitude * sqrt(a * a + b * b), 1e-4);
+
+    // The ramp of lesson C7, made of two soft corners.
+    float start = SoftCorner(depth, s);
+    float stop = SoftCorner(depth - 1.0 / kDiskSharpness, s);
+    return saturate(kDiskSharpness * (start - stop));
+}
+
+// The density at the gas sample p, or rather at another place in the same pixel.
+float BillowDensityInPixel(float3 p)
+{
+    float pixel = sqrt(length(s_PixelSide) * length(s_PixelPlane));    // a square, same area
+
+    s_Place = frac(s_Place + float2(0.7548777, 0.5698403));
+    p += 0.866 * ((s_Place.x - 0.5) * s_PixelSide + (s_Place.y - 0.5) * s_PixelPlane);
+
+    float v = (length(p.xz) - kDiskInner) / (kDiskOuter - kDiskInner);
+    float u = atan2(p.z, p.x) / (2.0 * PI) + 0.5 + g_DiskRotation;
+    return BillowDensityFiltered(p.y, u, v, DiskHalfThickness(v), 0.5 * pixel / kBillowTexel);
+}</code></pre>
+<p>In the ray march of lesson C7, replace the call of <code>BillowSurfaceDensity</code>:</p>
+<pre class="language-hlsl"><code class="language-hlsl">float density = BillowDensityInPixel(p);</code></pre>
+<p>And in the kernel, next to <code>s_Spread</code> of lesson C14, every pixel gets its own first place:</p>
+<pre class="language-hlsl"><code class="language-hlsl">    s_Place = float2(s_Spread, frac(7.0 * s_Spread + 0.3));</code></pre>
+<p>Four details:</p>
+<ul>
+<li><b><code>SoftCorner</code> looks different.</b> If $x/s$ is large, $e^{x/s}$ is too large for a <code>float</code> (the limit is at about $e^{88}$). So take $e^{x/s}$ out of the bracket: $s\ln(e^{x/s}(e^{-x/s} + 1)) = x + s\ln(1 + e^{-x/s})$. This is the line for positive $x$, and for negative $x$ it is the old formula. With <code>max</code> and <code>abs</code>, both are in one line.</li>
+<li><b><code>exp2(min(level, 0))</code></b>: if the pixel is smaller than a texel, the level would be negative, and there is no such level. We read level 0 but use less of its spread: half a texel, half the spread. So very close to the cloud, the filter switches itself off, and you get the picture of lesson C7.</li>
+<li><b>The smallest <code>s</code></b> is 0.0001, because we divide by it.</li>
+<li><b>Where is the trick with <code>lowest</code> and <code>highest</code>?</b> Lesson C7 skipped the fine read if the answer was already certain. With a soft surface, it is certain less often. We tried it, and it saved no time. So both reads are always done.</li>
+</ul>
+
+<h2 id="9">9. Does it work?</h2>
+
+<p>With the clouds of lesson C7, you will hardly see a difference from our usual camera. The disk is closed there, and its surface has almost the same color everywhere. So let us take a harder case: <b>torn clouds</b>. We set the amplitude from 1.6 to 4 and <code>kBillowMean</code> to 0.85. Now only the highest peaks of the noise have gas, with gaps between them.</p>
+
+<figure>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div><div id="tcL"></div><p class="small c17cap">one texel per read</p></div>
+<div><div id="tcR"></div><p class="small c17cap" id="tcName"></p></div>
+</div>
+<div class="ctl">
+  <button id="tcA" type="button">average only</button>
+  <button id="tcB" type="button">softer surface</button>
+  <button id="tcC" type="button">softer, and spread in the pixel</button>
+  <button id="tcD" type="button">64 rays per pixel</button>
+</div>
+<div class="ctl">
+  <span class="small">distance</span>
+  <button id="tcN" type="button">40</button>
+  <button id="tcF" type="button">80</button>
+  <label><input id="tcMove" type="checkbox" checked> turn the disk</label>
+</div>
+<figcaption>Figure 9. Live. A small part of the disk with torn clouds, with the pixels of a full HD picture, magnified. Left: one texel per read, and the clouds flicker. "64 rays per pixel" is the correct picture. With "average only", the gaps between the clouds grow and their edges get hard. Go to the distance 80 to see it better: there, small clouds are missing completely. Stop the disk to compare the details.</figcaption>
+</figure>
+
+<p>We measured it with the renderer of this page, at 1920 × 1080 pixels, on an RTX 5070. The correct picture has 256 rays per pixel. As in lesson C14, the numbers are the typical error of a pixel, from 0 to 255, without the hard edges of the disk:</p>
+<div class="tablewrap"><table>
+<tr><th>Torn clouds</th><th>one texel</th><th>average only</th><th>softer surface</th><th>softer, and spread</th><th>4 rays per pixel</th></tr>
+<tr><td>Usual view, distance 11</td><td class="num">14.5</td><td class="num">14.8</td><td class="num">12.5</td><td class="num">9.4</td><td class="num"><b>8.1</b></td></tr>
+<tr><td>From above, distance 14</td><td class="num">12.2</td><td class="num">13.5</td><td class="num"><b>6.5</b></td><td class="num">8.6</td><td class="num">7.2</td></tr>
+<tr><td>Higher up, distance 22</td><td class="num">20.7</td><td class="num">24.6</td><td class="num"><b>9.9</b></td><td class="num">10.2</td><td class="num">11.4</td></tr>
+<tr><td>Far away, distance 40</td><td class="num">27.5</td><td class="num">31.7</td><td class="num">13.4</td><td class="num"><b>11.7</b></td><td class="num">14.7</td></tr>
+<tr><td>Flicker, far away</td><td class="num">27.4</td><td class="num">25.0</td><td class="num">12.1</td><td class="num"><b>9.9</b></td><td class="num">14.6</td></tr>
+<tr><td>Time per frame, usual view</td><td class="num">7.5 ms</td><td class="num">9.7 ms</td><td class="num">11.3 ms</td><td class="num">12.5 ms</td><td class="num">29.6 ms</td></tr>
+<tr><td>Time per frame, far away</td><td class="num">2.4 ms</td><td class="num">3.3 ms</td><td class="num">3.5 ms</td><td class="num">3.5 ms</td><td class="num">9.4 ms</td></tr>
+</table></div>
+
+<figure>
+<div class="svgfig" id="resBox"><svg id="resFig" role="img" aria-label="The five ways as points, with the time per frame to the right and the error upward, far away from the disk. One texel: 2.4 milliseconds and error 27.5. Average only: 3.3 and 31.7. Softer surface: 3.5 and 13.4. Softer and spread: 3.5 and 11.7. Four rays: 9.4 and 14.7."></svg></div>
+<figcaption>Figure 10. The view from far away. Good is on the left and at the bottom. The soft surface with spread samples (green) is there. Four rays per pixel take almost three times as long and are still worse.</figcaption>
+</figure>
+
+<p>Three things to see:</p>
+<ul>
+<li><b>The average alone makes every view worse.</b> This is the failure from lesson C14, and now we know the reason.</li>
+<li><b>The brightness is right again.</b> Far away, the averages alone make the clouds 9.8 levels too dark on average, and single texels 6.2. With both repairs, 0.3 are left.</li>
+<li><b>From above, the spread samples do not help.</b> There the soft surface is enough, and the jumping samples add a little grain. If your camera always looks from above, leave them out.</li>
+</ul>
+<p>The price is about 50 to 65% more time per frame. If your disk is closed and the camera is never far away, save it. The thick clouds of lesson C7 had an error of only 2.3 in the usual view. (With the filter it is 0.8.)</p>
+
+<div class="callout warn">
+<b>What it does not repair.</b> The average <i>density</i> is right now, but light does not see the average density. Take a pixel with a thick puff on its left half, and nothing on its right half. The thick half lets through $e^{-4} = 0.02$ of the light behind it, and the empty half lets through all of it. On average this is 0.51. If we spread the same gas evenly, both halves have $e^{-2} = 0.14$. Gas with holes lets more light through than the same gas without holes. In the disk, every ray passes many puffs, and most of this evens out. What remains, and also the hard edges, needs more rays, or one ray per frame at changing places and an average over the frames (lesson <a href="C_13_smooth_edges.html#5">C13</a>).
+</div>
+
+<h2 id="10">10. The same two numbers for the streaks</h2>
+
+<p>The rule of section 2 has a small victim in lesson C14, too. The streak texture stores a brightness $l$, and the light of the gas is proportional to $l^2$ (lesson <a href="C_05_thin_disk.html">C5</a>). A square is not a straight line.</p>
+<p>A pixel covers two streaks with $l = 1$ and $l = 0.2$. The light is 1 and 0.04, on average 0.52. The mip level has the average 0.6, and $0.6^2 = 0.36$. So the streaks get darker with the distance.</p>
+<p>Here the spread repairs everything exactly. The shortcut of section 3, read backward, says</p>
+$$\text{average of }l^2 = (\text{average of }l)^2 + \sigma^2.$$
+<p>Both values are 0.4 away from the average, so $\sigma = 0.4$, and $0.6^2 + 0.4^2 = 0.36 + 0.16 = 0.52$. No bell, no approximation. So give the streak texture a second channel with the spread, and add its square:</p>
+<pre class="language-hlsl"><code class="language-hlsl">    // The end of DiskLuminanceFiltered (lesson C14). Red: average, green: twice the spread.
+    float2 a = g_DiskTex.SampleLevel(sampler_g_DiskTex, uv + shift, level);
+    float2 b = g_DiskTex.SampleLevel(sampler_g_DiskTex, uv - shift, level);
+    a *= a;
+    b *= b;
+    // This is already the average of the squares: do not square it again in the ray march.
+    return 0.5 * (a.r + 0.25 * a.g + b.r + 0.25 * b.g);</code></pre>
+
+<h2 id="11">11. Check yourself</h2>
+
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
+<details class="worked"><summary>A pixel covers four columns with the noise 1, 0.6, 0.6 and 0.2. We look at the height 1.1 H, a little above the smooth surface. What is the right density, and what does the average noise give?</summary>
+<p><b>Answer:</b> the right density is 0.25. The average noise gives 0.</p>
+<p><b>The rule</b> (<a href="#1">sections 1 and 2</a>). First calculate the density of every column, then the average. The depth is $1 - \frac{|y|}{H} + 1.6\,(n - 0.63)$, and the density is four times the depth, cut at 0 and 1.</p>
+<p><b>Step 1. The part without noise:</b> $1 - 1.1 = -0.1$.</p>
+<p><b>Step 2. The four depths:</b></p>
+<ul>
+<li>$n = 1$: $-0.1 + 1.6\cdot0.37 = 0.492$. Times 4 is 1.97, so the density is 1.</li>
+<li>$n = 0.6$: $-0.1 + 1.6\cdot(-0.03) = -0.148$. Negative, so the density is 0. The same for the other 0.6.</li>
+<li>$n = 0.2$: $-0.1 + 1.6\cdot(-0.43) = -0.788$. Also 0.</li>
+</ul>
+<p><b>Step 3. The average density:</b> $\frac{1 + 0 + 0 + 0}{4} = 0.25$.</p>
+<p><b>Step 4. The wrong order.</b> The average noise is $\frac{2.4}{4} = 0.6$. This gives the depth $-0.148$, and the density 0. The pixel would be empty, although a cloud covers a quarter of it.</p>
+</details>
+
+<details class="worked"><summary>Repair the last result with the softer surface.</summary>
+<p><b>Answer:</b> 0.25, the same as the right value.</p>
+<p><b>The rule</b> (<a href="#3">sections 3 and 4</a>). The spread is $\sigma = \sqrt{\text{average of }n^2 - (\text{average of }n)^2}$. In the depth it is multiplied by 1.6. Then $s = 0.55$ times this, and the density is $4\cdot(\text{corner}(x) - \text{corner}(x - 0.25))$ with $\text{corner}(x) = s\ln(1 + e^{x/s})$.</p>
+<p><b>Step 1. The spread of the noise.</b> The squares are 1, 0.36, 0.36 and 0.04. Their average is $\frac{1.76}{4} = 0.44$. The square of the average is $0.6^2 = 0.36$. The difference is 0.08, and its root is 0.283.</p>
+<p><b>Step 2. In the depth:</b> $1.6\cdot0.283 = 0.453$. So $s = 0.55\cdot0.453 = 0.249$.</p>
+<p><b>Step 3. The first corner</b> at $x = -0.148$. $e^{-0.148/0.249} = e^{-0.594} = 0.552$, and $\ln1.552 = 0.440$. Times $s$ is 0.109.</p>
+<p><b>Step 4. The second corner</b> at $x = -0.148 - 0.25 = -0.398$. $e^{-0.398/0.249} = e^{-1.598} = 0.202$, and $\ln1.202 = 0.184$. Times $s$ is 0.046.</p>
+<p><b>Step 5. The density:</b> $4\cdot(0.109 - 0.046) = 0.25$.</p>
+<p><b>Is it always so exact?</b> No. We only know the average and the spread, not the four numbers. Other columns with the same two numbers would get the same answer, whether it is right or not. But a real pixel has many more columns, and then it comes close, as in Figure 5. The average noise alone does not.</p>
+</details>
+
+<details class="worked"><summary>Two neighboring texels of level 1 have the averages 0.4 and 0.8, and both have the spread 0.15. What do you store in level 2?</summary>
+<p><b>Answer:</b> the average 0.6 and the spread 0.25.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>). Spreads add as squares: the spread inside the parts, and the spread between the parts.</p>
+<p><b>Step 1. The average:</b> $\frac{0.4 + 0.8}{2} = 0.6$.</p>
+<p><b>Step 2. Inside the parts.</b> Both have the spread 0.15, and $0.15^2 = 0.0225$.</p>
+<p><b>Step 3. Between the parts.</b> 0.4 and 0.8 are both 0.2 away from 0.6, and $0.2^2 = 0.04$.</p>
+<p><b>Step 4. Together:</b> $0.0225 + 0.04 = 0.0625$, and the root is 0.25.</p>
+<p><b>Check it the long way.</b> The average of the squares in a part is its $\sigma^2$ plus the square of its average: $0.0225 + 0.16 = 0.1825$, and $0.0225 + 0.64 = 0.6625$. Together, on average, 0.4225. Minus $0.6^2 = 0.36$ is 0.0625. The same.</p>
+<p><b>What would be wrong?</b> To average the two spreads. You would get 0.15 again and forget that the two texels are very different from each other.</p>
+</details>
+
+<details class="worked"><summary>The camera is at the distance 20. Which mip levels do you need for the coarse and the fine read, with one sample that covers the whole pixel?</summary>
+<p><b>Answer:</b> level 0.1 for the coarse read, and level 2.4 for the fine one.</p>
+<p><b>The rule</b> (<a href="#6">section 6</a>). A pixel is 0.00107 times the distance wide, a texel is 0.020, and the level is $\log_2$ of the number of texels. The fine read covers 5 times as many.</p>
+<p><b>Step 1. The pixel:</b> $0.00107\cdot20 = 0.0214$.</p>
+<p><b>Step 2. In texels:</b> $\frac{0.0214}{0.020} = 1.07$. $\log_21 = 0$, so the level is just above 0. A calculator says 0.1.</p>
+<p><b>Step 3. The fine read:</b> $5\cdot1.07 = 5.35$ texels. $2^2 = 4$ and $2^3 = 8$, so the level is between 2 and 3. It is $0.1 + 2.32 = 2.42$.</p>
+<p><b>And if the samples spread over the pixel?</b> Then each one covers half the width, and both levels are lower by exactly 1. The coarse one would be $-0.9$. We read level 0 and use $2^{-0.9} = 0.54$ of its spread.</p>
+</details>
+
+<details class="worked"><summary>You replace saturate(4 · depth) by a smooth S-curve such as smoothstep. Is the filter still needed?</summary>
+<p><b>Answer:</b> yes.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). Only a straight line does not care about the order of "formula" and "average". An S-curve is not a straight line.</p>
+<p><b>Step 1. What changes?</b> The corners are round now. So the average noise makes a slightly smaller error near them.</p>
+<p><b>Step 2. What does not change?</b> The curve still goes from 0 to 1 within a quarter of $H$. Our four columns have depths from $-0.21$ to $0.43$. That is much wider than the curve. So they are mostly at 0 or at 1, and not where their average is.</p>
+<p><b>Step 3. Try it.</b> <code>smoothstep(0, 0.25, x)</code> is $t^2(3 - 2t)$ with $t = 4x$, cut at 0 and 1. The four columns give 1, 0, $0.448^2\cdot(3 - 0.896) = 0.42$ and 0, on average 0.36. The average depth, 0.032, gives $0.128^2\cdot(3 - 0.256) = 0.04$.</p>
+<p>That is even worse than before: 0.04 instead of 0.36. What matters is how wide the curve is compared to the spread, not how round it is.</p>
+</details>
+
+<h2 id="12">12. Takeaways</h2>
+<ul>
+<li>A pixel shows the average of the finished values. If there is a corner between the texture and the picture, first the formula, then the average. Mip levels do it the other way around.</li>
+<li>In clouds, the average noise has a surface that is too sharp: too little gas outside, too much inside.</li>
+<li>Store the spread next to the average: $\sigma^2 = \text{average of }n^2 - (\text{average of }n)^2$. Spreads add as squares.</li>
+<li>A ramp is made of two corners, and the spread rounds them: $s\ln(1 + e^{x/s})$ with $s = 0.55\,\sigma$.</li>
+<li>Let every gas sample read another place in the pixel, half as wide as the pixel. Together they cover it.</li>
+<li>For a square there is an exact repair: average of $l^2$ = average² + spread².</li>
+</ul>
+
+<p class="small">References: E. Heitz, D. Nowrouzezahrai, P. Poulin and F. Neyret, "Filtering color mapped textures and surfaces", <i>Proc. Symposium on Interactive 3D Graphics and Games</i>, 129 (2013) (the average and the spread of a noise that goes through another function). W. Donnelly and A. Lauritzen, "Variance shadow maps", <i>Proc. Symposium on Interactive 3D Graphics and Games</i>, 161 (2006) (average and spread in mip levels, for soft shadows). M. Roberts, "The unreasonable effectiveness of quasirandom sequences", extremelearning.com.au (the places in the pixel).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_16_huge_black_hole.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C16 — A black hole as large as Gargantua</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="C_18_noise_on_a_ring.html" rel="next">C18 — Noise on a ring: round puffs, no copies, no seam <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/bluenoise.js"></script>
+<script src="assets/bhrender.js"></script>
+<script>
+// ---------------------------------------------------------------- the formulas of the text
+
+var C17_NOISE = [0.9, 0.5, 0.7, 0.5];
+
+function satDensity(depth) {
+  return Math.min(1, Math.max(0, 4 * depth));
+}
+
+function softCorner(x, s) {
+  return Math.max(x, 0) + s * Math.log(1 + Math.exp(-Math.abs(x) / s));
+}
+
+function softDensity(depth, s) {
+  return 4 * (softCorner(depth, s) - softCorner(depth - 0.25, s));
+}
+
+function gasGray(v) {
+  var g = Math.round(255 * Math.pow(0.02 + 0.98 * v, 1 / 2.2));
+  return [g, Math.round(g * 0.93), Math.round(g * 0.8)];
+}
+
+// ---------------------------------------------------------------- Figure 1: four columns
+
+// One column of gas from the middle of the disk (pixel y0) up to its surface. H: pixels per half thickness.
+function colGas(svg, x, w, y0, H, noise) {
+  var top = y0 - (1 + 1.6 * (noise - 0.63)) * H;
+  pnRect(svg, x, top, w, H / 4, 'url(#colFade)');
+  pnRect(svg, x, top + H / 4 - 0.8, w, y0 - top - H / 4 + 0.8, 'var(--orange)');
+}
+
+function colDraw() {
+  var svg = document.getElementById('colFig');
+  var W = pnFree(svg, 306);
+  var H = 130;
+  var y0 = 238;
+  var w = 74;
+  var x = 62;
+  var x2 = W - 4 * w - 2;
+  var names = ['1', '0', '0.45', '0'];
+  var i;
+  // from the surface to a quarter of H below it, the density rises evenly from 0 to 1
+  var fade = fgEl('linearGradient', { id: 'colFade', x1: 0, y1: 0, x2: 0, y2: 1 }, fgEl('defs', {}, svg));
+  fgEl('stop', { offset: 0, 'stop-color': 'var(--orange)', 'stop-opacity': 0 }, fade);
+  fgEl('stop', { offset: 1, 'stop-color': 'var(--orange)', 'stop-opacity': 1 }, fade);
+  pnTitle(svg, { left: 0 }, 'Four columns', 'var(--ink)');
+  pnTitle(svg, { left: x2 - 62 }, 'One column with the average noise', 'var(--ink)');
+  for (i = 0; i < 4; i++) {
+    colGas(svg, x + i * w, w - 2, y0, H, C17_NOISE[i]);
+    pnSay(svg, x + (i + 0.5) * w, y0 + 21, String(C17_NOISE[i]), 'var(--ink)', 'middle', 14);
+    pnSay(svg, x + (i + 0.5) * w, y0 + 43, names[i], 'var(--blue)', 'middle', 14);
+  }
+  colGas(svg, x2, 4 * w - 2, y0, H, 0.65);
+  pnSay(svg, x2 + 2 * w, y0 + 21, '0.65', 'var(--ink)', 'middle', 14);
+  pnSay(svg, x2 + 2 * w, y0 + 43, '0.13', 'var(--red)', 'middle', 14);
+  fgLine(svg, x - 6, y0 - H, x + 4 * w + 4, y0 - H, 'var(--blue)', 1.8, { dash: '6 4' });
+  fgLine(svg, x2 - 6, y0 - H, W, y0 - H, 'var(--blue)', 1.8, { dash: '6 4' });
+  fgLine(svg, x - 6, y0, x + 4 * w + 4, y0, 'var(--axis)', 1.4);
+  fgLine(svg, x2 - 6, y0, W, y0, 'var(--axis)', 1.4);
+  pnSay(svg, x - 12, y0 - H + 5, '*y* = *H*', 'var(--blue)', 'end', 13.5);
+  pnHint(svg, x - 12, y0 + 4, 'middle', 'end');
+  pnHint(svg, x - 12, y0 + 21, 'noise', 'end');
+  pnHint(svg, x - 12, y0 + 43, 'density', 'end', 'var(--blue)');
+  pnSay(svg, x + 2 * w, y0 + 64, 'average density 0.36', 'var(--blue)', 'middle', 14);
+}
+
+// ---------------------------------------------------------------- Figure 2: the order of line and average
+
+function ordPoints(svg, s, cut) {
+  var depths = [0.432, 0.112, -0.208];
+  var i;
+  for (i = 0; i < 3; i++) {
+    var d = cut ? satDensity(depths[i]) : 4 * depths[i];
+    fgCircle(svg, s.x(depths[i]), s.y(d), 5, { fill: 'var(--blue)' });
+  }
+}
+
+// The density with its two corners, from the depth a to the depth b.
+function rampLine(s, a, b) {
+  return [[s.x(a), s.y(0)], [s.x(0), s.y(0)], [s.x(0.25), s.y(1)], [s.x(b), s.y(1)]];
+}
+
+function lineDensity(x) {
+  return 4 * x;
+}
+
+function ordDraw() {
+  var svg = document.getElementById('ordFig');
+  var b = pnBoxes(svg, [1, 1], 210, 34);
+  var ticks = [-0.4, -0.2, 0, 0.2, 0.4];
+  var s = pnGraph(svg, b[0], 'A straight line', -0.5, 0.6, -1.2, 2, ticks, [-1, 0, 1, 2], 'depth', 'var(--ink)');
+  fgPath(svg, pnCurve(s, lineDensity, -0.3, 0.5), { stroke: 'var(--muted)', width: 2 });
+  ordPoints(svg, s, false);
+  fgCircle(svg, s.x(0.032), s.y(0.128), 7, { fill: 'var(--green)' });
+  pnNote(svg, s, 0.032, 0.128, 14, 16, '0.13, both ways', 'var(--green)', 'start', 14);
+  pnNote(svg, s, -0.208, -0.832, 12, 5, 'two columns', 'var(--blue)', 'start', 13);
+  s = pnGraph(svg, b[1], 'With saturate', -0.5, 0.6, -1.2, 2, ticks, [-1, 0, 1, 2], 'depth', 'var(--ink)');
+  fgPath(svg, rampLine(s, -0.5, 0.6), { stroke: 'var(--muted)', width: 2 });
+  fgLine(svg, s.x(0.032), s.y(0.128), s.x(0.032), s.y(0.362), 'var(--ink)', 1.4);
+  ordPoints(svg, s, true);
+  fgCircle(svg, s.x(0.032), s.y(0.362), 7, { fill: 'var(--green)' });
+  fgCircle(svg, s.x(0.032), s.y(0.128), 7, { fill: 'var(--red)' });
+  pnNote(svg, s, 0.032, 0.362, -14, -8, 'right: 0.36', 'var(--green)', 'end', 14);
+  pnNote(svg, s, 0.032, 0.128, 12, 24, 'average only: 0.13', 'var(--red)', 'start', 14);
+}
+
+// ---------------------------------------------------------------- Figure 3: the spread
+
+function sprLine(svg, W, y, values, sigma, label) {
+  var x = fgScale(0.4, 1, 150, W - 130);
+  var ticks = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
+  var seen = {};
+  var i;
+  fgLine(svg, x(0.4), y, x(1), y, 'var(--axis)', 1.4);
+  for (i = 0; i < ticks.length; i++) {
+    fgLine(svg, x(ticks[i]), y, x(ticks[i]), y + 5, 'var(--axis)', 1.2);
+    pnHint(svg, x(ticks[i]), y + 20, String(ticks[i]), 'middle');
+  }
+  if (sigma > 0) {
+    pnRect(svg, x(0.65 - sigma), y - 9, x(0.65 + sigma) - x(0.65 - sigma), 18, 'var(--orange)', 0.35);
+  }
+  fgLine(svg, x(0.65), y - 42, x(0.65), y + 9, 'var(--green)', 2.4);
+  for (i = 0; i < values.length; i++) {
+    seen[values[i]] = (seen[values[i]] || 0) + 1;
+    fgCircle(svg, x(values[i]), y - 6 - 11 * (seen[values[i]] - 1), 5, { fill: 'var(--blue)' });
+  }
+  pnSay(svg, 0, y + 5, label, 'var(--ink)', 'start', 14);
+  pnSay(svg, x(1) + 16, y + 5, 'spread ' + sigma, 'var(--orange)', 'start', 14);
+}
+
+function sprDraw() {
+  var svg = document.getElementById('sprFig');
+  var W = pnFree(svg, 186);
+  sprLine(svg, W, 58, C17_NOISE, 0.166, 'first pixel');
+  sprLine(svg, W, 148, [0.65, 0.65, 0.65, 0.65], 0, 'second pixel');
+}
+
+// ---------------------------------------------------------------- Figure 4: soft corners
+
+function cornerTenth(x) {
+  return softCorner(x, 0.1);
+}
+
+function densityPixel(x) {
+  return softDensity(x, 0.1459);
+}
+
+function sofDraw() {
+  var svg = document.getElementById('sofFig');
+  var b = pnBoxes(svg, [0.85, 1.15], 210, 34);
+  var s = pnGraph(svg, b[0], 'One corner', -0.4, 0.4, 0, 0.4, [-0.4, -0.2, 0, 0.2, 0.4], [0, 0.1, 0.2, 0.3, 0.4], '*x*', 'var(--ink)');
+  fgPath(svg, [[s.x(-0.4), s.y(0)], [s.x(0), s.y(0)], [s.x(0.4), s.y(0.4)]], { stroke: 'var(--red)', width: 2.2 });
+  fgPath(svg, pnCurve(s, cornerTenth, -0.4, 0.398), { stroke: 'var(--green)', width: 2.8 });
+  fgCircle(svg, s.x(0), s.y(0.0693), 5, { fill: 'var(--green)' });
+  pnNote(svg, s, 0, 0.0693, -10, -10, '0.069', 'var(--green)', 'end', 14);
+  s = pnGraph(svg, b[1], 'The density', -0.6, 0.8, 0, 1, [-0.4, -0.2, 0, 0.2, 0.4, 0.6], [0, 0.25, 0.5, 0.75, 1], 'depth', 'var(--ink)');
+  fgPath(svg, rampLine(s, -0.6, 0.8), { stroke: 'var(--red)', width: 2.2 });
+  fgPath(svg, pnCurve(s, densityPixel, -0.6, 0.8), { stroke: 'var(--green)', width: 2.8 });
+  fgLine(svg, s.x(0.032), s.y(0), s.x(0.032), s.y(0.36), 'var(--muted)', 1.4, { dash: '4 3' });
+  fgCircle(svg, s.x(0.032), s.y(0.128), 5.5, { fill: 'var(--red)' });
+  fgCircle(svg, s.x(0.032), s.y(0.354), 5.5, { fill: 'var(--green)' });
+  fgCircle(svg, s.x(0.032), s.y(0.362), 9, { fill: 'none', stroke: 'var(--blue)', width: 2 });
+  pnNote(svg, s, 0.032, 0.36, -16, -6, 'right: 0.36', 'var(--blue)', 'end', 14);
+  pnNote(svg, s, 0.032, 0.128, 14, 8, 'average only: 0.13', 'var(--red)', 'start', 14);
+  pnNote(svg, s, 0.19, 0.55, 14, 6, 'softer surface', 'var(--green)', 'start', 14);
+}
+
+// ---------------------------------------------------------------- Figure 5: one layer of the real noise
+
+var LAY_Z = 20;
+var lay = { width: 8, height: 1, noise: null };
+
+function layPixel(image, x, y, width, value) {
+  var c = gasGray(Math.min(1, Math.max(0, value)));
+  var i;
+  var j;
+  for (j = y; j < y + width; j++) {
+    for (i = x; i < x + width; i++) {
+      var k = (j * 64 + i) * 4;
+      image.data[k] = c[0];
+      image.data[k + 1] = c[1];
+      image.data[k + 2] = c[2];
+      image.data[k + 3] = 255;
+    }
+  }
+}
+
+function layRow(label, a, b) {
+  return '<div class="row"><span>' + label + '</span><b>' + a + '</b></div><div class="row"><span>' + b[0] + '</span><b>' + b[1] + '</b></div>';
+}
+
+function layDraw() {
+  if (!lay.noise) {
+    return;
+  }
+  var ids = ['layA', 'layB', 'layC'];
+  var ctx = [];
+  var images = [];
+  var sums = [0, 0, 0];
+  var errors = [0, 0, 0];
+  var width = lay.width;
+  var data = lay.noise.data;
+  var mean = lay.noise.mean;
+  var count = 0;
+  var i;
+  var j;
+  var x;
+  var y;
+  for (i = 0; i < 3; i++) {
+    ctx.push(document.getElementById(ids[i]).getContext('2d'));
+    images.push(ctx[i].createImageData(64, 64));
+  }
+  for (y = 0; y < 64; y += width) {
+    for (x = 0; x < 64; x += width) {
+      var sum = 0;
+      var squares = 0;
+      var gas = 0;
+      for (j = 0; j < width; j++) {
+        for (i = 0; i < width; i++) {
+          var n = data[((LAY_Z * 64 + y + j) * 64 + x + i) * 4] / 255;
+          sum += n;
+          squares += n * n;
+          gas += satDensity(1 - lay.height + 1.6 * (n - mean));
+        }
+      }
+      var area = width * width;
+      sum /= area;
+      var spread = Math.sqrt(Math.max(0, squares / area - sum * sum));
+      var depth = 1 - lay.height + 1.6 * (sum - mean);
+      var values = [gas / area, satDensity(depth), softDensity(depth, Math.max(1e-4, 0.55 * 1.6 * spread))];
+      for (i = 0; i < 3; i++) {
+        layPixel(images[i], x, y, width, values[i]);
+        sums[i] += values[i];
+        errors[i] += Math.pow(values[i] - values[0], 2);
+      }
+      count++;
+    }
+  }
+  for (i = 0; i < 3; i++) {
+    ctx[i].putImageData(images[i], 0, 0);
+  }
+  document.getElementById('layRead').innerHTML =
+    layRow('gas in the layer, right', fgFmt(sums[0] / count, 2), ['typical error of a pixel', '0']) +
+    layRow('gas with the average noise', fgFmt(sums[1] / count, 2), ['typical error of a pixel', fgFmt(Math.sqrt(errors[1] / count), 3)]) +
+    layRow('gas with the softer surface', fgFmt(sums[2] / count, 2), ['typical error of a pixel', fgFmt(Math.sqrt(errors[2] / count), 3)]);
+}
+
+function layPick(i) {
+  lay.width = Math.pow(2, i);
+  layDraw();
+}
+
+function layHeight(v) {
+  lay.height = v;
+  layDraw();
+}
+
+function layFmt(v) {
+  return Number(v).toFixed(2);
+}
+
+function layStart() {
+  lay.noise = bhNoiseData();
+  layDraw();
+}
+
+// ---------------------------------------------------------------- Figure 6: three mip levels
+
+function pyrDraw() {
+  var svg = document.getElementById('pyrFig');
+  var W = pnFree(svg, 300);
+  var rows = [[[0.9, 0], [0.5, 0], [0.7, 0], [0.5, 0]], [[0.7, 0.2], [0.6, 0.1]], [[0.65, 0.166]]];
+  var x = 74;
+  var c = (W - x - 2) / 4;
+  var j;
+  var i;
+  for (j = 0; j < 3; j++) {
+    var y = 4 + 100 * j;
+    var h = 86;
+    var w = 4 * c / rows[j].length;
+    var s = fgScale(0.4, 1, y + h - 4, y + 4);
+    pnSay(svg, x - 14, y + h / 2 + 5, 'level ' + j, 'var(--ink)', 'end', 14);
+    for (i = 0; i < rows[j].length; i++) {
+      var left = x + i * w;
+      var mean = rows[j][i][0];
+      var spread = rows[j][i][1];
+      var mid = left + w / 2;
+      pnFrame(svg, left, y, w, h, 'var(--muted)', 1.2);
+      if (spread > 0) {
+        pnRect(svg, mid - 52, s(mean + spread), 104, s(mean - spread) - s(mean + spread), 'var(--orange)', 0.4);
+      }
+      fgLine(svg, mid - 52, s(mean), mid + 52, s(mean), 'var(--green)', 2.8);
+      pnSay(svg, mid + 60, s(mean) + 5, String(mean), 'var(--green)', 'start', 14);
+      if (spread > 0) {
+        pnSay(svg, mid - 60, s(mean) + 5, '± ' + spread, 'var(--orange)', 'end', 14);
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 7: how large is a texel?
+
+// A box seen a little from the side: w to the right, h up, d to the back (drawn at 45 percent of its length).
+function texBox(svg, x, y, w, h, d, color) {
+  var dx = 0.45 * d * 0.8;
+  var dy = 0.45 * d * 0.6;
+  fgPath(svg, [[x, y], [x + w, y], [x + w, y - h], [x, y - h]], { close: true, fill: color, fillOpacity: 0.45, stroke: color, width: 1.5 });
+  fgPath(svg, [[x, y - h], [x + dx, y - h - dy], [x + w + dx, y - h - dy], [x + w, y - h]], { close: true, fill: color, fillOpacity: 0.2, stroke: color, width: 1.5 });
+  fgPath(svg, [[x + w, y], [x + w + dx, y - dy], [x + w + dx, y - h - dy], [x + w, y - h]], { close: true, fill: color, fillOpacity: 0.3, stroke: color, width: 1.5 });
+}
+
+function texDraw() {
+  var svg = document.getElementById('texFig');
+  var W = pnFree(svg, 200);
+  var u = Math.min(2900, W * 3.6);
+  var y = 136;
+  var x = 24;
+  texBox(svg, x, y, 0.0164 * u, 0.0133 * u, 0.0208 * u, 'var(--gold)');
+  pnSay(svg, x + 0.0082 * u + 6, y + 24, 'inner edge', 'var(--ink)', 'middle', 14);
+  pnHint(svg, x + 0.0082 * u + 6, y + 43, '0.016 wide', 'middle');
+  x = 0.2 * W;
+  texBox(svg, x, y, 0.0818 * u, 0.0133 * u, 0.0208 * u, 'var(--gold)');
+  pnSay(svg, x + 0.0409 * u, y + 24, 'outer edge', 'var(--ink)', 'middle', 14);
+  pnHint(svg, x + 0.0409 * u, y + 43, '0.082 wide', 'middle');
+  x = 0.59 * W;
+  texBox(svg, x, y, 0.02 * u, 0.02 * u, 0.02 * u, 'var(--green)');
+  pnSay(svg, x + 0.01 * u + 8, y + 24, 'our cube', 'var(--green)', 'middle', 14);
+  pnHint(svg, x + 0.01 * u + 8, y + 43, '0.020 wide', 'middle');
+  x = W - 0.0428 * u - 30;
+  pnRect(svg, x, y - 0.0428 * u, 0.0428 * u, 0.0428 * u, 'var(--blue)', 0.25);
+  pnFrame(svg, x, y - 0.0428 * u, 0.0428 * u, 0.0428 * u, 'var(--blue)', 1.8);
+  pnSay(svg, x + 0.0214 * u, y + 24, 'a pixel, distance 40', 'var(--blue)', 'middle', 14);
+  pnHint(svg, x + 0.0214 * u, y + 43, '0.043 wide', 'middle');
+}
+
+// ---------------------------------------------------------------- Figure 8: places in the pixel
+
+function plcPlace(i) {
+  return [(0.5 + i * 0.7548777) % 1 - 0.5, (0.5 + i * 0.5698403) % 1 - 0.5];
+}
+
+function plcDraw() {
+  var svg = document.getElementById('plcFig');
+  var W = pnFree(svg, 262);
+  var a = 200;
+  var x = 24;
+  var y = 36;
+  var cx = x + a / 2;
+  var cy = y + a / 2;
+  var i;
+  var p;
+  pnTitle(svg, { left: 0 }, 'The pixel, seen along the ray', 'var(--ink)');
+  pnFrame(svg, x, y, a, a, 'var(--ink)', 2);
+  fgEl('rect', { x: cx - 0.433 * a, y: cy - 0.433 * a, width: 0.866 * a, height: 0.866 * a, fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1.3, 'stroke-dasharray': '5 4' }, svg);
+  p = plcPlace(5);
+  pnRect(svg, cx + (0.866 * p[0] - 0.25) * a, cy - (0.866 * p[1] + 0.25) * a, a / 2, a / 2, 'var(--blue)', 0.22);
+  pnFrame(svg, cx + (0.866 * p[0] - 0.25) * a, cy - (0.866 * p[1] + 0.25) * a, a / 2, a / 2, 'var(--blue)', 1.6);
+  for (i = 0; i < 16; i++) {
+    p = plcPlace(i);
+    fgCircle(svg, cx + 0.866 * p[0] * a, cy - 0.866 * p[1] * a, 4.5, { fill: i === 5 ? 'var(--blue)' : 'var(--orange)' });
+  }
+  pnHint(svg, cx, y + a + 20, 'dashed: 0.866 of the width', 'middle');
+  // the beam from the side
+  var left = x + a + 70;
+  var h = 110;
+  pnTitle(svg, { left: left }, 'The same from the side', 'var(--ink)');
+  pnRect(svg, left, cy - h / 2, W - left, h, 'var(--blue)', 0.1);
+  fgLine(svg, left, cy - h / 2, W, cy - h / 2, 'var(--blue)', 1.5);
+  fgLine(svg, left, cy + h / 2, W, cy + h / 2, 'var(--blue)', 1.5);
+  fgArrow(svg, left, cy, W - 2, cy, 'var(--muted)', 1.6, 9);
+  var n = 16;
+  var step = (W - left - 50) / (n - 1);
+  var pts = [];
+  for (i = 0; i < n; i++) {
+    pts.push([left + 22 + i * step, cy - 0.866 * plcPlace(i)[1] * h]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--orange)', width: 1.1, opacity: 0.55 });
+  for (i = 0; i < n; i++) {
+    fgCircle(svg, pts[i][0], pts[i][1], 4.5, { fill: 'var(--orange)' });
+  }
+  pnHint(svg, W - 2, cy + h / 2 + 20, 'the ray goes this way', 'end');
+  pnSay(svg, left + 4, cy - h / 2 - 9, 'one pixel wide', 'var(--blue)', 'start', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 9: live, torn clouds
+
+var TC_EPS = 2 * Math.tan(Math.PI / 6) / 1080;
+var TC_PARAMS = {
+  integrator: 4, diskMode: 3, earlyExit: 1, skyStars: 0, noiseKind: 2, escapeR: 120, texContrast: 0, exposure: 0.3,
+  billowAmp: 4, billowMean: 0.85
+};
+var TC_NAMES = ['the average of the noise', 'the average, with a softer surface', 'softer surface, samples spread in the pixel', '64 rays per pixel'];
+var TC_SETS = [{ noiseFilter: 1, average: 1 }, { noiseFilter: 2, average: 1 }, { noiseFilter: 3, average: 1 }, { noiseFilter: 0, average: 64 }];
+var tc = { left: null, right: null, turn: 0, last: null };
+
+// The camera at the distance dist, turned toward the pixel (px, py) of a 1920 x 1080 picture.
+function tcCamera(dist, px, py) {
+  var yaw = 0.3;
+  var pitch = 0.5;
+  var back = [Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw)];
+  var right = [Math.cos(yaw), 0, -Math.sin(yaw)];
+  var up = [-Math.sin(pitch) * Math.sin(yaw), Math.cos(pitch), -Math.sin(pitch) * Math.cos(yaw)];
+  var a = (px - 960) * TC_EPS;
+  var b = (540 - py) * TC_EPS;
+  var f = [];
+  var target = [];
+  var i;
+  for (i = 0; i < 3; i++) {
+    f.push(-back[i] + a * right[i] + b * up[i]);
+  }
+  var length = Math.hypot(f[0], f[1], f[2]);
+  for (i = 0; i < 3; i++) {
+    target.push(dist * back[i] + dist * f[i] / length);
+  }
+  return {
+    yaw: Math.atan2(-f[0], -f[2]), pitch: Math.asin(-f[1] / length), dist: dist, target: target,
+    fov: 2 * Math.atan(62.5 * TC_EPS) * 180 / Math.PI, minDist: dist, maxDist: dist
+  };
+}
+
+function tcPick(i) {
+  tc.right.set(TC_SETS[i]);
+  document.getElementById('tcName').textContent = TC_NAMES[i];
+}
+
+function tcDistance(i) {
+  var cam = i === 0 ? tcCamera(40, 865, 585) : tcCamera(80, 960, 542);
+  tc.left.setCamera(cam);
+  tc.right.setCamera(cam);
+}
+
+// Turns the disk by one turn in ten seconds; the right picture copies the angle of the left one.
+function tcTick(t) {
+  if (!document.getElementById('tcMove').checked) {
+    tc.last = null;
+    return false;
+  }
+  if (tc.last !== null) {
+    tc.turn = (tc.turn + Math.min(0.1, t - tc.last) * 0.1) % 1000;
+  }
+  tc.last = t;
+  tc.left.setParams({ rotation: tc.turn });
+  tc.right.set({ rotation: tc.turn });
+  return true;
+}
+
+function tcMove() {
+  tc.left.animate(tcTick);
+}
+
+function tcMake(id) {
+  return new BHRender(document.getElementById(id), { aspect: 1.6, noise: true, maxWidth: 200, key: false, camera: tcCamera(40, 865, 585), params: TC_PARAMS });
+}
+
+function tcInit() {
+  tc.left = tcMake('tcL');
+  tc.right = tcMake('tcR');
+  document.getElementById('tcMove').addEventListener('change', tcMove);
+}
+
+// ---------------------------------------------------------------- Figure 10: time and error
+
+function resDraw() {
+  var svg = document.getElementById('resFig');
+  var b = pnBoxes(svg, [1], 230, 0)[0];
+  var s = pnGraph(svg, b, 'Error of a pixel, 0 to 255', 0, 11, 0, 35, [0, 2, 4, 6, 8, 10], [0, 10, 20, 30], 'time per frame, ms', 'var(--ink)');
+  var points = [
+    [2.4, 27.5, 'one texel', 'var(--muted)', -12, 5, 'end'],
+    [3.3, 31.7, 'average only', 'var(--red)', 12, 5, 'start'],
+    [3.5, 13.4, 'softer surface', 'var(--orange)', 12, -2, 'start'],
+    [3.5, 11.7, 'softer, and spread in the pixel', 'var(--green)', 12, 14, 'start'],
+    [9.4, 14.7, '4 rays per pixel', 'var(--blue)', 0, -13, 'middle']
+  ];
+  var i;
+  for (i = 0; i < points.length; i++) {
+    var p = points[i];
+    fgCircle(svg, s.x(p[0]), s.y(p[1]), 6, { fill: p[3] });
+    pnNote(svg, s, p[0], p[1], p[4], p[5], p[2], p[3], p[6], 14);
+  }
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('colBox'), colDraw);
+  fgOnResize(document.getElementById('ordBox'), ordDraw);
+  fgOnResize(document.getElementById('sprBox'), sprDraw);
+  fgOnResize(document.getElementById('sofBox'), sofDraw);
+  fgButtons(['layP0', 'layP1', 'layP2', 'layP3', 'layP4'], layPick, 3);
+  fgRange('layY', layFmt, layHeight);
+  setTimeout(layStart, 30);
+  fgOnResize(document.getElementById('pyrBox'), pyrDraw);
+  fgOnResize(document.getElementById('texBox'), texDraw);
+  fgOnResize(document.getElementById('plcBox'), plcDraw);
+  fgOnResize(document.getElementById('resBox'), resDraw);
+  tcInit();
+  fgButtons(['tcA', 'tcB', 'tcC', 'tcD'], tcPick, 2);
+  fgButtons(['tcN', 'tcF'], tcDistance, 0);
+  tcPick(2);
+  tcMove();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

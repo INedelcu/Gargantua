@@ -143,7 +143,7 @@ $$\delta u'' = (3u - 1)\,\delta u.$$
 <ul>
 <li><b>Far away</b>, $u$ is small, and the bracket is nearly $-1$. This is the equation $\delta u'' = -\delta u$ of straight lines.</li>
 <li><b>Inside of $r = 3$</b>, $u$ is larger than $\frac13$, and the bracket is positive. The larger the difference, the faster it grows. The rays are driven apart.</li>
-<li><b>On the photon sphere</b>, $u = \frac23$, and the bracket is exactly 1. The function whose second derivative is the function itself is $e^\phi$ (lesson <a href="A_19_integrals_and_logarithm.html">A19</a>). In half a turn, $\phi = \pi$, it grows by the factor $e^\pi = 23.1$. This is the number of lesson <a href="B_08_light_around_black_hole.html#5">B8</a>: each image of the disk is about 23 times thinner than the one before. Here is the reason.</li>
+<li><b>On the photon sphere</b>, $u = \frac23$, and the bracket is exactly 1. The function whose second derivative is the function itself is $e^\phi$ (lesson <a href="A_16_valley_and_hilltop.html#neighbors">A16</a>). In half a turn, $\phi = \pi$, it grows by the factor $e^\pi = 23.1$. This is the number of lesson <a href="B_08_light_around_black_hole.html#5">B8</a>: each image of the disk is about 23 times thinner than the one before. Here is the reason.</li>
 </ul>
 
 <figure>
@@ -152,7 +152,7 @@ $$\delta u'' = (3u - 1)\,\delta u.$$
 </figure>
 
 <div class="callout">
-<b>The connection with chapter A.</b> Lesson <a href="A_09_riemann_tensor.html#6">A9</a> had an equation for the distance between two neighbors in curved space, with the Riemann tensor in it. This is that equation, for light around a black hole. The curvature is hidden in the $3u$.
+<b>The connection with chapter A.</b> Lesson <a href="A_13_riemann_tensor.html#6">A13</a> had an equation for the distance between two neighbors in curved space, with the Riemann tensor in it. This is that equation, for light around a black hole. The curvature is hidden in the $3u$.
 </div>
 
 <h3>The start</h3>
@@ -171,7 +171,7 @@ $$-\sin\alpha\cdot\frac{1}{\sin\alpha} - \cos\alpha\cdot\frac{\cos\alpha}{\sin^2
 
 <h3>From $\delta u$ to a size</h3>
 <p>$\delta u$ is a difference of $1/r$, and we want a length. The derivative of $r = \frac1u$ is $-\frac{1}{u^2}$, so the neighbor is farther out by $\delta r = \frac{|\delta u|}{u^2}$. But this is measured along the radius, and the ray crosses the radius at some angle. The width of the pixel is measured straight across the ray, so it is shorter by the sine of this angle.</p>
-<p>Lesson C12 gave us the direction of the ray: $u$ parts around the hole, and $u'$ parts along the radius. Its length is $\sqrt{u^2 + u'^2}$. So the sine of the angle between the ray and the radius is $\frac{u}{\sqrt{u^2 + u'^2}}$, and</p>
+<p>Lesson C12 gave us the direction of the ray: $u$ parts around the hole, and $u'$ parts along the radius. (Lesson <a href="A_29_inside_a_step.html#6">A29</a> finds both for a place between two steps.) Its length is $\sqrt{u^2 + u'^2}$. So the sine of the angle between the ray and the radius is $\frac{u}{\sqrt{u^2 + u'^2}}$, and</p>
 <div class="eqbox">
 $$\text{on the sheet} = \varepsilon\;\frac{|\delta u|}{u\sqrt{u^2 + u'^2}}.$$
 </div>
@@ -217,7 +217,7 @@ $$\vect a - \frac{a_y}{d_y}\,\vect d = (0.00174,\ 0.00985,\ 0) + 0.0566\cdot(0.9
 <ul>
 <li><b>The longest side</b>, 16: level 4. Nothing flickers. But we average over 16 texels in the short direction too, where 2 would be right. Fine streaks become a blur.</li>
 <li><b>The shortest side</b>, 2: level 1. The picture is sharp, but along the long side we read only 2 of the 16 texels. It still flickers.</li>
-<li><b>Several reads along the long side</b>, each from a fine level, and then the average. This is called <b>anisotropic filtering</b>. The graphics card can do it for us (<code>SampleGrad</code> with a sampler for it). It is the best of the three, but a single read becomes up to 8 or 16 reads.</li>
+<li><b>Several reads along the long side</b>, each from a fine level, and then the average. This is called <b>anisotropic filtering</b>. The graphics card can do it for us (<code>SampleGrad</code> with a sampler for it). It is the best of the three, but a single read becomes up to 8 or 16 reads. Lesson <a href="C_18_noise_on_a_ring.html#8">C18</a> has the code.</li>
 </ul>
 
 <figure>
@@ -323,11 +323,12 @@ float DiskLuminanceFiltered(float2 uv, float3 p, float r, float3 dir)
     float b = g_DiskTex.SampleLevel(sampler_g_DiskTex, uv - shift, level);
     return 0.5 * (a + b);
 }</code></pre>
-<p>Three details:</p>
+<p>Four details:</p>
 <ul>
 <li>Why <code>0.25 * s_Spread</code>? Each read has the width of half the long side. Its middle may go up to a quarter of the side away from the center. Then it reaches exactly to the end of the patch: $\frac14 + \frac14 = \frac12$.</li>
 <li>The texture needs <b>mip maps</b> (a check box in the import settings) and the filter mode <b>Trilinear</b>, so that levels between two whole numbers are mixed.</li>
 <li>Some disks read the texture twice anyway, from two copies that turn at slightly different speeds, so that the streaks keep changing. Then give one of the two reads to each copy, and there is no additional read at all.</li>
+<li>The code takes the longer one of the two arrows as the long side. The real long side of the patch lies between the arrows and is a bit longer, but never more than 1.41 times. Lesson <a href="A_07_stretching_directions.html#5">A7</a> calculates it exactly, and its function <code>FootprintSides</code> is ready to use.</li>
 </ul>
 
 <h2 id="9">9. Does it work?</h2>
@@ -357,7 +358,7 @@ float DiskLuminanceFiltered(float2 uv, float3 p, float r, float3 dir)
 <div class="callout warn">
 <b>What it does not repair.</b> The thin ring around the shadow, and the edges of the disk and the planet. There, the problem is not the texture. The ray hits the ring, or it misses it. Only more rays help, and that is lesson <a href="C_13_smooth_edges.html">C13</a>. The two remedies work on different pixels, so you can use both.
 </div>
-<p>We also tried the same with the 3D noise of the clouds. It did not help. In the usual view the error even grew from 2.8 to 2.9. The mip level makes the clouds smoother, and a smoother cloud has its surface at another place. The average of many rough surfaces is not a smooth surface.</p>
+<p>We also tried the same with the 3D noise of the clouds. It did not help. In the usual view the error even grew from 2.8 to 2.9. The mip level makes the clouds smoother, and a smoother cloud has its surface at another place. The average of many rough surfaces is not a smooth surface. Lesson <a href="C_17_filtering_noise.html">C17</a> shows how to do it right: it stores one more number per texel and makes the surface softer.</p>
 
 <h2 id="10">10. The sky, without a second pass</h2>
 

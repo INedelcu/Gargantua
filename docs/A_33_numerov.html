@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A33 — Numerov: a method with a memory — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_32_implicit_midpoint.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A32 — When the force needs the velocity</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_34_taylor_steps.html" rel="next">A34 — Taylor steps: as many orders as you like <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Numerov: a method with a memory</h1>
+<p class="sub">RK4 takes four looks per step and then forgets all of them. If we keep the old looks, one new look per step is enough for order 4.</p>
+
+<p class="lead">You watch a car from a bridge, and you take one photo every second. After two photos you already know a lot: where the car is, how fast it is, and with a third one also whether it brakes. You do not have to get into the car and look at the pedals. The methods so far are like a photographer who throws away all photos after each step. In 1924, the Russian astronomer Boris Numerov kept them. He had to calculate the paths of comets by hand, and there each look at the forces of all planets took hours. His method needs <b>one</b> look per step and has the same order as RK4.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Taylor series</b> (<a href="A_01_vectors_and_derivatives.html#6">A1</a>): the place one step later is $x + v\,\Delta t + \frac12a\,\Delta t^2 + \frac16\dot a\,\Delta t^3 + \frac1{24}\ddot a\,\Delta t^4 + \dots$. One dot is the rate of change of $a$ in time, two dots the rate of change of that rate.</li>
+<li><b>Verlet</b> (<a href="A_24_stormer_verlet.html#2">A24</a>): one look per step, order 2.</li>
+<li><b>Light in its plane</b> (<a href="A_19_light_in_one_plane.html#5">A19</a>): $u'' = F(u) = \tfrac32u^2 - u$, with $u = r_s/r$ and the angle $\phi$ as the time. Equal steps in the angle are fine (<a href="A_26_a_better_clock.html#3">A26</a>).</li>
+<li><b>Rounding</b> (<a href="A_20_floating_point.html">A20</a>): a 32 bit number keeps about 7 digits. If you subtract two nearly equal numbers, most of these digits are lost.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> From three neighboring places and their accelerations, Numerov's rule $x_{\text{new}} - 2x + x_{\text{old}} = \frac{\Delta t^2}{12}\left(a_{\text{new}} + 10a + a_{\text{old}}\right)$ gives order 4 with one look per step; for light it leads to a quadratic equation, it needs equal steps, and it has to be written with differences to keep its digits.
+</div>
+
+<h2 id="1">1. Verlet without a velocity</h2>
+
+<p>We begin with something we know. Where is a moving thing one step later, and where was it one step ago? With the Taylor series:</p>
+$$\begin{aligned}
+x_{\text{new}} &= x + v\,\Delta t + \tfrac12a\,\Delta t^2 + \dots\\
+x_{\text{old}} &= x - v\,\Delta t + \tfrac12a\,\Delta t^2 - \dots
+\end{aligned}$$
+<p>Add both lines. The velocity is gone:</p>
+<div class="eqbox">
+$$x_{\text{new}} = 2x - x_{\text{old}} + \Delta t^2\,a.$$
+</div>
+<p>This is Verlet again, only written with two places instead of a place and a velocity. It gives the same places as kick, drift, kick.</p>
+<p>Try it with the spring, $a = -x$, and $\Delta t = 0.5$. The true places are $x_{\text{old}} = \cos0 = 1$ and $x = \cos0.5 = 0.877583$.</p>
+$$x_{\text{new}} = 2\cdot0.877583 - 1 - 0.25\cdot0.877583 = 0.755165 - 0.219396 = \mathbf{0.535769}.$$
+<p>True is $\cos1 = 0.540302$. The error is $-0.0045$.</p>
+
+<h2 id="2">2. The part that we left out</h2>
+
+<p>We left out the dots in the two lines. When we add the lines, the terms with $\Delta t$ and $\Delta t^3$ cancel, because they have different signs. The terms with $\Delta t^4$ do not:</p>
+$$x_{\text{new}} - 2x + x_{\text{old}} = \Delta t^2\,a + \tfrac{1}{12}\,\Delta t^4\,\ddot a.$$
+<p>So Verlet's error comes from $\ddot a$, from how the acceleration <b>curves</b> in time. We do not know $\ddot a$. But we have three looks at $a$, and from three neighbors we can read off the curving:</p>
+$$\ddot a \approx \frac{a_{\text{new}} - 2a + a_{\text{old}}}{\Delta t^2}.$$
+<p>This is the same formula as in section 1, only for $a$ in place of $x$. Try it with the spring. There $a = -x$, so the three accelerations are $-1$, $-0.877583$ and $-0.540302$:</p>
+$$\ddot a \approx \frac{-0.540302 + 1.755165 - 1}{0.25} = \frac{0.214863}{0.25} = 0.859.$$
+<p>(The true value in the middle is 0.878.) What we left out is then $\frac1{12}\cdot0.5^4\cdot0.859 = 0.0045$. This is just the error that Verlet had in section 1!</p>
+<p>Now put the formula for $\ddot a$ into the line above. The $\Delta t^2$ cancels:</p>
+$$x_{\text{new}} - 2x + x_{\text{old}} = \Delta t^2\,a + \tfrac{\Delta t^2}{12}\left(a_{\text{new}} - 2a + a_{\text{old}}\right).$$
+<p>We have $a$ once fully, which is $\frac{12}{12}$, and minus $\frac{2}{12}$ of it. This leaves $\frac{10}{12}$:</p>
+<div class="eqbox">
+$$x_{\text{new}} - 2x + x_{\text{old}} = \frac{\Delta t^2}{12}\left(a_{\text{new}} + 10\,a + a_{\text{old}}\right).$$
+</div>
+<p>This is <b>Numerov's rule</b>. The three weights 1, 10 and 1 add up to 12. So Verlet's rule is the same, but with all twelve parts on the look in the middle.</p>
+
+<figure>
+<div class="svgfig" id="wgtBox"><svg id="wgtFig" role="img" aria-label="Left: how the methods use their looks over three steps. RK4 takes four new looks per step, Numerov one. Right: the weights of the three looks, 0, 12, 0 for Verlet and 1, 10, 1 for Numerov."></svg></div>
+<figcaption>Figure 1. Left: the looks for three steps. RK4 takes 12, Numerov takes 3 new ones and uses each of them in three steps. Right: how much the old, the middle and the new look count, in twelfths.</figcaption>
+</figure>
+
+<h2 id="3">3. The new place on both sides</h2>
+
+<p>There is a catch. To find $x_{\text{new}}$, we need $a_{\text{new}}$. But this is the acceleration at the place that we are looking for. The unknown is on both sides.</p>
+<p>For the spring this is no problem, because $a_{\text{new}} = -x_{\text{new}}$. With $\Delta t = 0.5$ we have $\frac{\Delta t^2}{12} = \frac{0.25}{12} = \frac1{48}$:</p>
+<ol>
+<li><b>Put in the numbers:</b> $x_{\text{new}} - 1.755165 + 1 = \frac1{48}\left(-x_{\text{new}} - 8.775826 - 1\right)$.</li>
+<li><b>Bring $x_{\text{new}}$ to the left:</b> $x_{\text{new}}\left(1 + \frac1{48}\right) = 0.755165 - 0.203663 = 0.551502$.</li>
+<li><b>Divide:</b> $x_{\text{new}} = \frac{0.551502}{1.020833} = \mathbf{0.540247}$.</li>
+</ol>
+<p>True is 0.540302. The error is 0.00006, and with Verlet it was 0.0045. This is 80 times better, and we have not taken any extra look.</p>
+
+<figure>
+<div class="svgfig" id="sprBox"><svg id="sprFig" role="img" aria-label="Left: three places on the cosine curve, at times 0, 0.5 and 1. Right: the end enlarged, Verlet at 0.53577, Numerov at 0.54025, true 0.54030."></svg></div>
+<figcaption>Figure 2. Left: two known places of the spring (black) and the new one. Right: the end, enlarged. On this scale, Numerov (purple) can hardly be told from the true place (dashed).</figcaption>
+</figure>
+
+<p>With smaller steps, up to $t = 1$:</p>
+<div class="tablewrap"><table>
+<tr><th>Step $\Delta t$</th><th>0.5</th><th>0.25</th><th>0.125</th><th>0.0625</th></tr>
+<tr><td>Verlet, two places</td><td>0.0045</td><td>0.0017</td><td>0.00048</td><td>0.00013</td></tr>
+<tr><td>Numerov</td><td>0.000055</td><td>0.0000052</td><td>0.00000038</td><td>0.00000003</td></tr>
+</table></div>
+<p>From left to right, Numerov's error gets about 11, 14 and 15 times smaller. This goes toward 16, so the order is 4.</p>
+
+<h2 id="4">4. Light: solve a quadratic equation</h2>
+
+<p>For light, $F(u) = \frac32u^2 - u$ and the angle is the time. We write $q = \frac{\Delta\phi^2}{12}$. Numerov's rule is then</p>
+$$u_{\text{new}} = \underbrace{2u - u_{\text{old}} + q\left(10\,F(u) + F(u_{\text{old}})\right)}_{R,\ \text{all known}} + \;q\left(\tfrac32\,u_{\text{new}}^2 - u_{\text{new}}\right).$$
+<p>Here is an example with numbers. A ray was at $u_{\text{old}} = 0.1$ and is now at $u = 0.2$. The step is $\Delta\phi = 0.3$.</p>
+<ol>
+<li>$q = \frac{0.09}{12} = 0.0075$.</li>
+<li><b>The two old looks:</b> $F(0.1) = 0.015 - 0.1 = -0.085$ and $F(0.2) = 0.06 - 0.2 = -0.14$.</li>
+<li><b>What is known:</b> $R = 0.4 - 0.1 + 0.0075\,(-1.4 - 0.085) = 0.3 - 0.0111375 = 0.2888625$.</li>
+</ol>
+<p>So we look for the number $u_{\text{new}}$ with $u_{\text{new}} = 0.2888625 + 0.0075\left(\frac32u_{\text{new}}^2 - u_{\text{new}}\right)$. The last part is small. This is an equation with a square in it, and such equations can be solved exactly:</p>
+<div class="eqbox">
+$$u_{\text{new}} = \frac{2R}{B + \sqrt{B^2 - 6qR}}\qquad\text{with}\quad B = 1 + q.$$
+</div>
+<ol start="4">
+<li>$B = 1.0075$, and $B^2 - 6qR = 1.0150563 - 0.0129988 = 1.0020575$. The root is $1.0010282$.</li>
+<li>$u_{\text{new}} = \frac{0.577725}{1.0075 + 1.0010282} = \mathbf{0.287636}$.</li>
+</ol>
+<p>The true value is 0.287637. Verlet gets 0.287400.</p>
+
+<figure>
+<div class="svgfig" id="quaBox"><svg id="quaFig" role="img" aria-label="Left: the known points of the ray, u equal 0.1 and 0.2, and the new point 0.2876 on the true curve. Right: the left and the right side of the equation as two lines that cross at 0.287636."></svg></div>
+<figcaption>Figure 3. Left: the two known points (black) and the new one (purple) on the true curve. Right: the equation as a picture, much enlarged. One line is $u_{\text{new}}$ itself, and the other is the right side. The solution is where they cross.</figcaption>
+</figure>
+
+<details class="worked"><summary>Where does the solution formula come from?</summary>
+<p><b>Step 1.</b> Bring everything to one side: $\frac32q\,x^2 - (1 + q)\,x + R = 0$. We write $x$ for $u_{\text{new}}$ and $B$ for $1 + q$.</p>
+<p><b>Step 2.</b> The well-known formula for $\alpha x^2 + \beta x + \gamma = 0$ is $x = \frac{-\beta\pm\sqrt{\beta^2 - 4\alpha\gamma}}{2\alpha}$. Here $\alpha = \frac32q$, $\beta = -B$ and $\gamma = R$. So</p>
+$$x = \frac{B \pm \sqrt{B^2 - 6qR}}{3q}.$$
+<p><b>Step 3.</b> Which sign? For a small step, $q$ is nearly 0. With the plus sign, $x$ would be about $\frac{2}{3q}$, which is huge. That is wrong, so we take the minus sign.</p>
+<p><b>Step 4.</b> With the minus sign, the numerator is the difference of two numbers that are nearly equal: $1.0075 - 1.0010282$. In 32 bit this costs digits (lesson A20). The trick: multiply the numerator and the denominator by $B + \sqrt{\dots}$. The numerator becomes $B^2 - (B^2 - 6qR) = 6qR$. Then</p>
+$$x = \frac{6qR}{3q\left(B + \sqrt{B^2 - 6qR}\right)} = \frac{2R}{B + \sqrt{B^2 - 6qR}}.$$
+<p>Now there is only a sum in the denominator, and no digits are lost.</p>
+</details>
+
+<h2 id="5">5. Three things to take care of</h2>
+
+<p><b>The start.</b> The rule needs two places, but at the camera we have only one place and a direction. So the first step has to be done with another method. It must be a good one, for example Nyström or Chin (lessons A30 and A31), because its error stays in the ray forever.</p>
+<p><b>Equal steps only.</b> The rule was made for three places with the same distance in time. If you want to change the step size, you have to start again. In the plane of the ray this does not matter, since equal steps in the angle are fine there. With steps in space that depend on the distance, as in lesson C3, Numerov does not work.</p>
+<p><b>The velocity.</b> The method does not know it. When we need the direction of the ray, we get it from the formula of lesson <a href="A_19_light_in_one_plane.html#4">A19</a>, which holds everywhere on the ray:</p>
+$$(u')^2 = \frac1{b^2} - u^2 + u^3.$$
+<p>The right side is known, and the sign of $u'$ is the sign of $u_{\text{new}} - u$: plus on the way in, minus on the way out.</p>
+
+<h2 id="6">6. Keep the difference, not the places</h2>
+
+<p>There is a trap for the graphics card. The rule contains $2u - u_{\text{old}}$. With small steps, these two places are nearly equal, and all that matters is their small difference.</p>
+<p>Take a calculator that keeps three digits. The ray was at 0.200 and moves to 0.287636. The step is the difference, $0.087636$.</p>
+<ul>
+<li><b>Store the places:</b> 0.287636 becomes 0.288. The difference is $0.288 - 0.200 = 0.088$. Its error is 0.00036.</li>
+<li><b>Store the difference:</b> 0.087636 becomes 0.0876. Its error is 0.00004. That is 10 times less.</li>
+</ul>
+<p>And the next step starts with this difference. So an error in it is made again in every following step. The smaller the steps, the smaller the differences, and the worse it gets.</p>
+<p>The solution: we keep $D = u - u_{\text{old}}$ as our second number, and calculate the next difference $D_{\text{new}}$ directly. Only then we add it to $u$. The equation stays quadratic. It looks a bit different, because $F(u + D)$ has to be written out:</p>
+<div class="eqbox">
+$$D_{\text{new}} = \frac{2R}{B + \sqrt{B^2 - 6qR}},\qquad R = D + q\left(11\,F(u) + F(u_{\text{old}})\right),\quad B = 1 + q - 3qu.$$
+</div>
+<p>With the example: $R = 0.1 + 0.0075\,(-1.54 - 0.085) = 0.0878125$ and $B = 1.0075 - 0.0045 = 1.003$. The root is $\sqrt{1.006009 - 0.0039516} = 1.0010282$. So $D_{\text{new}} = \frac{0.175625}{2.0040282} = 0.087636$, and $u_{\text{new}} = 0.287636$ as before.</p>
+
+<details class="worked"><summary>How do we get the new $R$ and $B$?</summary>
+<p><b>Step 1.</b> Put $u + D$ into $F$: $\;\frac32(u + D)^2 - (u + D) = \frac32u^2 - u + 3uD - D + \frac32D^2 = F(u) + (3u - 1)\,D + \frac32D^2$.</p>
+<p><b>Step 2.</b> Numerov's rule with differences is $D_{\text{new}} = D + q\left(F(u + D_{\text{new}}) + 10F(u) + F(u_{\text{old}})\right)$.</p>
+<p><b>Step 3.</b> Put step 1 into it. $F(u)$ is now there 11 times: $D_{\text{new}} = \underbrace{D + q\left(11F(u) + F(u_{\text{old}})\right)}_{R} + q(3u - 1)\,D_{\text{new}} + \frac32q\,D_{\text{new}}^2$.</p>
+<p><b>Step 4.</b> Sort it: $\frac32q\,D_{\text{new}}^2 - (1 + q - 3qu)\,D_{\text{new}} + R = 0$. This is the same quadratic equation as before, with the new $B$ and $R$.</p>
+</details>
+
+<p>We measured both versions on the RTX 5070, for a full picture with a black hole:</p>
+
+<figure>
+<div class="svgfig" id="fltBox"><svg id="fltFig" role="img" aria-label="The error in pixels against the step size, for the version with places and the version with differences. With places, the error grows again below a step of 0.2."></svg></div>
+<figcaption>Figure 4. The error of the middle pixel for different steps, measured in 32 bit on the graphics card. Both formulas are the same mathematics. But with stored places (red), steps below 0.2 make the picture <b>worse</b> again.</figcaption>
+</figure>
+
+<h2 id="7">7. Against the others</h2>
+
+<figure>
+<div class="svgfig" id="nraBox"><svg id="nraFig" role="img" aria-label="Left: a light ray around a black hole with the points of Verlet, RK4, Chin and Numerov for the same number of looks. Right: their errors against the number of looks."></svg></div>
+<div class="ctl">
+  <label>impact parameter $b/r_s$ <input id="nraB" type="range" min="2.605" max="8" step="0.005" value="3"> <b id="nraBOut"></b></label>
+  <label>looks per ray <input id="nraN" type="range" min="1" max="16" step="1" value="2"> <b id="nraNOut"></b></label>
+</div>
+<div class="panel" id="nraRead"></div>
+<div class="legend">
+  <span><i class="swatch dash" style="border-color:var(--ink)"></i> true path</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> Verlet</span>
+  <span><i class="swatch" style="border-color:var(--blue)"></i> RK4</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> Chin</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> Numerov</span>
+</div>
+<figcaption>Figure 5. One ray from a camera at $r = 11$, with the same number of looks for all. Calculated in 64 bit. The first step of Numerov is done with a Taylor series.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>With 24 looks and $b = 3$, Numerov takes 24 small steps and RK4 only 6 large ones. Numerov is off by 0.007 pixels and RK4 by 0.38.</li>
+<li>For $b = 8$, Numerov is ahead of all others by a factor of more than 100.</li>
+</ol>
+<p>Per look, Numerov is the best method so far. But on a graphics card, a look at $\frac32u^2 - u$ is nearly free, and the square root in each step is not. So here is the comparison in time:</p>
+<div class="tablewrap"><table>
+<tr><th>Method</th><th>Step</th><th>Error, middle pixel</th><th>Error, worst 1%</th><th>Time</th></tr>
+<tr><td>Numerov</td><td>0.4</td><td>0.025 pixels</td><td>0.40 pixels</td><td>0.050 ms</td></tr>
+<tr><td>Chin</td><td>0.4</td><td>0.025 pixels</td><td>0.055 pixels</td><td>0.046 ms</td></tr>
+<tr><td>Numerov</td><td>0.2</td><td>0.0014 pixels</td><td>0.0082 pixels</td><td>0.081 ms</td></tr>
+<tr><td>Chin</td><td>0.2</td><td>0.0017 pixels</td><td>0.0043 pixels</td><td>0.073 ms</td></tr>
+<tr><td>RK4</td><td>0.2</td><td>0.017 pixels</td><td>0.020 pixels</td><td>0.110 ms</td></tr>
+</table></div>
+<p>Numerov beats RK4 clearly, and it is about equal to Chin. It really shines when a look is <b>expensive</b>. That was so for Numerov's comets. Today it is so in quantum mechanics, where his method is a standard tool for the waves of electrons in atoms.</p>
+<p>There are other methods with a memory. The best known are from John Couch Adams, who used them before 1883. They keep the last few accelerations, draw a smooth curve through them and continue it a bit into the future. For our ray with $b = 3$ and 64 steps, the one with four looks in memory (order 4) has an error of $1.6\cdot10^{-6}$ radians. Numerov's is 40 times smaller, because it also uses the new look.</p>
+
+<h2 id="8">8. The code</h2>
+<div class="codefile">NumerovStep.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// The memory of a ray: u = r_s / r, the last difference of u, and the pulls here and one step ago.
+struct NumerovRay
+{
+    float u;
+    float difference;
+    float pull;
+    float pullOld;
+};
+
+float OrbitAcceleration(float u)
+{
+    return u * (1.5 * u - 1.0);
+}
+
+// The first step is done by Nystrom's method (lesson A30), which knows the velocity w = du/dphi.
+NumerovRay NumerovStart(float u, float w, float stepPhi)
+{
+    NumerovRay ray;
+    ray.pullOld = OrbitAcceleration(u);
+    float d2 = stepPhi * stepPhi;
+    float middle = OrbitAcceleration(u + 0.5 * stepPhi * w + 0.125 * d2 * ray.pullOld);
+    ray.difference = stepPhi * w + d2 / 6.0 * (ray.pullOld + 2.0 * middle);
+    ray.u = u + ray.difference;
+    ray.pull = OrbitAcceleration(ray.u);
+    return ray;
+}
+
+// One step. A single new look, and a quadratic equation for the new difference.
+void NumerovStep(inout NumerovRay ray, float stepPhi)
+{
+    float q = stepPhi * stepPhi / 12.0;
+    float R = ray.difference + q * (11.0 * ray.pull + ray.pullOld);
+    float B = 1.0 + q - 3.0 * q * ray.u;
+    ray.difference = 2.0 * R / (B + sqrt(max(B * B - 6.0 * q * R, 0.0)));
+    ray.u += ray.difference;
+    ray.pullOld = ray.pull;
+    ray.pull = OrbitAcceleration(ray.u);
+}
+
+// du/dphi of the ray, from the formula of lesson A19. rayLevel is 1 / b^2.
+float NumerovVelocity(NumerovRay ray, float rayLevel)
+{
+    float square = rayLevel + ray.u * ray.u * (ray.u - 1.0);
+    return sign(ray.difference) * sqrt(max(square, 0.0));
+}
+</code></pre>
+<p>The <code>max</code> under the first root is for rays that fall in: with a large step close to the hole, there may be no solution. Then the ray is lost anyway.</p>
+
+<h2 id="9">9. Check yourself</h2>
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>A stone falls with $a = -10$. It was at 0 and is now at $-5$, with $\Delta t = 1$. Where is it next?</summary>
+<p><b>Answer:</b> at $-20$.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): $x_{\text{new}} = 2x - x_{\text{old}} + \frac{\Delta t^2}{12}\left(a_{\text{new}} + 10a + a_{\text{old}}\right)$.</p>
+<p><b>Step 1.</b> All three accelerations are $-10$. So the last part is $\frac1{12}\,(-10 - 100 - 10) = -10$.</p>
+<p><b>Step 2.</b> $2\cdot(-5) - 0 - 10 = -20$.</p>
+<p><b>Check:</b> it started at rest at 0, and after 2 seconds it is at $-\frac12\cdot10\cdot4 = -20$. It fits.</p>
+</details>
+
+<details class="worked"><summary>Why do we not have to guess the new place first, as many programs do?</summary>
+<p><b>Answer:</b> because the force of our problem is so simple that the equation can be solved.</p>
+<p>(<a href="#4">Section 4</a>) For the spring, the unknown is there only once, and for light also as a square. For a more complicated force, one would guess $x_{\text{new}}$ with Verlet, calculate $a_{\text{new}}$ there, put it into the rule, and repeat this once or twice. But then a step costs two or three looks.</p>
+</details>
+
+<details class="worked"><summary>A ray comes from far away: $u_{\text{old}} = 0$, $u = 0.1$, $\Delta\phi = 0.2$. What is the next $u$?</summary>
+<p><b>Answer:</b> 0.19670.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>).</p>
+<p><b>Step 1.</b> $q = \frac{0.04}{12} = 0.0033333$, $F(0) = 0$ and $F(0.1) = -0.085$.</p>
+<p><b>Step 2.</b> $R = 0.2 - 0 + 0.0033333\cdot(-0.85) = 0.1971667$.</p>
+<p><b>Step 3.</b> $B = 1.0033333$, and $B^2 - 6qR = 1.0066778 - 0.0039433 = 1.0027344$. The root is $1.0013663$.</p>
+<p><b>Step 4.</b> $u_{\text{new}} = \frac{0.3943333}{2.0046996} = 0.19670$.</p>
+</details>
+
+<details class="worked"><summary>In figure 4, why is the red line worse for small steps, although both are the same formula?</summary>
+<p><b>Answer:</b> because of the rounding.</p>
+<p>(<a href="#6">Section 6</a>) A smaller step makes a smaller difference between neighbors. But the rounding error of the places stays the same. So the difference has fewer good digits. And there are more steps to collect the errors.</p>
+</details>
+
+<h2 id="10">10. Takeaways</h2>
+<ul>
+<li>Verlet can be written without a velocity: $x_{\text{new}} = 2x - x_{\text{old}} + \Delta t^2a$.</li>
+<li><b>Numerov's rule</b> spreads the acceleration over three neighbors, with the weights 1, 10, 1. This gives order 4 with one look per step.</li>
+<li>The new place is on both sides. For light this is a quadratic equation, which we can solve.</li>
+<li>It needs a different first step, equal steps, and a stored <b>difference</b> in place of two places.</li>
+<li>On the graphics card it is faster than RK4 for the same accuracy, and about as good as Chin's method. It is the best choice when a look is expensive.</li>
+</ul>
+
+<p class="small">References: B. V. Noumerov, "A method of extrapolation of perturbations", <i>Monthly Notices of the Royal Astronomical Society</i> 84, 592 (1924). B. Numerov, "Note on the numerical integration of $\dd^2x/\dd t^2 = f(x,t)$", <i>Astronomische Nachrichten</i> 230, 359 (1927). E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I</i>, 2nd ed., Springer (1993), chapter III. The times and errors were measured for this lesson.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_32_implicit_midpoint.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A32 — When the force needs the velocity</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_34_taylor_steps.html" rel="next">A34 — Taylor steps: as many orders as you like <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/integrators.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: the looks and their weights
+
+function wgtDraw() {
+  var svg = document.getElementById('wgtFig');
+  var W = pnFree(svg, 250);
+  var x0 = 84;
+  var u = (W * 0.52 - x0 - 10) / 3;
+  var i;
+  var j;
+  pnSay(svg, x0, 17, 'The looks of three steps', 'var(--ink)', 'start', 14.5);
+  var at = [0.05, 0.42, 0.58, 0.95];
+  pnSay(svg, 0, 72, 'RK4', 'var(--blue)');
+  pnSay(svg, 0, 162, 'Numerov', 'var(--purple)');
+  fgLine(svg, x0, 67, x0 + 3 * u, 67, 'var(--muted)', 1.6);
+  fgLine(svg, x0, 157, x0 + 3 * u, 157, 'var(--muted)', 1.6);
+  for (i = 0; i <= 3; i++) {
+    fgLine(svg, x0 + i * u, 53, x0 + i * u, 81, 'var(--faint)', 1.6);
+    fgLine(svg, x0 + i * u, 143, x0 + i * u, 171, 'var(--faint)', 1.6);
+  }
+  for (i = 0; i < 3; i++) {
+    for (j = 0; j < 4; j++) {
+      fgCircle(svg, x0 + (i + at[j]) * u, 67, 5, { fill: 'var(--blue)' });
+    }
+    pnHint(svg, x0 + (i + 0.5) * u, 101, '4 new', 'middle');
+    fgCircle(svg, x0 + (i + 1) * u, 157, 6, { fill: 'var(--purple)' });
+    pnHint(svg, x0 + (i + 0.5) * u, 191, '1 new', 'middle');
+  }
+  fgCircle(svg, x0, 157, 6, { fill: 'none', stroke: 'var(--purple)', width: 2 });
+  pnHint(svg, x0, 224, 'the open circle is an old look');
+  var bx = W * 0.60;
+  pnSay(svg, bx, 17, 'The weights, in twelfths', 'var(--ink)', 'start', 14.5);
+  var sets = [['Verlet', [0, 12, 0], 'var(--green)'], ['Numerov', [1, 10, 1], 'var(--purple)']];
+  var names = ['old', 'middle', 'new'];
+  for (i = 0; i < 2; i++) {
+    var gx = bx + i * W * 0.21;
+    for (j = 0; j < 3; j++) {
+      var bh = sets[i][1][j] * 11.5;
+      pnRect(svg, gx + j * 44, 190 - bh, 34, bh, sets[i][2], 0.45);
+      pnSay(svg, gx + j * 44 + 17, 190 - bh - 8, String(sets[i][1][j]), sets[i][2], 'middle', 14);
+      pnHint(svg, gx + j * 44 + 17, 208, names[j], 'middle');
+    }
+    fgLine(svg, gx - 4, 190, gx + 126, 190, 'var(--axis)', 1.6);
+    pnSay(svg, gx + 61, 234, sets[i][0], sets[i][2], 'middle');
+  }
+}
+
+// ---------------------------------------------------------------- Figure 2: the spring
+
+function sprDraw() {
+  var svg = document.getElementById('sprFig');
+  var W = pnFree(svg, 320);
+  var box = { x: 44, y: 36, w: W * 0.52 - 60, h: 234, left: 0 };
+  var s = pnGraph(svg, box, 'The place of the spring', 0, 1.05, 0.45, 1.04, [0, 0.5, 1], [0.5, 0.75, 1], '*t*');
+  fgPath(svg, pnCurve(s, Math.cos, 0, 1.05), { stroke: 'var(--ink)', width: 2, dash: '6 5' });
+  fgCircle(svg, s.x(0), s.y(1), 5.5, { fill: 'var(--ink)' });
+  fgCircle(svg, s.x(0.5), s.y(0.877583), 5.5, { fill: 'var(--ink)' });
+  fgCircle(svg, s.x(1), s.y(0.535769), 5.5, { fill: 'var(--green)' });
+  fgCircle(svg, s.x(1), s.y(0.540247), 5.5, { fill: 'var(--purple)' });
+  pnNote(svg, s, 0, 1, 10, 22, 'old: 1', 'var(--ink)');
+  pnNote(svg, s, 0.5, 0.877583, 8, -10, 'now: 0.8776', 'var(--ink)');
+  pnNote(svg, s, 1, 0.54, -12, 14, 'new', 'var(--purple)', 'end');
+  var x0 = W * 0.6;
+  function yy(v) {
+    return 262 - (v - 0.5352) / 0.0056 * 210;
+  }
+  pnSay(svg, x0 - 10, 17, 'The new place, enlarged', 'var(--ink)', 'start', 14.5);
+  fgLine(svg, x0, yy(0.535769), x0 + 80, yy(0.535769), 'var(--green)', 3);
+  fgLine(svg, x0, yy(0.540302), x0 + 80, yy(0.540302), 'var(--ink)', 2.4, { dash: '6 5' });
+  fgLine(svg, x0, yy(0.540247), x0 + 80, yy(0.540247), 'var(--purple)', 3);
+  pnSay(svg, x0 + 92, yy(0.535769) + 5, 'Verlet: 0.53577', 'var(--green)', 'start', 13.5);
+  pnSay(svg, x0 + 92, yy(0.540302) - 6, 'true: 0.54030', 'var(--ink)', 'start', 13.5);
+  pnSay(svg, x0 + 92, yy(0.540247) + 16, 'Numerov: 0.54025', 'var(--purple)', 'start', 13.5);
+  pnSpan(svg, x0 + 40, yy(0.535769) - 4, x0 + 40, yy(0.540247) + 4, 'var(--red)', 2);
+  pnSay(svg, x0 + 50, yy(0.538), '0.0045', 'var(--red)', 'start', 13);
+}
+
+// ---------------------------------------------------------------- Figure 3: the quadratic equation
+
+function quaU(phi) {
+  return inTrue(quaStart, phi).u;
+}
+
+function quaLeft(x) {
+  return x;
+}
+
+function quaRight(x) {
+  return 0.2888625 + 0.0075 * (1.5 * x * x - x);
+}
+
+// the ray through u = 0.1 at the angle 0 and u = 0.2 at 0.3
+var quaStart = { u: 0.1, w: 0, E: 0 };
+
+function quaFind() {
+  var lo = 0;
+  var hi = 1;
+  var i;
+  for (i = 0; i < 50; i++) {
+    var w = 0.5 * (lo + hi);
+    quaStart = { u: 0.1, w: w, E: w * w + 0.01 - 0.001 };
+    if (quaU(0.3) > 0.2) {
+      hi = w;
+    } else {
+      lo = w;
+    }
+  }
+}
+
+function quaDraw() {
+  var svg = document.getElementById('quaFig');
+  var W = pnFree(svg, 320);
+  var box = { x: 44, y: 36, w: W * 0.5 - 70, h: 234, left: 0 };
+  var s = pnGraph(svg, box, '*u* against the angle', 0, 0.65, 0.05, 0.32, [0, 0.3, 0.6], [0.1, 0.2, 0.3], 'angle');
+  fgPath(svg, pnCurve(s, quaU, 0, 0.65), { stroke: 'var(--ink)', width: 2, dash: '6 5' });
+  fgCircle(svg, s.x(0), s.y(0.1), 5.5, { fill: 'var(--ink)' });
+  fgCircle(svg, s.x(0.3), s.y(0.2), 5.5, { fill: 'var(--ink)' });
+  fgCircle(svg, s.x(0.6), s.y(0.287636), 6, { fill: 'var(--purple)' });
+  pnNote(svg, s, 0, 0.1, 12, 16, '0.1', 'var(--ink)');
+  pnNote(svg, s, 0.3, 0.2, 10, 18, '0.2', 'var(--ink)');
+  pnNote(svg, s, 0.6, 0.287636, -8, -12, '0.28764', 'var(--purple)', 'end');
+  var b2 = { x: W * 0.5 + 64, y: 36, w: W * 0.5 - 90, h: 234, left: W * 0.5 + 10 };
+  var t = pnGraph(svg, b2, 'Both sides of the equation', 0.2866, 0.2886, 0.2866, 0.2886, [0.287, 0.288], [0.287, 0.288], 'new *u*');
+  fgPath(svg, pnCurve(t, quaLeft, 0.2866, 0.2886), { stroke: 'var(--blue)', width: 2.4 });
+  fgPath(svg, pnCurve(t, quaRight, 0.2866, 0.2886), { stroke: 'var(--orange)', width: 2.4 });
+  fgCircle(svg, t.x(0.287636), t.y(0.287636), 6, { fill: 'var(--purple)' });
+  pnNote(svg, t, 0.2882, 0.2882, -10, -6, 'left side', 'var(--blue)', 'end');
+  pnNote(svg, t, 0.28672, 0.287636, 0, -12, 'right side', 'var(--orange)');
+  pnNote(svg, t, 0.287636, 0.287636, 10, 24, '0.287636', 'var(--purple)');
+}
+
+// ---------------------------------------------------------------- Figure 4: places or differences
+
+function fltDraw() {
+  var svg = document.getElementById('fltFig');
+  var W = pnFree(svg, 340);
+  var box = { x: 60, y: 36, w: W - 90, h: 252 };
+  var g = inLogGraph(svg, box, {
+    x0: 0.02, x1: 0.5, y0: 5e-5, y1: 0.2, xTicks: [0.025, 0.05, 0.1, 0.2, 0.4], yTicks: [1e-4, 1e-3, 1e-2, 1e-1],
+    xFmt: String, xLabel: 'step in the angle (smaller steps to the left)', yLabel: 'error of the middle pixel, in pixels'
+  });
+  inLogLine(svg, g, [[0.025, 0.0185], [0.05, 0.0461], [0.1, 0.0151], [0.2, 2.5e-3], [0.4, 0.0249]], 'var(--red)', { text: 'stored places', at: 1, dx: 14, dy: -6, anchor: 'start' });
+  inLogLine(svg, g, [[0.025, 2.3e-4], [0.05, 2.7e-4], [0.1, 1.6e-4], [0.2, 1.4e-3], [0.4, 0.025]], 'var(--purple)', { text: 'stored difference', at: 1, dx: 0, dy: 24, anchor: 'middle' });
+}
+
+// ---------------------------------------------------------------- Figure 5: light with four methods
+
+var NRA = [['verlet', 'var(--green)', 12], ['rk4', 'var(--blue)', 3], ['chin', 'var(--red)', 6], ['numerov', 'var(--purple)', 12]];
+
+function nraFmtB(v) {
+  return v.toFixed(2);
+}
+
+function nraFmtN(v) {
+  return String(12 * v);
+}
+
+function nraDraw() {
+  inDuel('nra', NRA);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  quaFind();
+  fgOnResize(document.getElementById('wgtBox'), wgtDraw);
+  fgOnResize(document.getElementById('sprBox'), sprDraw);
+  fgOnResize(document.getElementById('quaBox'), quaDraw);
+  fgOnResize(document.getElementById('fltBox'), fltDraw);
+  fgRange('nraB', nraFmtB, nraDraw);
+  fgRange('nraN', nraFmtN, nraDraw);
+  fgOnResize(document.getElementById('nraBox'), nraDraw);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

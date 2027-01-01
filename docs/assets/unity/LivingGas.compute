@@ -1,0 +1,405 @@
+// Living gas, part 2: the simulation. The order of the kernels is in LivingGas.cs.
+#pragma kernel FillGas
+#pragma kernel BakePuffs
+#pragma kernel CarryWhirls
+#pragma kernel FindPiles
+#pragma kernel SweepPressure
+#pragma kernel PushWhirls
+#pragma kernel FillWhirls
+#pragma kernel MoveGas
+#pragma kernel CarryPlaces
+#pragma kernel TurnRings
+
+#include "LivingGas.hlsl"
+
+#define kGasLife 0.5                 // how long a puff of new gas lives, in turns
+#define kGasContrast 0.55
+#define kGasMemory 0.5               // how long the grid keeps its gas, in turns
+#define kStir 0.05                   // how strongly the spoon stirs
+#define kRub 1.0
+#define kBrake 0.1
+
+float g_GasStep;
+RWTexture2D<float> g_GasOut;
+RWTexture2D<float4> g_PlacesOut;
+Texture2D<float2> g_Whirl;           // cells per time: along the orbit, outward
+RWTexture2D<float2> g_WhirlOut;
+RWStructuredBuffer<float> g_MarkOut;
+RWStructuredBuffer<float> g_FlowMarkOut;
+
+#define kFlowAround 512
+#define kFlowAcross 131
+#define kFlowSize (2.0 * PI / kFlowAround)
+
+Texture2D<float2> g_Flow;             // r x velocity of the whirls: outward, along the orbit
+RWTexture2D<float2> g_FlowOut;
+Texture2D<float> g_Pile;
+RWTexture2D<float> g_PileOut;
+Texture2D<float> g_Press;
+RWTexture2D<float> g_PressOut;
+StructuredBuffer<float> g_FlowMark;   // the marks of the 131 rings of this grid, in turns
+
+// ---------------------------------------------------------------- new gas and the spoon (lessons H3 and H4)
+
+// Four random numbers from 0 to 1 for four whole numbers.
+float4 GasHash(int4 cell)
+{
+    uint4 v = asuint(cell) * 1664525u + 1013904223u;
+    v.x += v.y * v.w;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v.w += v.y * v.z;
+    v ^= v >> 16;
+    v.x += v.y * v.w;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v.w += v.y * v.z;
+    return (v >> 8) / 16777216.0;
+}
+
+// One layer of puffs. The average is 0.
+// phi: angle in radians. around: puffs around the disk. life: in turns.
+float GasPuffs(float r, float phi, float time, int around, float life, int seed)
+{
+    float size = 2.0 * PI / around;                       // a cell, as an angle and in ln r
+    float y = log(r / 2.0) / size;
+    float sum = 0.0;
+    for (int k = -1; k <= 1; k++)
+    {
+        int row = (int)floor(y) + k;
+        float middle = 2.0 * exp((row + 0.5) * size);
+        float period = life * 2.0 * PI / Omega(middle);
+        float clock = time / period + GasHash(int4(row, 1, 2, seed)).x;
+        for (int m = 0; m < 2; m++)
+        {
+            float birth = floor(clock + 0.5 * m);
+            float age = clock + 0.5 * m - birth;          // 0 to 1
+            float phi0 = phi - Omega(r) * age * period;   // where was this gas at the birth?
+            float x = frac(phi0 / (2.0 * PI)) * around;
+            float layer = 0.0;
+            for (int d = -1; d <= 1; d++)
+            {
+                int col = (int)floor(x) + d;
+                int cell = (col + around) % around;       // the last cell lies next to cell 0
+                float4 h = GasHash(int4(cell, row, 2 * (int)birth + m, seed));
+                float2 away = float2(x - col, y - row) - h.xy;
+                float f = max(0.0, 1.0 - dot(away, away));
+                layer += (2.0 * h.z - 1.0) * f * f * f;
+            }
+            sum += layer * sin(PI * age);
+        }
+    }
+    return 2.6 * sum;
+}
+
+// The density of the disk: 0.55 on average, never below 0.
+float GasDensity(float r, float phi, float time)
+{
+    float sum = 0.0;
+    float strength = kGasContrast;                        // about 0.55
+    for (int k = 0; k < 4; k++)
+    {
+        sum += strength * GasPuffs(r, phi, time, 14 << k, kGasLife, k + 1);
+        strength *= 0.6;
+    }
+    return max(0.0, 0.55 + sum);
+}
+
+// The slope of the landscape, turned by a right angle: outward and along the orbit, per puff.
+float2 Swirl(float r, float phi, float time, int around, int seed)
+{
+    float e = 0.1 * 2.0 * PI / around;            // a tenth of a puff
+    float outer = GasPuffs(r * exp(e), phi, time, around, kGasLife, seed);
+    float inner = GasPuffs(r * exp(-e), phi, time, around, kGasLife, seed);
+    float ahead = GasPuffs(r, phi + e, time, around, kGasLife, seed);
+    float behind = GasPuffs(r, phi - e, time, around, kGasLife, seed);
+    return float2(ahead - behind, inner - outer) * 5.0;      // 5 = one puff / (2 e)
+}
+
+// ---------------------------------------------------------------- reading the grids (lessons H6 to H10)
+
+// The radius of the middle of a row.
+float RowRadius(float row)
+{
+    return 2.0 * exp((row + 0.5) * kCellSize);
+}
+
+float FlowRadius(float row)
+{
+    return 2.0 * exp((row + 0.5) * kFlowSize);
+}
+
+// The weights of four cells for a place f (0 to 1) between the two in the middle.
+float4 CubicWeights(float f)
+{
+    float g = 1.0 - f;
+    return float4(-0.5 * f * g * g, 1.0 + f * f * (1.5 * f - 2.5),
+                  1.0 + g * g * (1.5 * g - 2.5), -0.5 * g * f * f);
+}
+
+float GasCell(int column, int row)
+{
+    return g_Gas[int2(column & (kCellsAround - 1), clamp(row, 0, kCellsAcross - 1))];
+}
+
+// The old gas at an angle (in turns) and a row, from 4 x 4 cells and with a fence.
+float ReadGasOnRings(float turns, float row)
+{
+    int first = (int)floor(row) - 1;
+    float4 wy = CubicWeights(row - floor(row));
+    float sum = 0.0;
+    float lowest = 1e9;
+    float highest = -1e9;
+    for (int i = 0; i < 4; i++)
+    {
+        int ring = clamp(first + i, 0, kCellsAcross - 1);
+        float column = (turns - g_Mark[ring]) * kCellsAround;       // seen from this ring
+        int left = (int)floor(column);
+        float4 wx = CubicWeights(column - left);
+        for (int j = 0; j < 4; j++)
+        {
+            float gas = GasCell(left + j - 1, ring);
+            sum += wy[i] * wx[j] * gas;
+            if ((i == 1 || i == 2) && (j == 1 || j == 2))
+            {
+                lowest = min(lowest, gas);
+                highest = max(highest, gas);
+            }
+        }
+    }
+    return clamp(sum, lowest, highest);
+}
+
+int2 FlowCell(int column, int ring)
+{
+    return int2(column & (kFlowAround - 1), clamp(ring, 0, kFlowAcross - 1));
+}
+
+// The column on another ring that lies at the same angle as `column` on `ring`.
+float ColumnBeside(int column, int ring, int other)
+{
+    other = clamp(other, 0, kFlowAcross - 1);
+    return column + (g_FlowMark[ring] - g_FlowMark[other]) * kFlowAround;
+}
+
+float2 FlowBeside(int column, int ring, int other)
+{
+    float place = ColumnBeside(column, ring, other);
+    int left = (int)floor(place);
+    return lerp(g_Flow[FlowCell(left, other)], g_Flow[FlowCell(left + 1, other)], place - left);
+}
+
+float PressBeside(int column, int ring, int other)
+{
+    float place = ColumnBeside(column, ring, other);
+    int left = (int)floor(place);
+    return lerp(g_Press[FlowCell(left, other)], g_Press[FlowCell(left + 1, other)], place - left);
+}
+
+// The old flow at an angle (in turns) and a row, from 4 x 4 cells.
+float2 ReadFlowSharp(float turns, float row)
+{
+    int first = (int)floor(row) - 1;
+    float4 wy = CubicWeights(row - floor(row));
+    float2 sum = 0.0;
+    for (int i = 0; i < 4; i++)
+    {
+        int ring = clamp(first + i, 0, kFlowAcross - 1);
+        float column = (turns - g_FlowMark[ring]) * kFlowAround;
+        int left = (int)floor(column);
+        float4 wx = CubicWeights(column - left);
+        for (int j = 0; j < 4; j++)
+        {
+            sum += wy[i] * wx[j] * g_Flow[FlowCell(left + j - 1, ring)];
+        }
+    }
+    return sum;
+}
+
+// ---------------------------------------------------------------- once, at the start
+
+// Once, at the start, when all marks are 0.
+[numthreads(8, 8, 1)]
+void FillGas(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y < kCellsAcross)
+    {
+        g_GasOut[id.xy] = GasDensity(RowRadius(id.y), id.x * kCellSize, g_GasTime);
+    }
+}
+
+// Once: a cube with 8 x 8 x 8 puffs and finer ones on top, which repeats in all directions.
+// 16 x 16 x 16 groups.
+RWTexture3D<float> g_PuffOut;
+
+float PuffNoise(float3 place, int puffs, int seed)
+{
+    int3 corner = (int3)floor(place);
+    float3 f = place - corner;
+    float3 w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float sum = 0.0;
+    for (int k = 0; k < 8; k++)
+    {
+        int3 d = int3(k & 1, (k >> 1) & 1, k >> 2);
+        int3 cell = (corner + d) % puffs;
+        float3 slope = GasHash(int4(cell, seed)).xyz * 2.0 - 1.0;
+        float3 share = d == 1 ? w : 1.0 - w;
+        sum += share.x * share.y * share.z * dot(slope, f - d);
+    }
+    return sum;
+}
+
+[numthreads(4, 4, 4)]
+void BakePuffs(uint3 id : SV_DispatchThreadID)
+{
+    float3 place = id + 0.5;
+    g_PuffOut[id] = 4.43 * (PuffNoise(place / 8.0, 8, 11) + 0.6 * PuffNoise(place / 4.0, 16, 12));
+}
+
+// ---------------------------------------------------------------- the whirls (lesson H10)
+
+[numthreads(8, 8, 1)]
+void CarryWhirls(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y < kFlowAcross)
+    {
+        int column = id.x;
+        int ring = id.y;
+        float r = FlowRadius(ring);
+        float turns = (float)column / kFlowAround + g_FlowMark[ring];
+        float2 here = g_Flow[id.xy];
+
+        // Look back. The direction "outward" turns along the way.
+        float2 way = here * g_GasStep / (r * r);                          // radians
+        float row = clamp(ring - way.x / kFlowSize, 0.0, kFlowAcross - 1.0);
+        float2 u = ReadFlowSharp(turns - way.y / (2.0 * PI), row) / FlowRadius(row);
+        u = float2(u.x * cos(way.y) + u.y * sin(way.y), u.y * cos(way.y) - u.x * sin(way.y));
+
+        // Rub against the four neighbors.
+        float a = Omega(r) * g_GasStep;
+        float2 near = g_Flow[FlowCell(column + 1, ring)] + g_Flow[FlowCell(column - 1, ring)];
+        near += FlowBeside(column, ring, ring + 1) + FlowBeside(column, ring, ring - 1);
+        u += kRub * a * (near - 4.0 * here) / r;
+
+        // Swing, stir, brake.
+        u = float2(u.x * cos(a) + 2.0 * u.y * sin(a), u.y * cos(a) - 0.5 * u.x * sin(a));
+        float2 push = Swirl(r, turns * 2.0 * PI, g_GasTime, 12, 91);
+        u += kStir * a * r * Omega(r) * push;
+        u *= exp(-kBrake * a);
+        u *= min(1.0, r * Omega(r) / max(length(u), 1e-6));      // never faster than the orbit
+        g_FlowOut[id.xy] = u * r;
+    }
+}
+
+// What comes in minus what goes out.
+[numthreads(8, 8, 1)]
+void FindPiles(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y < kFlowAcross)
+    {
+        int column = id.x;
+        int ring = id.y;
+        float here = g_Flow[id.xy].x;
+        float outside = ring < kFlowAcross - 1 ? FlowBeside(column, ring, ring + 1).x : -here;
+        float inside = ring > 0 ? FlowBeside(column, ring, ring - 1).x : -here;
+        float ahead = g_Flow[FlowCell(column + 1, ring)].y;
+        float behind = g_Flow[FlowCell(column - 1, ring)].y;
+        g_PileOut[id.xy] = -0.5 * (outside - inside + ahead - behind);
+    }
+}
+
+// One sweep: a quarter of the four neighbors and the pile.
+[numthreads(8, 8, 1)]
+void SweepPressure(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y < kFlowAcross)
+    {
+        int column = id.x;
+        int ring = id.y;
+        float sum = g_Press[FlowCell(column + 1, ring)] + g_Press[FlowCell(column - 1, ring)];
+        sum += PressBeside(column, ring, ring + 1) + PressBeside(column, ring, ring - 1);
+        g_PressOut[id.xy] = 0.25 * (sum + g_Pile[id.xy]);
+    }
+}
+
+// From high pressure to low.
+[numthreads(8, 8, 1)]
+void PushWhirls(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y < kFlowAcross)
+    {
+        int column = id.x;
+        int ring = id.y;
+        float outward = PressBeside(column, ring, ring - 1) - PressBeside(column, ring, ring + 1);
+        float along = g_Press[FlowCell(column - 1, ring)] - g_Press[FlowCell(column + 1, ring)];
+        g_FlowOut[id.xy] = g_Flow[id.xy] + 0.5 * float2(outward, along);
+    }
+}
+
+// For the gas on 1024 x 262 cells: cells per time, along the orbit and outward.
+[numthreads(8, 8, 1)]
+void FillWhirls(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y < kCellsAcross)
+    {
+        float r = RowRadius(id.y);
+        float2 flow = ReadFlowSharp((float)id.x / kCellsAround + g_Mark[id.y], 0.5 * id.y - 0.25);
+        g_WhirlOut[id.xy] = flow.yx / (r * r * kCellSize);
+    }
+}
+
+// ---------------------------------------------------------------- the gas (lessons H8, H9 and H16)
+
+// Move and feed.
+[numthreads(8, 8, 1)]
+void MoveGas(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y < kCellsAcross)
+    {
+        float2 way = g_Whirl[id.xy] * g_GasStep;
+        float turns = (id.x - way.x) / kCellsAround + g_Mark[id.y];
+        float gas = ReadGasOnRings(turns, id.y - way.y);
+
+        float r = RowRadius(id.y);
+        float turned = Omega(r) * g_GasStep;                          // radians in this step
+        float phi = id.x * kCellSize + g_Mark[id.y] * 2.0 * PI + turned;
+        float fresh = GasDensity(r, phi, g_GasTime);
+        float keep = exp(-turned / (2.0 * PI * kGasMemory));
+        g_GasOut[id.xy] = lerp(fresh, gas, keep);
+    }
+}
+
+[numthreads(8, 8, 1)]
+void CarryPlaces(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y < kCellsAcross)
+    {
+        float2 way = g_Whirl[id.xy] * g_GasStep;                     // in cells: along, outward
+        float turns = (id.x - way.x) / kCellsAround + g_Mark[id.y];
+        float4 carried = ReadPlaces(turns, id.y - way.y);
+
+        float2 push = way * kCellSize;                               // in radians
+        float late = 1.5 * Omega(RowRadius(id.y)) * push.y;          // it was on another ring
+        carried.xy += float2(push.x + late * ClockAge(0), push.y);
+        carried.zw += float2(push.x + late * ClockAge(1), push.y);
+        carried.xy *= ClockAge(0) >= g_GasStep;                      // new name tags
+        carried.zw *= ClockAge(1) >= g_GasStep;
+        g_PlacesOut[id.xy] = carried;
+    }
+}
+
+// Last: the rings of both grids turn on. 5 groups.
+[numthreads(64, 1, 1)]
+void TurnRings(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < kCellsAcross)
+    {
+        float turned = Omega(RowRadius(id.x)) * g_GasStep / (2.0 * PI);
+        g_MarkOut[id.x] = frac(g_MarkOut[id.x] + turned);
+    }
+    if (id.x < kFlowAcross)
+    {
+        float turned = Omega(FlowRadius(id.x)) * g_GasStep / (2.0 * PI);
+        g_FlowMarkOut[id.x] = frac(g_FlowMarkOut[id.x] + turned);
+    }
+}

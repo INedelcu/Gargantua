@@ -36,7 +36,7 @@
 <li><b>Photon orbits with spin</b> (<a href="D_07_photon_region.html#2">D7</a>): light can stay at a constant $r$ while it swings up and down between two latitudes.</li>
 <li><b>Edge of the shadow</b> (<a href="D_08_kerr_shadow.html#1">D8</a>): each point of the edge belongs to one of these orbits.</li>
 <li><b>Radiance</b> (<a href="B_11_brightness_and_magnification.html#3">B11</a>): bending light does not make a surface brighter or darker. It only changes how large it looks.</li>
-<li><b>Exponential growth</b> (<a href="A_19_integrals_and_logarithm.html#5">A19</a>): something that grows in proportion to its size is multiplied by the same factor in equal steps. If $x'' = x$, then $x$ grows like $e^\phi$.</li>
+<li><b>Exponential growth</b> (<a href="A_05_integrals_and_logarithm.html#5">A5</a>, <a href="A_16_valley_and_hilltop.html#3">A16</a>): something that grows in proportion to its size is multiplied by the same factor in equal steps. If $x'' = x$, then $x$ grows like $e^\phi$.</li>
 </ul>
 </div>
 
@@ -59,7 +59,7 @@
 <figcaption>Figure 1. The three ways, from the side. The camera is far above. All rays end at the same distance $r = 8M$, but they start at different $b$ (in units of $M$). In the hole you see how far the ray has turned. Images 1 and 2 are possible because the disk is transparent: these rays go through it on their way.</figcaption>
 </figure>
 
-<p>For each image, we search for the impact parameter $b$ of the rays that hit the inner and the outer edge of the disk. The edge of the shadow is at $b_c = 3\sqrt3\,M = 5.19615\,M$:</p>
+<p>For each image, we search (as in lesson <a href="A_21_halving_and_newton.html#7">A21</a>) for the impact parameter $b$ of the rays that hit the inner and the outer edge of the disk. The edge of the shadow is at $b_c = 3\sqrt3\,M = 5.19615\,M$:</p>
 <div class="tablewrap"><table>
 <tr><th>Image</th><th>Inner edge, $b/M$</th><th>Outer edge, $b/M$</th><th>Width</th><th>Thinner by</th></tr>
 <tr><td class="num">0</td><td class="num">4.906</td><td class="num">20.98</td><td class="num">16.07</td><td class="num"></td></tr>
@@ -175,7 +175,7 @@ $$e^\pi = 23.14.$$
 <details class="worked"><summary>How the factor is calculated</summary>
 <p>Lesson D7 has the function $R(r)$ that rules the motion in $r$, with $\left(\frac{\dd r}{\dd\lambda}\right)^2 = R$ for a suitable parameter $\lambda$ along the ray (lesson D6). On a photon orbit $R = 0$ and $R' = 0$. So right next to it, the Taylor series (lesson A1) begins with the third term: $R \approx \frac12R''\,x^2$, with $x$ the distance from the orbit. Take the root:</p>
 $$\frac{\dd x}{\dd\lambda} = \sqrt{\tfrac12R''}\;x.$$
-<p>$x$ grows in proportion to itself. By lesson A19, it is multiplied by $e^{\gamma}$ with $\gamma = \sqrt{\frac12R''}\cdot\Delta\lambda$, where $\Delta\lambda$ is the length of one swing from the highest to the lowest latitude. The sum of $\dd\lambda = \frac{\dd\theta}{\sqrt\Theta}$ over one swing gives $\Delta\lambda$, with the function $\Theta(\theta)$ of lesson D6.</p>
+<p>$x$ grows in proportion to itself. By lesson A5, it is multiplied by $e^{\gamma}$ with $\gamma = \sqrt{\frac12R''}\cdot\Delta\lambda$, where $\Delta\lambda$ is the length of one swing from the highest to the lowest latitude. The sum of $\dd\lambda = \frac{\dd\theta}{\sqrt\Theta}$ over one swing gives $\Delta\lambda$, with the function $\Theta(\theta)$ of lesson D6.</p>
 <p>Without spin: $R = r^4 - 27M^2(r^2 - 2Mr)$, so $\frac12R'' = 6r^2 - 27M^2 = 27M^2$ at $r = 3M$. One swing takes $\frac{\pi}{\sqrt{27}\,M}$. The product is $\gamma = \pi$, as in section 2.</p>
 </details>
 
@@ -214,7 +214,7 @@ $$\pi\cdot5.196\,M = 16.3\,M.$$
 <p>But there is hope, and a programmer understands it at once. Take a picture and subtract a blurred copy of it. Everything wide disappears, and thin lines remain. This is a sharpening filter. Two radio telescopes that are far apart do exactly this: a pair of them measures only structures of one size, and the larger the distance between them, the finer the structure. Now, the direct image is wide, and the rings are thin. So at a very large distance, the direct image is filtered out, and only the light of ring 1 is left, although it is only a few percent of the total. The Earth is too small for this. One needs a radio telescope in space, and there are plans for one.</p>
 
 <h2 id="8">8. In a renderer</h2>
-<p>To color the images by their number, count how often the ray has crossed the plane of the disk. In our shaders this is the plane $y = 0$:</p>
+<p>To color the images by their number, count how often the ray has crossed the plane of the disk (lesson <a href="A_29_inside_a_step.html#7">A29</a> finds the exact place). In our shaders this is the plane $y = 0$:</p>
 <div class="codefile">ImageNumber.hlsl</div>
 <pre class="language-hlsl"><code class="language-hlsl">// Call this after each step. crossings starts at 0.
 void CountCrossings(float3 previous, float3 pos, inout int crossings)
@@ -246,7 +246,7 @@ float3 ImageColor(int crossings)
     }
 }</code></pre>
 <p>Multiply the emission by <code>ImageColor</code>, and you see which light took which way. It is a good way to find mistakes, too. If a ring is missing, perhaps the step near $r = 3M$ is too large, or the limit of the transmittance is too high (lesson C10).</p>
-<p>How many rings can a shader draw correctly? The path is calculated with 32-bit floats, and these have a relative error of about $6\cdot10^{-8}$ (lesson A17). Each half turn multiplies the error by 23. After five half turns it is $23^5\cdot6\cdot10^{-8} = 0.4$, which is as large as the path itself. So ring 5 is noise. But at this point the ring has only a ten-millionth of the width of the first image ($29.1\cdot29.0\cdot23.5\cdot23.2\cdot23.1$ is about 10.6 million), so it does not matter.</p>
+<p>How many rings can a shader draw correctly? The path is calculated with 32-bit floats, and these have a relative error of about $6\cdot10^{-8}$ (lesson A20). Each half turn multiplies the error by 23. After five half turns it is $23^5\cdot6\cdot10^{-8} = 0.4$, which is as large as the path itself. So ring 5 is noise. But at this point the ring has only a ten-millionth of the width of the first image ($29.1\cdot29.0\cdot23.5\cdot23.2\cdot23.1$ is about 10.6 million), so it does not matter.</p>
 
 <figure>
 <div class="svgfig" id="floBox"><svg id="floFig" role="img" aria-label="A graph with a logarithmic scale against the number of half turns from 0 to 5. The error of the path rises from 6 times 10 to the minus 8 to 0.4. The width of the image falls from 1 to a ten-millionth."></svg></div>

@@ -1,0 +1,179 @@
+// Living gas, part 3: the picture.
+// One bent light path per pixel (lesson C12), and clouds along it (lessons H15 and H16).
+#pragma kernel DrawDisk
+
+#include "LivingGas.hlsl"
+
+#define kThickness 0.06              // H / r
+#define kCloudTop 2.5                // no gas above so many H
+#define kCloudCut 0.15               // the threshold
+#define kCloudStep 0.25              // length of a step, in H
+#define kCloudOpacity 6.0
+#define kEmission 1.0
+#define kPuffsAround 64.0
+#define kPuffsPerCube 8.0
+#define kPuffStrength 0.4
+#define kLightStep 0.04              // one step of the light path, in radians
+
+RWTexture2D<float4> g_Output;
+Texture3D<float> g_PuffTex;
+SamplerState sampler_g_PuffTex;      // trilinear, repeat
+TextureCube g_Sky;
+SamplerState sampler_g_Sky;
+float4x4 g_CameraToWorld;
+float2 g_Resolution;
+float g_Zoom;                        // tan(field of view / 2)
+float g_HoleSize;                    // r_s in units of the scene
+
+// The color of the glowing gas at a radius.
+float3 DiskColor(float r)
+{
+    float v = saturate((r - 2.0) / 8.0);
+    float3 tint = float3(3.5, 3.0 * exp(-2.0 * v), 2.8 * exp(-5.0 * v));
+    float x = min(2.0 / r, 36.0 / 49.0);
+    float heat = x * x * x * (1.0 - sqrt(x)) / 0.0566528;     // a thin disk, 1 at its brightest place
+    return kEmission * tint * heat * sqrt(heat);
+}
+
+// The gas ends softly at r = 2 and r = 10.
+float DiskEdge(float r)
+{
+    return smoothstep(2.0, 2.08, r) * (1.0 - smoothstep(7.2, 10.0, r));
+}
+
+// The noise that belongs to the gas at this place: about -1 to 1, 0 on the average.
+float Puffs(float3 pos)
+{
+    float r = length(pos.xz);
+    float turns = (atan2(pos.z, pos.x) - Omega(r) * g_SinceStep) / (2.0 * PI);
+    float around = log(r / 2.0) / (2.0 * PI);                        // outward, in turns as well
+    float4 carried = ReadPlaces(turns, log(r / 2.0) / kCellSize - 0.5) / (2.0 * PI);
+    float sum = 0.0;
+    for (int k = 0; k < 2; k++)
+    {
+        float age = ClockAge(k);
+        float2 push = k == 0 ? carried.xy : carried.zw;
+        float3 start = float3(turns - Omega(r) * age / (2.0 * PI) - push.x, around - push.y,
+                              pos.y / (2.0 * PI * r));
+        float life = 2.0 * floor(g_GasTime / kPlacePeriod + 0.5 * k) + k;
+        float3 shift = frac(life * float3(0.618034, 0.754878, 0.569840));
+        float3 coord = start * kPuffsAround / kPuffsPerCube;
+        float n = g_PuffTex.SampleLevel(sampler_g_PuffTex, coord + shift, 0)
+                + 0.4 * g_PuffTex.SampleLevel(sampler_g_PuffTex, 4.0 * coord + shift.yzx, 0);
+        sum += sin(PI * age / kPlacePeriod) * n;
+    }
+    return sum;
+}
+
+// x: how dense the gas is, y: how bright it glows.
+float2 CloudAt(float3 pos)
+{
+    float r = length(pos.xz);
+    float height = pos.y / (kThickness * r);
+    float gas = ReadGas(pos.xz);
+    float hill = gas * exp(-0.5 * height * height);
+    if (hill * (1.0 + 2.5 * kPuffStrength) < kCloudCut)
+    {
+        return 0.0;                                                  // no noise can help here
+    }
+    float n = Puffs(pos);
+    float density = max(0.0, hill * (1.0 + kPuffStrength * n) - kCloudCut);
+    return float2(density * DiskEdge(r), (0.08 + 0.92 * gas) * max(0.3, 1.0 + 0.12 * n));
+}
+
+// One straight piece of the light path. left: the part of a step that is left from the piece before.
+void MarchCloud(float3 start, float3 end, inout float left, inout float3 color, inout float open)
+{
+    float far = length(end - start);
+    float3 way = (end - start) / max(far, 1e-6);
+    float s = 0.0;
+    for (int i = 0; i < 200; i++)
+    {
+        float3 pos = start + way * s;
+        float r = length(pos.xz);
+        float scale = kThickness * r;
+        float gap = max(abs(pos.y) - kCloudTop * scale, max(2.0 - r, r - 10.0));
+        if (gap > 0.0)
+        {
+            s += max(0.8 * gap, 0.05 * scale);              // above the gas: jump
+            if (s >= far)
+            {
+                return;
+            }
+            continue;
+        }
+        float stepSize = kCloudStep * scale;
+        if (s + left * stepSize >= far)
+        {
+            left -= (far - s) / stepSize;                   // the next piece goes on from here
+            return;
+        }
+        s += left * stepSize;
+        left = 1.0;
+        pos = start + way * s;
+        float2 cloud = CloudAt(pos);
+        float through = exp(-cloud.x * kCloudOpacity * kCloudStep);
+        color += open * (1.0 - through) * cloud.y * DiskColor(length(pos.xz));
+        open *= through;
+        if (open < 0.003)
+        {
+            return;
+        }
+    }
+}
+
+// The law of light, u'' = 1.5 u^2 - u for u = 1 / r, with r_s = 1. x: u, y: u'.
+float2 Bend(float2 s)
+{
+    return float2(s.y, s.x * (1.5 * s.x - 1.0));
+}
+
+[numthreads(8, 8, 1)]
+void DrawDisk(uint3 id : SV_DispatchThreadID)
+{
+    // The ray of this pixel, and the plane in which it stays.
+    float2 screen = (2.0 * (id.xy + 0.5) - g_Resolution) / g_Resolution.y;
+    float3 dir = normalize(mul((float3x3)g_CameraToWorld, float3(screen * g_Zoom, 1.0)));
+    float3 pos = float3(g_CameraToWorld[0].w, g_CameraToWorld[1].w, g_CameraToWorld[2].w) / g_HoleSize;
+    float far = max(length(pos), 0.001);                      // a camera in the center would divide by 0
+    float3 ex = pos / far;
+    float inward = -dot(dir, ex);
+    float3 side = dir + inward * ex;
+    float turn = max(length(side), 1e-5);
+    float3 ey = side / turn;
+    float2 s = float2(1.0 / far, inward / (turn * far));
+
+    float3 color = 0.0;
+    float open = 1.0;
+    float left = frac(52.9829189 * frac(dot(id.xy + 0.5, float2(0.06711056, 0.00583715))));
+    float phi = 0.0;
+    for (int i = 0; i < 300; i++)
+    {
+        float h = min(kLightStep, 0.1 * s.x / max(abs(s.y), 1e-6));
+        float2 k1 = Bend(s);
+        float2 k2 = Bend(s + 0.5 * h * k1);
+        float2 k3 = Bend(s + 0.5 * h * k2);
+        float2 k4 = Bend(s + h * k3);
+        float2 next = s + h / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
+        if (next.x > 1.0 && next.y > 0.0)
+        {
+            break;                                            // it fell in
+        }
+        if (next.x < 0.02)
+        {
+            float last = phi + h * s.x / max(s.x - next.x, 1e-6);      // the angle at which u is 0
+            color += open * g_Sky.SampleLevel(sampler_g_Sky, cos(last) * ex + sin(last) * ey, 0).rgb;
+            break;
+        }
+        s = next;
+        phi += h;
+        float3 to = (cos(phi) * ex + sin(phi) * ey) / s.x;
+        MarchCloud(pos, to, left, color, open);
+        if (open < 0.003)
+        {
+            break;
+        }
+        pos = to;
+    }
+    g_Output[id.xy] = float4(color, 1.0);
+}

@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C18 — Noise on a ring: round puffs, no copies, no seam — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>.c18map,.c18sea{width:100%;height:auto;display:block;border-radius:6px}.c18sea{image-rendering:pixelated}.c18cap{text-align:center;margin:6px 0 0}</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="C_17_filtering_noise.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C17 — Clouds finer than a pixel: filtering 3D noise without moving the surface</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="D_01_why_black_holes_spin.html" rel="next">D1 — Why black holes spin <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Noise on a ring: round puffs, no copies, no seam</h1>
+<p class="sub">Our noise is a cube, and the disk is a ring. If you bend the cube around the ring, the puffs get long at the outside, the same cloud appears six times, and where the ends meet there can be a cut. This lesson repairs all three, mostly with one more line of code.</p>
+
+<p class="lead">Look at the disk from above with gaps between the clouds, and two things catch your eye: the clouds at the outer edge are almost four times as long as wide, and the whole pattern comes back after a sixth of a turn. Nobody decided that. It just happened when we chose two numbers in lesson C7. We start with three tiles of noise and a ruler.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The noise on the disk</b> (<a href="C_07_procedural_noise.html#4">C7</a>): $u$ goes from 0 to 1 once around the disk, and $v$ from 0 at the inner edge ($r = 2$) to 1 at the outer one ($r = 10$). We read the cube of noise at the place $(6u,\ 3v,\ y/1.7)$. So there are 6 copies around the disk and 3 across it.</li>
+<li><b>Tile</b>: one full copy of the noise. After one tile, the noise starts again without a jump (<a href="C_07_procedural_noise.html#3">C7</a>).</li>
+<li><b>Two reads</b> (<a href="C_07_procedural_noise.html#5">C7</a>): a cloud is 65% of a coarse read, plus 35% of a read that is 5 times as fine.</li>
+<li><b>Torn clouds</b> (<a href="C_17_filtering_noise.html#9">C17</a>): with the amplitude 4 and the mean 0.85, only the highest peaks of the noise have gas. There are gaps between them, so the shape of the clouds is easy to see.</li>
+<li><b>Spread</b> (<a href="C_17_filtering_noise.html#3">C17</a>): the typical distance from the average. Spreads add as squares.</li>
+<li><b>$\ln$</b> (<a href="A_05_integrals_and_logarithm.html#6">A5</a>): it undoes $e^x$, and the area under $\frac1x$ from $a$ to $b$ is $\ln\frac ba$.</li>
+<li><b>Circle</b>: the way around at the radius $r$ is $2\pi r$.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Let the tiles grow with the radius, or read the noise from the floor plan of the disk, and the puffs are round everywhere; climb through the cube of noise while you go around, a whole number of tiles per turn, and every copy is a different cloud without a seam.
+</div>
+
+<h2 id="1">1. Three tiles of noise</h2>
+
+<p>Across the disk there are 3 tiles between the radii 2 and 10. So each is $\frac83 = 2.67$ wide. The first one lies between $r = 2$ and $4.67$, and its middle is at $r = 3.33$. The next ones have their middle at 6 and at 8.67.</p>
+<p>How long are they, along the circle? There are always 6 on one turn. The circle at $r = 3.33$ is $2\pi\cdot3.33 = 20.9$ long, so a tile has $\frac{20.9}{6} = 3.49$. All three:</p>
+<div class="tablewrap"><table>
+<tr><th>Middle of the tile, $r$</th><td class="num">3.33</td><td class="num">6</td><td class="num">8.67</td></tr>
+<tr><th>Length along the circle, $\frac{2\pi r}{6}$</th><td class="num">3.49</td><td class="num">6.28</td><td class="num">9.08</td></tr>
+<tr><th>Width across the disk</th><td class="num">2.67</td><td class="num">2.67</td><td class="num">2.67</td></tr>
+<tr><th>Length / width</th><td class="num">1.3</td><td class="num">2.4</td><td class="num">3.4</td></tr>
+</table></div>
+<p>In the cube, the puffs are round. On the disk, they are stretched exactly like their tile. Right at the inner edge the ratio is $\frac{2.09}{2.67} = 0.8$, so the puffs are even a little too short. At the outer edge it is $\frac{10.47}{2.67} = 3.9$.</p>
+
+<figure>
+<div class="svgfig" id="tilBox"><svg id="tilFig" role="img" aria-label="Left: the disk from above, divided into 6 by 3 tiles. Three tiles behind each other are colored. Right: the same three tiles laid flat, to scale. All are 2.67 wide, and they are 3.49, 6.28 and 9.08 long. A round puff in the noise becomes a longer and longer ellipse."></svg></div>
+<figcaption>Figure 1. Left: the 6 × 3 tiles of lesson C7 on the disk. Right: the three colored tiles, straightened, to scale. The ellipse in each of them is a puff that is round in the noise.</figcaption>
+</figure>
+
+<p>Is that wrong? Not necessarily. Gas that flows around a black hole <i>is</i> pulled along its orbit, and long clouds look fast. But here it is an accident: 0.8 inside and 3.9 outside, and no number in the code says so. We want to choose the shape ourselves.</p>
+
+<h2 id="2">2. Rings that grow</h2>
+
+<p>The length of a tile grows with the radius, and we cannot change that. So its width must grow too. Let us take 12 tiles around the disk. Then the length at the radius $r$ is</p>
+$$\frac{2\pi r}{12} = 0.524\,r.$$
+<p>A tile is as wide as long if its width is also $0.524\,r$. Small radius, narrow ring. Large radius, wide ring. We go outward from $r = 2$, and each ring gets larger than the one before by the same factor, 1.69 (the box below shows why):</p>
+$$2 \;\to\; 3.38 \;\to\; 5.70 \;\to\; 9.62.$$
+<p>Check the first ring. It goes from 2 to 3.38, so it is 1.38 wide. Its middle is at 2.69, and there a tile is $0.524\cdot2.69 = 1.41$ long. Almost square. The third ring: 3.92 wide, and $0.524\cdot7.66 = 4.01$ long. Also almost square. (The rest of 2% comes from the bend.)</p>
+<p>In the shader, we need it the other way around: in which ring is the radius $r$, and where in it? So we count the rings from the inner edge:</p>
+$$\text{rings}(r) = \frac{12}{2\pi}\,\ln\frac r2.$$
+<p>For $r = 3.38$ this is $1.91\cdot\ln1.69 = 1.91\cdot0.524 = 1$. Right, one full ring. For $r = 6$ it is $1.91\cdot\ln3 = 2.10$: two full rings and 10% of the third one. This number simply replaces $3v$ as the second coordinate of the noise.</p>
+
+<figure>
+<div class="svgfig" id="logBox"><svg id="logFig" role="img" aria-label="Two disks from above with their tiles. Left, lesson C7: three rings of the same width, and the tiles get longer toward the outside. Right, with the logarithm: 12 tiles around, and rings that end at the radii 3.38, 5.70 and 9.62. Every tile is almost a square."></svg></div>
+<figcaption>Figure 2. The tiles on the disk from above. Left: lesson C7. Right: 12 tiles around, and rings that grow by the factor 1.69. All tiles on the right have the same shape.</figcaption>
+</figure>
+
+<details class="worked"><summary>Why the logarithm, and why 1.69?</summary>
+<p><b>Step 1. A short step.</b> At the radius $r$, one full tile would be $0.524\,r$ wide. So a short step $\dd r$ outward is the part $\frac{\dd r}{0.524\,r}$ of a tile. For example, at $r = 2$ a tile is 1.05 wide, and a step of 0.105 is a tenth of it.</p>
+<p><b>Step 2. Add all steps</b> from the inner edge, 2, to $r$. This is the area under $\frac{1}{0.524\,r}$, and the area under $\frac1r$ is the logarithm:</p>
+$$\int_2^r\frac{\dd r}{0.524\,r} = \frac{1}{0.524}\,\ln\frac r2 = \frac{12}{2\pi}\,\ln\frac r2.$$
+<p><b>Step 3. Where does a ring end?</b> The first one where this is 1, so $\ln\frac r2 = 0.524$ and $\frac r2 = e^{0.524} = 1.69$. The next one where it is 2: $\frac r2 = e^{2\cdot0.524} = 1.69^2$. Every ring multiplies the radius by 1.69 again.</p>
+</details>
+
+<h3>Long clouds, but on purpose</h3>
+<p>If you like long clouds, multiply the rings by a number, the <b>stretch</b>. With 3, there are three times as many rings. Each is a third as wide, and the tiles around the disk stay as long as before. Now a puff is 3 times as long as wide, at the inner edge and at the outer edge.</p>
+
+<p>The price of this way: all puffs have the same shape, but not the same size. At the inner edge a tile is 1.05 long, and at the outer edge 5.24. So the clouds outside are five times as large as those inside.</p>
+
+<h2 id="3">3. The floor plan</h2>
+
+<p>Do we need the angle at all? The disk lies flat on the ground. Every point has the coordinates $x$ and $z$, like on a floor plan. So lay the noise on the floor like a carpet:</p>
+$$\text{place in the noise} = \Big(\frac{x}{2.1},\ \frac{z}{2.1},\ \frac{y}{1.7}\Big).$$
+<p>A tile is now a square with the edge 2.1, everywhere. For example, the point $x = 3$, $z = 4$ is at $(1.43,\ 1.90)$. Nothing is stretched, all puffs have the same size, and because there is no angle, nothing can jump. When the disk turns, we turn the point first, and then read.</p>
+<p>That sounds perfect. Here is what it looks like:</p>
+
+<figure>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+<div><canvas id="mapA" class="c18map" width="300" height="300" role="img" aria-label="The disk from above with the noise of lesson C7: long clouds at the outer edge, and the pattern repeats six times"></canvas><p class="small c18cap">angle and radius (C7)</p></div>
+<div><canvas id="mapB" class="c18map" width="300" height="300" role="img" aria-label="The disk from above with rings that grow: round clouds, small inside and large outside, repeated twelve times"></canvas><p class="small c18cap">rings that grow</p></div>
+<div><canvas id="mapC" class="c18map" width="300" height="300" role="img" aria-label="The disk from above with the noise on the floor plan: round clouds of the same size that repeat like a wallpaper"></canvas><p class="small c18cap">floor plan</p></div>
+</div>
+<figcaption>Figure 3. Torn clouds from above, calculated from the real noise of this page. Left: stretched, and six times the same. Middle: round puffs, larger toward the outside, and twelve times the same. Right: all puffs have the same size, but the disk looks like wallpaper.</figcaption>
+</figure>
+
+<p>The carpet repeats after every 2.1, in both directions, and the eye finds such a grid at once. Section 6 removes it. But the floor plan has one more weakness, and this one stays: the carpet does not know where the orbit goes. If you stretch it along $x$, the clouds are long in the direction of flow at the front of the disk, and across it at the side. <b>Clouds that follow the orbit need the angle.</b></p>
+
+<h2 id="4">4. Twice the circle, twice the tiles</h2>
+
+<p>So there is one more wish: puffs of the same size everywhere that <i>also</i> follow the orbit. At $r = 2$, 6 tiles around the disk are 2.09 long. At $r = 4$ the circle is twice as long, so take 12 tiles, and they are 2.09 long again. At $r = 8$, take 24. Always a whole number, so there is no cut.</p>
+<p>And between them, at $r = 3$? 6 tiles would be 3.14 long, and 12 tiles 1.57. One is too long, the other too short. So read both, and mix them. The shares change slowly from ring to ring. We need a number that grows by 1 each time the radius doubles, and this is $\log_2\frac r2$ (the same idea as the mip level of lesson <a href="C_14_pixel_footprint.html#2">C14</a>):</p>
+$$\log_2\frac32 = 0.585.$$
+<p>So at $r = 3$ we take 58.5% of the noise with 12 tiles and 41.5% of the noise with 6.</p>
+
+<h3>A mix is too flat</h3>
+<p>There is a trap. Mix two noises that have nothing to do with each other, and high peaks become rare, because both would need a peak at the same place. We can calculate by how much, with the rule from lesson C17: spreads add as squares. Both noises have the same spread, call it 1. Their shares are 0.415 and 0.585:</p>
+$$\sqrt{0.415^2 + 0.585^2} = \sqrt{0.172 + 0.342} = \sqrt{0.514} = 0.717.$$
+<p>The mix has only 72% of the spread. Torn clouds live from the peaks, so there would be much less gas at $r = 3$, and we would see a dark ring. The repair is simple: divide the distance from the average by 0.717.</p>
+<p>In numbers: the average of the noise is 0.63. The two reads give 0.73 and 0.68, so they are 0.10 and 0.05 above it. The mix is $0.415\cdot0.10 + 0.585\cdot0.05 = 0.071$ above it. Divided by 0.717, this is 0.099. So we use the noise $0.63 + 0.099 = 0.729$.</p>
+
+<figure>
+<div class="svgfig" id="rngBox"><svg id="rngFig" role="img" aria-label="Left: the length of a tile over the radius. With 6 tiles it grows from 2.09 at radius 2 to 4.19 at radius 4. With 12 tiles it is 1.05 at radius 2, 2.09 at 4 and 4.19 at 8. With 24 tiles it is 2.09 at radius 8. The thicker a line, the larger its share in the mix. Right: the spread of the mix. Without the repair it falls to 0.71 in the middle between two rings. With the repair it is always 1."></svg></div>
+<figcaption>Figure 4. Left: the length of a tile for 6, 12, 24 and 48 tiles around the disk. The stronger the line, the larger its share. The mix stays close to the length 2.09 (dashed). Right: the spread of the mix, without and with the repair.</figcaption>
+</figure>
+
+<p>Across the disk, all rings use the same width, 2.09 divided by the stretch. The price: two places instead of one, so four reads instead of two.</p>
+
+<h2 id="5">5. How alike are two clouds?</h2>
+
+<p>Now to the copies. To fight them, we want to measure them. Go along a line through a cloud and write down the noise at four points: 0.9, 0.5, 0.7, 0.5. Their average is 0.65. What matters is how far they are above or below it:</p>
+$$\text{cloud A:}\quad +0.25,\ -0.15,\ +0.05,\ -0.15.$$
+<p>A sixth of a turn farther, in the next copy, we find the same four numbers. Somewhere else, we find 0.5, 0.7, 0.9, 0.5:</p>
+$$\text{cloud B:}\quad -0.15,\ +0.05,\ +0.25,\ -0.15.$$
+<p>Multiply the two clouds point by point, and take the average. If both are above the average at the same place, or both below it, the product is positive. If one is above and the other below, it is negative.</p>
+<ul>
+<li><b>A with its copy:</b> $0.0625 + 0.0225 + 0.0025 + 0.0225 = 0.11$. Divided by 4 is 0.0275.</li>
+<li><b>A with B:</b> $-0.0375 - 0.0075 + 0.0125 + 0.0225 = -0.01$. Divided by 4 is $-0.0025$.</li>
+</ul>
+<p>The first number is just the square of the spread. So divide by it, and a perfect copy gets 1, or 100%. For B we get $\frac{-0.0025}{0.0275} = -0.09$, so $-9\%$. I call this number the <b>likeness</b>. Its official name is <i>correlation</i>. 100% is a copy, around 0 the two have nothing to do with each other, and $-100\%$ would be a mirror image, with hills where the other has valleys.</p>
+
+<figure>
+<div class="svgfig" id="alkBox"><svg id="alkFig" role="img" aria-label="Two panels with bars for four points. Left: cloud A and its copy. All bars agree, and all four products are positive, with the sum 0.11. Right: cloud A and cloud B. At the first two points one is above and the other below the average, so these products are negative. The sum is minus 0.01."></svg></div>
+<figcaption>Figure 5. The four points of two clouds, above and below the average. Under them are the products. Left: a cloud and its copy. Right: two different clouds, where the products almost cancel.</figcaption>
+</figure>
+
+<p>Now we can test ideas. Here is an obvious one: give the fine read 31 tiles around the disk instead of 30. 6 and 31 have no common divisor, so the complete pattern repeats only once per turn. We measured it over the whole disk, and two neighboring copies are still <b>85%</b> alike. The reason is the recipe of the cloud. The coarse read has a share of 65%, and it still repeats 6 times. We have to change the large shapes.</p>
+
+<h2 id="6">6. Climb while you go around</h2>
+
+<p>Our noise is a <i>cube</i>, and we have hardly used that. One tile is 1.7 high, and the disk is thin. So all six copies read the same flat slice of the cube, and the rest of it is never seen.</p>
+<p>So let every copy read another slice. We add $u$ to the third coordinate:</p>
+$$\text{place in the noise} = \Big(6u,\ 3v,\ \frac{y}{1.7} + u\Big).$$
+<p>That is like a spiral staircase. While you go around the disk, you climb through the cube. After one tile you are $\frac16 = 0.17$ higher, after two tiles 0.33, and after three 0.5. After a full turn you are exactly one tile higher. And the slice at the height 1 is the same as the one at 0, because the noise repeats in this direction too. So the end fits the beginning, and there is no seam.</p>
+
+<figure>
+<div class="svgfig" id="staBox"><svg id="staFig" role="img" aria-label="Left: the cube of noise with six slices at the heights 0, 0.17, 0.33, 0.5, 0.67 and 0.83. Right: the way around the disk, unrolled into six copies. Without the climb, all copies read the height 0. With the climb, the height rises evenly from 0 to 1, and the height 1 is the same slice as the height 0."></svg></div>
+<figcaption>Figure 6. Left: the cube of noise, and where each of the six copies begins to read. Right: one turn around the disk, unrolled. Red: lesson C7 stays at the same height. Green: the staircase. At the end it arrives at 1, which is the same slice as 0.</figcaption>
+</figure>
+
+<p>Does this distort the clouds? We go 1 tile up while we go 6 tiles forward. The way gets longer by the factor $\sqrt{1 + \frac1{36}} = 1.014$. Nobody sees 1.4%.</p>
+<p>And how alike are the copies now? Measured over the whole disk: 8% for neighbors, $-4\%$ for the next but one, $-15\%$ for opposite ones. It was 100%. This is the best line of the whole lesson: <b>one addition, no additional read.</b></p>
+
+<h3>How far to climb?</h3>
+<p>It must be a whole number of tiles per turn, or there is a cut at the seam. But not every whole number is good. Take 12 tiles around the disk, and look at the slices where the copies begin:</p>
+<ul>
+<li><b>Climb 1:</b> 0, 0.08, 0.17, 0.25, … All are different, but neighbors are only 0.08 apart. That is too close. They are still 37% alike.</li>
+<li><b>Climb 4:</b> 0, 0.33, 0.67, and then 1, which is 0 again. So every third copy is the same. 4 and 12 have the common divisor 4, and $\frac{12}{4} = 3$ slices remain.</li>
+<li><b>Climb 5:</b> 0, 0.42, 0.83, 0.25, 0.67, 0.08, 0.50, 0.92, 0.33, 0.75, 0.17, 0.58. Twelve different slices, and neighbors are far apart. They are 6% alike.</li>
+</ul>
+<div class="callout key">
+<b>The rule.</b> Climb a whole number of tiles per turn that has no common divisor with the number of tiles around the disk. The best numbers are around 0.4 times as large as it. 5 works for 6, 12, 24 and 48 tiles. For 6 tiles, 1 does the same as 5, with less distortion.
+</div>
+
+<figure>
+<div class="svgfig" id="clmBox"><svg id="clmFig" role="img" aria-label="Three panels with 12 copies to the right and the slice that each one reads upward. Climb 1: the points form a straight line, neighbors are close together. Climb 4: the points lie on only three heights. Climb 5: 12 different heights, and neighbors are far apart."></svg></div>
+<figcaption>Figure 7. The slice at the beginning of each of the 12 copies. Red circles in the middle: all four of these copies read the same slice as the first one.</figcaption>
+</figure>
+
+<h3>The other direction, and the floor plan</h3>
+<p>Across the disk, the copies repeat too, from ring to ring. We climb there as well: 0.43 tiles of height per ring. Here nothing has to close, because the disk ends at its edges. So any number is allowed.</p>
+<p>The same is true for both directions of the floor plan. There we add $0.2451$ times the first coordinate and $0.4302$ times the second one. The carpet becomes a tilted cut through the cube. Where do these numbers come from? You know them: $1 - 0.7549$ and $1 - 0.5698$, the two numbers that spread the places in a pixel in lesson <a href="C_17_filtering_noise.html#7">C17</a>. Here they spread the slices.</p>
+
+<figure>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+<div><canvas id="mapD" class="c18map" width="300" height="300" role="img" aria-label="The disk from above with the noise of lesson C7 and the climb: long clouds, and no two copies are the same"></canvas><p class="small c18cap">angle and radius, climb 1</p></div>
+<div><canvas id="mapE" class="c18map" width="300" height="300" role="img" aria-label="The disk from above with rings that grow and the climb 5: round clouds without repetition"></canvas><p class="small c18cap">rings that grow, climb 5</p></div>
+<div><canvas id="mapF" class="c18map" width="300" height="300" role="img" aria-label="The disk from above with a tilted cut instead of the flat floor plan: the wallpaper is gone"></canvas><p class="small c18cap">floor plan, tilted cut</p></div>
+</div>
+<figcaption>Figure 8. The same three disks as in Figure 3, now with the climb. The copies are gone on the left and in the middle. On the right, the wallpaper is gone, but if you look long enough, you still find clouds that resemble each other.</figcaption>
+</figure>
+
+<h2 id="7">7. How many clouds are in the cube?</h2>
+
+<p>Why do we still find similar clouds on the right? Because the cube is not endless. Two slices are only different if they are far enough apart. We measured the likeness of two slices over their distance:</p>
+
+<figure>
+<div class="svgfig" id="slcBox"><svg id="slcFig" role="img" aria-label="The likeness of two slices over their distance, from 0 to half a tile. It falls from 100 percent to 84 at the distance 0.02, 36 at 0.08, 5 at 0.14, and then stays between plus 13 and minus 17 percent."></svg></div>
+<figcaption>Figure 9. The likeness of two slices of the cube. From a distance of 0.14 tiles on, they have almost nothing to do with each other. The two small bumps are at 0.2 and 0.4. There, the fine read has moved by one and by two full tiles, and is the same again.</figcaption>
+</figure>
+
+<p>Different slices must be about 0.14 apart. So there are about $\frac{1}{0.14} = 7$ really different slices in the cube. How many do we need? The disk has the area $\pi\,(10^2 - 2^2) = 302$, and a tile of the floor plan has $2.1^2 = 4.4$. That makes 68 tiles. With 7 slices for 68 tiles, clouds must come back.</p>
+<p>An example: 4 tiles to the right, the cut is $4\cdot0.2451 = 0.98$ tiles higher. That is only 0.02 away from a full tile, and the figure says 84%. So there is a near copy, $4\cdot2.1 = 8.4$ away. For direct neighbors it is $-4\%$ and $-7\%$.</p>
+<p>That is enough in most cases. The eye is very good at finding a pattern that repeats in a row at equal distances, and bad at finding two similar clouds somewhere. If you still see them, use larger tiles with finer cells in them: a cube with $256^3$ texels and 8 cells per edge instead of 4 has twice as many slices and four times as many clouds per slice. It needs 16 MB instead of 2.</p>
+
+<h2 id="8">8. The seam</h2>
+
+<p>$u$ jumps from 1 to 0 at one line on the disk. We already know the first rule for it: all the factors of $u$ must be whole numbers, the tiles (lesson C7) and now also the climb. With 2.5 tiles of climb, the last copy ends half a tile too high, and you see a cut.</p>
+<p>But there is a second seam, and it appears even if everything fits. You meet it if you draw the disk in a <b>pixel shader</b>. There, the graphics card chooses the mip level on its own. It compares $u$ in two neighboring pixels: a large difference means that many texels lie in one pixel, so it takes a coarse level (lesson <a href="C_14_pixel_footprint.html#2">C14</a>).</p>
+<p>Now take two neighbors with the seam between them. Left is $u = 0.999$, and right is $u = 0.002$. The real step is small, only 0.003. But the card calculates $0.002 - 0.999 = -0.997$. Our streak texture is 2048 texels wide:</p>
+<ul>
+<li><b>What the card sees:</b> $0.997\cdot2048 = 2042$ texels in one pixel. It takes level 11, and this level has a single texel, the average of everything.</li>
+<li><b>What is right:</b> $0.003\cdot2048 = 6$ texels, so level 2.6.</li>
+</ul>
+<p>The result is a thin gray line through the disk, one or two pixels wide.</p>
+
+<figure>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div><canvas id="seaA" class="c18sea" width="156" height="104" role="img" aria-label="A piece of the disk from above with streaks, magnified. A thin gray line runs through the middle, where the angle jumps"></canvas><p class="small c18cap">the step as the card calculates it</p></div>
+<div><canvas id="seaB" class="c18sea" width="156" height="104" role="img" aria-label="The same piece without the line"></canvas><p class="small c18cap">without the jump</p></div>
+</div>
+<figcaption>Figure 10. A piece of the disk from above, with the streaks of lesson C5, magnified. This page calculates it as a graphics card does, in blocks of 2 × 2 pixels. Left: where the angle jumps, each pixel reads the average of the whole texture. Right: the same texture, with the repaired step.</figcaption>
+</figure>
+
+<p>The repair is one line: <b>a full turn is not a step</b>, so subtract the nearest whole number. $-0.997$ is closest to $-1$, and $-0.997 - (-1) = 0.003$. A normal step such as 0.003 is closest to 0, and nothing changes. Then give the repaired steps to the texture with <code>SampleGrad</code>, which takes them instead of comparing pixels:</p>
+<pre class="language-hlsl"><code class="language-hlsl">// In a pixel shader. uv.x: the angle, 0 to 1.
+float2 stepX = ddx(uv);
+float2 stepY = ddy(uv);
+stepX.x -= round(stepX.x);         // a full turn is not a step
+stepY.x -= round(stepY.x);
+float luminance = g_DiskTex.SampleGrad(sampler_g_DiskTex, uv, stepX, stepY).r;</code></pre>
+
+<p>Why have we never seen this line? Because our compute shader has no neighbors to compare. It must name the level in every read (<code>SampleLevel</code>). And the two arrows of lesson C14 come from a formula for the slope of $u$, not from the difference of two angles. A slope does not jump.</p>
+<p><code>SampleGrad</code> also works in the compute shader, with these arrows. Then the card does the anisotropic filtering of lesson <a href="C_14_pixel_footprint.html#7">C14</a>:</p>
+<pre class="language-hlsl"><code class="language-hlsl">SamplerState sampler_trilinear_repeat_aniso8;
+
+// In the compute shader, in DiskLuminanceFiltered of lesson C14, with its two arrows.
+return g_DiskTex.SampleGrad(sampler_trilinear_repeat_aniso8, uv, side, plane).r;</code></pre>
+<p>Unity reads the settings of such a sampler from its name. It gives the sharpest streaks, but remember the table in lesson C14: with up to 8 reads for every gas sample, it costs 1 to 4 ms.</p>
+
+<h2 id="9">9. The code</h2>
+
+<p>The whole change is a new function for the place in the noise. First the one with the angle, with rings that grow, the stretch and the climb:</p>
+<pre class="language-hlsl"><code class="language-hlsl">#define kBillowTilesAround 12      // a whole number: the noise must close after one turn
+#define kBillowStretch     1.0     // the length of a puff along the orbit, divided by its width
+#define kBillowClimb       5       // tiles up per turn: whole, no common divisor with the tiles
+
+// The place in the noise. u: turns around the disk, with its rotation. v: 0 inside, 1 outside.
+float3 NoisePlace(float y, float u, float v)
+{
+    float r = lerp(kDiskInner, kDiskOuter, v);
+    float across = kBillowStretch * kBillowTilesAround / (2.0 * PI) * log(r / kDiskInner);
+    float climb = kBillowClimb * u + 0.43 * across;
+    return float3(kBillowTilesAround * u, across, y / kBillowTileHeight + climb);
+}</code></pre>
+<p>In <code>BillowSurfaceDensity</code> of lesson C7, or in <code>BillowDensityFiltered</code> of lesson C17, the line with <code>coord</code> becomes:</p>
+<pre class="language-hlsl"><code class="language-hlsl">float3 coord = NoisePlace(y, u, v);</code></pre>
+<p>That is all. The fine read takes the same place, 5 times as fine. 5 is a whole number, so it closes too. If you want to keep the rings of lesson C7 and only remove the copies, use <code>v * 3.0</code> for <code>across</code>, with 6 tiles and the climb 1.</p>
+<p>The same function for the floor plan:</p>
+<pre class="language-hlsl"><code class="language-hlsl">#define kBillowPlanTile 2.1        // the edge of a tile on the floor, in kRs
+
+float3 NoisePlaceOnFloor(float y, float u, float v)
+{
+    float2 place;                                       // the turned point, in tiles
+    sincos(2.0 * PI * u, place.y, place.x);
+    place *= lerp(kDiskInner, kDiskOuter, v) / kBillowPlanTile;
+    return float3(place, y / kBillowTileHeight + dot(place, float2(0.2451, 0.4302)));
+}</code></pre>
+<p>And the rings with 6, 12, 24, … tiles. This function does not return a place, but the finished noise. Define <code>kBillowTilesAround</code> as 6 for it:</p>
+<pre class="language-hlsl"><code class="language-hlsl">// The two reads of lesson C7 at one place.
+float CloudNoise(float3 place)
+{
+    float coarse = g_BillowTex.SampleLevel(sampler_g_BillowTex, place, 0).r;
+    float fine = g_BillowTex.SampleLevel(sampler_g_BillowTex, place * kBillowDetailScale, 0).r;
+    return lerp(coarse, fine, kBillowDetailWeight);
+}
+
+// Twice the radius, twice the tiles. The noise of two rings, mixed.
+float RingNoise(float y, float u, float v)
+{
+    float radius = max(lerp(kDiskInner, kDiskOuter, v) / kDiskInner, 1.0);
+    float ring = floor(log2(radius));
+    float w = log2(radius) - ring;                      // the share of the next ring
+
+    float around = kBillowTilesAround * exp2(ring) * u;
+    float across = kBillowStretch * kBillowTilesAround / (2.0 * PI) * radius;
+    float height = y / kBillowTileHeight + kBillowClimb * u + 0.43 * (across + ring);
+    float a = CloudNoise(float3(around, across, height));
+    float b = CloudNoise(float3(2.0 * around, across, height + 0.43));
+
+    // The mix has a smaller spread than each of the two. Give it back.
+    float spread = sqrt((1.0 - w) * (1.0 - w) + w * w);
+    return kBillowMean + (lerp(a, b, w) - kBillowMean) / spread;
+}
+
+// Lesson C7 with this noise:
+float BillowRingDensity(float y, float u, float v, float halfThickness)
+{
+    float noise = RingNoise(y, u, v);
+    float depth = 1.0 - abs(y) / halfThickness + kBillowAmplitude * (noise - kBillowMean);
+    return saturate(depth * kDiskSharpness);
+}</code></pre>
+<p>Four details:</p>
+<ul>
+<li><b>The turning disk.</b> $u$ contains the rotation, so everything turns as one piece, also the climb. After a full turn all numbers are the same again. So you may write <code>u = frac(u)</code> first. It changes nothing, and after hours of turning, <code>u</code> is not so large that it loses its last digits.</li>
+<li><b>The filter of lesson C17</b> needs the edge of a texel, <code>kBillowTexel</code>. It was 0.020, an average over very different tiles. Now it is exact: for the floor plan $\frac{2.1}{128} = 0.0164$, and for the rings of section 4 the same. For the rings that grow it is $\frac{0.524\,r}{128} = 0.0041\,r$. With a stretch, divide it by $\sqrt{\text{stretch}}$.</li>
+<li><b>Mixing two rings with the filter.</b> Mix the averages as above. The two spreads are added as squares, $\sqrt{(1 - w)^2a^2 + w^2b^2}$, and divided by the same root.</li>
+<li><b>The second slice.</b> In <code>RingNoise</code>, the second ring reads 0.43 tiles higher. Otherwise the two would be alike, and then the rule for the spread is not right.</li>
+</ul>
+
+<h2 id="10">10. See it, and what it costs</h2>
+
+<figure>
+<div id="lv" role="img" aria-label="A live render of the black hole with torn clouds from above, with controls for the way the noise is laid on the disk, the climb, the stretch, the clouds and the camera."></div>
+<div class="ctl">
+  <span class="small">noise</span>
+  <button id="lvM0" type="button">angle and radius (C7)</button>
+  <button id="lvM1" type="button">rings that grow</button>
+  <button id="lvM2" type="button">floor plan</button>
+  <button id="lvM3" type="button">twice the tiles</button>
+</div>
+<div class="ctl">
+  <label><input id="lvClimb" type="checkbox"> climb</label>
+  <label>stretch <input id="lvS" type="range" min="1" max="4" step="0.25" value="1"> <b id="lvSOut"></b></label>
+  <label><input id="lvTurn" type="checkbox"> turn the disk</label>
+</div>
+<div class="ctl">
+  <span class="small">clouds</span>
+  <button id="lvK0" type="button">torn</button>
+  <button id="lvK1" type="button">closed</button>
+  <span class="small">camera</span>
+  <button id="lvC0" type="button">from above</button>
+  <button id="lvC1" type="button">low</button>
+</div>
+<div class="panel" id="lvRead"></div>
+<figcaption>Figure 11. Live: drag to fly, scroll to move closer, double-click to reset. First switch the climb on and off, and watch the copies. Then compare the four kinds of noise. The stretch works for "rings that grow" and "twice the tiles". Try 3 with "twice the tiles".</figcaption>
+</figure>
+
+<p>We measured the time per frame with the renderer of this page, at 1920 × 1080 pixels on an RTX 5070, with torn clouds and without the filter of lesson C17. The likeness is that of two neighboring copies:</p>
+<div class="tablewrap"><table>
+<tr><th>Noise</th><th>Length / width</th><th>Length of a tile</th><th>Likeness</th><th>Follows the orbit</th><th>Usual view</th><th>From above</th></tr>
+<tr><td>Angle and radius (C7)</td><td class="num">0.8 to 3.9</td><td class="num">2.1 to 10.5</td><td class="num">100%</td><td>yes</td><td class="num">6.5 ms</td><td class="num">2.9 ms</td></tr>
+<tr><td>The same, climb 1</td><td class="num">0.8 to 3.9</td><td class="num">2.1 to 10.5</td><td class="num">8%</td><td>yes</td><td class="num">6.7 ms</td><td class="num">3.0 ms</td></tr>
+<tr><td>12 tiles, rings that grow, climb 5</td><td class="num">1</td><td class="num">1.05 to 5.2</td><td class="num">6%</td><td>yes</td><td class="num">6.8 ms</td><td class="num">3.0 ms</td></tr>
+<tr><td>Floor plan, tilted cut</td><td class="num">1</td><td class="num">2.1</td><td class="num">−4%, −7%</td><td>no</td><td class="num">6.7 ms</td><td class="num">3.0 ms</td></tr>
+<tr><td>Twice the tiles, climb 5</td><td class="num">1</td><td class="num">about 2.1</td><td class="num">8%</td><td>yes</td><td class="num">9.1 ms</td><td class="num">3.6 ms</td></tr>
+<tr><td>The same, stretch 3</td><td class="num">3</td><td class="num">about 2.1</td><td class="num">8%</td><td>yes</td><td class="num">11.2 ms</td><td class="num">4.2 ms</td></tr>
+</table></div>
+<p>Everything with one place per sample costs 2 to 6% more than lesson C7, depending on the view. The mix of two rings costs 25 to 40% more. With the stretch 3 it is even more, probably because the reads then lie farther apart in the cube, and the card finds fewer of them in its cache.</p>
+<p>Which one should you take?</p>
+<ul>
+<li><b>The climb: always.</b> It costs almost nothing, and it works with every kind of noise.</li>
+<li><b>Rings that grow</b>, if the clouds should follow the orbit and may be larger outside. This is the best start. The stretch gives you long, fast clouds.</li>
+<li><b>Twice the tiles</b>, if they should follow the orbit <i>and</i> have the same size everywhere.</li>
+<li><b>The floor plan</b>, for round clouds of the same size that should not show any direction. It needs no angle, and there is no seam to think about.</li>
+</ul>
+
+<div class="callout warn">
+<b>You need gaps to see it.</b> With closed clouds as in lesson C7, press "closed" in Figure 11, and the four kinds look almost the same from above. There the surface of the gas has nearly the same color everywhere. You only see the shape of the puffs at the upper edge of the disk, when the camera is low. So do the climb, and do not spend 30% of your frame on rings that nobody sees.
+</div>
+
+<p>Our clouds are round now, and no two are alike. But they are still stiff: they turn like a plate and never change. Real gas is faster inside, so it pulls every cloud into a streak. How long that takes, and how you get gas that lives, is the topic of chapter H. It begins with <a href="H_01_how_a_puff_becomes_a_streak.html">lesson H1</a>.</p>
+
+<h2 id="11">11. Check yourself</h2>
+
+<p>Answer first, then open. Every solution starts with the result, repeats the rule it needs, and then goes one step at a time.</p>
+
+<details class="worked"><summary>You use the noise of lesson C7 with 8 tiles around the disk and 4 across it. Which shape has a tile at r = 4? At which radius is it square?</summary>
+<p><b>Answer:</b> it is 1.57 times as long as wide. It is square at $r = 2.55$.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>). The width is the same everywhere: the width of the disk divided by the number of rings. The length is the circle divided by the number of tiles, $\frac{2\pi r}{8}$.</p>
+<p><b>Step 1. The width:</b> the disk goes from 2 to 10, so it is 8 wide, and $\frac84 = 2$.</p>
+<p><b>Step 2. The length at $r = 4$:</b> $\frac{2\pi\cdot4}{8} = 3.14$.</p>
+<p><b>Step 3. The shape:</b> $\frac{3.14}{2} = 1.57$.</p>
+<p><b>Step 4. When is the length 2?</b> $\frac{2\pi r}{8} = 2$ gives $r = \frac{16}{2\pi} = 2.55$. Only there. Farther in the tiles are too short, and farther out too long.</p>
+</details>
+
+<details class="worked"><summary>You want round puffs with 8 tiles around the disk and rings that grow. Where do the first two rings end? How many rings are there up to r = 10?</summary>
+<p><b>Answer:</b> they end at 4.39 and at 9.62. Up to $r = 10$ there are 2.05 rings.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>). The number of rings is $\frac{8}{2\pi}\ln\frac r2$.</p>
+<p><b>Step 1. The factor.</b> One ring is full when $\ln\frac r2 = \frac{2\pi}{8} = 0.785$, so at $\frac r2 = e^{0.785} = 2.19$.</p>
+<p><b>Step 2. The ends:</b> $2\cdot2.19 = 4.39$, and $4.39\cdot2.19 = 9.62$.</p>
+<p><b>Step 3. Up to 10:</b> $\frac{8}{2\pi} = 1.273$, and $\ln5 = 1.609$. The product is 2.05.</p>
+<p><b>Check:</b> the second ring is $9.62 - 4.39 = 5.23$ wide. Its middle is at 7.0, and there a tile is $\frac{2\pi\cdot7.0}{8} = 5.50$ long. Almost square. The larger the tiles, the more you notice that the ring is bent.</p>
+</details>
+
+<details class="worked"><summary>There are 8 tiles around the disk. Is 2, 3 or 4 the best climb?</summary>
+<p><b>Answer:</b> 3.</p>
+<p><b>The rule</b> (<a href="#6">section 6</a>). The climb is a whole number without a common divisor with the number of tiles. Otherwise some copies read the same slice.</p>
+<p><b>Step 1. Climb 4.</b> Each copy starts $\frac48 = 0.5$ higher: 0, 0.5, 0, 0.5, … Only 2 different slices.</p>
+<p><b>Step 2. Climb 2.</b> $\frac28 = 0.25$: 0, 0.25, 0.5, 0.75, and again 0. Only 4 different slices. Opposite sides of the disk are the same.</p>
+<p><b>Step 3. Climb 3.</b> $\frac38 = 0.375$: 0, 0.375, 0.75, 0.125, 0.5, 0.875, 0.25, 0.625. All 8 are different, and neighbors are 0.375 apart. From 0.14 on, slices are different enough.</p>
+<p><b>And 1?</b> Also 8 different slices. But neighbors are only 0.125 apart, a little less than 0.14, so they are still somewhat alike.</p>
+</details>
+
+<details class="worked"><summary>You use the rings with twice the tiles, starting with 6 at r = 2. Which rings are mixed at r = 5, with which shares? By what do you divide?</summary>
+<p><b>Answer:</b> 68% of the ring with 12 tiles and 32% of the ring with 24. Divide by 0.75.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>). $\log_2\frac r2$ counts the doublings. The whole part says which ring comes first, and the rest is the share of the next one. The spread of the mix is the root of the sum of the squared shares.</p>
+<p><b>Step 1. The doublings:</b> $\frac52 = 2.5$. $2^1 = 2$ and $2^2 = 4$, so the number is between 1 and 2. A calculator says 1.32.</p>
+<p><b>Step 2. The rings:</b> after one doubling there are 12 tiles, after two 24.</p>
+<p><b>Step 3. The shares:</b> the rest is 0.32. So 32% for the second ring and 68% for the first one.</p>
+<p><b>Step 4. The spread:</b> $\sqrt{0.68^2 + 0.32^2} = \sqrt{0.462 + 0.102} = \sqrt{0.565} = 0.75$.</p>
+<p><b>Check the lengths:</b> 12 tiles are $\frac{2\pi\cdot5}{12} = 2.62$ long, and 24 tiles 1.31. 2.09 lies between them.</p>
+</details>
+
+<details class="worked"><summary>In a pixel shader, two neighboring pixels have u = 0.02 and u = 0.99. The texture is 2048 texels wide. Which mip level does the card choose, and which one is right?</summary>
+<p><b>Answer:</b> it chooses level 11. Right is level 5.9.</p>
+<p><b>The rule</b> (<a href="#8">section 8</a>). The level is $\log_2$ of the number of texels between two neighbors. A full turn is not a step, so first subtract the nearest whole number.</p>
+<p><b>Step 1. What the card calculates:</b> $0.99 - 0.02 = 0.97$. Times 2048 is 1987 texels. $2^{11} = 2048$, so the level is almost 11.</p>
+<p><b>Step 2. The real step:</b> the nearest whole number to 0.97 is 1, and $0.97 - 1 = -0.03$. The minus only says that we go backward through the jump.</p>
+<p><b>Step 3. The right level:</b> $0.03\cdot2048 = 61$ texels. $2^6 = 64$, so the level is a little below 6, about 5.9.</p>
+<p><b>Can a real step be larger than half a turn?</b> Then the trick would fail. But this only happens if the inner edge of the disk is smaller than a pixel or two.</p>
+</details>
+
+<h2 id="12">12. Takeaways</h2>
+<ul>
+<li>With a fixed number of tiles around a ring, the tiles get longer toward the outside: $\frac{2\pi r}{N}$. The puffs are stretched with them.</li>
+<li>Rings that grow by a fixed factor keep the shape: $\text{across} = \frac{N}{2\pi}\ln\frac{r}{r_{\text{in}}}$. Multiply it by a stretch if you want long clouds.</li>
+<li>The floor plan keeps shape and size, and has no seam. But it does not know the direction of the orbit.</li>
+<li>Twice the tiles at twice the radius keeps shape, size and direction, for twice the reads. If you mix two noises, divide by the root of the squared shares, or the mix is too flat.</li>
+<li>Climb through the cube of noise while you go around: a whole number per turn, without a common divisor with the tiles. The copies are gone, for free.</li>
+<li>In a pixel shader, the jump of the angle draws a line. Subtract the nearest whole number from the steps, and read with <code>SampleGrad</code>.</li>
+</ul>
+
+<p class="small">References: I. Quilez, "Texture repetition", iquilezles.org (other ways to hide the copies of a texture). E. Heitz and F. Neyret, "High-performance by-example noise using a histogram-preserving blending operator", <i>Proc. ACM on Computer Graphics and Interactive Techniques</i> <b>1</b>, 2 (2018) (why a mix is too flat, and how to repair it). M. Tarini, "Cylindrical and toroidal parameterizations without vertex seams", <i>Journal of Graphics Tools</i> <b>16</b>, 144 (2012) (the line at the jump of the angle). Unity Manual, "Using sampler states" (samplers that are set up by their name).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="C_17_filtering_noise.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> C17 — Clouds finer than a pixel: filtering 3D noise without moving the surface</a>
+  <a class="toc" href="index.html#ch-C">Table of contents</a>
+  <a class="next" href="D_01_why_black_holes_spin.html" rel="next">D1 — Why black holes spin <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/bluenoise.js"></script>
+<script src="assets/bhrender.js"></script>
+<script>
+// ---------------------------------------------------------------- the noise of this page, read by the CPU
+
+var TURN = 2 * Math.PI;
+var c18 = { noise: null, size: 64, streaks: null };
+
+// The noise at a place in tiles, blended between texels. It repeats in all three directions.
+function readNoise(x, y, z) {
+  var N = c18.size;
+  var d = c18.noise;
+  var px = (x - Math.floor(x)) * N + N - 0.5;
+  var py = (y - Math.floor(y)) * N + N - 0.5;
+  var pz = (z - Math.floor(z)) * N + N - 0.5;
+  var x0 = Math.floor(px);
+  var y0 = Math.floor(py);
+  var z0 = Math.floor(pz);
+  var fx = px - x0;
+  var fy = py - y0;
+  var fz = pz - z0;
+  var sum = 0;
+  var i;
+  for (i = 0; i < 8; i++) {
+    var dx = i & 1;
+    var dy = (i >> 1) & 1;
+    var dz = i >> 2;
+    var w = (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz);
+    sum += w * d[((((z0 + dz) % N) * N + (y0 + dy) % N) * N + (x0 + dx) % N) * 4];
+  }
+  return sum / 255;
+}
+
+// The cloud of lesson C7: 65% of a coarse read, 35% of a fine one.
+function cloudNoise(p) {
+  return 0.65 * readNoise(p[0], p[1], p[2]) + 0.35 * readNoise(5 * p[0] + 0.37, 5 * p[1] + 0.61, 5 * p[2] + 0.23);
+}
+
+// The three ways to lay the noise on the disk, in the middle plane. climb: 0 for the flat slice.
+function placeAngle(r, u, climb) {
+  var across = (r - 2) / 8 * 3;
+  return [6 * u, across, climb * u + (climb > 0 ? 0.43 * across : 0)];
+}
+
+function placeRings(r, u, climb) {
+  var across = 12 / TURN * Math.log(r / 2);
+  return [12 * u, across, climb * u + (climb > 0 ? 0.43 * across : 0)];
+}
+
+function placeFloor(r, u, climb) {
+  var x = r * Math.cos(TURN * u) / 2.1;
+  var z = r * Math.sin(TURN * u) / 2.1;
+  return [x, z, climb * (0.2451 * x + 0.4302 * z)];
+}
+
+// ---------------------------------------------------------------- Figures 3 and 8: torn clouds from above
+
+function mapPaint(id, place, climb) {
+  var canvas = document.getElementById(id);
+  var n = canvas.width;
+  var ctx = canvas.getContext('2d');
+  var image = ctx.createImageData(n, n);
+  var i;
+  var j;
+  for (j = 0; j < n; j++) {
+    for (i = 0; i < n; i++) {
+      var x = (i + 0.5 - n / 2) * 20.4 / n;
+      var z = (n / 2 - j - 0.5) * 20.4 / n;
+      var r = Math.hypot(x, z);
+      var k = (j * n + i) * 4;
+      var gas = 0;
+      if (r > 2 && r < 10) {
+        var noise = cloudNoise(place(r, 0.5 + Math.atan2(z, x) / TURN, climb));
+        gas = Math.min(1, Math.max(0, 4 * (1 + 4 * (noise - 0.85)))) * Math.min(1, (10 - r) / 1.5);
+      }
+      var warm = Math.min(1, Math.pow(3.2 / Math.max(r, 2), 0.8));
+      image.data[k] = 255 * gas * Math.min(1, 0.55 + 0.6 * warm);
+      image.data[k + 1] = 255 * gas * (0.24 + 0.68 * warm);
+      image.data[k + 2] = 255 * gas * (0.05 + 0.75 * warm * warm);
+      image.data[k + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
+function mapPaintAll() {
+  c18.noise = bhNoiseData().data;
+  c18.size = bhNoiseData().N;
+  mapPaint('mapA', placeAngle, 0);
+  mapPaint('mapB', placeRings, 0);
+  mapPaint('mapC', placeFloor, 0);
+  mapPaint('mapD', placeAngle, 1);
+  mapPaint('mapE', placeRings, 5);
+  mapPaint('mapF', placeFloor, 1);
+}
+
+// ---------------------------------------------------------------- Figure 1: three tiles of lesson C7
+
+var TIL_COLORS = ['var(--blue)', 'var(--green)', 'var(--orange)'];
+
+// A piece of a ring between the radii a and b, and between two angles.
+function ringPiece(svg, v, a, b, a0, a1, color, opacity) {
+  var pts = pnArc(v, a, a0, a1).concat(pnArc(v, b, a1, a0));
+  fgPath(svg, pts, { close: true, fill: color, fillOpacity: opacity, stroke: color, width: 1.6 });
+}
+
+// The lines of the tiles: circles at the radii, and count lines from the inner to the outer edge.
+function ringGrid(svg, v, radii, count, outer) {
+  var i;
+  for (i = 0; i < radii.length; i++) {
+    fgCircle(svg, v.ox, v.oy, radii[i] * v.unit, { fill: 'none', stroke: 'var(--muted)', width: 1.1 });
+  }
+  for (i = 0; i < count; i++) {
+    var a = TURN * (i + 0.5) / count;
+    pnLine(svg, v, 2 * Math.cos(a), 2 * Math.sin(a), outer * Math.cos(a), outer * Math.sin(a), 'var(--muted)', 1.1);
+  }
+}
+
+function tilDraw() {
+  var svg = document.getElementById('tilFig');
+  var W = pnFree(svg, 314);
+  var v = pnOwn(146, 172, 13.4);
+  var k = Math.min(30, (W - 430) / 9.08);
+  var x = 346;
+  var i;
+  pnTitle(svg, { left: 0 }, 'The disk from above', 'var(--ink)');
+  pnTitle(svg, { left: x }, 'The three tiles, straightened', 'var(--ink)');
+  ringGrid(svg, v, [2, 4.667, 7.333, 10], 6, 10);
+  for (i = 0; i < 3; i++) {
+    var a = 2 + 8 / 3 * i;
+    var mid = a + 4 / 3;
+    var len = TURN * mid / 6;
+    var y = 34 + i * (2.667 * k + 14);
+    ringPiece(svg, v, a, a + 8 / 3, -TURN / 12, TURN / 12, TIL_COLORS[i], 0.3);
+    pnRect(svg, x, y, len * k, 2.667 * k, TIL_COLORS[i], 0.2);
+    pnFrame(svg, x, y, len * k, 2.667 * k, TIL_COLORS[i], 1.8);
+    fgEl('ellipse', { cx: x + len * k / 2, cy: y + 1.333 * k, rx: 0.34 * len * k, ry: 0.34 * 2.667 * k, fill: TIL_COLORS[i], opacity: 0.55 }, svg);
+    pnSay(svg, x + len * k + 12, y + 1.333 * k - 4, fgFmt(len, 2) + ' × 2.67', 'var(--ink)', 'start', 14);
+    pnSay(svg, x + len * k + 12, y + 1.333 * k + 16, fgFmt(len / 2.667, 1) + ' to 1', TIL_COLORS[i], 'start', 14);
+  }
+  pnHole(svg, v, 1);
+}
+
+// ---------------------------------------------------------------- Figure 2: rings that grow
+
+function logDraw() {
+  var svg = document.getElementById('logFig');
+  var W = pnFree(svg, 346);
+  var left = pnOwn(150, 178, 13.6);
+  var right = pnOwn(W - 200, 178, 13.6);
+  var rings = [2, 3.376, 5.699, 9.621];
+  var names = ['*r* = 2', '3.38', '5.70', '9.62'];
+  var i;
+  pnTitle(svg, { left: 0 }, 'Lesson C7: 6 × 3 tiles', 'var(--ink)');
+  pnTitle(svg, { left: W - 340 }, '12 tiles, and rings that grow', 'var(--ink)');
+  ringGrid(svg, left, [2, 4.667, 7.333, 10], 6, 10);
+  ringGrid(svg, right, [2, 3.376, 5.699, 9.621, 10], 12, 10);
+  for (i = 0; i < 3; i++) {
+    ringPiece(svg, left, 2 + 8 / 3 * i, 2 + 8 / 3 * (i + 1), -TURN / 12, TURN / 12, TIL_COLORS[i], 0.35);
+    ringPiece(svg, right, rings[i], rings[i + 1], -TURN / 24, TURN / 24, TIL_COLORS[i], 0.35);
+  }
+  // the radii of the rings, on a ruler under the right disk
+  var y = 340;
+  var shift = [4, 4, 3, 0];
+  for (i = 0; i < 4; i++) {
+    var x = right.ox + rings[i] * right.unit;
+    fgLine(svg, x, right.oy, x, y - 15, 'var(--muted)', 1, { dash: '3 4' });
+    pnSay(svg, x + shift[i], y, names[i], i === 0 ? 'var(--ink)' : TIL_COLORS[i - 1], i === 0 ? 'end' : 'middle', 13);
+  }
+  pnHole(svg, left, 1);
+  pnHole(svg, right, 1);
+}
+
+// ---------------------------------------------------------------- Figure 4: twice the tiles
+
+var RNG_COLORS = ['var(--blue)', 'var(--green)', 'var(--orange)', 'var(--purple)'];
+
+// The share of the ring number k at the radius r.
+function rngShare(k, r) {
+  return Math.max(0, 1 - Math.abs(Math.log2(r / 2) - k));
+}
+
+function rngSpread(r) {
+  var w = Math.log2(r / 2) % 1;
+  return Math.sqrt((1 - w) * (1 - w) + w * w);
+}
+
+function rngDraw() {
+  var svg = document.getElementById('rngFig');
+  var b = pnBoxes(svg, [1.25, 1], 220, 34);
+  var s = pnGraph(svg, b[0], 'Length of a tile', 2, 10, 0, 6, [2, 4, 6, 8, 10], [0, 2, 4, 6], '*r*', 'var(--ink)');
+  var i;
+  var k;
+  fgLine(svg, s.x(2), s.y(2.094), s.x(10), s.y(2.094), 'var(--ink)', 1.4, { dash: '6 4' });
+  for (k = 0; k < 4; k++) {
+    // a band that is as thick as the share of the ring, along its line
+    var tiles = 6 * Math.pow(2, k);
+    var upper = [];
+    var lower = [];
+    for (i = 0; i <= 160; i++) {
+      var r = 2 + 8 * i / 160;
+      var y = TURN * r / tiles;
+      if (y <= 6) {
+        var half = 0.6 + 3.2 * rngShare(k, r);
+        upper.push([s.x(r), s.y(y) - half]);
+        lower.unshift([s.x(r), s.y(y) + half]);
+      }
+    }
+    fgPath(svg, upper.concat(lower), { close: true, fill: RNG_COLORS[k], stroke: 'none', width: 0 });
+  }
+  pnNote(svg, s, 5.1, 5.34, -10, 0, '6 tiles', RNG_COLORS[0], 'end', 14);
+  pnNote(svg, s, 9.4, 4.92, -12, 0, '12 tiles', RNG_COLORS[1], 'end', 14);
+  pnNote(svg, s, 9.9, 2.6, -2, -10, '24 tiles', RNG_COLORS[2], 'end', 14);
+  pnNote(svg, s, 9.9, 1.3, -2, 24, '48 tiles', RNG_COLORS[3], 'end', 14);
+  s = pnGraph(svg, b[1], 'Spread of the mix', 2, 10, 0, 1.2, [2, 4, 6, 8, 10], [0, 0.25, 0.5, 0.75, 1], '*r*', 'var(--ink)');
+  fgPath(svg, pnCurve(s, rngSpread, 2, 10), { stroke: 'var(--red)', width: 2.6 });
+  fgLine(svg, s.x(2), s.y(1), s.x(10), s.y(1), 'var(--green)', 2.8);
+  fgCircle(svg, s.x(3), s.y(0.717), 5, { fill: 'var(--red)' });
+  pnNote(svg, s, 3, 0.717, 0, 26, '0.717 at *r* = 3', 'var(--red)', 'start', 14);
+  pnNote(svg, s, 2, 1, 8, -10, 'repaired', 'var(--green)', 'start', 14);
+}
+
+// ---------------------------------------------------------------- Figure 5: two clouds, point by point
+
+function alkPanel(svg, left, width, title, a, b, name, products, sum, color) {
+  var y0 = 116;
+  var k = 260;
+  var step = (width - 74) / 4;
+  var i;
+  pnTitle(svg, { left: left }, title, 'var(--ink)');
+  fgLine(svg, left + 70, y0, left + width, y0, 'var(--axis)', 1.4);
+  pnHint(svg, left + 62, y0 + 4, 'average', 'end');
+  for (i = 0; i < 4; i++) {
+    var x = left + 74 + (i + 0.5) * step;
+    pnRect(svg, x - 21, a[i] > 0 ? y0 - a[i] * k : y0, 19, Math.abs(a[i]) * k, 'var(--orange)', 0.85);
+    pnRect(svg, x + 2, b[i] > 0 ? y0 - b[i] * k : y0, 19, Math.abs(b[i]) * k, 'var(--blue)', 0.85);
+    pnSay(svg, x, 196, pnMinus(products[i]), products[i] > 0 ? 'var(--green)' : 'var(--red)', 'middle', 13);
+  }
+  pnHint(svg, left + 62, 196, 'products', 'end');
+  pnHint(svg, left + 62, 222, 'sum', 'end');
+  pnSay(svg, left + 74 + step / 2, 222, sum, color, 'middle', 14);
+  pnRect(svg, left + 74 + 1.5 * step, 211, 12, 12, 'var(--orange)', 0.85);
+  pnHint(svg, left + 74 + 1.5 * step + 17, 222, 'cloud A', 'start');
+  pnRect(svg, left + 74 + 2.7 * step, 211, 12, 12, 'var(--blue)', 0.85);
+  pnHint(svg, left + 74 + 2.7 * step + 17, 222, name, 'start');
+}
+
+function alkDraw() {
+  var svg = document.getElementById('alkFig');
+  var W = pnFree(svg, 232);
+  var w = (W - 36) / 2;
+  var a = [0.25, -0.15, 0.05, -0.15];
+  alkPanel(svg, 0, w, 'A and its copy: 100%', a, a, 'the copy', [0.0625, 0.0225, 0.0025, 0.0225], '0.11', 'var(--green)');
+  alkPanel(svg, w + 36, w, 'A and B: −9%', a, [-0.15, 0.05, 0.25, -0.15], 'cloud B', [-0.0375, -0.0075, 0.0125, 0.0225], '−0.01', 'var(--red)');
+}
+
+// ---------------------------------------------------------------- Figure 6: the staircase
+
+function staDraw() {
+  var svg = document.getElementById('staFig');
+  var W = pnFree(svg, 300);
+  var e = 150;
+  var dx = 62;
+  var dy = 34;
+  var x = 46;
+  var y = 262;
+  var i;
+  pnTitle(svg, { left: 0 }, 'The cube of noise', 'var(--ink)');
+  for (i = 0; i < 6; i++) {
+    var h = y - i * e / 6;
+    fgPath(svg, [[x, h], [x + e, h], [x + e + dx, h - dy], [x + dx, h - dy]], { close: true, fill: 'var(--green)', fillOpacity: 0.28, stroke: 'var(--green)', width: 1.4 });
+    pnSay(svg, x - 10, h + 5, String(i + 1), 'var(--green)', 'end', 13.5);
+  }
+  fgPath(svg, [[x, y], [x + e, y], [x + e, y - e], [x, y - e]], { close: true, stroke: 'var(--muted)', width: 1.5 });
+  fgPath(svg, [[x, y - e], [x + dx, y - e - dy], [x + e + dx, y - e - dy], [x + e, y - e]], { close: true, stroke: 'var(--muted)', width: 1.5 });
+  fgPath(svg, [[x + e, y], [x + e + dx, y - dy], [x + e + dx, y - e - dy]], { stroke: 'var(--muted)', width: 1.5 });
+  pnHint(svg, x + e / 2, y + 24, 'copies 1 to 6', 'middle');
+  // one turn, unrolled
+  var left = 356;
+  var c = (W - left - 76) / 6;
+  var right = left + 6 * c;
+  var top = y - e - 20;
+  var s = fgScale(0, 1, y, top);
+  pnTitle(svg, { left: left - 46 }, 'One turn around the disk, unrolled', 'var(--ink)');
+  for (i = 0; i <= 6; i++) {
+    fgLine(svg, left + i * c, y, left + i * c, top, 'var(--faint)', 1.4);
+    if (i < 6) {
+      pnHint(svg, left + (i + 0.5) * c, y + 24, 'copy ' + (i + 1), 'middle');
+    }
+  }
+  fgLine(svg, left, top, right, top, 'var(--muted)', 1.3, { dash: '5 4' });
+  fgLine(svg, left, y, right, y, 'var(--red)', 3);
+  fgLine(svg, left, y, right, top, 'var(--green)', 3);
+  for (i = 0; i < 6; i++) {
+    fgCircle(svg, left + i * c, s(i / 6), 5, { fill: 'var(--green)' });
+  }
+  for (i = 1; i < 6; i++) {
+    pnSay(svg, left + i * c - 8, s(i / 6) - 8, fgFmt(i / 6, 2), 'var(--green)', 'end', 13.5);
+  }
+  pnHint(svg, left - 12, y + 4, '0', 'end');
+  pnHint(svg, left - 12, top + 4, '1', 'end');
+  pnHint(svg, left - 12, (y + top) / 2 + 4, 'slice', 'end');
+  pnSay(svg, right + 10, top + 5, '1 = 0', 'var(--green)', 'start', 14);
+  pnSay(svg, right + 10, y + 5, 'lesson C7', 'var(--red)', 'start', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 7: how far to climb
+
+function clmDraw() {
+  var svg = document.getElementById('clmFig');
+  var b = pnBoxes(svg, [1, 1, 1], 180, 16);
+  var climbs = [1, 4, 5];
+  var notes = ['37% alike', '100%, every third', '6% alike'];
+  var colors = ['var(--orange)', 'var(--red)', 'var(--green)'];
+  var j;
+  var i;
+  for (j = 0; j < 3; j++) {
+    var s = pnGraph(svg, b[j], 'Climb ' + climbs[j] + ': ' + notes[j], -0.8, 11.8, -0.1, 1, [0, 3, 6, 9], [0, 0.25, 0.5, 0.75, 1], j === 1 ? 'copy' : '', colors[j]);
+    for (i = 0; i < 12; i++) {
+      var slice = i * climbs[j] / 12 % 1;
+      if (i < 11 && Math.floor(i * climbs[j] / 12) === Math.floor((i + 1) * climbs[j] / 12)) {
+        fgLine(svg, s.x(i), s.y(slice), s.x(i + 1), s.y(slice + climbs[j] / 12), colors[j], 1.2, { opacity: 0.5 });
+      }
+      fgCircle(svg, s.x(i), s.y(slice), 5, { fill: colors[j] });
+      if (j === 1 && i % 3 === 0) {
+        fgCircle(svg, s.x(i), s.y(slice), 9, { fill: 'none', stroke: 'var(--red)', width: 1.8 });
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 9: how alike are two slices?
+
+// measured: the likeness at the distances 0, 0.02, 0.04, ... 0.5 tiles
+var SLC = [1, 0.84, 0.63, 0.54, 0.36, 0.23, 0.16, 0.05, 0, 0.04, 0.13, 0.02, -0.08, -0.04, -0.06, -0.08, -0.05, -0.08, -0.07, 0.01, 0.11, 0, -0.11, -0.09, -0.14, -0.17];
+
+function slcMark(svg, s, i, text, dx, dy, color, anchor) {
+  fgCircle(svg, s.x(i * 0.02), s.y(SLC[i]), 5.5, { fill: color });
+  pnNote(svg, s, i * 0.02, SLC[i], dx, dy, text, color, anchor, 14);
+}
+
+function slcDraw() {
+  var svg = document.getElementById('slcFig');
+  var b = pnBoxes(svg, [1], 220, 0)[0];
+  var s = pnGraph(svg, b, 'Likeness of two slices', 0, 0.5, -0.25, 1, [0, 0.1, 0.2, 0.3, 0.4, 0.5], [0, 0.25, 0.5, 0.75, 1], 'distance of the slices, in tiles', 'var(--ink)');
+  var pts = [];
+  var i;
+  pnRect(svg, s.x(0.14), s.y(1), s.x(0.5) - s.x(0.14), s.y(-0.25) - s.y(1), 'var(--green)', 0.08);
+  fgLine(svg, s.x(0), s.y(0), s.x(0.5), s.y(0), 'var(--axis)', 1.3);
+  for (i = 0; i < SLC.length; i++) {
+    pts.push([s.x(i * 0.02), s.y(SLC[i])]);
+  }
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2.8 });
+  slcMark(svg, s, 1, '84%: the near copy on the floor plan', 14, 2, 'var(--red)', 'start');
+  slcMark(svg, s, 4, '36%: 12 tiles, climb 1', 14, 0, 'var(--orange)', 'start');
+  slcMark(svg, s, 7, '5% at 0.14', 0, 30, 'var(--blue)', 'middle');
+  pnSay(svg, s.x(0.32), s.y(0.6), 'different clouds', 'var(--green)', 'middle', 15);
+}
+
+// ---------------------------------------------------------------- Figure 10: the seam in a pixel shader
+
+// The streaks of lesson C5 with all their mip levels: each texel is the average of 2 x 2 of the level before.
+function seaLevels() {
+  var t = bhMakeDiskTexture();
+  var levels = [{ W: t.W, H: t.H, data: new Float32Array(t.W * t.H) }];
+  var i;
+  for (i = 0; i < t.W * t.H; i++) {
+    levels[0].data[i] = t.data[i * 4] / 255;
+  }
+  var last = levels[0];
+  while (last.W > 1 || last.H > 1) {
+    var W = Math.max(1, last.W >> 1);
+    var H = Math.max(1, last.H >> 1);
+    var next = { W: W, H: H, data: new Float32Array(W * H) };
+    for (i = 0; i < W * H; i++) {
+      var x = i % W;
+      var y = Math.floor(i / W);
+      var x1 = Math.min(last.W - 1, 2 * x + 1);
+      var y1 = Math.min(last.H - 1, 2 * y + 1);
+      next.data[i] = (last.data[Math.min(last.H - 1, 2 * y) * last.W + 2 * x] + last.data[Math.min(last.H - 1, 2 * y) * last.W + x1] +
+        last.data[y1 * last.W + 2 * x] + last.data[y1 * last.W + x1]) / 4;
+    }
+    levels.push(next);
+    last = next;
+  }
+  return levels;
+}
+
+function seaRead(level, u, v) {
+  var px = (u - Math.floor(u)) * level.W + level.W - 0.5;
+  var py = Math.min(level.H - 1, Math.max(0, v * level.H - 0.5));
+  var x0 = Math.floor(px);
+  var y0 = Math.floor(py);
+  var fx = px - x0;
+  var fy = py - y0;
+  var y1 = Math.min(level.H - 1, y0 + 1);
+  var a = level.data[y0 * level.W + x0 % level.W] * (1 - fx) + level.data[y0 * level.W + (x0 + 1) % level.W] * fx;
+  var b = level.data[y1 * level.W + x0 % level.W] * (1 - fx) + level.data[y1 * level.W + (x0 + 1) % level.W] * fx;
+  return a * (1 - fy) + b * fy;
+}
+
+// The texture coordinates of a pixel. The piece of the disk lies to the left of the hole, where the angle jumps.
+function seaPlace(i, j) {
+  var x = -9.4 + 5.2 * i / 156;
+  var z = 1.75 - 5.2 * j / 156;
+  return [0.5 + Math.atan2(z, x) / TURN, (Math.hypot(x, z) - 2) / 8];
+}
+
+function seaStep(a, b, repair) {
+  var du = b[0] - a[0];
+  if (repair) {
+    du -= Math.round(du);
+  }
+  return Math.hypot(du * c18.streaks[0].W, (b[1] - a[1]) * c18.streaks[0].H);
+}
+
+function seaPaint(id, repair) {
+  var canvas = document.getElementById(id);
+  var W = canvas.width;
+  var H = canvas.height;
+  var ctx = canvas.getContext('2d');
+  var image = ctx.createImageData(W, H);
+  var i;
+  var j;
+  for (j = 0; j < H; j++) {
+    for (i = 0; i < W; i++) {
+      // the steps of a block of 2 x 2 pixels
+      var p = seaPlace(i - i % 2, j - j % 2);
+      var texels = Math.max(seaStep(p, seaPlace(i - i % 2 + 1, j - j % 2), repair), seaStep(p, seaPlace(i - i % 2, j - j % 2 + 1), repair));
+      var level = Math.min(c18.streaks.length - 1, Math.max(0, Math.log2(Math.max(texels, 1e-6))));
+      var low = Math.floor(level);
+      var high = Math.min(c18.streaks.length - 1, low + 1);
+      var q = seaPlace(i, j);
+      var l = seaRead(c18.streaks[low], q[0], q[1]) * (1 - level + low) + seaRead(c18.streaks[high], q[0], q[1]) * (level - low);
+      var light = Math.min(1, Math.max(0, (l - 0.42) / 0.55));
+      var k = (j * W + i) * 4;
+      image.data[k] = 255 * Math.min(1, 0.12 + 1.02 * light);
+      image.data[k + 1] = 255 * Math.min(1, 0.05 + 0.72 * light);
+      image.data[k + 2] = 255 * Math.min(1, 0.02 + 0.42 * light * light);
+      image.data[k + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
+function seaPaintAll() {
+  c18.streaks = seaLevels();
+  seaPaint('seaA', false);
+  seaPaint('seaB', true);
+}
+
+// ---------------------------------------------------------------- Figure 11: live
+
+var LV_CAMS = [{ yaw: 0, pitch: 1.45, dist: 20 }, { yaw: 0.3, pitch: 0.3, dist: 13 }];
+var LV_TORN = { billowAmp: 4, billowMean: 0.85, texContrast: 0, falloff: 1, emission: 2 };
+var LV_CLOSED = { billowAmp: 1.6, texContrast: 2, falloff: 3, emission: 8 };
+var LV_TILES = [6, 12, 6, 6];
+var LV_CLIMB = [1, 5, 1, 5];
+var LV_LIKE = [['100%', 'about 8%'], ['100%', 'about 6%'], ['100%', '−7% to −4%'], ['100%', 'about 8%']];
+var lv = { r: null, map: 0, turn: 0, last: null };
+
+function lvRow(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+// Length and width of a tile at the radius r.
+function lvTile(r) {
+  var stretch = fgValue('lvS');
+  var length = TURN * r / LV_TILES[lv.map];
+  if (lv.map === 0) {
+    return [length, 8 / 3];
+  }
+  if (lv.map === 1) {
+    return [length, length / stretch];
+  }
+  if (lv.map === 2) {
+    return [2.1, 2.1];
+  }
+  return [TURN * 2 / 6, TURN * 2 / 6 / stretch];
+}
+
+function lvTileText(r) {
+  var t = lvTile(r);
+  return (lv.map === 3 ? 'about ' : '') + fgFmt(t[0], 1) + ' × ' + fgFmt(t[1], 1);
+}
+
+function lvApply() {
+  var climb = document.getElementById('lvClimb').checked;
+  document.getElementById('lvS').disabled = lv.map === 0 || lv.map === 2;
+  lv.r.set({
+    noiseMap: lv.map, noiseStairs: climb ? LV_CLIMB[lv.map] : 0, noiseTile: 2.1,
+    billowTilesAround: LV_TILES[lv.map], noiseStretch: fgValue('lvS')
+  });
+  document.getElementById('lvRead').innerHTML =
+    lvRow('a tile at the inner edge, long × wide', lvTileText(2)) +
+    lvRow('a tile at the outer edge', lvTileText(10)) +
+    lvRow('likeness of neighboring copies', LV_LIKE[lv.map][climb ? 1 : 0]);
+}
+
+function lvMap(k) {
+  lv.map = k;
+  lvApply();
+}
+
+function lvClouds(k) {
+  var set = k === 0 ? LV_TORN : LV_CLOSED;
+  lv.r.setParams(set);
+  if (k === 1) {
+    lv.r.setParams({ billowMean: BH.noiseMean });
+  }
+  lvApply();
+}
+
+function lvCamera(k) {
+  lv.r.setCamera(LV_CAMS[k]);
+}
+
+function lvFmt(v) {
+  return Number(v).toFixed(2);
+}
+
+// Turns the disk by one turn in ten seconds.
+function lvTick(t) {
+  if (!document.getElementById('lvTurn').checked) {
+    lv.last = null;
+    return false;
+  }
+  if (lv.last !== null) {
+    lv.turn = (lv.turn + Math.min(0.1, t - lv.last) * 0.1) % 1;
+  }
+  lv.last = t;
+  lv.r.setParams({ rotation: lv.turn });
+  return true;
+}
+
+function lvTurn() {
+  lv.r.animate(lvTick);
+}
+
+function lvInit() {
+  lv.r = new BHRender(document.getElementById('lv'), {
+    noise: true, camera: LV_CAMS[0],
+    params: {
+      integrator: 4, earlyExit: 1, diskMode: 3, noiseKind: 2, noiseFilter: 3, escapeR: 120, skyStars: 0,
+      billowAmp: 4, billowMean: 0.85, texContrast: 0, falloff: 1, emission: 2
+    }
+  });
+  fgButtons(['lvM0', 'lvM1', 'lvM2', 'lvM3'], lvMap, 0);
+  fgButtons(['lvK0', 'lvK1'], lvClouds, 0);
+  fgButtons(['lvC0', 'lvC1'], lvCamera, 0);
+  fgRange('lvS', lvFmt, lvApply);
+  document.getElementById('lvClimb').addEventListener('change', lvApply);
+  document.getElementById('lvTurn').addEventListener('change', lvTurn);
+  lvApply();
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('tilBox'), tilDraw);
+  fgOnResize(document.getElementById('logBox'), logDraw);
+  fgOnResize(document.getElementById('rngBox'), rngDraw);
+  fgOnResize(document.getElementById('alkBox'), alkDraw);
+  fgOnResize(document.getElementById('staBox'), staDraw);
+  fgOnResize(document.getElementById('clmBox'), clmDraw);
+  fgOnResize(document.getElementById('slcBox'), slcDraw);
+  lvInit();
+  setTimeout(mapPaintAll, 30);
+  setTimeout(seaPaintAll, 60);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

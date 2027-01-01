@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A36 — The sky without steps — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_35_exact_step.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A35 — The step without an error</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_37_integrator_race.html" rel="next">A37 — The race: which method for light? <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>The sky without steps</h1>
+<p class="sub">Where does a ray end that hits nothing? Three numbers, three square roots, a few rounds. Then you know it to the last digit of a float. And with one line of the ruler you know where the ray meets the disk.</p>
+
+<p class="lead">Take a pocket calculator and three numbers, say 1, 4 and 9. Add the same amount to all three, divide them by 4, and do it again. After three rounds the numbers are almost equal. It looks like a game without a purpose. But if you choose the amount well, the game keeps a secret: all the time, the three numbers together know the size of a certain area. And when they have become equal, you can read it off. In 1799, Carl Friedrich Gauss noticed that a game with two numbers does this, and he wrote in his diary that it would surely open a whole new field of mathematics. Now we put the numbers of a light ray into the calculator. Out comes the angle by which a black hole turns it.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The law of a ray</b> (<a href="A_19_light_in_one_plane.html#4">A19</a>): with $u = \frac1r$ and the angle $\phi$ around the hole, $(u')^2 = \frac1{b^2} - u^2 + u^3$. Lengths are in units of $r_s$, a prime means "per radian", and $b$ is the impact parameter.</li>
+<li><b>The angle as an area</b> (<a href="A_22_integrals_by_computer.html#sum">A22</a>): to change $u$ by the piece $\dd u$, the ray needs the angle $\frac{\dd u}{u'}$. Add up these pieces, and you have the angle. Five good looks gave a bending of 98.512° for $b = 3$.</li>
+<li><b>Substitution</b> (<a href="A_05_integrals_and_logarithm.html#substitution">A5</a>): you may give the axis new numbers. If every strip gets wider and its height shrinks by the same factor, the area stays the same.</li>
+<li><b>Three solutions</b> (<a href="A_17_complex_numbers.html#closest">A17</a>): $u'$ is zero at three values of $u$. One is negative. The other two are the closest point and the far side of the hill. For a ray that falls in, these two are a mirror pair of complex numbers.</li>
+<li><b>The ruler and the pin</b> (<a href="A_35_exact_step.html#2">A35</a>): a straight line through the ray's point $(u, u')$ and a pin $(U, W)$ moves the ray by a fixed angle, without an error.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> The angle from any place of a ray to its closest point is $\sqrt{\text{distance}}$ times the area that belongs to three numbers, and a loop (take the roots, multiply them in pairs, add the sum to all three, divide by 4) makes the numbers equal without changing the area, so that after three rounds the sky is known to the last digits of a float; run backward, the same idea gives the place of a ray after any angle, and so the hit on a thin disk.
+</div>
+
+<h2 id="1">1. Three numbers that meet</h2>
+
+<p>Here are the rules of the game. We start with $x = 1$, $y = 4$ and $z = 9$.</p>
+<ol>
+<li>Take the three square roots: 1, 2 and 3.</li>
+<li>Multiply them in pairs and add: $1\cdot2 + 2\cdot3 + 3\cdot1 = 2 + 6 + 3 = 11$. We call this number $L$.</li>
+<li>Add $L$ to each of the three numbers, and divide by 4:</li>
+</ol>
+$$\frac{1 + 11}{4} = 3, \qquad \frac{4 + 11}{4} = 3.75, \qquad \frac{9 + 11}{4} = 5.$$
+<p>That was one round. The next one starts with 3, 3.75 and 5:</p>
+<div class="tablewrap"><table>
+<tr><th>Round</th><th>$x$</th><th>$y$</th><th>$z$</th><th>$L$</th><th>largest minus smallest</th></tr>
+<tr><td>start</td><td class="num">1</td><td class="num">4</td><td class="num">9</td><td class="num">11</td><td class="num">8</td></tr>
+<tr><td>1</td><td class="num">3</td><td class="num">3.75</td><td class="num">5</td><td class="num">11.557</td><td class="num">2</td></tr>
+<tr><td>2</td><td class="num">3.639</td><td class="num">3.827</td><td class="num">4.139</td><td class="num">11.593</td><td class="num">0.5</td></tr>
+<tr><td>3</td><td class="num">3.808</td><td class="num">3.855</td><td class="num">3.933</td><td class="num">11.595</td><td class="num">0.125</td></tr>
+<tr><td>4</td><td class="num">3.851</td><td class="num">3.863</td><td class="num">3.882</td><td class="num">11.596</td><td class="num">0.031</td></tr>
+</table></div>
+<p>The numbers run together. And look at the last column: 8, 2, 0.5, 0.125. The differences become 4 times smaller in each round, <b>exactly</b>. This is easy to see. All three get the same $L$, and this does not change their differences. Then everything is divided by 4.</p>
+
+<figure>
+<div class="svgfig" id="metBox"><svg id="metFig" role="img" aria-label="Four number lines, one for each round. The three dots at 1, 4 and 9 come closer together from line to line, and after three rounds they are all near 3.87."></svg></div>
+<figcaption>Figure 1. The game, to scale. Each row is one round. In the end, all three numbers are near 3.865.</figcaption>
+</figure>
+
+<h2 id="2">2. What the numbers know</h2>
+
+<p>Now the secret. Take the three numbers 1, 4 and 9 and draw this curve:</p>
+$$\frac{1}{\sqrt{(t + 1)(t + 4)(t + 9)}}.$$
+<p>At $t = 0$ it has the height $\frac{1}{\sqrt{1\cdot4\cdot9}} = \frac16$. Then it falls. It never ends, but the area under it, from $t = 0$ to infinity, is finite. What we claim is:</p>
+
+<div class="eqbox">
+$$\text{area}(x, y, z) = \int_0^\infty\!\frac{\dd t}{\sqrt{(t + x)(t + y)(t + z)}}$$
+<p style="margin:0;text-align:center">A round of the game changes the curve, but not this area.</p>
+</div>
+
+<p>So $\text{area}(1, 4, 9) = \text{area}(3, 3.75, 5)$, and so on. Section 3 shows why. But first: why is this useful? Because in the end, the three numbers are equal, and for three equal numbers $M$ the area is easy. The curve is then $\frac{1}{(t + M)^{3/2}}$, and this is the slope of $-\frac{2}{\sqrt{t + M}}$. So</p>
+$$\text{area}(M, M, M) = 0 - \left(-\frac{2}{\sqrt M}\right) = \frac{2}{\sqrt M}.$$
+<p>After four rounds, the average of our three numbers is $M = 3.8652$. So the area under the curve with 1, 4 and 9 is $\frac{2}{\sqrt{3.8652}} = \mathbf{1.01729}$. We have added up an area that goes on forever, and we only took a few square roots.</p>
+
+<figure>
+<div class="svgfig" id="areBox"><svg id="areFig" role="img" aria-label="Two falling curves. Left: for the numbers 1, 4 and 9, with the height one sixth at the start. Right: for the numbers 3, 3.75 and 5, lower at the start. Two colored strips in the left graph have the same areas as two strips in the right graph, but they are wider there."></svg></div>
+<figcaption>Figure 2. The curve before the first round (left) and after it (right). The two colored strips on the left have the same areas as the two on the right. They are only wider and lower. Both curves go on to the right forever.</figcaption>
+</figure>
+
+<p>Integrals of this kind are called <b>elliptic integrals</b>, because the first one that people met was the length of an ellipse. There is no formula for them with roots, sines and logarithms. But with this loop, they are as easy to calculate as a root. In books you will find the letters $R_F(x, y, z)$. This is one half of our area.</p>
+<p>One more rule will be useful. What happens to the area if all three numbers get 4 times larger? The end result $M$ also gets 4 times larger, and $\frac{2}{\sqrt M}$ gets 2 times smaller. In general:</p>
+$$\text{area}(k\,x, k\,y, k\,z) = \frac{1}{\sqrt k}\;\text{area}(x, y, z).$$
+
+<h2 id="3">3. Why the area stays the same</h2>
+
+<p>We give the $t$ axis new numbers. To each place $t$ of the old curve belongs a place $s$ of the new one. If the strip at $t$ becomes wider by a factor, and the new curve is lower by the same factor there, then the two strips have the same area (<a href="A_05_integrals_and_logarithm.html#substitution">A5</a>).</p>
+<p>Test it at the left end. The old curve has the height $\frac16$ there. The new one has the numbers 3, 3.75 and 5, so its height is $\frac{1}{\sqrt{3\cdot3.75\cdot5}} = \frac{1}{\sqrt{56.25}} = \frac{1}{7.5}$. It is lower by the factor $\frac{7.5}{6} = 1.25$. So at this place the strips have to get 1.25 times wider. The box below finds the rule for $s$, and it gives exactly this 1.25.</p>
+<p>The key is a small miracle with rectangles. Look at the number 1 and add $L = 11$. The result is 12. And 12 is $3\cdot4$, which is $(1 + 2)\cdot(1 + 3)$: the sums of the roots. It is like this for all three:</p>
+$$1 + 11 = (1 + 2)(1 + 3), \qquad 4 + 11 = (2 + 1)(2 + 3), \qquad 9 + 11 = (3 + 1)(3 + 2).$$
+
+<figure>
+<div class="svgfig" id="recBox"><svg id="recFig" role="img" aria-label="Three rectangles made of one square and three smaller rectangles each. 3 times 4 consists of the square 1 and the pieces 2, 3 and 6. 3 times 5 consists of the square 4 and the same pieces. 4 times 5 consists of the square 9 and the same pieces."></svg></div>
+<figcaption>Figure 3. Each of the three numbers is a square. The pieces 2, 3 and 6 are the products of the roots, and together they are $L = 11$. With these three pieces, every one of the squares becomes a full rectangle.</figcaption>
+</figure>
+
+<details><summary>Show: the proof, step by step</summary>
+<p>Write $a = \sqrt{t + x}$, $b = \sqrt{t + y}$ and $c = \sqrt{t + z}$. (Only in this box, $b$ is not the impact parameter.) The old curve has the height $\frac{1}{abc}$.</p>
+<p><b>Step 1. The new place.</b> We choose</p>
+$$s = \tfrac14\left(t + ab + bc + ca - L\right).$$
+<p>At $t = 0$ the three products are $\sqrt{xy} + \sqrt{yz} + \sqrt{zx} = L$, so $s = 0$. For $t$ to infinity, $s$ goes to infinity, too. So both curves begin at 0 and have no end.</p>
+<p><b>Step 2. The new curve.</b> Its first number is $\frac{x + L}{4}$. Add $s$, and $L$ cancels:</p>
+$$s + \frac{x + L}{4} = \tfrac14\left(t + x + ab + bc + ca\right) = \tfrac14\left(a^2 + ab + bc + ca\right) = \tfrac14(a + b)(a + c).$$
+<p>This is the rectangle of figure 3. In the same way, the other two are $\frac14(b + a)(b + c)$ and $\frac14(c + a)(c + b)$. Multiply all three: every sum appears twice. So the root is easy to take, and the new curve has the height</p>
+$$\frac{1}{\sqrt{\frac{1}{64}\left[(a + b)(b + c)(c + a)\right]^2}} = \frac{8}{(a + b)(b + c)(c + a)}.$$
+<p><b>Step 3. How much wider is a strip?</b> We need the slope of $s$. The slope of $a = \sqrt{t + x}$ is $\frac{1}{2a}$, and for $b$ and $c$ it is the same. With the product rule, the slope of $ab + bc + ca$ is $\frac{b + c}{2a} + \frac{c + a}{2b} + \frac{a + b}{2c}$. So</p>
+$$\frac{\dd s}{\dd t} = \frac14\left(1 + \frac{b + c}{2a} + \frac{c + a}{2b} + \frac{a + b}{2c}\right) = \frac{2abc + bc(b + c) + ca(c + a) + ab(a + b)}{8abc}.$$
+<p>The top is $(a + b)(b + c)(c + a)$. (Multiply it out to check.) So</p>
+$$\frac{\dd s}{\dd t} = \frac{(a + b)(b + c)(c + a)}{8abc}.$$
+<p><b>Step 4. Height times width.</b></p>
+$$\frac{8}{(a + b)(b + c)(c + a)}\cdot\frac{(a + b)(b + c)(c + a)}{8abc}\;\dd t = \frac{\dd t}{abc}.$$
+<p>This is the old strip. So every strip keeps its area, and the whole area stays the same.</p>
+<p><b>Check with our numbers</b> at $t = 0$: $a, b, c = 1, 2, 3$. The strips get wider by $\frac{3\cdot5\cdot4}{8\cdot6} = \frac{60}{48} = 1.25$, as we found above.</p>
+</details>
+
+<h2 id="4">4. Three rounds are enough</h2>
+
+<p>How good is the answer if we stop early and take the average $M$ of the three numbers? The exact area is 1.0172892.</p>
+<div class="tablewrap"><table>
+<tr><th>Rounds</th><th>$M$</th><th>$\frac{2}{\sqrt M}$</th><th>Error</th><th>With the correction below</th><th>Error</th></tr>
+<tr><td class="num">0</td><td class="num">4.66667</td><td class="num">0.92582</td><td class="num">0.091</td><td class="num">0.99526</td><td class="num">0.022</td></tr>
+<tr><td class="num">1</td><td class="num">3.91667</td><td class="num">1.01058</td><td class="num">0.0067</td><td class="num">1.01731</td><td class="num">0.000018</td></tr>
+<tr><td class="num">2</td><td class="num">3.86847</td><td class="num">1.01686</td><td class="num">0.00043</td><td class="num">1.017292</td><td class="num">0.0000025</td></tr>
+<tr><td class="num">3</td><td class="num">3.86540</td><td class="num">1.01726</td><td class="num">0.000027</td><td class="num">1.0172893</td><td class="num">0.00000005</td></tr>
+</table></div>
+<p>The error becomes about 16 times smaller in each round. Why 16, if the differences shrink by 4? Because the average already does most of the work. What one number has too much, the others have too little. What is left depends on the <b>squares</b> of the differences, and $4\cdot4 = 16$.</p>
+<p>And this rest can be calculated. Say how far each number is from the average, as a part of the average: $X = \frac xM - 1$, $Y = \frac yM - 1$, $Z = \frac zM - 1$. Then a better answer is</p>
+
+<div class="eqbox">
+$$\text{area} \approx \frac{2}{\sqrt M}\left(1 + \frac{X^2 + Y^2 + Z^2}{20}\right).$$
+</div>
+
+<p>Try it after the second round, with the numbers 3.6393, 3.8268, 4.1393 and $M = 3.8685$:</p>
+<ol>
+<li>$X = -0.0592$, $Y = -0.0108$, $Z = 0.0700$. Together they are zero.</li>
+<li>The squares: $0.00351 + 0.00012 + 0.00490 = 0.00853$. Divided by 20, this is 0.000426.</li>
+<li>$1.016858\cdot1.000426 = \mathbf{1.017292}$. The error is now only 0.0000025.</li>
+</ol>
+<p>With the correction, the error becomes about 64 times smaller per round. After three rounds, it is as small as the rounding of a float.</p>
+
+<figure>
+<div class="svgfig" id="errBox"><svg id="errFig" role="img" aria-label="The error against the number of rounds, with a logarithmic scale. Both lines go down evenly. The line with the correction is much lower and reaches the rounding of a float at three rounds, the other one needs about five."></svg></div>
+<figcaption>Figure 4. The error of the area for 1, 4 and 9. Each line of the paper is 10 times less than the one above. The dashed line is the rounding of a 32 bit number of this size.</figcaption>
+</figure>
+
+<details><summary>Show: where does the 20 come from?</summary>
+<p><b>Step 1.</b> Write $t + x = (t + M)(1 + e_x)$. Since $x = M + MX$, this means $e_x = \frac{MX}{t + M}$. For $y$ and $z$ it is the same.</p>
+<p><b>Step 2.</b> For a small $e$, the Taylor series (<a href="A_34_taylor_steps.html">A34</a>) is $\frac{1}{\sqrt{1 + e}} = 1 - \frac e2 + \frac38e^2 - \dots$ Multiply three of these. Up to the squares, the product is</p>
+$$1 - \tfrac12(e_x + e_y + e_z) + \tfrac38(e_x^2 + e_y^2 + e_z^2) + \tfrac14(e_xe_y + e_ye_z + e_ze_x).$$
+<p><b>Step 3.</b> $X + Y + Z = 0$, because $M$ is the average. So $e_x + e_y + e_z = 0$, and the second term is gone. Square this zero: $0 = e_x^2 + e_y^2 + e_z^2 + 2(e_xe_y + e_ye_z + e_ze_x)$. So the mixed products together are $-\frac12$ of the squares. What is left is $1 + \left(\frac38 - \frac18\right)(e_x^2 + e_y^2 + e_z^2) = 1 + \frac14(e_x^2 + e_y^2 + e_z^2)$.</p>
+<p><b>Step 4.</b> Add up the area. The 1 gives $\frac{2}{\sqrt M}$. The rest is</p>
+$$\tfrac14\,M^2(X^2 + Y^2 + Z^2)\int_0^\infty\frac{\dd t}{(t + M)^{7/2}} = \tfrac14\,M^2(X^2 + Y^2 + Z^2)\cdot\frac{2}{5\,M^{5/2}} = \frac{2}{\sqrt M}\cdot\frac{X^2 + Y^2 + Z^2}{20}.$$
+</details>
+
+<h2 id="5">5. The three zeros of a ray</h2>
+
+<p>Now the light. The angle that a ray needs is an area under $\frac{1}{u'}$, and the law says</p>
+$$u' = \sqrt{u^3 - u^2 + \tfrac{1}{b^2}}.$$
+<p>Under the root we want to see three factors, as in the game. For this we need the three places where it is zero. With the zeros $u_1$, $u_2$ and $u_3$ we can write</p>
+$$u^3 - u^2 + \tfrac{1}{b^2} = (u - u_1)(u - u_2)(u - u_3).$$
+<p>There is a beautiful picture for the three zeros. Take a circle around $\frac13$ with the radius $\frac23$. Put three arms on it, like the hands of a clock that always stay 120° apart. Look straight down from each tip to the axis. <b>These are the three zeros.</b> The angle of the first arm is</p>
+
+<div class="eqbox">
+$$\alpha = \tfrac23\,\arcsin\frac{2.598}{b}, \qquad\qquad u = \tfrac13 + \tfrac23\cos(\text{arm}).$$
+</div>
+
+<p>For $b = 3$ this gives a round number. $\frac{2.598}{3} = 0.866$, and this is the sine of 60°. So the first arm is at $\frac23\cdot60° = 40°$, and the others are at $160°$ and $280°$:</p>
+<ul>
+<li>40°: $\;u_3 = \frac13 + \frac23\cdot0.7660 = 0.8440$. This is at $r = 1.185$. Our ray does not get there.</li>
+<li>280°: $\;u_2 = \frac13 + \frac23\cdot0.1736 = 0.4491$. This is at $r = 2.227$, the closest point of the ray. It is the number that lesson <a href="A_21_halving_and_newton.html">A21</a> found with Newton's method.</li>
+<li>160°: $\;u_1 = \frac13 - \frac23\cdot0.9397 = -0.2931$. A negative distance does not exist. But we need this number.</li>
+</ul>
+
+<figure>
+<div class="svgfig" id="armBox"><svg id="armFig" role="img" aria-label="Left: a circle around one third with three arms 120 degrees apart. Lines go straight from the tips of the arms to the axis, and mark the three zeros. Right: the curve u cubed minus u squared plus 1 over b squared, which crosses zero at the same three places."></svg></div>
+<div class="ctl">
+<label>impact parameter $b$ <input id="armB" type="range" min="2" max="8" step="0.01" value="3"> <b id="armBOut"></b></label>
+</div>
+<div class="panel" id="armRead"></div>
+<figcaption>Figure 5. Left: the three arms and the three zeros. Right: the curve under the root. The ray lives where it is above zero, between 0 and the blue dot.</figcaption>
+</figure>
+
+<p>Try this:</p>
+<ul>
+<li>Make $b$ large. The first arm turns to 0°, and the zeros go to 0, 0 and 1. The ray passes far from the hole.</li>
+<li>Go down to 2.6. The first arm comes to 60°, and the third one to 300°. Their tips are now right above each other, and the blue and the red zero meet at $\frac23$. This is the photon sphere.</li>
+<li>Go below 2.598. There is no angle whose sine is larger than 1, so the arms have no place any more. Two of the zeros leave the axis and become the mirror pair of lesson <a href="A_17_complex_numbers.html#closest">A17</a>.</li>
+</ul>
+
+<details><summary>Show: why do the arms give the zeros?</summary>
+<p><b>Step 1.</b> Put $u = \frac13 + \frac23c$ into $u^3 - u^2 = u^2\,(u - 1)$. With $u = \frac{1 + 2c}{3}$ and $u - 1 = \frac{2c - 2}{3}$ we get</p>
+$$u^3 - u^2 = \frac{(1 + 2c)^2(2c - 2)}{27} = \frac{8c^3 - 6c - 2}{27}.$$
+<p><b>Step 2.</b> Let $c = \cos\beta$. Turning three times by $\beta$ is the third power of $\cos\beta + i\sin\beta$ (lesson <a href="A_17_complex_numbers.html#4">A17</a>). Its part without $i$ is $\cos3\beta = \cos^3\beta - 3\cos\beta\sin^2\beta = 4\cos^3\beta - 3\cos\beta$. So $8c^3 - 6c = 2\cos3\beta$, and</p>
+$$u^3 - u^2 = \frac{2\,(\cos3\beta - 1)}{27} = -\frac{4}{27}\sin^2\frac{3\beta}{2}.$$
+<p>(For the last step: $1 - \cos\gamma = 2\sin^2\frac\gamma2$.)</p>
+<p><b>Step 3.</b> This has to be $-\frac{1}{b^2}$. So $\sin\frac{3\beta}{2} = \frac{\sqrt{27}}{2b} = \frac{2.598}{b}$, and $\beta = \frac23\arcsin\frac{2.598}{b}$.</p>
+<p><b>Step 4.</b> Turn the arm by 120°. Then $\frac{3\beta}{2}$ grows by 180°. The sine changes its sign, but its square does not. So this arm gives a zero, too, and so does the third one.</p>
+</details>
+
+<h3 id="onezero">In a program: one zero is enough</h3>
+
+<p>In a shader, we do not use the arms. Unity's compiler replaces <code>asin</code> by a short formula that is off by up to 0.00007, and that is far from the seven digits of a float. We can do better with the zero that nobody wants, the negative one. Call it $-p$. Put $u = -p$ into $u^3 - u^2 + \frac{1}{b^2} = 0$:</p>
+$$p^2\,(1 + p) = \frac{1}{b^2}.$$
+<p>The two other zeros follow from $p$:</p>
+
+<div class="eqbox">
+$$B = u_3 - u_2 = \sqrt{(1 + p)(1 - 3p)}, \qquad u_2 = \frac{1 + p - B}{2}, \qquad A = u_2 - u_1 = u_2 + p.$$
+</div>
+
+<p>Here $A$ and $B$ are the two gaps between the zeros. We will need them in a moment. To find $p$, use Newton's method (<a href="A_21_halving_and_newton.html#3">A21</a>). With $f(p) = p^2(1 + p) - \frac{1}{b^2}$, the slope is $3p^2 + 2p = p\,(3p + 2)$. Start with $p = \frac1b$. For $b = 3$:</p>
+<ol>
+<li>$p = \frac13$: $\;f = \frac19\cdot\frac43 - \frac19 = \frac{1}{27}$, and the slope is $\frac13\cdot3 = 1$. So $p = \frac13 - \frac{1}{27} = \frac{8}{27} = 0.29630$.</li>
+<li>The next round gives 0.29315, and the one after that 0.2931284. This is $-u_1$ from the arms.</li>
+</ol>
+<p>Why not search the closest point itself, as in lesson A21? There, Newton's method had trouble at the edge of the shadow, because two zeros come together and the slope between them goes to zero. It needed up to 13 rounds. The negative zero is always alone. With a good first guess, three rounds are enough for every ray.</p>
+
+<details><summary>Show: where do the other two zeros come from?</summary>
+<p><b>Step 1.</b> Multiply out $(u + p)(u^2 - S\,u + P)$. Here $S$ is the sum of the two other zeros, and $P$ is their product. We get $u^3 + (p - S)\,u^2 + (P - p\,S)\,u + p\,P$.</p>
+<p><b>Step 2.</b> Compare with $u^3 - u^2 + \frac{1}{b^2}$. The number in front of $u^2$ has to be $-1$, so $S = 1 + p$. There is no term with $u$, so $P = p\,S = p\,(1 + p)$.</p>
+<p><b>Step 3.</b> The square of the gap between two numbers is $S^2 - 4P$. (Test it with 2 and 5: $49 - 40 = 9$.) So $B^2 = (1 + p)^2 - 4p\,(1 + p) = (1 + p)(1 - 3p)$.</p>
+<p><b>Step 4.</b> The smaller one of two numbers is half of the sum minus the gap: $u_2 = \frac{S - B}{2}$.</p>
+<p><b>Check</b> with lesson A17, where $b = 2.92$ and $p = 0.3$: $B = \sqrt{1.3\cdot0.1} = 0.36$ and $u_2 = \frac{1.3 - 0.36}{2} = 0.47$. This is what we found there.</p>
+</details>
+
+<h2 id="6">6. From the ray to the three numbers</h2>
+
+<p>We want the angle from some place $u$ to the closest point $u_2$. It is the area under $\frac{1}{u'}$ between these two places. In the game, the area goes from 0 to infinity. So we need new numbers on the axis again: the start of the ray becomes $t = 0$, and the closest point is pushed out to infinity. The box shows how. The result is:</p>
+
+<div class="eqbox">
+$$\text{angle to the closest point} = \sqrt{u_2 - u}\;\cdot\,\text{area}\big(B\,(u - u_1),\; A\,B,\; A\,(u_3 - u)\big)$$
+</div>
+
+<p>Do it for the ray with $b = 3$ that comes from infinitely far away, so $u = 0$. The gaps are $A = 0.4491 + 0.2931 = 0.7422$ and $B = 0.8440 - 0.4491 = 0.3949$.</p>
+<ol>
+<li>The three numbers:
+$\;0.3949\cdot0.2931 = 0.1158$, $\;0.7422\cdot0.3949 = 0.2931$, $\;0.7422\cdot0.8440 = 0.6265$.</li>
+<li>The game:
+<div class="tablewrap"><table>
+<tr><th>Round</th><th>$x$</th><th>$y$</th><th>$z$</th><th>$L$</th><th>$M$</th><th>area, corrected</th></tr>
+<tr><td>start</td><td class="num">0.1158</td><td class="num">0.2931</td><td class="num">0.6265</td><td class="num">0.8820</td><td class="num">0.34512</td><td class="num">3.5966</td></tr>
+<tr><td>1</td><td class="num">0.2495</td><td class="num">0.2938</td><td class="num">0.3771</td><td class="num">0.9103</td><td class="num">0.30679</td><td class="num">3.6270</td></tr>
+<tr><td>2</td><td class="num">0.2899</td><td class="num">0.3010</td><td class="num">0.3219</td><td class="num">0.9122</td><td class="num">0.30427</td><td class="num">3.6268</td></tr>
+</table></div></li>
+<li>$\sqrt{u_2 - 0} = \sqrt{0.4491} = 0.67015$. So the angle is $0.67015\cdot3.6268 = 2.4305$ radians $= 139.26°$.</li>
+<li>The way out is the mirror image of the way in. So the ray turns by $278.51°$. A straight line turns by 180°. The bending is $\mathbf{98.51°}$.</li>
+</ol>
+<p>This is the number of lesson A22. But there, the table of Gauss had to be looked up, and a few looks were good because the curve was nearly flat. Here, every round gives more digits, until the float has no more.</p>
+
+<figure>
+<div class="svgfig" id="beeBox"><svg id="beeFig" role="img" aria-label="Left: a light ray that comes from the left and is bent around the black hole. A dashed line shows the direction that the loop has found. Right: the three numbers on a number line, one row for each round."></svg></div>
+<div class="ctl">
+<label>impact parameter $b$ <input id="beeB" type="range" min="2.6" max="8" step="0.01" value="3"> <b id="beeBOut"></b></label>
+<label>rounds <input id="beeN" type="range" min="0" max="5" step="1" value="0"> <b id="beeNOut"></b></label>
+</div>
+<div class="panel" id="beeRead"></div>
+<figcaption>Figure 6. Left: the ray, traced with many small steps (gold), and the direction in which it leaves, from the loop (teal). Right: the three numbers in each round.</figcaption>
+</figure>
+
+<p>Try this:</p>
+<ul>
+<li>With $b = 3$ and no round at all, only the correction, the direction is off by 2.3°. One round, and you do not see a difference any more.</li>
+<li>Go to $b = 2.6$. Now the numbers start far apart: two are close to zero, and one is large. The ray needs a round more.</li>
+</ul>
+
+<details><summary>Show: from $u$ to $t$</summary>
+<p>Between the start $u_s$ and the closest point, we measure the distance that is still left: $D = u_2 - u$. It begins with $D_0 = u_2 - u_s$ and ends with 0.</p>
+<p><b>Step 1. The factors in $D$.</b> $u - u_1 = A - D$ and $u_3 - u = B + D$. Since $(u - u_2)(u - u_3) = (u_2 - u)(u_3 - u)$, we have $(u')^2 = D\,(A - D)(B + D)$.</p>
+<p><b>Step 2. The new axis.</b> We need $t = 0$ for $D = D_0$ and $t = \infty$ for $D = 0$. Take</p>
+$$D = \frac{AB\,D_0}{t + AB}.$$
+<p><b>Step 3. Put it into the factors.</b></p>
+$$A - D = A\;\frac{t + B\,(A - D_0)}{t + AB}, \qquad B + D = B\;\frac{t + A\,(B + D_0)}{t + AB}.$$
+<p>There are the three numbers! $A - D_0 = u_s - u_1$, so the first one is $x = B\,(u_s - u_1)$. And $B + D_0 = u_3 - u_s$, so the last one is $z = A\,(u_3 - u_s)$. The one in the middle is $y = AB$.</p>
+<p><b>Step 4. The slope.</b> $(u')^2 = \frac{AB\,D_0}{t + y}\cdot\frac{A\,(t + x)}{t + y}\cdot\frac{B\,(t + z)}{t + y} = (AB)^2D_0\,\frac{(t + x)(t + z)}{(t + y)^3}$.</p>
+<p><b>Step 5. The piece.</b> The slope of $D$ against $t$ is $-\frac{AB\,D_0}{(t + y)^2}$. The minus sign only says that $D$ shrinks. So</p>
+$$\dd\phi = \frac{\dd u}{u'} = \frac{AB\,D_0}{(t + y)^2}\cdot\frac{(t + y)^{3/2}}{AB\sqrt{D_0}\,\sqrt{(t + x)(t + z)}}\;\dd t = \sqrt{D_0}\;\frac{\dd t}{\sqrt{(t + x)(t + y)(t + z)}}.$$
+<p>The area of this from 0 to infinity is $\sqrt{D_0}\cdot\text{area}(x, y, z)$.</p>
+</details>
+
+<h3 id="nohole">A test without a hole</h3>
+
+<p>Take away the black hole. In our units this means: make $b$ very large, so that the hole is tiny compared to the distance of the ray. Then $\frac{1}{b}$ is small, and $p$ and $u_2$ are both $\frac1b$, and $u_3$ is 1. So $A = \frac2b$ and $B = 1$. The three numbers are $\frac1b$, $\frac2b$ and $\frac2b$. With the rule from section 2 (here $k = \frac1b$) the angle is</p>
+$$\sqrt{\tfrac1b}\cdot\sqrt b\cdot\text{area}(1, 2, 2) = \text{area}(1, 2, 2).$$
+<p>But this ray is a straight line! From infinity to its closest point it turns by a quarter of a circle, 90°. So the area for the numbers 1, 2 and 2 has to be $\frac\pi2 = 1.570796$. Is it? Let the game run:</p>
+<div class="tablewrap"><table>
+<tr><th>Round</th><th>$x$</th><th>$y$ and $z$</th><th>$\frac{2}{\sqrt M}$</th><th>corrected</th></tr>
+<tr><td>start</td><td class="num">1</td><td class="num">2</td><td class="num">1.54919</td><td class="num">1.56778</td></tr>
+<tr><td>1</td><td class="num">1.45711</td><td class="num">1.70711</td><td class="num">1.56952</td><td class="num">1.57076</td></tr>
+<tr><td>2</td><td class="num">1.57963</td><td class="num">1.64213</td><td class="num">1.57072</td><td class="num">1.570796</td></tr>
+</table></div>
+<p>It works. With a few square roots, the game has calculated $\pi$.</p>
+
+<figure>
+<div class="svgfig" id="strBox"><svg id="strFig" role="img" aria-label="Left: a straight ray that passes a point at the distance b. From infinity to the closest point it turns by 90 degrees. Right: the results after 0, 1 and 2 rounds on a number line come closer to pi half."></svg></div>
+<figcaption>Figure 7. Left: seen from the center, a straight line turns by a quarter of a circle until it is closest. Right: what the game says after each round, without the correction (blue) and with it (teal).</figcaption>
+</figure>
+
+<h2 id="7">7. With a camera</h2>
+
+<p>A camera is not infinitely far away. Put it at $r = 10$, so $u = 0.1$, and look 20° past the hole. This is the example of lesson A22. We need the loop twice: once from the camera to the closest point, and once from the sky to the closest point.</p>
+<p>From lesson A19: $\frac{1}{b^2} = \frac{u^2}{\sin^2 20°} - u^3 = 0.08449$. Newton gives $p = 0.25904$. Then $B = 0.52972$, $u_2 = 0.36466$ and $A = 0.62371$.</p>
+<div class="tablewrap"><table>
+<tr><th>From</th><th>$u$</th><th>the three numbers</th><th>area</th><th>$\sqrt{u_2 - u}$</th><th>angle</th></tr>
+<tr><td>camera</td><td class="num">0.1</td><td class="num">0.1902, 0.3304, 0.4955</td><td class="num">3.5118</td><td class="num">0.51445</td><td class="num">103.515°</td></tr>
+<tr><td>sky</td><td class="num">0</td><td class="num">0.1372, 0.3304, 0.5578</td><td class="num">3.5725</td><td class="num">0.60387</td><td class="num">123.605°</td></tr>
+</table></div>
+<p>Together this is $\mathbf{227.12°}$. A straight line would turn by $180° - 20° = 160°$. So the black hole bends this ray by 67.12°.</p>
+<p>What if the ray starts <b>away</b> from the hole? Then the camera is already behind the closest point, and the first part has to be taken away. In the other direction, 160° from the hole, the ray turns only by $123.605° - 103.515° = 20.09°$.</p>
+
+<figure>
+<div class="svgfig" id="camBox"><svg id="camFig" role="img" aria-label="The path of the ray from the camera at the distance 10 around the hole. Two angles are marked: 103.5 degrees from the camera to the closest point and 123.6 degrees from there to the sky. A dashed line shows the ray without the hole."></svg></div>
+<figcaption>Figure 8. The ray from the camera, to scale. The two angles are measured around the center of the hole. The dashed line is the same ray without a black hole. The thin gray part is the path in the other direction.</figcaption>
+</figure>
+
+<h2 id="8">8. Rays that fall in</h2>
+
+<p>A ray that falls in does not reach the sky. So why calculate its angle? Because of the disk. We will soon ask: "Does this ray cross the disk at 150°?" And the answer may be: no, at 150° it is already gone. For this we need the angle at which it arrives at the center.</p>
+<p>This is even easier than before. The ray runs from $u$ to infinity (the center is at $r = 0$). So we do not have to bend the axis. Call the way that it goes $t$. Then the three factors are $t + (u - u_1)$, $t + (u - u_2)$ and $t + (u - u_3)$, and this is the game:</p>
+
+<div class="eqbox">
+$$\text{angle to the center} = \text{area}(u - u_1,\; u - u_2,\; u - u_3)$$
+</div>
+
+<p>There is only one problem: $u_2$ and $u_3$ are not ordinary numbers any more. They are a mirror pair (<a href="A_17_complex_numbers.html#closest">A17</a>). But the loop does not mind! Look at $L = \sqrt x\,(\sqrt y + \sqrt z) + \sqrt y\,\sqrt z$:</p>
+<ul>
+<li>The roots of a mirror pair are a mirror pair again. Add them, and the imaginary parts cancel. Only twice the real part is left.</li>
+<li>Multiply them, and you get the length of $y$, an ordinary number.</li>
+</ul>
+<p>So $L$ is an ordinary number. And since we add the same $L$ to both, they stay a mirror pair.</p>
+<p>An example: $b = 2$, from infinitely far away. Newton gives $p = 0.4196$. The pair is $u_{2,3} = 0.7098 \pm 0.3031\,i$. With $u = 0$ the numbers are $x = 0.4196$ and $y, z = -0.7098 \pm 0.3031\,i$.</p>
+<ol>
+<li>The length of $y$: $\sqrt{0.7098^2 + 0.3031^2} = 0.7718$.</li>
+<li>The real part of $\sqrt y$: $\sqrt{\frac{0.7718 - 0.7098}{2}} = 0.1761$.</li>
+<li>$L = 2\cdot\sqrt{0.4196}\cdot0.1761 + 0.7718 = 1.0000$.</li>
+<li>So after one round: $x = 0.3549$ and $y, z = 0.0725 \pm 0.0758\,i$. They come closer to each other, and the imaginary part is 4 times smaller.</li>
+</ol>
+<p>After four rounds, the result is 290.88°. At this angle, the ray would arrive at the center.</p>
+
+<figure>
+<div class="svgfig" id="falBox"><svg id="falFig" role="img" aria-label="Left: the plane of complex numbers with the three numbers of the ray b = 2. From round to round the mirror pair runs to the axis and meets the third number. Right: the ray in its plane. It turns by 290.9 degrees and arrives at the center."></svg></div>
+<figcaption>Figure 9. Left: the three numbers for $b = 2$ in each round. The mirror pair (orange and red) runs to the third number (blue). Right: the same ray. The formula follows it through the horizon to the center. We only need the part outside.</figcaption>
+</figure>
+
+<h2 id="9">9. Backward: from the angle to the place</h2>
+
+<p>So far we know where a ray ends. This is the weakness of lesson A22, too: if there is a disk on the way, we have to know where the ray passes. This is the question in the other direction. Not "how large is the angle to this place?", but "<b>where</b> is the ray after this angle?"</p>
+
+<h3 id="half">A round cuts the angle in half</h3>
+
+<p>Look at the loop once more. A round does two things: it adds $L$, and it divides by 4. Together, the area does not change. But dividing by 4 alone makes the area 2 times larger (the rule of section 2, with $k = \frac14$). So adding $L$ alone must make it <b>2 times smaller</b>.</p>
+<p>For a path to the center, the three numbers are $u - u_1$, $u - u_2$ and $u - u_3$. Adding $L$ to all three is the same as going from $u$ to $u + L$. So:</p>
+<div class="eqbox">
+<p style="margin:0;text-align:center">From the place $u$, a path needs some angle to the center. At $u + L$, exactly half of this angle is left.</p>
+</div>
+<p>The ray with $b = 2$ shows it nicely. It starts at $u = 0$, and we have found $L = 1.0000$. So at $u = 1$, exactly at the horizon, it has done one half of its 290.88°.</p>
+
+<h3 id="double">And back: the ruler doubles it</h3>
+
+<p>Now we want to go the other way, from half of the angle to the whole angle. For this we already have a tool: the pin of lesson <a href="A_35_exact_step.html#4">A35</a>. The pin $(U, W)$ for the angle $d$ is the place of a path that is the angle $d$ away from the center. A straight line through a ray and the pin moves the ray by $d$.</p>
+<p>So put the ray <b>on the pin itself</b>. It is the angle $d$ away from the center, and the ruler moves it by another $d$. This gives the pin for $2d$. And what is the straight line through two points that are at the same place? It is the <b>tangent</b> of the curve. Its slope follows from $W^2 = U^3 - U^2 + \frac{1}{b^2}$:</p>
+
+<div class="eqbox">
+$$m = \frac{3U^2 - 2U}{2W}, \qquad U_2 = \frac{U^4 - \frac{4}{b^2}(2U - 1)}{4W^2}, \qquad W_2 = -\left(W + m\,(U_2 - U)\right)$$
+</div>
+
+<p>Try it with the pin of lesson A35: $b = 3.75$, so $\frac{1}{b^2} = 0.071111$, and for 60° the pin is $U = 4$, $W = -6.9333$.</p>
+<ol>
+<li>The slope: $m = \frac{48 - 8}{-13.8667} = -2.8846$.</li>
+<li>$U_2 = \frac{256 - 0.28444\cdot7}{4\cdot48.0711} = \frac{254.009}{192.284} = 1.32101$.</li>
+<li>$W_2 = -(-6.9333 - 2.8846\cdot(1.32101 - 4)) = -0.79453$.</li>
+</ol>
+<p>This is the pin for 120°. Now use it once. The ray comes from infinity, so $u = 0$ and $u' = \frac{1}{3.75} = 0.26667$:</p>
+$$m = \frac{-0.79453 - 0.26667}{1.32101 - 0} = -0.80333, \qquad u_\text{new} = m^2 + 1 - 0 - 1.32101 = \mathbf{0.32433}.$$
+<p>So after 120° the ray is at $r = 3.083$. In lesson A35 we came to the same number with two steps of 60°. Now it is one single leap.</p>
+
+<figure>
+<div class="svgfig" id="dblBox"><svg id="dblFig" role="img" aria-label="Left: the cubic curve for b = 3.75. The tangent at the pin for 60 degrees meets the curve in a third point, and its mirror image is the pin for 120 degrees. Right: the ray in its plane with one leap of 120 degrees from infinity to r = 3.083."></svg></div>
+<figcaption>Figure 10. Left: the tangent at the pin for 60° meets the curve at the open circle. The mirror image is the pin for 120°. Right: one leap with this pin, from infinity to $r = 3.083$. The gray dot is the stop between the two steps of lesson A35.</figcaption>
+</figure>
+
+<p>So this is the recipe for any angle up to 180°:</p>
+<ol>
+<li>Take a <b>quarter</b> of the angle. It is at most 45°, and for this the short series of lesson A35 gives the pin to all digits.</li>
+<li>Double it twice with the tangent.</li>
+<li>Draw one line from the camera's point. The ray is at the place that we asked for.</li>
+</ol>
+
+<details><summary>Show: the slope of the tangent, and the formula for $U_2$</summary>
+<p><b>Step 1.</b> Move a little along the curve $W^2 = U^3 - U^2 + \frac{1}{b^2}$. The left side changes by $2W\,\dd W$, the right side by $(3U^2 - 2U)\,\dd U$. So $m = \frac{\dd W}{\dd U} = \frac{3U^2 - 2U}{2W}$.</p>
+<p><b>Step 2.</b> In lesson A35, the third point of a line is at $m^2 + 1 - u - U$. Here both points are the same, so $U_2 = m^2 + 1 - 2U$.</p>
+<p><b>Step 3.</b> For large $U$, this is a small difference of large numbers, and this costs digits (<a href="A_20_floating_point.html">A20</a>). So we write everything over $4W^2$ and cancel by hand. The top is $(3U^2 - 2U)^2 - (2U - 1)\cdot4\left(U^3 - U^2 + \frac{1}{b^2}\right)$.</p>
+<p><b>Step 4.</b> Multiply out. The first part is $9U^4 - 12U^3 + 4U^2$. The second part is $8U^4 - 12U^3 + 4U^2 + \frac{4}{b^2}(2U - 1)$. Subtract: the terms with $U^3$ and $U^2$ are gone, and $U^4 - \frac{4}{b^2}(2U - 1)$ is left.</p>
+</details>
+
+<h3 id="disk">Onto the disk</h3>
+
+<p>Lesson <a href="A_29_inside_a_step.html#1">A29</a> showed that we know the angle of the disk before the first step: on the sheet of the ray, the disk is a straight line through the hole. The ray meets it at the angle $\phi_\text{disk}$, and again after every half turn.</p>
+<p>Take the ray that we have used since lesson A19: $u = 0.2$ and $u' = 0.2$ at the camera, so $\frac{1}{b^2} = 0.072$. The disk is at 0.7 radians. A quarter of it is 0.175. The series gives a pin that is far away, and the tangent brings it closer, twice:</p>
+<div class="tablewrap"><table>
+<tr><th>Pin for the angle</th><th>$U$</th><th>$W$</th></tr>
+<tr><td>0.175</td><td class="num">130.946</td><td class="num">−1492.71</td></tr>
+<tr><td>0.35</td><td class="num">32.9884</td><td class="num">−186.577</td></tr>
+<tr><td>0.7</td><td class="num">8.50477</td><td class="num">−23.3002</td></tr>
+</table></div>
+<p>The line from $(0.2, 0.2)$ to the last pin has the slope $m = \frac{-23.5002}{8.30477} = -2.82973$. So $u = 8.00735 + 1 - 0.2 - 8.50477 = 0.3026$, and $r = \mathbf{3.305}$. In lesson A29, a straight line inside an RK4 step gave 3.15, and the cubic curve came close. This is the true value, without any step at all.</p>
+<p>When does the ray cross the disk again? Every next crossing is half a turn further. So we need the pin for 180° only once, and then each crossing is one more line with the ruler. We stop when the angle is larger than the angle from sections 7 and 8. After this, the ray is in the sky, or in the hole.</p>
+
+<figure>
+<div class="svgfig" id="disBox"><svg id="disFig" role="img" aria-label="The path of a ray from a camera at the distance 10, and the disk as a straight line through the hole. Dots mark the places where the ray crosses it. They come from the leaps, and not from the drawn path."></svg></div>
+<div class="ctl">
+<label>direction of the ray <input id="disA" type="range" min="10" max="40" step="0.1" value="15.1"> <b id="disAOut"></b></label>
+<label>angle of the disk <input id="disD" type="range" min="5" max="175" step="1" value="35"> <b id="disDOut"></b></label>
+</div>
+<div class="panel" id="disRead"></div>
+<figcaption>Figure 11. A ray from a camera at $r = 10$. The orange line is the plane of the disk. The gold path is traced with many small steps, only for the eye. The dots come from the leaps: one line of the ruler for each.</figcaption>
+</figure>
+
+<p>Try this:</p>
+<ul>
+<li>Turn the disk. The dots slide along the gold path and never leave it.</li>
+<li>Move the direction up. Already at 15.2° the third crossing is gone, and at 22° the second one. These are the thin rings at the edge of the shadow (lesson <a href="B_08_light_around_black_hole.html">B8</a>).</li>
+<li>Go down to 15°. The ray falls in, and the list ends at the center.</li>
+</ul>
+
+<h2 id="10">10. The picture</h2>
+
+<p>Now all pixels. For every pixel we know the sky from the loop and the disk from the leaps. Nothing is traced, and there is no step size to choose:</p>
+
+<figure>
+<div id="picHost"></div>
+<div class="ctl">
+<button id="picV0" type="button">the picture</button>
+<button id="picV1" type="button">which leap</button>
+<button id="picV2" type="button">difference to the true picture</button>
+</div>
+<div class="ctl">
+<label>rounds of the loop <input id="picN" type="range" min="0" max="4" step="1" value="3"> <b id="picNOut"></b></label>
+</div>
+<figcaption>Figure 12. A black hole with a thin disk, live on your graphics card, without a single step. Drag to turn the view. "Which leap" colors the disk: first crossing blue, second orange, third green. The difference is shown five times enhanced.</figcaption>
+</figure>
+
+<p>Try this:</p>
+<ul>
+<li>Set the rounds to 0. Only the correction is left, and still it looks like a black hole. Switch to the difference: every star is a little beside its true place.</li>
+<li>One round: most of the difference is gone. From two rounds on, only a trace is left, and more rounds do not make it smaller. This is the rounding of 32 bit numbers.</li>
+<li>The disk does not change with the slider. Its leaps do not need the loop, only the end of the ray does.</li>
+</ul>
+
+<p>How long does it take? We measured a full HD picture on an RTX 5070, as in lesson A37. First only the sky:</p>
+<div class="tablewrap"><table>
+<tr><th>Method, only the sky</th><th>Error, middle pixel</th><th>Error, worst 1%</th><th>Time</th></tr>
+<tr><td><b>The loop, 3 rounds</b></td><td class="num">0.0002 pixels</td><td class="num">0.0011 pixels</td><td class="num">0.033 ms</td></tr>
+<tr><td>Five looks of Gauss (A22)</td><td class="num">0.0041 pixels</td><td class="num">0.016 pixels</td><td class="num">0.035 ms</td></tr>
+<tr><td>Exact step, 0.8 radians (A35)</td><td class="num">0.0004 pixels</td><td class="num">0.039 pixels</td><td class="num">0.033 ms</td></tr>
+<tr><td>Exact step, 0.4 radians</td><td class="num">0.0001 pixels</td><td class="num">0.0011 pixels</td><td class="num">0.044 ms</td></tr>
+<tr><td>RK4, 0.1 radians (A25)</td><td class="num">0.0009 pixels</td><td class="num">0.0013 pixels</td><td class="num">0.20 ms</td></tr>
+</table></div>
+<p>About 0.02 ms of each time is only for starting the rays and writing down the result. So the three good methods are close together, and the loop is a little ahead. With a thin disk, the difference is larger, because the other methods have to walk to the disk, and we leap:</p>
+
+<figure>
+<div class="svgfig" id="timBox"><svg id="timFig" role="img" aria-label="Bars for the time of one picture with the sky and a thin disk. Without steps 0.055 milliseconds, exact steps of at most 45 degrees 0.086, RK4 with steps of at most 20 degrees 0.13, RK4 with steps of at most 0.1 radians 0.32."></svg></div>
+<figcaption>Figure 13. The sky and a thin, half transparent disk, without the time for stars and textures. Full HD, one ray per pixel. All four pictures look the same.</figcaption>
+</figure>
+
+<p>Do not expect that your game gets six times faster. In a complete picture, the stars, the textures and the glow take much more time than these 0.3 ms.</p>
+
+<h2 id="11">11. Close to the shadow</h2>
+
+<p>The loop needs more rounds if the numbers start far apart. This happens at the edge of the shadow. There, the second and the third zero come together, and the gap $B$ goes to zero. Two of the three numbers, $B\,(u - u_1)$ and $A\,B$, contain this gap. So they are tiny, and the third one is not.</p>
+<div class="tablewrap"><table>
+<tr><th>$b$ minus 2.598…</th><th>1</th><th>0.1</th><th>0.01</th><th>0.001</th><th>0.0001</th></tr>
+<tr><td>Bending</td><td class="num">60.8°</td><td class="num">168.3°</td><td class="num">296.2°</td><td class="num">427.6°</td><td class="num">559.5°</td></tr>
+<tr><td>Error after 2 rounds</td><td class="num">0.000007°</td><td class="num">0.004°</td><td class="num">0.04°</td><td class="num">0.2°</td><td class="num">0.5°</td></tr>
+<tr><td>Error after 3 rounds</td><td class="num">0.0000002°</td><td class="num">0.00007°</td><td class="num">0.0007°</td><td class="num">0.004°</td><td class="num">0.01°</td></tr>
+</table></div>
+<p>Read the first two rows from left to right. Each time the ray comes 10 times closer to the edge, it turns by about 130° more. This is the hilltop of lesson <a href="A_16_valley_and_hilltop.html#edge">A16</a>.</p>
+<p>One pixel of our picture is 0.011 wide in $b$. So the column with 0.001 is only a tenth of a pixel away from the edge. Even there, three rounds are good enough for a picture.</p>
+
+<figure>
+<div class="svgfig" id="edgBox"><svg id="edgFig" role="img" aria-label="The error of the bending against the distance from the edge of the shadow, both with logarithmic scales, for one to four rounds. Closer to the edge, all lines rise. A dashed line shows the rounding of 32 bit numbers, which takes over very close to the edge."></svg></div>
+<figcaption>Figure 14. The error of the bending, for rays closer and closer to the edge of the shadow (to the left). Gray dashed: the rounding of 32 bit numbers, measured. Close to the edge, it is as large as the error of three rounds. So in 32 bit, a fourth round does not help. The vertical line is the size of one pixel.</figcaption>
+</figure>
+
+<p>Very close to the edge, another limit appears, and no round can help. $B$ contains $1 - 3p$, and at the edge $p$ goes to $\frac13.$ So we subtract two nearly equal numbers, and the rounding of $p$ comes to the front (<a href="A_20_floating_point.html">A20</a>). This is not the fault of the loop. The ray itself is so sensitive there that the last digit of $b$ already decides where it goes.</p>
+
+<h2 id="12">12. In a shader</h2>
+
+<p>The code is short. <code>root.yzx</code> is the same three roots, moved by one place. So <code>dot(root, root.yzx)</code> is $L$, with all three products at once.</p>
+
+<div class="codefile">SkyWithoutSteps.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// Units of rs. u = 1 / r, and w is the change of u per radian. rayLevel is 1 / b^2.
+// ExactPin and ExactStep are from lesson A35, FirstDiskAngle and PI from lesson A29.
+
+// The area under 1 / sqrt((t + x)(t + y)(t + z)) from t = 0 to infinity. v holds x, y and z.
+float LoopArea(float3 v)
+{
+    for (int i = 0; i &lt; 3; i++)
+    {
+        float3 root = sqrt(v);
+        v = 0.25 * (v + dot(root, root.yzx)); // xy + yz + zx of the roots
+    }
+    float mean = (v.x + v.y + v.z) / 3.0;
+    float3 off = v / mean - 1.0;
+    return 2.0 / sqrt(mean) * (1.0 + dot(off, off) / 20.0);
+}
+
+// The same for x and a mirror pair of complex numbers, re + i im and re - i im.
+float LoopAreaPair(float x, float re, float im)
+{
+    for (int i = 0; i &lt; 4; i++)
+    {
+        float size = length(float2(re, im));
+        float mix = sqrt(x) * sqrt(2.0 * max(size + re, 0.0)) + size;
+        x = 0.25 * (x + mix);
+        re = 0.25 * (re + mix);
+        im = 0.25 * im;
+    }
+    float mean = (x + 2.0 * re) / 3.0;
+    float3 off = float3(x, re, im) / mean - float3(1.0, 1.0, 0.0);
+    float squares = off.x * off.x + 2.0 * (off.y * off.y - off.z * off.z);
+    return 2.0 / sqrt(mean) * (1.0 + squares / 20.0);
+}
+
+// u^3 - u^2 + rayLevel is zero at u = -p, for every ray. Finds p.
+float FindP(float rayLevel)
+{
+    float s = sqrt(rayLevel);
+    float p = s * pow(1.0 + 1.4 * s, -1.0 / 3.0); // a good guess
+    for (int i = 0; i &lt; 3; i++)
+    {
+        p -= (p * p * (1.0 + p) - rayLevel) / (p * (3.0 * p + 2.0));
+    }
+    return p;
+}
+
+// The angle from the place u to the closest point of a ray that turns back.
+float AngleToClosest(float u, float p)
+{
+    float b = sqrt(max((1.0 + p) * (1.0 - 3.0 * p), 0.0)); // from the second zero to the third
+    float closest = 0.5 * (1.0 + p - b);                   // the second zero
+    float a = closest + p;                                 // from the first zero to the second
+    float gap = max(closest - u, 0.0);
+    return sqrt(gap) * LoopArea(float3(b * (u + p), a * b, a * (b + gap)));
+}
+
+// The angle from the place u to the center, for a ray that falls in.
+float AngleToCenter(float u, float p)
+{
+    float im = 0.5 * sqrt(max((1.0 + p) * (3.0 * p - 1.0), 0.0));
+    return LoopAreaPair(u + p, u - 0.5 * (1.0 + p), im);
+}
+
+// The angle from the camera to the sky, or to the center if the ray falls in.
+// For a camera outside of r = 1.5.
+float AngleToEnd(float u, float w, float rayLevel, out bool falls)
+{
+    float p = FindP(rayLevel);
+    bool turns = rayLevel &lt; 4.0 / 27.0; // 1 / b^2 at the edge of the shadow
+    falls = !turns &amp;&amp; w &gt; 0.0;
+    float end;
+    if (turns)
+    {
+        float here = AngleToClosest(u, p);
+        end = AngleToClosest(0.0, p) + (w &gt; 0.0 ? here : -here);
+    }
+    else
+    {
+        float here = AngleToCenter(u, p);
+        end = falls ? here : AngleToCenter(0.0, p) - here;
+    }
+    return end;
+}
+
+// The pin of lesson A35 for any angle up to 180 degrees: a quarter of it, doubled twice.
+float2 FarPin(float rayLevel, float angle)
+{
+    float2 pin = ExactPin(rayLevel, 0.25 * angle);
+    for (int i = 0; i &lt; 2; i++)
+    {
+        float slope = pin.x * (3.0 * pin.x - 2.0) / (2.0 * pin.y);
+        float square = pin.x * pin.x;
+        float next = square * square - 4.0 * rayLevel * (2.0 * pin.x - 1.0);
+        next /= 4.0 * pin.y * pin.y;
+        pin = float2(next, -(pin.y + slope * (next - pin.x)));
+    }
+    return pin;
+}
+
+// A thin disk and the sky. ex: from the hole to the camera, ey: to the side of the ray.
+float3 PictureWithoutSteps(float u, float w, float3 ex, float3 ey)
+{
+    float rayLevel = w * w + u * u * (1.0 - u);
+    bool falls;
+    float end = AngleToEnd(u, w, rayLevel, falls);
+    float angle = FirstDiskAngle(ex, ey);
+    float leap = angle;
+    float3 light = 0.0;
+    float through = 1.0;
+    for (int i = 0; i &lt; 4 &amp;&amp; angle &lt; end; i++)
+    {
+        ExactStep(u, w, rayLevel, FarPin(rayLevel, leap)); // one line, and the ray is on the disk
+        float4 disk = DiskColor((cos(angle) * ex + sin(angle) * ey) / u);
+        light += through * disk.a * disk.rgb;
+        through *= 1.0 - disk.a;
+        leap = PI; // from now on, half a turn at a time
+        angle += leap;
+    }
+    if (falls)
+    {
+        return light;
+    }
+    return light + through * SkyColor(cos(end) * ex + sin(end) * ey);
+}</code></pre>
+
+<p>Some remarks:</p>
+<ul>
+<li><b>The start.</b> As in lesson <a href="A_19_light_in_one_plane.html#6">A19</a>, $w = \frac{u}{\tan\alpha}$, where $\alpha$ is the angle between the ray and the direction to the hole. <code>DiskColor</code> and <code>SkyColor</code> are your own functions.</li>
+<li><b>Why <code>max(…, 0.0)</code>?</b> At the edge of the shadow, and for a ray that starts exactly sideways, these numbers should be 0. With rounding they can be a tiny bit below, and the root of a negative number is NaN.</li>
+<li><b>A camera closer than $r = 1.5$</b> is not covered. There, rays that start outward can fall back, and they live on the other side of the red zero in figure 5.</li>
+<li><b>Accuracy.</b> We ran this code for 400 000 rays from seven cameras in 32 bit and compared it with 64 bit. There was no NaN. For 99 of 100 rays, the first hit on the disk is right to 0.0001 $r_s$, the second one to 0.003 $r_s$ and the thin third one to 0.04 $r_s$.</li>
+</ul>
+
+<h2 id="13">13. What it is good for, and what not</h2>
+
+<h3 id="table">A test for your own integrator</h3>
+
+<p>Even if you never use the loop in a picture, it can help you. It shares no line of code with an integrator, and it makes no error that grows with the steps. So it is the perfect judge. Here are some true values. The camera is at $r = 10$, and $\alpha$ is the angle between the ray and the direction to the hole, as in lesson A19:</p>
+<div class="tablewrap"><table>
+<tr><th>$\alpha$</th><th>$b$</th><th>closest point</th><th>$r$ after 90°</th><th>turns until the sky</th></tr>
+<tr><td class="num">14°</td><td class="num">2.4263</td><td class="num">falls in</td><td class="num">1.8043</td><td class="num">never</td></tr>
+<tr><td class="num">16°</td><td class="num">2.7669</td><td class="num">1.9097</td><td class="num">2.1232</td><td class="num">304.7915°</td></tr>
+<tr><td class="num">20°</td><td class="num">3.4404</td><td class="num">2.7423</td><td class="num">2.7773</td><td class="num">227.1201°</td></tr>
+<tr><td class="num">30°</td><td class="num">5.0637</td><td class="num">4.4600</td><td class="num">4.5463</td><td class="num">182.8787°</td></tr>
+<tr><td class="num">45°</td><td class="num">7.2548</td><td class="num">6.6907</td><td class="num">7.8680</td><td class="num">154.1390°</td></tr>
+<tr><td class="num">90°</td><td class="num">10.5409</td><td class="num">10.0000</td><td class="num">95.2100</td><td class="num">96.3563°</td></tr>
+</table></div>
+<p>If your integrator gives these numbers, it is right. If it does not, make the steps smaller. If the difference shrinks (16 times less for half the step with RK4), your steps were too large. If it stays the same, there is a mistake in the code.</p>
+
+<h3 id="limits">Where it does not help</h3>
+
+<ul>
+<li><b>Clouds.</b> A thick disk has to be looked at in many places along the ray, and the steps have to be small for this reason alone. We could leap to each of these places. But then a cheap step from one place to the next is the better choice.</li>
+<li><b>Things at unknown angles.</b> The leap needs the angle before. For a flat disk we know it. For a planet or a space station we would have to search.</li>
+<li><b>A rotating black hole.</b> There, a ray does not stay on one sheet, and the distance has its own law with four zeros. The time and the angle around the axis need more kinds of elliptic integrals. Programs for astronomers do this, with Carlson's loops. For a picture, RK4 is simpler (lesson <a href="D_10_hamiltonian_tracer.html">D10</a>).</li>
+</ul>
+
+<h2 id="14">14. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>Play one round with the numbers 1, 1 and 4. What is the area, with the correction?</summary>
+<p><b>Answer:</b> 1.5211. (The exact area is 1.5207.)</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): roots, products in pairs, add, divide by 4.</p>
+<p><b>Step 1.</b> The roots are 1, 1 and 2. So $L = 1\cdot1 + 1\cdot2 + 2\cdot1 = 5$.</p>
+<p><b>Step 2.</b> The new numbers are $\frac64 = 1.5$, $1.5$ and $\frac94 = 2.25$. Their average is $M = 1.75$.</p>
+<p><b>Step 3.</b> $\frac{2}{\sqrt{1.75}} = 1.5119$.</p>
+<p><b>Step 4.</b> (<a href="#4">Section 4</a>) $X = Y = \frac{1.5}{1.75} - 1 = -0.1429$ and $Z = 0.2857$. The squares add up to $0.0204 + 0.0204 + 0.0816 = 0.1224$. Divided by 20: 0.00612. So the area is $1.5119\cdot1.00612 = 1.5211$.</p>
+</details>
+
+<details class="worked"><summary>The area for 1, 4 and 9 is 1.01729. What is it for 16, 64 and 144?</summary>
+<p><b>Answer:</b> 0.25432.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): numbers that are $k$ times larger make the area $\sqrt k$ times smaller.</p>
+<p>All three numbers are 16 times larger, and $\sqrt{16} = 4$. So the area is $\frac{1.01729}{4} = 0.25432$.</p>
+</details>
+
+<details class="worked"><summary>Lesson A17 had a ray with the zeros −0.3, 0.47 and 0.83. It comes from infinity. By how much is it bent? One round is enough.</summary>
+<p><b>Answer:</b> by about 108.6°.</p>
+<p><b>Step 1. The gaps.</b> $A = 0.47 + 0.3 = 0.77$ and $B = 0.83 - 0.47 = 0.36$.</p>
+<p><b>Step 2. The three numbers</b> (<a href="#6">section 6</a>) with $u = 0$: $0.36\cdot0.3 = 0.108$, $0.77\cdot0.36 = 0.2772$ and $0.77\cdot0.83 = 0.6391$.</p>
+<p><b>Step 3. One round.</b> The roots are 0.3286, 0.5265 and 0.7994. $L = 0.1730 + 0.4209 + 0.2627 = 0.8566$. The new numbers are 0.2412, 0.2835 and 0.3739, and $M = 0.2995$.</p>
+<p><b>Step 4. The area.</b> $\frac{2}{\sqrt{0.2995}} = 3.6545$. The squares for the correction are $0.0380 + 0.0029 + 0.0617 = 0.1026$, so the area is $3.6545\cdot1.00513 = 3.6732$.</p>
+<p><b>Step 5.</b> Times $\sqrt{0.47} = 0.6856$: 2.5182 radians, or 144.3°. Twice this, minus 180°, is 108.6°. (With more digits for the zeros and more rounds, it is 108.35°.)</p>
+</details>
+
+<details class="worked"><summary>You want to know how many degrees a ray has turned when it reaches $r = 4$ on its way in. How can the loop tell you?</summary>
+<p><b>Answer:</b> with two calls. The angle from the camera to the closest point, minus the angle from $r = 4$ to the closest point.</p>
+<p>The loop always measures up to the closest point. What is between the camera and $r = 4$ is the difference. For the ray of <a href="#7">section 7</a>, $u = 0.25$ at this place. (The ray comes as close as 2.74, so it does pass $r = 4$.)</p>
+</details>
+
+<details class="worked"><summary>The pin for 60° is at $U = 4$ if $b = 3.75$. The three numbers $U - u_1$, $U - u_2$, $U - u_3$ are 4.240, 3.676 and 3.085. Where is the pin for 30°?</summary>
+<p><b>Answer:</b> at $U = 14.93$.</p>
+<p><b>The rule</b> (<a href="#half">section 9</a>): adding $L$ cuts the angle to the center in half.</p>
+<p><b>Step 1.</b> The roots are 2.059, 1.917 and 1.756. $L = 3.948 + 3.367 + 3.616 = 10.93$.</p>
+<p><b>Step 2.</b> $4 + 10.93 = 14.93$.</p>
+<p><b>Check</b> with the series of lesson A35: 30° is 0.5236 radians, and $\frac{4}{0.5236^2} + \frac13 = 14.59 + 0.33 = 14.92$. The next term, $\frac{d^2}{60}$, adds 0.005. (The pin $U = 4$ belongs to 59.994° and not to exactly 60°. This is the rest of the difference.)</p>
+</details>
+
+<h2 id="15">15. Takeaways</h2>
+
+<ul>
+<li>Three numbers, and a loop: take the roots, add their products in pairs to all three, divide by 4. The numbers run together, and the area under $\frac{1}{\sqrt{(t + x)(t + y)(t + z)}}$ stays the same.</li>
+<li>Three rounds and one small correction give all digits of a float.</li>
+<li>The law of a ray has three zeros. The negative one is the easiest to find, and the other two follow from it.</li>
+<li>The angle from the camera to the sky is two such areas. The bending of light needs no steps.</li>
+<li>For rays that fall in, two of the numbers are a mirror pair, and the loop still works.</li>
+<li>Adding $L$ cuts an angle in half, and a tangent doubles it. So one leap brings the ray onto a thin disk, whatever the angle is.</li>
+<li>For clouds, for unknown angles and for a rotating hole, you still need steps. But the loop can tell you if your steps are right.</li>
+</ul>
+
+<p class="small">References: B. C. Carlson, "Computing elliptic integrals by duplication", <i>Numerische Mathematik</i> <b>33</b>, 1–16 (1979) (the loop with three numbers). B. C. Carlson, "Numerical computation of real or complex elliptic integrals", <i>Numerical Algorithms</i> <b>10</b>, 13–26 (1995), arXiv:math/9409227 (the same with complex numbers, and a longer correction). D. A. Cox, "The arithmetic-geometric mean of Gauss", <i>L'Enseignement Mathématique</i> <b>30</b>, 275–330 (1984) (the diary of 1799). C. G. Darwin, "The gravity field of a particle", <i>Proceedings of the Royal Society A</i> <b>249</b>, 180–194 (1959) (the bending near a black hole with elliptic integrals). J. Dexter and E. Agol, "A fast new public code for computing photon orbits in a Kerr spacetime", <i>The Astrophysical Journal</i> <b>696</b>, 1616–1629 (2009), arXiv:0903.0620 (rotating black holes with Carlson's loops). The times and errors were measured for this lesson.</p>
+
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_35_exact_step.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A35 — The step without an error</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_37_integrator_race.html" rel="next">A37 — The race: which method for light? <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/integrators.js"></script>
+<script>
+var DEG = Math.PI / 180;
+var EDGE = Math.sqrt(27) / 2;
+var TRIO = ['var(--blue)', 'var(--orange)', 'var(--green)'];
+
+// ---------------------------------------------------------------- the loop
+
+function mixOf(v) {
+  var a = Math.sqrt(v[0]);
+  var b = Math.sqrt(v[1]);
+  var c = Math.sqrt(v[2]);
+  return a * b + b * c + c * a;
+}
+
+function nextRound(v) {
+  var mix = mixOf(v);
+  return [(v[0] + mix) / 4, (v[1] + mix) / 4, (v[2] + mix) / 4];
+}
+
+function meanOf(v) {
+  return (v[0] + v[1] + v[2]) / 3;
+}
+
+// The area from the average of the three numbers, without and with the correction
+function plainArea(v) {
+  return 2 / Math.sqrt(meanOf(v));
+}
+
+function betterArea(v) {
+  var m = meanOf(v);
+  var sum = 0;
+  var i;
+  for (i = 0; i < 3; i++) {
+    sum += (v[i] / m - 1) * (v[i] / m - 1);
+  }
+  return plainArea(v) * (1 + sum / 20);
+}
+
+function afterRounds(v, n) {
+  var i;
+  for (i = 0; i < n; i++) {
+    v = nextRound(v);
+  }
+  return v;
+}
+
+// The same for x and a mirror pair re + i im, re - i im: one round
+function pairRound(s) {
+  var size = Math.hypot(s.re, s.im);
+  var mix = 2 * Math.sqrt(s.x) * Math.sqrt(Math.max(0, (size + s.re) / 2)) + size;
+  return { x: (s.x + mix) / 4, re: (s.re + mix) / 4, im: s.im / 4 };
+}
+
+// ---------------------------------------------------------------- the ray, lengths in units of rs, level = 1 / b^2
+
+function minusZero(level) {
+  var s = Math.sqrt(level);
+  var p = s * Math.pow(1 + 1.4 * s, -1 / 3);
+  var i;
+  for (i = 0; i < 8; i++) {
+    p -= (p * p * (1 + p) - level) / (p * (3 * p + 2));
+  }
+  return p;
+}
+
+// The zeros of a ray that turns back: -p, near (the closest point), far, and the gaps a and b
+function zerosOf(level) {
+  var p = minusZero(level);
+  var b = Math.sqrt(Math.max(0, (1 + p) * (1 - 3 * p)));
+  var near = (1 + p - b) / 2;
+  return { p: p, near: near, far: near + b, a: near + p, b: b };
+}
+
+function numbersOf(u, z) {
+  return [z.b * (u + z.p), z.a * z.b, z.a * (z.far - u)];
+}
+
+// The angle from u to the closest point after n rounds of the loop
+function toClosest(u, z, n) {
+  return Math.sqrt(Math.max(0, z.near - u)) * betterArea(afterRounds(numbersOf(u, z), n));
+}
+
+// The angle from u to the center, for a ray that falls in
+function toCenter(u, p) {
+  var s = { x: u + p, re: u - (1 + p) / 2, im: 0.5 * Math.sqrt((1 + p) * (3 * p - 1)) };
+  var i;
+  for (i = 0; i < 12; i++) {
+    s = pairRound(s);
+  }
+  return 2 / Math.sqrt((s.x + 2 * s.re) / 3);
+}
+
+// The pin for an angle up to 180 degrees: a quarter of it, doubled twice
+function farPin(level, angle) {
+  var q = inFar(level, angle / 4);
+  var i;
+  for (i = 0; i < 2; i++) {
+    var m = q.U * (3 * q.U - 2) / (2 * q.W);
+    var next = (Math.pow(q.U, 4) - 4 * level * (2 * q.U - 1)) / (4 * q.W * q.W);
+    q = { U: next, W: -(q.W + m * (next - q.U)) };
+  }
+  return q;
+}
+
+// One line of the ruler: the ray (u, w) after the angle of the pin
+function leap(ray, pin) {
+  var m = (pin.W - ray.w) / (pin.U - ray.u);
+  var u = m * m + 1 - ray.u - pin.U;
+  return { u: u, w: -(ray.w + m * (u - ray.u)) };
+}
+
+// Points [phi, u] of the true path from (u, w) up to the angle total, in small steps of a long Taylor series
+function pathOf(u, w, total) {
+  var n = Math.max(10, Math.ceil(total / 0.01));
+  var s = { u: u, w: w };
+  var out = [[0, u]];
+  var i;
+  for (i = 1; i <= n; i++) {
+    inTaylor(s, total / n, 12);
+    out.push([i * total / n, s.u]);
+  }
+  return out;
+}
+
+// Pixels of a path. side: 1 if it begins on the right, -1 on the left. Only the part with u between lo and hi.
+function pathPixels(v, path, side, lo, hi) {
+  var pts = [];
+  var i;
+  for (i = 0; i < path.length; i++) {
+    var u = path[i][1];
+    if (u >= lo && u <= hi) {
+      pts.push([pnX(v, side * Math.cos(path[i][0]) / u), pnY(v, Math.sin(path[i][0]) / u)]);
+    }
+  }
+  return pts;
+}
+
+// ---------------------------------------------------------------- drawing
+
+function mark(svg, x, y, color, radius) {
+  fgCircle(svg, x, y, radius || 5, { fill: color, stroke: 'var(--card)', width: 1.4 });
+}
+
+function ring(svg, x, y, color, radius) {
+  fgCircle(svg, x, y, radius || 5, { fill: 'var(--card)', stroke: color, width: 2.2 });
+}
+
+function say(v, digits) {
+  return v.toFixed(digits).replace('-', '−');
+}
+
+function rounds(n) {
+  if (n === 0) {
+    return 'start';
+  }
+  return n === 1 ? '1 round' : n + ' rounds';
+}
+
+// Rows of three numbers between x0 and x1 of the value axis. shown: how many rounds are in full color.
+function trioRows(svg, start, count, shown, scale, top, gap) {
+  var v = start;
+  var k;
+  var i;
+  for (k = 0; k <= count; k++) {
+    var y = top + k * gap;
+    var next = nextRound(v);
+    var g = fgEl('g', { opacity: k <= shown ? 1 : 0.18 }, svg);
+    fgLine(g, scale.left, y, scale.right, y, 'var(--grid)', 1.2);
+    if (k < count) {
+      var h = fgEl('g', { opacity: k < shown ? 0.55 : 0.12 }, svg);
+      for (i = 0; i < 3; i++) {
+        fgLine(h, scale(v[i]), y, scale(next[i]), y + gap, TRIO[i], 1.6);
+      }
+    }
+    for (i = 0; i < 3; i++) {
+      mark(g, scale(v[i]), y, TRIO[i], 6);
+    }
+    v = next;
+  }
+}
+
+function rowScale(v0, v1, left, right) {
+  var s = fgScale(v0, v1, left, right);
+  s.left = left;
+  s.right = right;
+  return s;
+}
+
+// ---------------------------------------------------------------- Figure 1: three numbers that meet
+
+function metDraw() {
+  var svg = document.getElementById('metFig');
+  var W = pnFree(svg, 300);
+  var s = rowScale(0, 10, 92, W - 130);
+  var gap = 58;
+  var top = 52;
+  var v = [1, 4, 9];
+  var k;
+  for (k = 0; k <= 10; k++) {
+    fgLine(svg, s(k), top - 16, s(k), top + 3 * gap + 16, 'var(--faint)', 1, { opacity: 0.5 });
+    pnHint(svg, s(k), top + 3 * gap + 36, String(k), 'middle');
+  }
+  trioRows(svg, v, 3, 3, s, top, gap);
+  pnSay(svg, W - 60, 22, '*L*', 'var(--ink)', 'middle');
+  var names = [['1', '4', '9'], ['3', '3.75', '5']];
+  for (k = 0; k <= 3; k++) {
+    var y = top + k * gap;
+    pnSay(svg, 14, y + 5, rounds(k), 'var(--ink)', 'start');
+    pnSay(svg, W - 60, y + 5, k === 0 ? '11' : mixOf(v).toFixed(3), 'var(--ink)', 'middle');
+    if (k === 0) {
+      pnSay(svg, s(v[0]), y - 13, names[k][0], TRIO[0], 'middle');
+      pnSay(svg, s(v[1]), y - 13, names[k][1], TRIO[1], 'middle');
+      pnSay(svg, s(v[2]), y - 13, names[k][2], TRIO[2], 'middle');
+    } else if (k === 1) {
+      pnSay(svg, s(v[0]) - 12, y + 5, names[k][0], TRIO[0], 'end');
+      pnSay(svg, s(v[1]) + 12, y + 5, names[k][1], TRIO[1], 'start');
+      pnSay(svg, s(v[2]) + 12, y + 5, names[k][2], TRIO[2], 'start');
+    } else {
+      pnSay(svg, s(v[0]) - 12, y + 5, v[0].toFixed(3), TRIO[0], 'end');
+      pnSay(svg, s(v[2]) + 12, y + 5, v[2].toFixed(3), TRIO[2], 'start');
+    }
+    v = nextRound(v);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 2: two curves with the same area
+
+function areBefore(t) {
+  return 1 / Math.sqrt((t + 1) * (t + 4) * (t + 9));
+}
+
+function areAfter(t) {
+  return 1 / Math.sqrt((t + 3) * (t + 3.75) * (t + 5));
+}
+
+// The place s on the new axis that belongs to t
+function arePlace(t) {
+  var a = Math.sqrt(t + 1);
+  var b = Math.sqrt(t + 4);
+  var c = Math.sqrt(t + 9);
+  return (t + a * b + b * c + c * a - 11) / 4;
+}
+
+function areDraw() {
+  var svg = document.getElementById('areFig');
+  var boxes = pnBoxes(svg, [1, 1], 230, 30);
+  var f = [areBefore, areAfter];
+  var k;
+  for (k = 0; k < 2; k++) {
+    var s = pnGraph(svg, boxes[k], k === 0 ? 'The numbers 1, 4, 9' : 'The numbers 3, 3.75, 5', 0, 20, 0, 0.18, [0, 5, 10, 15, 20], [0, 0.05, 0.1, 0.15], k === 0 ? '*t*' : '*s*');
+    var ends = k === 0 ? [0, 2, 6, 8] : [arePlace(0), arePlace(2), arePlace(6), arePlace(8)];
+    pnArea(svg, s, f[k], ends[0], ends[1], 'var(--orange)', 0.45);
+    pnArea(svg, s, f[k], ends[2], ends[3], 'var(--purple)', 0.45);
+    fgPath(svg, pnCurve(s, f[k], 0, 20), { stroke: 'var(--blue)', width: 2.8 });
+    mark(svg, s.x(0), s.y(f[k](0)), 'var(--blue)', 5);
+    pnNote(svg, s, 0, f[k](0), 12, 2, 'height ' + (k === 0 ? '1/6' : '1/7.5'), 'var(--blue)', 'start');
+    pnNote(svg, s, ends[1], f[k](ends[1]), 12, 2, 'area 0.212', 'var(--orange)', 'start');
+    pnNote(svg, s, (ends[2] + ends[3]) / 2, f[k](ends[2]), 0, -14, 'area 0.054', 'var(--purple)', 'middle');
+    pnNote(svg, s, 15, 0.075, 0, 0, 'whole area: 1.0173', 'var(--ink)', 'middle');
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: squares and rectangles
+
+// A filled piece with its area in the middle
+function recPiece(svg, x, y, w, h, color, text, strong) {
+  fgEl('rect', { x: x, y: y, width: w, height: h, fill: color, 'fill-opacity': strong ? 0.55 : 0.2, stroke: color, 'stroke-width': 1.6 }, svg);
+  pnSay(svg, x + w / 2, y + h / 2 + 5, text, 'var(--ink)', 'middle', 15);
+}
+
+function recDraw() {
+  var svg = document.getElementById('recFig');
+  var W = pnFree(svg, 282);
+  var unit = 42;
+  var gap = (W - 14 * unit - 60) / 2;
+  // own root, the root to the right, the root above, and the colors of the two products with the own root
+  var list = [[1, 3, 2], [2, 3, 1], [3, 2, 1]];
+  var product = { 2: 'var(--purple)', 3: 'var(--teal)', 6: 'var(--gold)' };
+  var left = 30;
+  var base = 222;
+  var k;
+  for (k = 0; k < 3; k++) {
+    var own = list[k][0] * unit;
+    var right = list[k][1] * unit;
+    var up = list[k][2] * unit;
+    recPiece(svg, left, base - own, own, own, TRIO[k], String(list[k][0] * list[k][0]), true);
+    recPiece(svg, left + own, base - own, right, own, product[list[k][0] * list[k][1]], String(list[k][0] * list[k][1]));
+    recPiece(svg, left, base - own - up, own, up, product[list[k][0] * list[k][2]], String(list[k][0] * list[k][2]));
+    recPiece(svg, left + own, base - own - up, right, up, product[list[k][1] * list[k][2]], String(list[k][1] * list[k][2]));
+    pnHint(svg, left + own / 2, base + 17, String(list[k][0]), 'middle');
+    pnHint(svg, left + own + right / 2, base + 17, String(list[k][1]), 'middle');
+    pnHint(svg, left - 7, base - own / 2 + 5, String(list[k][0]), 'end');
+    pnHint(svg, left - 7, base - own - up / 2 + 5, String(list[k][2]), 'end');
+    var sides = [list[k][0] + list[k][1], list[k][0] + list[k][2]];
+    pnSay(svg, left + (own + right) / 2, base + 44, list[k][0] * list[k][0] + ' + 11 = ' + sides[1] + ' · ' + sides[0] + ' = ' + sides[0] * sides[1], 'var(--ink)', 'middle', 14.5);
+    left += own + right + gap;
+  }
+}
+
+// ---------------------------------------------------------------- Figure 4: the error against the rounds
+
+function errDraw() {
+  var svg = document.getElementById('errFig');
+  var W = pnFree(svg, 340);
+  var box = { x: 62, y: 34, w: W - 92, h: 256, left: 0 };
+  var x = fgScale(0, 5, box.x + 20, box.x + box.w - 20);
+  var y = fgScale(-11, 0, box.y + box.h, box.y);
+  var truth = plainArea(afterRounds([1, 4, 9], 24));
+  var k;
+  pnTitle(svg, box, 'Error of the area');
+  for (k = -11; k <= 0; k++) {
+    fgLine(svg, box.x, y(k), box.x + box.w, y(k), 'var(--grid)', 1);
+    if (k % 2 === 0) {
+      fgText(svg, box.x - 8, y(k) + 4.5, inPow(Math.pow(10, k)), { fill: 'var(--muted)', size: 12.5, anchor: 'end' });
+    }
+  }
+  for (k = 0; k <= 5; k++) {
+    pnHint(svg, x(k), box.y + box.h + 18, String(k), 'middle');
+  }
+  pnHint(svg, box.x + box.w, box.y + box.h + 36, 'rounds', 'end');
+  var level = Math.log(6e-8) / Math.LN10;
+  fgLine(svg, box.x, y(level), box.x + box.w, y(level), 'var(--muted)', 1.8, { dash: '7 5' });
+  pnHint(svg, box.x + 8, y(level) - 7, 'rounding of a 32 bit number', 'start');
+  var plain = [];
+  var better = [];
+  for (k = 0; k <= 5; k++) {
+    var v = afterRounds([1, 4, 9], k);
+    plain.push([x(k), y(Math.log(Math.abs(plainArea(v) - truth)) / Math.LN10)]);
+    better.push([x(k), y(Math.log(Math.abs(betterArea(v) - truth)) / Math.LN10)]);
+  }
+  fgPath(svg, plain, { stroke: 'var(--blue)', width: 2.6 });
+  fgPath(svg, better, { stroke: 'var(--teal)', width: 2.6 });
+  for (k = 0; k <= 5; k++) {
+    mark(svg, plain[k][0], plain[k][1], 'var(--blue)', 5);
+    mark(svg, better[k][0], better[k][1], 'var(--teal)', 5);
+  }
+  pnSay(svg, plain[3][0] + 8, plain[3][1] - 12, 'only the average', 'var(--blue)', 'start');
+  pnSay(svg, better[4][0] + 12, better[4][1] - 6, 'with the correction', 'var(--teal)', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 5: the three arms
+
+var armLevel = 1 / 9;
+
+function armLaw(u) {
+  return u * u * u - u * u + armLevel;
+}
+
+function fmtB(v) {
+  return v.toFixed(2);
+}
+
+function armDraw() {
+  var svg = document.getElementById('armFig');
+  var b = fgValue('armB');
+  var W = pnFree(svg, 372);
+  var unit = 222;
+  var v = pnOwn(0.5 * unit, 28 + 0.74 * unit, unit);
+  var colors = ['var(--purple)', 'var(--blue)', 'var(--red)'];
+  var i;
+  var zeros = [];
+  armLevel = 1 / (b * b);
+  pnTitle(svg, { left: 0 }, 'Three arms, 120° apart');
+  fgCircle(svg, pnX(v, 1 / 3), pnY(v, 0), 2 / 3 * unit, { fill: 'none', stroke: 'var(--muted)', width: 1.3 });
+  fgLine(svg, pnX(v, -0.49), pnY(v, 0), pnX(v, 1.2), pnY(v, 0), 'var(--axis)', 1.3);
+  var ticks = [0, 1];
+  for (i = 0; i < 2; i++) {
+    fgLine(svg, pnX(v, ticks[i]), pnY(v, 0) - 4, pnX(v, ticks[i]), pnY(v, 0) + 4, 'var(--axis)', 1.3);
+    pnHint(svg, pnX(v, ticks[i]), pnY(v, 0) + 19, String(ticks[i]), 'middle');
+  }
+  pnSay(svg, pnX(v, 1.2), pnY(v, 0) - 9, '*u*', 'var(--muted)', 'end');
+  var read;
+  var p = minusZero(armLevel);
+  if (b >= EDGE) {
+    var first = 2 / 3 * Math.asin(EDGE / b);
+    var arms = [first + 120 * DEG, first - 120 * DEG, first];
+    for (i = 0; i < 3; i++) {
+      var tx = 1 / 3 + 2 / 3 * Math.cos(arms[i]);
+      var ty = 2 / 3 * Math.sin(arms[i]);
+      zeros.push(tx);
+      pnLine(svg, v, tx, ty, tx, 0, colors[i], 1.6, { dash: '5 4' });
+      pnLine(svg, v, 1 / 3, 0, tx, ty, colors[i], 3);
+      mark(svg, pnX(v, tx), pnY(v, ty), colors[i], 5);
+    }
+    for (i = 0; i < 3; i++) {
+      mark(svg, pnX(v, zeros[i]), pnY(v, 0), colors[i], 7);
+    }
+    fgPath(svg, pnArc(v, 0.2, 0, first, [1 / 3, 0]), { stroke: 'var(--red)', width: 1.6 });
+    read = inDuelRow('first arm', (first / DEG).toFixed(1) + '°') +
+      inDuelRow('negative zero', say(zeros[0], 4)) +
+      inDuelRow('closest point', '<i>u</i> = ' + zeros[1].toFixed(4) + ', <i>r</i> = ' + (1 / zeros[1]).toFixed(3)) +
+      inDuelRow('far side of the hill', '<i>u</i> = ' + zeros[2].toFixed(4) + ', <i>r</i> = ' + (1 / zeros[2]).toFixed(3));
+  } else {
+    var re = (1 + p) / 2;
+    var im = 0.5 * Math.sqrt((1 + p) * (3 * p - 1));
+    zeros.push(-p);
+    pnLine(svg, v, re, -im, re, im, 'var(--muted)', 1.3, { dash: '5 4' });
+    mark(svg, pnX(v, -p), pnY(v, 0), colors[0], 7);
+    mark(svg, pnX(v, re), pnY(v, -im), colors[1], 7);
+    mark(svg, pnX(v, re), pnY(v, im), colors[2], 7);
+    pnSay(svg, pnX(v, 1 / 3), pnY(v, -0.4), 'no arms: the sine would be ' + (EDGE / b).toFixed(2), 'var(--muted)', 'middle', 13.5);
+    read = inDuelRow('first arm', 'none, the ray falls in') + inDuelRow('negative zero', say(-p, 4)) +
+      inDuelRow('the other two', re.toFixed(4) + ' ± ' + im.toFixed(4) + ' <i>i</i>');
+  }
+  var left = 1.75 * unit + 46;
+  var box = { x: left + 30, y: 34, w: W - left - 44, h: 282, left: left };
+  var s = pnGraph(svg, box, 'The curve under the root', -0.5, 1.15, -0.25, 0.35, [-0.5, 0, 0.5, 1], [-0.2, 0, 0.2], '*u*');
+  fgLine(svg, box.x, s.y(0), box.x + box.w, s.y(0), 'var(--axis)', 1.4);
+  var g = pnClip(svg, 'armClip', box.x, box.y, box.w, box.h);
+  fgPath(g, pnCurve(s, armLaw, -0.5, 1.15), { stroke: 'var(--ink)', width: 2.4 });
+  if (zeros.length === 3) {
+    fgPath(g, pnCurve(s, armLaw, 0, zeros[1]), { stroke: 'var(--gold)', width: 5 });
+  }
+  for (i = 0; i < zeros.length; i++) {
+    mark(svg, s.x(zeros[i]), s.y(0), colors[i], 7);
+  }
+  document.getElementById('armRead').innerHTML = read;
+}
+
+// ---------------------------------------------------------------- Figure 6: the ray and its three numbers
+
+function beeDraw() {
+  var svg = document.getElementById('beeFig');
+  var b = fgValue('beeB');
+  var n = Math.round(fgValue('beeN'));
+  var W = pnFree(svg, 380);
+  var wide = Math.round(W * 0.5);
+  var half = Math.max(5.6, b + 1.6);
+  var v = pnOwn(wide / 2, 210, wide / 2 / half);
+  var z = zerosOf(1 / (b * b));
+  var truth = 2 * toClosest(0, z, 24);
+  var loop = 2 * toClosest(0, z, n);
+  pnTitle(svg, { left: 0 }, 'The ray');
+  var g = pnClip(svg, 'beeClip', 0, 28, wide, 352);
+  pnHole(g, v);
+  // the straight line on which the ray leaves, by the loop: along (dx, dy), at the distance b from the center
+  var dx = -Math.cos(loop);
+  var dy = Math.sin(loop);
+  pnLine(g, v, -b * dy, b * dx, -b * dy + 30 * dx, b * dx + 30 * dy, 'var(--teal)', 2.4, { dash: '8 5' });
+  fgPath(g, pathPixels(v, pathOf(1e-9, 1 / b, truth - 0.02), -1, 0.03, 1), { stroke: 'var(--gold)', width: 2.8 });
+  var at = truth / 2;
+  mark(g, pnX(v, -Math.cos(at) / z.near), pnY(v, Math.sin(at) / z.near), 'var(--blue)', 6);
+  pnSay(svg, 8, pnY(v, b) + 22, 'light', 'var(--gold)', 'start');
+  var s = rowScale(0, 0.7, wide + 86, W - 16);
+  var k;
+  pnTitle(svg, { left: wide + 20 }, 'The three numbers');
+  for (k = 0; k <= 7; k++) {
+    fgLine(svg, s(k / 10), 42, s(k / 10), 332, 'var(--faint)', 1, { opacity: 0.5 });
+    pnHint(svg, s(k / 10), 352, k === 0 ? '0' : (k / 10).toFixed(1), 'middle');
+  }
+  trioRows(svg, numbersOf(0, z), 5, n, s, 58, 52);
+  for (k = 0; k <= 5; k++) {
+    pnSay(svg, wide + 20, 63 + k * 52, rounds(k), k <= n ? 'var(--ink)' : 'var(--muted)', 'start', 13);
+  }
+  var now = afterRounds(numbersOf(0, z), n);
+  var error = (loop - truth) / DEG;
+  document.getElementById('beeRead').innerHTML =
+    inDuelRow('the three numbers', now[0].toFixed(4) + ', ' + now[1].toFixed(4) + ', ' + now[2].toFixed(4)) +
+    inDuelRow('bending from the loop', (loop / DEG - 180).toFixed(4) + '°') +
+    inDuelRow('true bending', (truth / DEG - 180).toFixed(4) + '°') +
+    inDuelRow('error', Math.abs(error) < 5e-7 ? 'less than 0.000001°' : say(error, Math.abs(error) < 0.001 ? 6 : 4) + '°');
+}
+
+// ---------------------------------------------------------------- Figure 7: no black hole
+
+function strDraw() {
+  var svg = document.getElementById('strFig');
+  var W = pnFree(svg, 236);
+  var wide = W * 0.46;
+  var cx = wide / 2;
+  var i;
+  pnTitle(svg, { left: 0 }, 'A ray without a hole');
+  fgLine(svg, 6, 76, wide - 14, 76, 'var(--gold)', 3);
+  fgArrow(svg, wide - 40, 76, wide - 4, 76, 'var(--gold)', 3, 12);
+  fgLine(svg, cx, 76, cx, 176, 'var(--blue)', 2);
+  fgLine(svg, 6, 176, wide - 4, 176, 'var(--muted)', 1.2, { dash: '5 4' });
+  var v = pnOwn(cx, 176, 1);
+  fgPath(svg, pnArc(v, 46, Math.PI / 2, Math.PI), { stroke: 'var(--ink)', width: 2 });
+  fgPath(svg, pnArc(v, 46, 0, Math.PI / 2), { stroke: 'var(--ink)', width: 2 });
+  pnSay(svg, cx - 42, 130, '90°', 'var(--ink)', 'end');
+  pnSay(svg, cx + 42, 130, '90°', 'var(--ink)', 'start');
+  pnSay(svg, cx + 8, 102, '*b*', 'var(--blue)', 'start');
+  mark(svg, cx, 76, 'var(--blue)', 6);
+  mark(svg, cx, 176, 'var(--ink)', 5);
+  pnHint(svg, cx, 198, 'center', 'middle');
+  pnHint(svg, cx, 62, 'closest point', 'middle');
+  var left = wide + 40;
+  var s = fgScale(1.545, 1.574, left + 10, W - 20);
+  pnTitle(svg, { left: left }, 'area(1, 2, 2), round by round');
+  for (i = 0; i <= 5; i++) {
+    var t = 1.545 + i * 0.005;
+    fgLine(svg, s(t), 36, s(t), 190, 'var(--faint)', 1, { opacity: 0.6 });
+    pnHint(svg, s(t), 208, t.toFixed(3), 'middle');
+  }
+  fgLine(svg, s(Math.PI / 2), 36, s(Math.PI / 2), 190, 'var(--green)', 2.4);
+  pnSay(svg, s(Math.PI / 2) - 6, 50, 'π/2', 'var(--green)', 'end');
+  var rows = [[plainArea, 'var(--blue)', 92], [betterArea, 'var(--teal)', 150]];
+  for (i = 0; i < 2; i++) {
+    fgLine(svg, left + 10, rows[i][2], W - 20, rows[i][2], 'var(--grid)', 1.2);
+    var k;
+    for (k = 2; k >= 0; k--) {
+      mark(svg, s(rows[i][0](afterRounds([1, 2, 2], k))), rows[i][2], rows[i][1], 6);
+    }
+  }
+  pnSay(svg, s(1.54919), 116, 'start', 'var(--blue)', 'middle', 13);
+  pnSay(svg, s(1.56952) + 7, 116, '1 round', 'var(--blue)', 'end', 13);
+  pnSay(svg, s(1.56778), 174, 'start', 'var(--teal)', 'middle', 13);
+  pnSay(svg, left + 14, 82, 'average', 'var(--blue)', 'start', 13);
+  pnSay(svg, left + 14, 140, 'with the correction', 'var(--teal)', 'start', 13);
+}
+
+// ---------------------------------------------------------------- Figure 8: a camera at r = 10
+
+function camDraw() {
+  var svg = document.getElementById('camFig');
+  var W = pnFree(svg, 392);
+  var unit = W / 24.5;
+  var v = pnOwn(10 * unit, 158, unit);
+  var level = 0.01 / Math.pow(Math.sin(20 * DEG), 2) - 0.001;
+  var w = 0.1 / Math.tan(20 * DEG);
+  var z = zerosOf(level);
+  var a = toClosest(0.1, z, 12);
+  var c = toClosest(0, z, 12);
+  var g = pnClip(svg, 'camClip', 0, 0, W, 392);
+  pnLine(g, v, 10, 0, 10 - 30 * Math.cos(20 * DEG), 30 * Math.sin(20 * DEG), 'var(--muted)', 1.6, { dash: '6 5' });
+  // the way on the other side of the camera
+  var back = pathPixels(v, pathOf(0.1, -w, 0.3), 1, 0.03, 1);
+  var i;
+  for (i = 0; i < back.length; i++) {
+    back[i][1] = 2 * v.oy - back[i][1];
+  }
+  fgPath(g, back, { stroke: 'var(--muted)', width: 2 });
+  pnHole(g, v);
+  fgPath(g, pathPixels(v, pathOf(0.1, w, a + c - 0.03), 1, 0.03, 1), { stroke: 'var(--gold)', width: 2.8 });
+  pnLine(g, v, 1, 0, 10, 0, 'var(--muted)', 1.3, { dash: '4 4' });
+  pnLine(g, v, Math.cos(a), Math.sin(a), Math.cos(a) / z.near, Math.sin(a) / z.near, 'var(--blue)', 1.6);
+  pnLine(g, v, Math.cos(a + c), Math.sin(a + c), 20 * Math.cos(a + c), 20 * Math.sin(a + c), 'var(--muted)', 1.3, { dash: '4 4' });
+  fgPath(g, pnArc(v, 1.75, 0, a), { stroke: 'var(--blue)', width: 3 });
+  fgPath(g, pnArc(v, 1.75, a, a + c), { stroke: 'var(--orange)', width: 3 });
+  mark(g, pnX(v, 10), pnY(v, 0), 'var(--ink)', 6);
+  mark(g, pnX(v, Math.cos(a) / z.near), pnY(v, Math.sin(a) / z.near), 'var(--blue)', 6);
+  pnLabel(g, v, 1.55, 1.25, 8, 0, '103.5°', 'var(--blue)', 14.5, 'start', 700);
+  pnLabel(g, v, -1.85, -0.2, -6, 6, '123.6°', 'var(--orange)', 14.5, 'end', 700);
+  pnLabel(g, v, 10, 0, 8, 24, 'camera, *r* = 10', 'var(--ink)', 14, 'end', 700);
+  pnLabel(g, v, Math.cos(a) / z.near, Math.sin(a) / z.near, -10, -11, 'closest point, 2.74', 'var(--blue)', 14, 'end', 700);
+  pnLabel(g, v, -7.9, -4.9, 0, 0, 'to the sky', 'var(--gold)', 14, 'start', 700);
+  pnLabel(g, v, -6.6, 4.5, 0, 24, 'without the hole', 'var(--muted)', 13, 'middle');
+}
+
+// ---------------------------------------------------------------- Figure 9: a ray that falls in
+
+function falDraw() {
+  var svg = document.getElementById('falFig');
+  var W = pnFree(svg, 350);
+  var wide = W * 0.54;
+  var unit = wide / 1.42;
+  var v = pnOwn(0.84 * unit, 186, unit);
+  var p = minusZero(0.25);
+  var s = { x: p, re: -(1 + p) / 2, im: 0.5 * Math.sqrt((1 + p) * (3 * p - 1)) };
+  var i;
+  pnTitle(svg, { left: 0 }, 'The three numbers, round by round');
+  pnLine(svg, v, -0.82, 0, 0.56, 0, 'var(--axis)', 1.3);
+  pnLine(svg, v, 0, -0.42, 0, 0.42, 'var(--axis)', 1.3);
+  var ticks = [-0.5, 0.5];
+  for (i = 0; i < 2; i++) {
+    fgLine(svg, pnX(v, ticks[i]), v.oy - 4, pnX(v, ticks[i]), v.oy + 4, 'var(--axis)', 1.3);
+    pnHint(svg, pnX(v, ticks[i]), v.oy + 20, pnMinus(ticks[i]), 'middle');
+  }
+  pnHint(svg, pnX(v, 0) + 8, pnY(v, 0.38), 'imaginary part', 'start');
+  for (i = 0; i <= 3; i++) {
+    var next = pairRound(s);
+    if (i < 3) {
+      pnArrow(svg, v, s.re, s.im, next.re, next.im, 'var(--orange)', 1.5, i === 0 ? 9 : 0.1, 0.6);
+      pnArrow(svg, v, s.re, -s.im, next.re, -next.im, 'var(--red)', 1.5, i === 0 ? 9 : 0.1, 0.6);
+    }
+    mark(svg, pnX(v, s.re), pnY(v, s.im), 'var(--orange)', i === 0 ? 7 : 5.5);
+    mark(svg, pnX(v, s.re), pnY(v, -s.im), 'var(--red)', i === 0 ? 7 : 5.5);
+    mark(svg, pnX(v, s.x), pnY(v, 0), 'var(--blue)', i === 0 ? 7 : 5.5);
+    if (i < 2) {
+      pnSay(svg, pnX(v, s.re) + (i === 0 ? 0 : 2), pnY(v, s.im) - 13, i === 0 ? 'start' : '1', 'var(--orange)', 'middle', 13);
+      pnSay(svg, pnX(v, s.re) + (i === 0 ? 0 : 2), pnY(v, -s.im) + 23, i === 0 ? 'start' : '1', 'var(--red)', 'middle', 13);
+      pnSay(svg, pnX(v, s.x), pnY(v, 0) + (i === 0 ? -13 : 23), i === 0 ? 'start' : '1', 'var(--blue)', 'middle', 13);
+    }
+    s = next;
+  }
+  var left = wide + 34;
+  var r = pnOwn(left + (W - left) * 0.42, 182, (W - left) / 7.6);
+  var total = toCenter(0, p);
+  pnTitle(svg, { left: left }, 'The ray with *b* = 2');
+  var g = pnClip(svg, 'falClip', left, 26, W - left, 324);
+  pnHole(g, r);
+  var path = pathOf(1e-9, 0.5, total - 0.06);
+  fgPath(g, pathPixels(r, path, -1, 0.05, 1), { stroke: 'var(--gold)', width: 2.8 });
+  fgPath(g, pathPixels(r, path, -1, 1, 1000), { stroke: 'var(--gold)', width: 2, dash: '4 3' });
+  fgPath(g, pnArc(r, 1.5, Math.PI, Math.PI - total), { stroke: 'var(--muted)', width: 1.6 });
+  mark(g, pnX(r, 0), pnY(r, 0), 'var(--gold)', 4);
+  mark(g, pnX(r, -Math.cos(total / 2)), pnY(r, Math.sin(total / 2)), 'var(--teal)', 6);
+  pnLabel(g, r, -Math.cos(total / 2), Math.sin(total / 2), 24, -18, 'horizon, 145.4°', 'var(--teal)', 13.5, 'start', 700);
+  pnLabel(g, r, 0, -1.5, 0, 24, 'center, after 290.9°', 'var(--muted)', 13.5, 'middle', 700);
+}
+
+// ---------------------------------------------------------------- Figure 10: the tangent doubles the angle
+
+var DBL_LEVEL = 1 / (3.75 * 3.75);
+
+function dblDraw() {
+  var svg = document.getElementById('dblFig');
+  var W = pnFree(svg, 370);
+  var wide = W * 0.52;
+  var box = { x: 40, y: 34, w: wide - 62, h: 290, left: 0 };
+  var s = pnGraph(svg, box, 'The curve for *b* = 3.75', -0.3, 4.6, -8.4, 3, [0, 1, 2, 3, 4], [-8, -6, -4, -2, 0, 2], '*u*');
+  var g = pnClip(svg, 'dblClip', box.x, box.y, box.w, box.h);
+  var z = zerosOf(DBL_LEVEL);
+  var k;
+  var near = [];
+  var bend = [];
+  fgLine(g, box.x, s.y(0), box.x + box.w, s.y(0), 'var(--axis)', 1.2);
+  for (k = -100; k <= 100; k++) {
+    var t = k / 100;
+    var u = z.far + 4 * t * t;
+    near.push([s.x(u), s.y(Math.sign(t) * Math.sqrt(Math.max(0, u * u * u - u * u + DBL_LEVEL)))]);
+    u = z.near - (z.near + 0.235) * t * t;
+    bend.push([s.x(u), s.y(Math.sign(t) * Math.sqrt(Math.max(0, u * u * u - u * u + DBL_LEVEL)))]);
+  }
+  fgPath(g, near, { stroke: 'var(--muted)', width: 2.2 });
+  fgPath(g, bend, { stroke: 'var(--gold)', width: 2.6 });
+  var U = 4;
+  var WW = -Math.sqrt(48 + DBL_LEVEL);
+  var m = (3 * U * U - 2 * U) / (2 * WW);
+  fgLine(g, s.x(0.7), s.y(WW + m * (0.7 - U)), s.x(4.55), s.y(WW + m * (4.55 - U)), 'var(--blue)', 2.2);
+  var U2 = m * m + 1 - 2 * U;
+  var W2 = -(WW + m * (U2 - U));
+  fgLine(g, s.x(U2), s.y(-W2), s.x(U2), s.y(W2), 'var(--teal)', 1.8, { dash: '4 3' });
+  ring(svg, s.x(U2), s.y(-W2), 'var(--teal)', 5.5);
+  mark(svg, s.x(U2), s.y(W2), 'var(--teal)', 6.5);
+  mark(svg, s.x(U), s.y(WW), 'var(--blue)', 6.5);
+  pnNote(svg, s, U, WW, -12, 10, 'pin for 60°', 'var(--blue)', 'end');
+  pnNote(svg, s, U2, W2, 4, 25, 'pin for 120°', 'var(--teal)', 'end');
+  pnNote(svg, s, 2.2, WW + m * (2.2 - U), 12, -4, 'tangent', 'var(--blue)', 'start');
+  pnNote(svg, s, 0, 0, 4, -22, 'ray', 'var(--gold)', 'middle');
+  var left = wide + 24;
+  var v = pnOwn(left + (W - left) * 0.5, 232, (W - left) / 11.5);
+  pnTitle(svg, { left: left }, 'One leap of 120°');
+  var h = pnClip(svg, 'dblClip2', left, 26, W - left, 344);
+  pnHole(h, v);
+  var total = 2 * toClosest(0, z, 12);
+  fgPath(h, pathPixels(v, pathOf(1e-9, 1 / 3.75, total - 0.03), -1, 0.03, 1), { stroke: 'var(--gold)', width: 2.6 });
+  fgPath(h, pnArc(v, 1.6, Math.PI, Math.PI / 3), { stroke: 'var(--teal)', width: 3 });
+  pnLine(h, v, -1, 0, -7, 0, 'var(--muted)', 1.3, { dash: '4 4' });
+  pnLine(h, v, 0.5, 0.866, 3.0833 * 0.5, 3.0833 * 0.866, 'var(--muted)', 1.3, { dash: '4 4' });
+  mark(h, pnX(v, -4.1667 * 0.5), pnY(v, 4.1667 * 0.866), 'var(--muted)', 5);
+  mark(h, pnX(v, 3.0833 * 0.5), pnY(v, 3.0833 * 0.866), 'var(--teal)', 7);
+  pnLabel(h, v, 3.0833 * 0.5, 3.0833 * 0.866, 12, -6, '*r* = 3.083', 'var(--teal)', 14.5, 'start', 700);
+  pnLabel(h, v, -4.1667 * 0.5, 4.1667 * 0.866, -4, -14, '60°', 'var(--muted)', 13.5, 'middle', 700);
+  pnLabel(h, v, -1.75, 0.95, -6, 0, '120°', 'var(--teal)', 14.5, 'end', 700);
+}
+
+// ---------------------------------------------------------------- Figure 11: onto the disk
+
+function fmtDeg1(v) {
+  return v.toFixed(1) + '°';
+}
+
+function fmtDeg(v) {
+  return v + '°';
+}
+
+// where the number of a crossing has room: between the disk (x, y) and the path of the ray
+function disNumber(ray, x, y) {
+  var r = 1 / ray.u;
+  var out = -ray.w * r * r;
+  var size = Math.sqrt(out * out + r * r) * (ray.w > 0 ? 1 : -1);
+  var a = x + (out * x - r * y) / size;
+  var b = y + (out * y + r * x) / size;
+  var long = Math.sqrt(a * a + b * b);
+  return [a / long, b / long];
+}
+
+function disDraw() {
+  var svg = document.getElementById('disFig');
+  var alpha = fgValue('disA') * DEG;
+  var disk = fgValue('disD') * DEG;
+  var W = pnFree(svg, 424);
+  var unit = W / 20.5;
+  var v = pnOwn(8.6 * unit, 212, unit);
+  var ray = { u: 0.1, w: 0.1 / Math.tan(alpha) };
+  var level = ray.w * ray.w + 0.009;
+  var falls = level > 4 / 27;
+  var end;
+  if (falls) {
+    end = toCenter(0.1, minusZero(level));
+  } else {
+    var z = zerosOf(level);
+    end = toClosest(0.1, z, 12) + toClosest(0, z, 12);
+  }
+  var g = pnClip(svg, 'disClip', 0, 0, W, 424);
+  pnLine(g, v, -20 * Math.cos(disk), -20 * Math.sin(disk), 20 * Math.cos(disk), 20 * Math.sin(disk), 'var(--orange)', 3);
+  pnHole(g, v);
+  fgPath(g, pathPixels(v, pathOf(ray.u, ray.w, end - 0.04), 1, 0.04, 1), { stroke: 'var(--gold)', width: 2.6 });
+  mark(g, pnX(v, 10), pnY(v, 0), 'var(--ink)', 6);
+  pnLabel(g, v, 10, 0, 0, 24, 'camera', 'var(--ink)', 14, 'middle', 700);
+  var colors = ['var(--blue)', 'var(--red)', 'var(--green)', 'var(--purple)'];
+  var names = ['1st crossing', '2nd crossing', '3rd crossing', '4th crossing'];
+  var read = '';
+  var angle = disk;
+  var pin = farPin(level, disk);
+  var k;
+  for (k = 0; k < 4 && angle < end; k++) {
+    ray = leap(ray, pin);
+    var side = k % 2 === 0 ? 1 : -1;
+    var r = 1 / ray.u;
+    if (ray.u < 1) {
+      var x = side * r * Math.cos(disk);
+      var y = side * r * Math.sin(disk);
+      mark(g, pnX(v, x), pnY(v, y), colors[k], 7);
+      var way = disNumber(ray, side * Math.cos(disk), side * Math.sin(disk));
+      pnLabel(g, v, x, y, 20 * way[0], 5 - 20 * way[1], String(k + 1), colors[k], 15, 'middle', 700);
+    }
+    read += inDuelRow(names[k] + ', at ' + (angle / DEG).toFixed(0) + '°', ray.u < 1 ? '<i>r</i> = ' + r.toFixed(3) : 'behind the horizon');
+    angle += Math.PI;
+    pin = farPin(level, Math.PI);
+  }
+  read += inDuelRow('the ray ends', (falls ? 'in the center, after ' : 'in the sky, after ') + (end / DEG).toFixed(1) + '°');
+  document.getElementById('disRead').innerHTML = read;
+}
+
+// ---------------------------------------------------------------- Figure 12: the picture
+
+var pic = { v: null, view: 0 };
+
+var PIC_CODE = IN_LIB + '\n' + IN_PICTURE + '\n' + [
+  '// The area after n rounds.',
+  'fn lpArea(start: vec3f, n: i32) -> f32 {',
+  '  var v = start;',
+  '  for (var i = 0; i < n; i++) {',
+  '    let s = sqrt(v);',
+  '    v = 0.25 * (v + dot(s, s.yzx));',
+  '  }',
+  '  let m = (v.x + v.y + v.z) / 3.0;',
+  '  let e = v / m - 1.0;',
+  '  return 2.0 / sqrt(m) * (1.0 + dot(e, e) / 20.0);',
+  '}',
+  'fn lpPair(x0: f32, re0: f32, im0: f32) -> f32 {',
+  '  var x = x0;',
+  '  var re = re0;',
+  '  var im = im0;',
+  '  for (var i = 0; i < 4; i++) {',
+  '    let size = length(vec2f(re, im));',
+  '    let mixed = sqrt(x) * sqrt(2.0 * max(size + re, 0.0)) + size;',
+  '    x = 0.25 * (x + mixed);',
+  '    re = 0.25 * (re + mixed);',
+  '    im = 0.25 * im;',
+  '  }',
+  '  return 2.0 / sqrt((x + 2.0 * re) / 3.0);',
+  '}',
+  'fn lpZero(E: f32) -> f32 {',
+  '  let s = sqrt(E);',
+  '  var p = s * pow(1.0 + 1.4 * s, -0.33333333);',
+  '  for (var i = 0; i < 3; i++) {',
+  '    p -= (p * p * (1.0 + p) - E) / (p * (3.0 * p + 2.0));',
+  '  }',
+  '  return p;',
+  '}',
+  'fn lpClosest(x: f32, p: f32, n: i32) -> f32 {',
+  '  let b = sqrt(max((1.0 + p) * (1.0 - 3.0 * p), 0.0));',
+  '  let c = 0.5 * (1.0 + p - b);',
+  '  let a = c + p;',
+  '  let gap = max(c - x, 0.0);',
+  '  return sqrt(gap) * lpArea(vec3f(b * (x + p), a * b, a * (b + gap)), n);',
+  '}',
+  'fn lpCenter(x: f32, p: f32) -> f32 {',
+  '  return lpPair(x + p, x - 0.5 * (1.0 + p), 0.5 * sqrt(max((1.0 + p) * (3.0 * p - 1.0), 0.0)));',
+  '}',
+  '// The angle to the sky (y = 0), or to the center (y = 1).',
+  'fn lpEnd(q: vec2f, E: f32, n: i32) -> vec2f {',
+  '  let p = lpZero(E);',
+  '  if (E < 4.0 / 27.0) {',
+  '    let here = lpClosest(q.x, p, n);',
+  '    return vec2f(lpClosest(0.0, p, n) + select(-here, here, q.y > 0.0), 0.0);',
+  '  }',
+  '  let here = lpCenter(q.x, p);',
+  '  if (q.y > 0.0) { return vec2f(here, 1.0); }',
+  '  return vec2f(lpCenter(0.0, p) - here, 0.0);',
+  '}',
+  'fn lpPin(E: f32, d: f32) -> vec2f {',
+  '  var q = inFar(E, 0.25 * d);',
+  '  for (var i = 0; i < 2; i++) {',
+  '    let m = q.x * (3.0 * q.x - 2.0) / (2.0 * q.y);',
+  '    let s = q.x * q.x;',
+  '    let next = (s * s - 4.0 * E * (2.0 * q.x - 1.0)) / (4.0 * q.y * q.y);',
+  '    q = vec2f(next, -(q.y + m * (next - q.x)));',
+  '  }',
+  '  return q;',
+  '}',
+  'fn lpPicture(ndc: vec2f, n: i32, leaps: bool) -> vec3f {',
+  '  let dir = normalize(u.camFwd + ndc.x * u.aspect * u.tanHalf * u.camRight + ndc.y * u.tanHalf * u.camUp);',
+  '  let o = orbitBegin(u.camPos, dir, 0.0);',
+  '  var q = o.q;',
+  '  let E = q.y * q.y + q.x * q.x * (1.0 - q.x);',
+  '  let end = lpEnd(q, E, n);',
+  '  var angle = o.next;',
+  '  var d = angle;',
+  '  var c = vec3f(0.0);',
+  '  var t = 1.0;',
+  '  for (var k = 0; k < 5; k++) {',
+  '    if (angle >= end.x || t < 0.002) { break; }',
+  '    q = inExact(q, E, lpPin(E, d));',
+  '    let r = 1.0 / q.x;',
+  '    if (q.x > 0.0 && q.x < 1.0) {',
+  '      let p = cos(angle) * o.X + sin(angle) * o.Y;',
+  '      let a = diskAlpha(r, 2.0, 9.0);',
+  '      var light = 1.6 * diskLight(r, atan2(p.z, p.x), 2.0, 9.0, 1.2);',
+  '      if (leaps) {',
+  '        let g = 0.25 + 0.5 * min(dot(light, vec3f(0.3333)), 1.0);',
+  '        light = g * select(select(vec3f(0.15, 0.9, 0.3), vec3f(1.0, 0.45, 0.08), k == 1), vec3f(0.12, 0.4, 1.0), k == 0);',
+  '      }',
+  '      c += t * a * light;',
+  '      t *= 1.0 - a;',
+  '    }',
+  '    d = PI;',
+  '    angle += PI;',
+  '  }',
+  '  if (end.y < 0.5) {',
+  '    c += t * skyDefault(cos(end.x) * o.X + sin(end.x) * o.Y, 1.0);',
+  '  }',
+  '  return c;',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let n = i32(u.rounds + 0.5);',
+  '  if (u.view < 1.5) { return lpPicture(ndc, n, u.view > 0.5); }',
+  '  return 5.0 * abs(lpPicture(ndc, n, false) - inPicture(ndc, 2, 0.35));',
+  '}'
+].join('\n');
+
+function picUpdate() {
+  if (pic.v) {
+    pic.v.set({ view: pic.view, rounds: fgValue('picN') });
+  }
+}
+
+function picView(k) {
+  pic.view = k;
+  picUpdate();
+}
+
+// ---------------------------------------------------------------- Figure 13: the time
+
+function timDraw() {
+  var svg = document.getElementById('timFig');
+  var W = pnFree(svg, 196);
+  var rows = [
+    ['without steps', 0.055, 'var(--teal)'],
+    ['exact steps, up to 45°', 0.086, 'var(--purple)'],
+    ['RK4, up to 20°', 0.130, 'var(--blue)'],
+    ['RK4, up to 0.1 radians', 0.318, 'var(--blue)']
+  ];
+  var s = fgScale(0, 0.35, 190, W - 20);
+  var i;
+  for (i = 0; i < rows.length; i++) {
+    var y = 12 + i * 44;
+    pnSay(svg, 180, y + 20, rows[i][0], 'var(--ink)', 'end', 13.5);
+    pnRect(svg, s(0), y, s(rows[i][1]) - s(0), 30, rows[i][2], 0.8);
+    pnSay(svg, s(rows[i][1]) + 8, y + 20, rows[i][1].toFixed(3) + ' ms', rows[i][2], 'start', 14);
+  }
+  fgLine(svg, s(0.0186), 6, s(0.0186), 180, 'var(--ink)', 1.6, { dash: '5 4' });
+  pnHint(svg, s(0.0186), 193, 'start and end of the rays: 0.019 ms', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 14: close to the edge
+
+function edgDraw() {
+  var svg = document.getElementById('edgFig');
+  var W = pnFree(svg, 370);
+  var box = { x: 62, y: 36, w: W - 92, h: 282 };
+  var ticks = [1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1];
+  var g = inLogGraph(svg, box, {
+    x0: 1e-5, x1: 1.2, y0: 1e-9, y1: 1000, xTicks: ticks, yTicks: [1e-8, 1e-6, 1e-4, 1e-2, 1, 100],
+    xFmt: pnMinus, xLabel: '*b* minus 2.598…', yLabel: 'error of the bending, in degrees'
+  });
+  var colors = ['', 'var(--red)', 'var(--orange)', 'var(--teal)', 'var(--blue)'];
+  var n;
+  var k;
+  for (n = 1; n <= 4; n++) {
+    var pts = [];
+    for (k = 0; k <= 60; k++) {
+      var away = Math.pow(10, -5 + 5 * k / 60);
+      var z = zerosOf(1 / ((EDGE + away) * (EDGE + away)));
+      pts.push([g.x(away), g.y(2 * Math.abs(toClosest(0, z, n) - toClosest(0, z, 24)) / DEG)]);
+    }
+    fgPath(svg, pts, { stroke: colors[n], width: 2.6 });
+    pnSay(svg, pts[12][0], pts[12][1] + (n < 3 ? -12 : 22), rounds(n), colors[n], 'middle');
+  }
+  // measured: the middle error of 2001 rays around each place, the loop in 32 bit with 4 rounds
+  var floor = [[1e-5, 0.321], [1e-4, 0.0425], [1e-3, 5.45e-3], [1e-2, 5.01e-4], [1e-1, 6.47e-5], [1, 1.49e-5]];
+  var line = [];
+  for (k = 0; k < floor.length; k++) {
+    line.push([g.x(floor[k][0]), g.y(floor[k][1])]);
+  }
+  fgPath(svg, line, { stroke: 'var(--muted)', width: 2.4, dash: '7 5' });
+  pnSay(svg, g.x(0.35), g.y(3e-5) - 12, '32 bit', 'var(--muted)', 'middle');
+  fgLine(svg, g.x(0.0107), box.y, g.x(0.0107), box.y + box.h, 'var(--ink)', 1.5, { dash: '3 4' });
+  pnSay(svg, g.x(0.0107) + 8, box.y + 16, 'one pixel', 'var(--ink)', 'start', 13);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('metBox'), metDraw);
+  fgOnResize(document.getElementById('areBox'), areDraw);
+  fgOnResize(document.getElementById('recBox'), recDraw);
+  fgOnResize(document.getElementById('errBox'), errDraw);
+  fgRange('armB', fmtB, armDraw);
+  fgOnResize(document.getElementById('armBox'), armDraw);
+  fgRange('beeB', fmtB, beeDraw);
+  fgRange('beeN', String, beeDraw);
+  fgOnResize(document.getElementById('beeBox'), beeDraw);
+  fgOnResize(document.getElementById('strBox'), strDraw);
+  fgOnResize(document.getElementById('camBox'), camDraw);
+  fgOnResize(document.getElementById('falBox'), falDraw);
+  fgOnResize(document.getElementById('dblBox'), dblDraw);
+  fgRange('disA', fmtDeg1, disDraw);
+  fgRange('disD', fmtDeg, disDraw);
+  fgOnResize(document.getElementById('disBox'), disDraw);
+  pic.v = new FragView(document.getElementById('picHost'), {
+    aspect: 16 / 9, code: PIC_CODE, uniforms: ['view', 'rounds'], values: { view: 0, rounds: 3 },
+    camera: { yaw: 0.3, pitch: 0.12, dist: 11, fov: 60, minDist: 4, maxDist: 30 }, accumulate: 24, exposure: 1.0
+  });
+  fgRange('picN', String, picUpdate);
+  fgButtons(['picV0', 'picV1', 'picV2'], picView, 0);
+  fgOnResize(document.getElementById('timBox'), timDraw);
+  fgOnResize(document.getElementById('edgBox'), edgDraw);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H3 — Puffs that are born and die — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="H_02_two_clocks.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H2 — Two clocks</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_04_swirls_from_a_formula.html" rel="next">H4 — Swirls from a formula <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Puffs that are born and die</h1>
+<p class="sub">A disk without a texture and without a memory. Every cloud is a puff with a birthday. It is born round, flows with its gas, becomes a streak and fades, and the next one is already on its way.</p>
+
+<p class="lead">Two clocks for the whole disk were a compromise: too old inside, too young outside. Clocks of their own for every ring were a disaster. The solution lies between them, and it needs a change of mind. Stop thinking of noise as a pattern. Think of a crowd of puffs. Each puff belongs to a row, each row has one clock, and the rotation does the rest. At the end we have a disk that can be calculated for any time, at any place, from nothing but a formula.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Gas turns at its own speed</b> (<a href="H_01_how_a_puff_becomes_a_streak.html#1">H1</a>): $\Omega = \frac{1}{\sqrt{2r^3}}$. After half a turn a round puff has the shape 24 to 1.</li>
+<li><b>Age, birth and two copies</b> (<a href="H_02_two_clocks.html#2">H2</a>): <code>floor</code> of a clock is the number of the birth, <code>frac</code> is the age from 0 to 1. Two copies with the weight $\sin(\pi a)$, half a period apart, hide the restart.</li>
+<li><b>Neighbors must have the same clock</b> (<a href="H_02_two_clocks.html#6">H2</a>), or the disk winds up again.</li>
+<li><b>Random numbers from whole numbers</b> (<a href="C_07_procedural_noise.html">C7</a>): a hash function turns the number of a cell into random numbers. The same cell always gives the same numbers.</li>
+<li><b>Natural logarithm</b> (<a href="A_05_integrals_and_logarithm.html">A5</a>): equal steps of $\ln r$ are equal factors of $r$.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Cut the disk into rows that get wider with the radius, give each row one clock that runs in turns of this row, place one puff in each cell, and to find the puffs at a place, turn the gas back to the moment when they were born; then every puff is stretched correctly and nothing ever winds up.
+</div>
+
+<h2 id="1">1. Rows and cells</h2>
+
+<p>We want about 14 puffs around the disk. So one puff gets the angle $\frac{2\pi}{14} = 0.449$. A puff should be round when it is born. So it must be as wide as it is long, and its length is the angle times the radius. Near the hole the puffs are small, and farther out they are large.</p>
+<p>This is what a logarithm does. Count the rows with</p>
+$$y = \frac{\ln(r/2)}{0.449}.$$
+<p>Every whole number of $y$ starts a new row, and from one row to the next the radius grows by the factor $e^{0.449} = 1.57$.</p>
+<div class="tablewrap"><table>
+<tr><th>Row</th><th>from $r$</th><th>to $r$</th><th>middle</th><th>one turn of the middle</th><th>lifetime: half a turn</th></tr>
+<tr><td class="num">0</td><td class="num">2.00</td><td class="num">3.13</td><td class="num">2.50</td><td class="num">35.2</td><td class="num">17.6</td></tr>
+<tr><td class="num">1</td><td class="num">3.13</td><td class="num">4.91</td><td class="num">3.92</td><td class="num">69.0</td><td class="num">34.5</td></tr>
+<tr><td class="num">2</td><td class="num">4.91</td><td class="num">7.69</td><td class="num">6.14</td><td class="num">135</td><td class="num">67.6</td></tr>
+<tr><td class="num">3</td><td class="num">7.69</td><td class="num">12.0</td><td class="num">9.62</td><td class="num">265</td><td class="num">133</td></tr>
+</table></div>
+<p>So four rows with 14 cells each cover the whole disk. And each row gets <b>one</b> clock, whose period is half a turn of its middle. Inside a row, all gas has the same age. There is nothing that could drift apart.</p>
+
+<figure>
+<div class="svgfig" id="rowBox"><svg id="rowFig" role="img" aria-label="Left: the disk from above with four rows of 14 cells. Each cell holds one round puff. Right: the same cells unrolled, where all of them are equal squares."></svg></div>
+<figcaption>Figure 1. The moment of birth. Left: four rows with 14 cells each. Every cell holds one puff at a random place, darker or brighter. Right: the same cells, unrolled. Across is the angle, and up is $\ln r$. Here all cells are equal squares.</figcaption>
+</figure>
+
+<h2 id="2">2. One puff</h2>
+
+<p>In the unrolled picture a puff is simple. It has a center, given by two random numbers of its cell, and it reaches as far as one cell. Let $d$ be the distance from the center, counted in cells. The density of the puff is</p>
+$$(1 - d^2)^3\quad\text{for } d \lt 1,\qquad\text{and 0 outside}.$$
+<p>At the center it is 1. At $d = 0.5$: $(1 - 0.25)^3 = 0.42$. At $d = 0.9$: $(1 - 0.81)^3 = 0.007$. So it ends softly. Then we multiply by a third random number between $-1$ and 1. Half of the puffs add gas, and the other half take gas away. So the average is 0, as we need it for two copies.</p>
+
+<h2 id="3">3. Turn back the time</h2>
+
+<p>The puffs move, and they get stretched. Do we have to follow them and bend them? No. Here comes the trick of this lesson. We do not ask "where is the puff now?". We ask: <b>where was this piece of gas when the puff was born?</b></p>
+<p>At its birth the puff was round and lay in its cell. And the gas has moved in a very simple way since then: on a circle, by the angle $\Omega\cdot\text{age}$. So we go back by this angle, and look whether we land in a puff.</p>
+<p>An example. The point has $r = 4.5$ and the angle 2.00 (radians), and the time is 100.</p>
+<ol>
+<li><b>Which row?</b> $\ln(4.5/2) = 0.811$, and $\frac{0.811}{0.449} = 1.81$. So it is row 1.</li>
+<li><b>How old is this row?</b> Its period is 34.5. $\frac{100}{34.5} = 2.90$. So its puffs were born two times before, and the present ones have the age 0.90 of a period. That is 31.0.</li>
+<li><b>How far has the gas turned since then?</b> Our point has $\Omega = 0.0741$. So $0.0741\cdot31.0 = 2.30$.</li>
+<li><b>Where was it?</b> At the angle $2.00 - 2.30 = -0.30$. Add a full turn: 5.99.</li>
+<li><b>In which cell?</b> $\frac{5.99}{0.449} = 13.3$. So at its birth, this gas was in cell 13 of row 1, and there at the place 0.3 across and 0.81 up.</li>
+</ol>
+<p>Now compare this place with the center of the puff in cell 13, and we are done. Step 3 uses the $\Omega$ of our own radius, and not the one of the row. So two points of the same puff at different radii go back by different angles. That is the stretching, and we got it for free.</p>
+
+<figure>
+<div class="svgfig" id="bckBox"><svg id="bckFig" role="img" aria-label="Left: the disk now, with one row of long streaks and a marked point at the angle 2. Right: the same gas at the moment of birth, where the puffs are round and the marked point was at the angle 5.99, in cell 13."></svg></div>
+<figcaption>Figure 2. Left: row 1 at the time 100, and our point (green). Right: the same gas, turned back to the moment when these puffs were born. Every ring is turned back by its own angle. The streaks become round puffs, and our point lands in cell 13.</figcaption>
+</figure>
+
+<h2 id="4">4. Ask the neighbors</h2>
+
+<p>A puff reaches one cell far. So a puff from the next cell can also cover our point. We have to ask 3 cells next to each other in 3 rows. Each row has its own clock, so for each row we turn back by another angle. And there are two copies in each row, half a period apart, as in lesson H2. Together:</p>
+$$3\text{ rows}\cdot2\text{ copies}\cdot3\text{ cells} = 18\text{ puffs for each point}.$$
+<p>That sounds like a lot, but one puff is only a few multiplications.</p>
+<p>Look inside. In the next picture you see one copy of the puffs, without the other copy and without smaller ones.</p>
+
+<figure>
+<div id="ins" role="img" aria-label="A live picture of the disk with only one copy of the large puffs, with the cells they were born in, colored by their age."></div>
+<div class="ctl">
+  <button id="insM0" type="button">colored by age</button>
+  <button id="insM1" type="button">only the puffs</button>
+  <label><input id="insG" type="checkbox" checked> show the cells</label>
+</div>
+<div class="ctl">
+  <label>lifetime, in turns <input id="insL" type="range" min="0.1" max="2" step="0.05" value="0.5"> <b id="insLOut"></b></label>
+  <button id="insRun" type="button">pause</button>
+</div>
+<figcaption>Figure 3. Live. The thin lines are the cells, carried along by the gas since their birth. Blue puffs are young and orange ones are old. Each row starts again at its own time.</figcaption>
+</figure>
+
+<h2 id="5">5. Why there is no trap here</h2>
+
+<p>In lesson H2, rings with their own clocks drifted apart, and borders appeared between young and old gas. Here the rows also drift apart. After a while, a row with newborn puffs lies next to a row with old ones. Why is there no border?</p>
+<p>Because nothing is cut. In H2, a <b>point</b> had an age, and a cloud that crossed two rings was cut into two halves of different ages. Here a <b>puff</b> has an age. It belongs to one row, and it keeps the clock of this row even where it reaches into the next one. Young and old puffs simply lie on top of each other. And the number of rows stays the same forever: 4 rows, 4 clocks.</p>
+<p>The price is small. The gas at the inner side of a row turns faster than its middle, and the gas at the outer side slower. So with a lifetime of 0.5 turns, the gas gets between 0.36 and 0.70 turns old, depending on where it is in its row. Nobody will see it.</p>
+
+<h2 id="6">6. Small puffs on large ones</h2>
+
+<p>One size of puffs looks like a handful of beans. We do what we did with noise in lesson C7, and add smaller ones: 28 around the disk with the strength 0.6, 56 with 0.36, and 112 with 0.22. Each layer has its own rows and its own clocks.</p>
+<p>That is the whole disk. The density is the average, plus the sum of all puffs, and never below 0.</p>
+
+<figure>
+<div id="puf" role="img" aria-label="A live picture of the complete procedural disk, with sliders for the lifetime, the number of layers and the contrast."></div>
+<div class="ctl">
+  <span class="small">puffs around the disk</span>
+  <button id="pufN0" type="button">7</button>
+  <button id="pufN1" type="button">14</button>
+  <button id="pufN2" type="button">28</button>
+  <label>layers <input id="pufK" type="range" min="1" max="4" step="1" value="4"> <b id="pufKOut"></b></label>
+</div>
+<div class="ctl">
+  <label>lifetime <input id="pufL" type="range" min="0.05" max="2" step="0.05" value="0.5"> <b id="pufLOut"></b></label>
+  <label>contrast <input id="pufC" type="range" min="0.1" max="1.2" step="0.05" value="0.55"> <b id="pufCOut"></b></label>
+</div>
+<div class="ctl">
+  <button id="pufRun" type="button">pause</button>
+  <button id="pufC0" type="button">from above</button>
+  <button id="pufC1" type="button">camera</button>
+  <button id="pufT" type="button">measure the time</button>
+  <b id="pufTOut" class="small"></b>
+</div>
+<figcaption>Figure 4. Live. The complete disk. Nothing is stored anywhere. Start with one layer, then add the others. In the camera view: drag to fly, scroll to move closer.</figcaption>
+</figure>
+
+<h2 id="7">7. The code</h2>
+
+<pre><code class="language-hlsl">// Four random numbers from 0 to 1 for four whole numbers.
+float4 GasHash(int4 cell)
+{
+    uint4 v = asuint(cell) * 1664525u + 1013904223u;
+    v.x += v.y * v.w;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v.w += v.y * v.z;
+    v ^= v &gt;&gt; 16;
+    v.x += v.y * v.w;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v.w += v.y * v.z;
+    return (v &gt;&gt; 8) / 16777216.0;
+}
+
+// One layer of puffs. The average is 0.
+// phi: angle in radians. around: puffs around the disk. life: in turns.
+float GasPuffs(float r, float phi, float time, int around, float life, int seed)
+{
+    float size = 2.0 * PI / around;                       // a cell, as an angle and in ln r
+    float y = log(r / 2.0) / size;
+    float sum = 0.0;
+    for (int k = -1; k &lt;= 1; k++)
+    {
+        int row = (int)floor(y) + k;
+        float middle = 2.0 * exp((row + 0.5) * size);
+        float period = life * 2.0 * PI / Omega(middle);
+        float clock = time / period + GasHash(int4(row, 1, 2, seed)).x;
+        for (int m = 0; m &lt; 2; m++)
+        {
+            float birth = floor(clock + 0.5 * m);
+            float age = clock + 0.5 * m - birth;          // 0 to 1
+            float phi0 = phi - Omega(r) * age * period;   // where was this gas at the birth?
+            float x = frac(phi0 / (2.0 * PI)) * around;
+            float layer = 0.0;
+            for (int d = -1; d &lt;= 1; d++)
+            {
+                int col = (int)floor(x) + d;
+                int cell = (col + around) % around;       // the last cell lies next to cell 0
+                float4 h = GasHash(int4(cell, row, 2 * (int)birth + m, seed));
+                float2 away = float2(x - col, y - row) - h.xy;
+                float f = max(0.0, 1.0 - dot(away, away));
+                layer += (2.0 * h.z - 1.0) * f * f * f;
+            }
+            sum += layer * sin(PI * age);
+        }
+    }
+    return 2.6 * sum;
+}
+
+// The density of the disk: 0.55 on average, never below 0.
+float GasDensity(float r, float phi, float time)
+{
+    float sum = 0.0;
+    float strength = kGasContrast;                        // about 0.55
+    for (int k = 0; k &lt; 4; k++)
+    {
+        sum += strength * GasPuffs(r, phi, time, 14 &lt;&lt; k, kGasLife, k + 1);
+        strength *= 0.6;
+    }
+    return max(0.0, 0.55 + sum);
+}</code></pre>
+<p>Read <code>GasPuffs</code> from the outside to the inside. The first loop goes over three rows. The period comes from the middle of the row. The random number in <code>clock</code> gives every row another start, otherwise all rows would begin at the time 0 together. The second loop goes over the two copies. The line with <code>x</code> is section 3: it turns back the time. The inner loop asks three cells. And the number of the birth goes into the hash, so every birth brings new puffs.</p>
+<p>The factor 2.6 makes the spread of the large puffs about as large as that of the noise in lesson H2.</p>
+<p>The hash function mixes four whole numbers and returns four random numbers at once. It is a well-tested one, made for graphics cards.</p>
+
+<h2 id="8">8. What it costs, and how to save</h2>
+
+<p>Four layers with 18 puffs are 72 puffs for each point of the disk. On an RTX 5070, one picture of 1920 × 1080 pixels with the disk from above, where 40% of the pixels show gas, takes 0.7 ms. Two reads of a noise texture would be faster. What do we get for it?</p>
+<ul>
+<li><b>No texture.</b> Nothing to bake, nothing to load, no resolution. If you fly close, the clouds stay sharp, and you can add more layers.</li>
+<li><b>No memory.</b> The picture depends only on the time. You can jump to any moment, go backward, or calculate frame 5000 of a film without the other 4999.</li>
+<li><b>Every knob is free</b>, and you can turn all of them while it runs.</li>
+</ul>
+<p>And three ways to save time:</p>
+<ol>
+<li><b>Flat gas.</b> In a thick disk, the ray takes many samples at different heights (lesson <a href="C_06_volumetric_disk.html">C6</a>). Calculate the large puffs once for a whole column of gas, and only the small ones at every sample.</li>
+<li><b>Calculate into a texture.</b> In every frame, a compute shader writes the density into a texture of 1024 × 256 cells, and the camera rays read this. Lesson <a href="H_06_a_grid_that_fits_the_disk.html">H6</a> shows a grid that fits.</li>
+<li><b>Leave out what you cannot see.</b> A layer whose streaks are thinner than a pixel only makes noise. In the middle of its life, a puff with a lifetime of half a turn is $\frac{1}{2.7}$ as thick as at its birth. So the smallest puffs at $r = 2$ are $\frac{0.112}{2.7} = 0.04$ thick. If the footprint of a pixel (lesson <a href="C_14_pixel_footprint.html">C14</a>) is larger than that, fade out the layer.</li>
+</ol>
+
+<h2 id="9">9. What you can build with it</h2>
+
+<p>The puffs need not be bumps. Anything that you can draw into a cell can be born, stretched and replaced. Use the density for the height of the billows, so that puffs grow out of the disk and sink back. Give a few puffs an extra brightness, and you have hot spots: glowing clumps like those that astronomers see around the black hole in the middle of our galaxy. Or make the lifetime of the small puffs shorter than that of the large ones. Small whirls do turn over faster.</p>
+<p>Only one thing is still missing. Each puff moves on a perfect circle. Real gas also moves a little inward, outward, and around its neighbors. Lesson <a href="H_04_swirls_from_a_formula.html">H4</a> adds it, and it also needs only a formula.</p>
+
+<h2 id="10">10. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>In which row is the radius r = 6, if there are 14 puffs around the disk? How old is this row at the time 100, without the random start?</summary>
+<p><b>Answer:</b> row 2, and its age is 32.4.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): $y = \frac{\ln(r/2)}{0.449}$, and the whole number is the row.</p>
+<p><b>Step 1.</b> $\ln3 = 1.099$, and $\frac{1.099}{0.449} = 2.45$. So it is row 2.</p>
+<p><b>Step 2.</b> The period of row 2 is 67.6 (table). $\frac{100}{67.6} = 1.48$.</p>
+<p><b>Step 3.</b> The age is $0.48\cdot67.6 = 32.4$.</p>
+<p><b>Check:</b> one period and the age make $67.6 + 32.4 = 100$.</p>
+</details>
+
+<details class="worked"><summary>You use 28 puffs around the disk. How many rows cover it, and how many puffs are alive in one copy?</summary>
+<p><b>Answer:</b> 8 rows (the last one only in part), and 224 puffs.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): a row is $\frac{2\pi}{28} = 0.224$ wide in $\ln r$.</p>
+<p><b>Step 1.</b> The disk from 2 to 10 is $\ln5 = 1.609$ wide. $\frac{1.609}{0.224} = 7.2$. So we need 8 rows.</p>
+<p><b>Step 2.</b> $8\cdot28 = 224$.</p>
+<p><b>Check:</b> with half the size in both directions we expect 4 times as many as with 14: $4\cdot3.6\cdot14 = 201$ puffs for the exact disk, and $7.2\cdot28 = 201$.</p>
+</details>
+
+<details class="worked"><summary>Two points of the same puff are at r = 4.4 and r = 4.6, one behind the other on a line away from the hole. The puff is 31.0 old. How far apart in angle were they at its birth?</summary>
+<p><b>Answer:</b> 0.15 radians.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): each point goes back by its own $\Omega$ times the age.</p>
+<p><b>Step 1.</b> $\Omega(4.4) = 0.0766$ and $\Omega(4.6) = 0.0717$ (lesson H1).</p>
+<p><b>Step 2.</b> Back: $0.0766\cdot31.0 = 2.375$ and $0.0717\cdot31.0 = 2.223$.</p>
+<p><b>Step 3.</b> The difference is 0.152. At the radius 4.5 this is a way of 0.68.</p>
+<p><b>Check:</b> the puff is $\frac{31.0}{84.8} = 0.366$ turns old at $r = 4.5$. The lag is $9.42\cdot0.366 = 3.45$ times the distance 0.2, and that is 0.69.</p>
+</details>
+
+<h2 id="11">11. Takeaways</h2>
+<ul>
+<li>Rows with equal steps in $\ln r$ have cells that are square everywhere. So every puff is born round.</li>
+<li>One clock per row, with a period in turns of this row, gives all gas about the same lifetime in turns.</li>
+<li>To find the puff at a place, turn the gas back by $\Omega\cdot\text{age}$ and look into the cells. The stretching comes for free.</li>
+<li>A puff has an age, and not a point. So nothing is cut, and nothing winds up.</li>
+<li>Four layers with 18 puffs each make a complete disk from a formula, without a texture and without a memory.</li>
+</ul>
+
+<p class="small">References: M. Jarzynski and M. Olano, "Hash functions for GPU rendering", <i>Journal of Computer Graphics Techniques</i> <b>9</b>, 20 (2020) (the hash function of this page). J. P. Lewis, "Algorithms for solid noise synthesis", <i>Proc. SIGGRAPH 89</i> (1989) (noise as a sum of small puffs). K. Perlin and F. Neyret, "Flow noise", <i>SIGGRAPH 2001 Technical Sketches</i> (noise that moves with a flow).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="H_02_two_clocks.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H2 — Two clocks</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_04_swirls_from_a_formula.html" rel="next">H4 — Swirls from a formula <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/computeview.js"></script>
+<script src="assets/gas.js"></script>
+<script>
+// ---------------------------------------------------------------- the puffs, calculated by the CPU for the drawings
+
+var TURN = 2 * Math.PI;
+var CELLS = 14;
+var SIZE = TURN / CELLS;
+
+function omega(r) {
+  return 1 / Math.sqrt(2 * r * r * r);
+}
+
+// A random number from 0 to 1 for a cell.
+function dice(col, row, k) {
+  var v = Math.sin(col * 127.1 + row * 311.7 + k * 74.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+function puffColor(s) {
+  return s > 0 ? 'var(--orange)' : 'var(--blue)';
+}
+
+// The outline of a puff of the unrolled picture, turned on by its gas for some time. half: its radius in cells.
+function puffOutline(col, row, half, time) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 120; i++) {
+    var a = i * TURN / 120;
+    var x = col + 0.2 + 0.6 * dice(col, row, 1) + half * Math.cos(a);
+    var y = row + 0.2 + 0.6 * dice(col, row, 2) + half * Math.sin(a);
+    var r = 2 * Math.exp(y * SIZE);
+    pts.push([r, x * SIZE + omega(r) * time]);
+  }
+  return pts;
+}
+
+function polarPath(svg, v, pts, attrs) {
+  var out = [];
+  var i;
+  for (i = 0; i < pts.length; i++) {
+    out.push([pnX(v, pts[i][0] * Math.cos(pts[i][1])), pnY(v, pts[i][0] * Math.sin(pts[i][1]))]);
+  }
+  fgPath(svg, out, attrs);
+}
+
+// Draws the cells of the rows a to b and their puffs, after the gas has turned for some time.
+function drawRows(svg, v, a, b, time) {
+  var row;
+  var col;
+  var k;
+  for (row = a; row <= b; row++) {
+    for (col = 0; col < CELLS; col++) {
+      var s = dice(col, row, 3) * 2 - 1;
+      polarPath(svg, v, puffOutline(col, row, 0.42, time), {
+        close: true, fill: puffColor(s), fillOpacity: 0.2 + 0.5 * Math.abs(s), stroke: 'none', width: 0
+      });
+      var pts = [];
+      for (k = 0; k <= 30; k++) {
+        var r = 2 * Math.exp((row + k / 30) * SIZE);
+        pts.push([r, col * SIZE + omega(r) * time]);
+      }
+      polarPath(svg, v, pts, { stroke: 'var(--muted)', width: 0.9, opacity: 0.7 });
+    }
+  }
+  for (row = a; row <= b + 1; row++) {
+    fgCircle(svg, v.ox, v.oy, 2 * Math.exp(row * SIZE) * v.unit, { fill: 'none', stroke: 'var(--muted)', width: 0.9 });
+  }
+}
+
+// ---------------------------------------------------------------- Figure 1: rows and cells
+
+function rowDraw() {
+  var svg = document.getElementById('rowFig');
+  var W = pnFree(svg, 372);
+  var v = pnOwn(184, 196, 14.2);
+  pnSay(svg, 0, 17, 'On the disk', 'var(--ink)', 'start', 14.5);
+  drawRows(svg, v, 0, 3, 0);
+  pnHole(svg, v, 1);
+  var x0 = 420;
+  var u = (W - x0 - 12) / CELLS;
+  var y0 = 250;
+  pnSay(svg, x0, 17, 'Unrolled', 'var(--ink)', 'start', 14.5);
+  var row;
+  var col;
+  for (row = 0; row < 4; row++) {
+    for (col = 0; col < CELLS; col++) {
+      var s = dice(col, row, 3) * 2 - 1;
+      fgCircle(svg, x0 + (col + 0.2 + 0.6 * dice(col, row, 1)) * u, y0 - (row + 0.2 + 0.6 * dice(col, row, 2)) * u, 0.42 * u,
+        { fill: puffColor(s), fillOpacity: 0.2 + 0.5 * Math.abs(s), stroke: 'none' });
+    }
+    pnHint(svg, x0 - 8, y0 - (row + 0.5) * u + 5, 'row ' + row, 'end');
+  }
+  for (row = 0; row <= 4; row++) {
+    fgLine(svg, x0, y0 - row * u, x0 + CELLS * u, y0 - row * u, 'var(--muted)', 0.9);
+  }
+  for (col = 0; col <= CELLS; col++) {
+    fgLine(svg, x0 + col * u, y0, x0 + col * u, y0 - 4 * u, 'var(--muted)', 0.9);
+  }
+  pnHint(svg, x0, y0 + 22, 'angle 0', 'start');
+  pnHint(svg, x0 + CELLS * u, y0 + 22, 'a full turn', 'end');
+  fgCircle(svg, x0 + 8, 306, 7, { fill: 'var(--orange)', fillOpacity: 0.6, stroke: 'none' });
+  pnHint(svg, x0 + 24, 311, 'more gas', 'start');
+  fgCircle(svg, x0 + 118, 306, 7, { fill: 'var(--blue)', fillOpacity: 0.6, stroke: 'none' });
+  pnHint(svg, x0 + 134, 311, 'less gas', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 2: back to the birth
+
+function bckDraw() {
+  var svg = document.getElementById('bckFig');
+  var W = pnFree(svg, 356);
+  var left = pnOwn(W * 0.25, 192, 31);
+  var right = pnOwn(W * 0.75, 192, 31);
+  pnSay(svg, 0, 17, 'Now: the gas is 31 old', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, W * 0.5 + 10, 17, 'At the birth', 'var(--ink)', 'start', 14.5);
+  drawRows(svg, left, 1, 1, 31);
+  drawRows(svg, right, 1, 1, 0);
+  pnHole(svg, left, 1);
+  pnHole(svg, right, 1);
+  var i;
+  var views = [left, right];
+  var angles = [2, 2 - 2.297];
+  for (i = 0; i < 2; i++) {
+    var x = pnX(views[i], 4.5 * Math.cos(angles[i]));
+    var y = pnY(views[i], 4.5 * Math.sin(angles[i]));
+    fgPath(svg, pnArc(views[i], 1.9, 0, i === 0 ? 2 : 5.986), { stroke: 'var(--green)', width: 2 });
+    fgLine(svg, views[i].ox, views[i].oy, x, y, 'var(--green)', 1.4, { dash: '4 4' });
+    fgLine(svg, views[i].ox, views[i].oy, views[i].ox + 5 * views[i].unit, views[i].oy, 'var(--green)', 1.4, { dash: '4 4' });
+    fgCircle(svg, x, y, 6, { fill: 'var(--green)', stroke: 'var(--card)', width: 1.5 });
+  }
+  pnSay(svg, pnX(left, 0.7), pnY(left, 2.1), '2.00', 'var(--green)', 'start');
+  pnSay(svg, pnX(right, -0.55), pnY(right, 2.05), '5.99', 'var(--green)', 'end');
+  pnSay(svg, pnX(right, 5.1), pnY(right, -2.1), 'cell 13', 'var(--ink)', 'start', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 3: look inside
+
+var ins = { r: null };
+
+var INS_CODE = [
+  'fn gasAt(r: f32, phi: f32) -> f32 {',
+  '  return 0.0;',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let p = ndc * vec2f(u.aspect, 1.0) * 10.4;',
+  '  let r = length(p);',
+  '  if (r < 1.0) {',
+  '    return vec3f(0.0);',
+  '  }',
+  '  if (r < R_IN || r > R_OUT) {',
+  '    return vec3f(0.004);',
+  '  }',
+  '  let phi = atan2(p.y, p.x);',
+  '  let around = 14;',
+  '  let size = TURN / 14.0;',
+  '  let y = log(r / R_IN) / size;',
+  '  var c = vec3f(0.02);',
+  '  for (var k = -1; k <= 1; k++) {',
+  '    let row = i32(floor(y)) + k;',
+  '    let period = u.life * TURN / omega(R_IN * exp((f32(row) + 0.5) * size));',
+  '    let clock = u.clock / period + gasHash(row, 1, 2, 1).x;',
+  '    let birth = floor(clock);',
+  '    let age = clock - birth;',
+  '    let x = fract((phi - omega(r) * age * period) / TURN) * f32(around);',
+  '    let col = i32(floor(x));',
+  '    let tint = mix(mix(vec3f(0.15, 0.45, 1.0), vec3f(1.0, 0.35, 0.05), smoothstep(0.2, 0.8, age)), vec3f(0.9, 0.55, 0.25), u.plain);',
+  '    for (var d = -1; d <= 1; d++) {',
+  '      let h = gasHash(wrapCell(col + d, around), row, i32(birth) * 2, 1);',
+  '      let e = vec2f(x - f32(col + d) - h.x, y - f32(row) - h.y);',
+  '      let f = max(0.0, 1.0 - dot(e, e));',
+  '      c += tint * h.z * f * f * f * sin(PI * age);',
+  '    }',
+  '    if (k == 0 && u.cells > 0.5) {',
+  '      let away = min(fract(x), 1.0 - fract(x)) * size * r;',
+  '      let slope = 1.5 * omega(r) * age * period;',      // the line is tilted, so its thickness needs this factor
+  '      let wide = 20.8 / u.resY;',
+  '      let line = 1.0 - smoothstep(0.4, 1.2, away / sqrt(1.0 + slope * slope) / wide);',
+  '      let ring = 1.0 - smoothstep(0.4, 1.2, min(fract(y), 1.0 - fract(y)) * size * r / wide);',
+  '      c += vec3f(0.16) * max(line, ring);',
+  '    }',
+  '  }',
+  '  return c;',
+  '}',
+  ''
+].join('\n');
+
+function insLook(k) {
+  ins.r.set({ plain: k });
+}
+
+function insLife(v) {
+  ins.r.set({ life: v });
+}
+
+function insCells() {
+  ins.r.set({ cells: document.getElementById('insG').checked ? 1 : 0 });
+}
+
+function fmt2(v) {
+  return v.toFixed(2);
+}
+
+function insInit() {
+  ins.r = new FragView(document.getElementById('ins'), {
+    aspect: 16 / 9, uniforms: ['clock', 'bent', 'thick', 'falloff', 'life', 'cells', 'plain'],
+    values: { clock: 100, bent: 0, thick: 6, falloff: 1.5, life: 0.5, cells: 1, plain: 0 }, code: GAS_LIB + INS_CODE, key: false
+  });
+  gasPlay(ins.r, 10);
+  gasPause('insRun', ins.r);
+  fgButtons(['insM0', 'insM1'], insLook, 0);
+  fgRange('insL', fmt2, insLife);
+  document.getElementById('insG').addEventListener('change', insCells);
+}
+
+// ---------------------------------------------------------------- Figure 4: the whole disk
+
+var puf = { r: null };
+
+var PUF_CODE = [
+  'fn gasAt(r: f32, phi: f32) -> f32 {',
+  '  var s = 0.0;',
+  '  var w = u.contrast;',
+  '  for (var k = 0; k < i32(u.layers); k++) {',
+  '    s += w * gasPuffs(r, phi, u.clock, i32(u.around) << u32(k), u.life, k + 1);',
+  '    w *= 0.6;',
+  '  }',
+  '  return clamp(0.55 + s, 0.0, 1.5);',
+  '}',
+  ''
+].join('\n');
+
+function pufAround(k) {
+  puf.r.set({ around: 7 << k });
+}
+
+function pufLayers(v) {
+  puf.r.set({ layers: v });
+}
+
+function pufLife(v) {
+  puf.r.set({ life: v });
+}
+
+function pufContrast(v) {
+  puf.r.set({ contrast: v });
+}
+
+function pufCamera(k) {
+  puf.r.set({ bent: k });
+}
+
+function pufTimed(ms) {
+  var full = ms * 1920 * 1080 / (puf.r.W * puf.r.H);
+  document.getElementById('pufTOut').textContent = full.toFixed(2) + ' ms for 1920 × 1080 pixels';
+}
+
+function pufMeasure() {
+  puf.r.timeIt(60, pufTimed);
+}
+
+function fmt0(v) {
+  return v.toFixed(0);
+}
+
+function pufInit() {
+  puf.r = gasShow('puf', PUF_CODE, ['around', 'layers', 'life', 'contrast'], { around: 14, layers: 4, life: 0.5, contrast: 0.55, clock: 300 });
+  gasPlay(puf.r, 10);
+  gasPause('pufRun', puf.r);
+  fgButtons(['pufN0', 'pufN1', 'pufN2'], pufAround, 1);
+  fgButtons(['pufC0', 'pufC1'], pufCamera, 0);
+  fgRange('pufK', fmt0, pufLayers);
+  fgRange('pufL', fmt2, pufLife);
+  fgRange('pufC', fmt2, pufContrast);
+  document.getElementById('pufT').addEventListener('click', pufMeasure);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('rowBox'), rowDraw);
+  fgOnResize(document.getElementById('bckBox'), bckDraw);
+  insInit();
+  pufInit();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H8 — Turn the rings first — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="H_07_moving_paint.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H7 — Moving paint</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_09_stir_feed_fade.html" rel="next">H9 — Stir, feed, fade <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Turn the rings first</h1>
+<p class="sub">Almost all of the motion is a pure rotation, and we know it exactly. So do not carry the gas around. Turn the ring that it lies on.</p>
+
+<p class="lead">In lesson H7 we fought against the blur, and we won about three quarters of the battle. Now we win the rest with a trick that is almost embarrassing. Think of a merry-go-round for children. Nobody lifts the horses and carries them around. The horses stay on their place, and the floor turns. Our grid consists of 262 rings. If each ring is a floor of its own, then the gas on it never has to move from cell to cell, and what does not move cannot blur.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The grid</b> (<a href="H_06_a_grid_that_fits_the_disk.html">H6</a>): 262 rows that grow outward, 1024 columns. Every cell is a square with the side $r\,d$ and $d = \frac{2\pi}{1024}$.</li>
+<li><b>Moving gas blurs it</b> (<a href="H_07_moving_paint.html#2">H7</a>): in $N$ steps by $\sqrt{N f(1 - f)}$ cells, where $f$ is the fraction of a cell per step. Whole cells do not blur.</li>
+<li><b>Shear</b> (<a href="H_01_how_a_puff_becomes_a_streak.html#2">H1</a>): after one turn, the outer side of a patch lies 9.42 widths behind the inner side.</li>
+<li><b>Whirls are slow</b> (<a href="H_04_swirls_from_a_formula.html#5">H4</a>): a few percent of the orbital speed.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Give every ring of the grid a number, the angle of its column 0, and let only this number grow by $\Omega\,\Delta t$ in each step: then the rotation costs nothing and blurs nothing, and only the small rest, the whirls, has to be carried from cell to cell.
+</div>
+
+<h2 id="1">1. How far per step?</h2>
+
+<p>We use the time step $\Delta t = 0.04$. At 60 steps per second, the inner edge then turns once in about 10 seconds. How many cells does the gas move in one step?</p>
+<p>At $r = 2$ it turns by $\Omega\,\Delta t = 0.25\cdot0.04 = 0.01$ radians. A cell is 0.006136 radians. So it moves by $\frac{0.01}{0.006136} = 1.63$ cells. And how strong is the blur of the simple blend, during a life of half a turn?</p>
+<div class="tablewrap"><table>
+<tr><th>Radius $r$</th><td class="num">2</td><td class="num">3</td><td class="num">4.5</td><td class="num">8</td><td class="num">10</td></tr>
+<tr><th>Cells per step</th><td class="num">1.63</td><td class="num">0.89</td><td class="num">0.48</td><td class="num">0.20</td><td class="num">0.15</td></tr>
+<tr><th>Steps in half a turn</th><td class="num">314</td><td class="num">577</td><td class="num">1060</td><td class="num">2513</td><td class="num">3512</td></tr>
+<tr><th>Blur, in cells</th><td class="num">8.6</td><td class="num">7.6</td><td class="num">16</td><td class="num">20</td><td class="num">21</td></tr>
+</table></div>
+<p>The finest streaks are about three cells thick. So with the simple blend they would be gone long before the gas has made half a turn. And the reason is silly. We know the rotation exactly. It is always the same, it has a formula, and it does not depend on the gas at all.</p>
+
+<h2 id="2">2. A zero mark for every ring</h2>
+
+<p>Paint a mark on each ring, at the left side of its column 0. At the beginning all marks lie on one line, at the angle 0. Now let each ring turn with its gas. Seen from the ring, the gas stands still. So the numbers in the cells need not change. Only the mark has moved.</p>
+<p>So we store one more number for each ring: the angle of its mark, in turns. We call it $m$. In each step it grows:</p>
+$$m \leftarrow \operatorname{frac}\left(m + \frac{\Omega\,\Delta t}{2\pi}\right).$$
+<p>And where on the disk is the gas of column $j$? At the angle</p>
+$$\frac{j}{1024} + m\quad\text{turns}.$$
+<p>That is the whole method. To turn 268 thousand cells, we add 262 numbers.</p>
+
+<figure>
+<div class="svgfig" id="mrkBox"><svg id="mrkFig" role="img" aria-label="Left: ten rings with their marks on one line, and a cloud that covers several rings. Right: after a while each ring has turned by its own angle. The marks form a spiral, and the cloud is a streak, but the cells of each ring still hold the same numbers."></svg></div>
+<figcaption>Figure 1. Ten rings with their marks (blue). Left: at the start. Right: after the time 20. Every ring has turned by its own angle. No cell has changed its value, and yet the cloud has become a streak.</figcaption>
+</figure>
+
+<h2 id="3">3. Neighbors on another ring</h2>
+
+<p>There is a price. Before, the cell above cell 100 was cell 100 of the next ring. Now the next ring has turned by another angle. Who is the neighbor?</p>
+<p>Say, ring 5 has the mark 0.2500 and ring 6 has 0.2463. Where is cell 100 of ring 5?</p>
+<ol>
+<li>Its angle is $\frac{100}{1024} + 0.2500 = 0.3477$ turns.</li>
+<li>On ring 6, this angle is $0.3477 - 0.2463 = 0.1014$ turns after the mark.</li>
+<li>In columns: $0.1014\cdot1024 = 103.8$.</li>
+</ol>
+<p>So the neighbor lies between column 103 and column 104 of ring 6. We blend them with the weights 0.2 and 0.8.</p>
+
+<figure>
+<div class="svgfig" id="nbrBox"><svg id="nbrFig" role="img" aria-label="Two rings above each other. Ring 6 is shifted to the left by 3.8 columns against ring 5. Above cell 100 of ring 5 lies the place 103.8 of ring 6."></svg></div>
+<figcaption>Figure 2. Two neighboring rings. Above cell 100 of the lower one lies the place 103.8 of the upper one.</figcaption>
+</figure>
+
+<p>How fast do two rings drift apart? Here the square cells pay off again. A cell is as long as it is wide, and after one turn the outer side lies 9.42 widths behind. So after one turn of the gas, the next ring is 9.42 columns behind, at every radius.</p>
+
+<h2 id="4">4. What is left to move</h2>
+
+<p>Now the whirls. They push the gas a little outward, inward, forward or back, and this cannot be done with marks. So for them we look back, as in lesson H7. But we look back only by the speed of the whirl. With 5% of the orbital speed, this is $0.05\cdot1.63 = 0.08$ cells per step at the inner edge and 0.02 cells in the middle of the disk. All the large and fast motion is gone from the blend.</p>
+<p>In the details, a step looks like this. For the cell in column $j$ of a ring:</p>
+<ol>
+<li>Its angle is $\frac{j}{1024} + m$.</li>
+<li>Subtract the way that the whirl has carried the gas in this step. This gives an angle and a row, in general between the cells.</li>
+<li>Read the old gas there. For each of the four rings that we need, turn the angle into a column with the mark of <b>this</b> ring, as in section 3.</li>
+<li>When all cells are done, turn the marks.</li>
+</ol>
+
+<figure>
+<div id="rng" role="img" aria-label="A live picture of the disk on the grid, either carried from cell to cell or turned ring by ring, with the zero marks."></div>
+<div class="ctl">
+  <button id="rngM0" type="button">carry, 2 × 2 cells</button>
+  <button id="rngM1" type="button">carry, 4 × 4 with a fence</button>
+  <button id="rngM2" type="button">turn the rings</button>
+  <label><input id="rngZ" type="checkbox"> show the marks</label>
+</div>
+<div class="ctl">
+  <label>whirls <input id="rngS" type="range" min="0" max="0.1" step="0.01" value="0"> <b id="rngSOut"></b></label>
+  <button id="rngRun" type="button">pause</button>
+  <button id="rngAgain" type="button">start again</button>
+</div>
+<div class="panel" id="rngRead"></div>
+<figcaption>Figure 3. Live. The gas is painted once at the start, and then it is only moved. With turning rings and without whirls, the sharpness stays at 100% forever. Then add a few whirls.</figcaption>
+</figure>
+
+<p>Measured after one turn at $r = 4.5$ (2120 steps), without whirls:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>sharpness that is left</th><th>contrast that is left</th></tr>
+<tr><td>carry, 2 × 2 cells</td><td class="num">35%</td><td class="num">71%</td></tr>
+<tr><td>carry, 4 × 4 cells with a fence</td><td class="num">75%</td><td class="num">98%</td></tr>
+<tr><td>turn the rings</td><td class="num">100.0%</td><td class="num">100.0%</td></tr>
+</table></div>
+<p>If you let Figure 3 run for a long time, you see the winding of lesson H1 again, perfectly sharp, down to hairs that are thinner than a pixel. That is correct, and that is not nice. The cure is not blur, but a lifetime. It comes in the next lesson.</p>
+
+<h2 id="5">5. Two gifts</h2>
+
+<p><b>Large steps.</b> Before, a step could not be much longer than a few cells of the rotation, or the blend would skip over details. Now only the whirls matter, and they move by less than a tenth of a cell. So we may take fewer steps. 30 per second are enough, even 15.</p>
+<p><b>Smooth motion between the steps.</b> If the simulation runs with 30 steps per second and the screen shows 144 pictures, will the disk stutter? No. Draw each picture with marks that have been turned on for the time since the last step:</p>
+$$m + \frac{\Omega\cdot(t - t_\text{step})}{2\pi}.$$
+<p>The rings then turn smoothly in every picture, and only the slow whirls move in steps. Nobody can see that.</p>
+
+<h2 id="6">6. The code</h2>
+
+<pre><code class="language-hlsl">StructuredBuffer&lt;float&gt; g_Mark;              // the angle of column 0 of every ring, in turns
+RWStructuredBuffer&lt;float&gt; g_MarkOut;         // the same buffer, for TurnRings
+Texture2D&lt;float2&gt; g_Whirl;                   // cells per time: along the orbit, outward
+
+// The old gas at an angle (in turns) and a row, from 4 x 4 cells and with a fence.
+float ReadGasOnRings(float turns, float row)
+{
+    int first = (int)floor(row) - 1;
+    float4 wy = CubicWeights(row - floor(row));
+    float sum = 0.0;
+    float lowest = 1e9;
+    float highest = -1e9;
+    for (int i = 0; i &lt; 4; i++)
+    {
+        int ring = clamp(first + i, 0, kCellsAcross - 1);
+        float column = (turns - g_Mark[ring]) * kCellsAround;       // seen from this ring
+        int left = (int)floor(column);
+        float4 wx = CubicWeights(column - left);
+        for (int j = 0; j &lt; 4; j++)
+        {
+            float gas = GasCell(left + j - 1, ring);
+            sum += wy[i] * wx[j] * gas;
+            if ((i == 1 || i == 2) &amp;&amp; (j == 1 || j == 2))
+            {
+                lowest = min(lowest, gas);
+                highest = max(highest, gas);
+            }
+        }
+    }
+    return clamp(sum, lowest, highest);
+}
+
+// One step: only the whirls carry gas from cell to cell.
+[numthreads(8, 8, 1)]
+void MoveGas(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y &lt; kCellsAcross)
+    {
+        float2 way = g_Whirl[id.xy] * g_GasStep;
+        float turns = (id.x - way.x) / kCellsAround + g_Mark[id.y];
+        g_GasOut[id.xy] = ReadGasOnRings(turns, id.y - way.y);
+    }
+}
+
+// After MoveGas: the rotation of 268288 cells, done with 262 additions. 5 groups.
+[numthreads(64, 1, 1)]
+void TurnRings(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x &lt; kCellsAcross)
+    {
+        float turned = Omega(RowRadius(id.x)) * g_GasStep / (2.0 * PI);
+        g_MarkOut[id.x] = frac(g_MarkOut[id.x] + turned);
+    }
+}
+
+// For a light ray: the density at a place, blended between two rings.
+// g_SinceStep: the time since the last step.
+float ReadGas(float2 pos)
+{
+    float r = length(pos);
+    float turns = atan2(pos.y, pos.x) / (2.0 * PI) - Omega(r) * g_SinceStep / (2.0 * PI);
+    float row = clamp(log(r / 2.0) / kCellSize - 0.5, 0.0, kCellsAcross - 1.001);
+    int ring = (int)row;
+    float2 uv = float2(turns - g_Mark[ring] + 0.5 / kCellsAround, (ring + 0.5) / kCellsAcross);
+    float2 uv1 = float2(turns - g_Mark[ring + 1] + 0.5 / kCellsAround, (ring + 1.5) / kCellsAcross);
+    float inner = g_Gas.SampleLevel(sampler_g_Gas, uv, 0);
+    float outer = g_Gas.SampleLevel(sampler_g_Gas, uv1, 0);
+    return lerp(inner, outer, row - ring);
+}</code></pre>
+<p><code>g_Whirl</code> holds the velocity of the whirls on the same grid, in cells per time: $x$ along the orbit and $y$ outward. It can be filled from the formula of lesson H4. <code>TurnRings</code> must run after <code>MoveGas</code>, because <code>MoveGas</code> still needs the old marks. The marks start at 0.</p>
+<p>A light ray reads the gas with <code>ReadGas</code>. It can no longer get all four cells with one texture read, because the two rings are shifted against each other. So it reads twice, once on each ring, and blends the two results itself. The offset of half a cell in <code>uv.y</code> makes sure that the sampler hits the middle of a row and does not mix in the next one.</p>
+
+<h2 id="7">7. Who invented it?</h2>
+
+<p>Astronomers had the same problem. They calculate how planets are born in disks of gas around young stars. The rotation there is many times faster than the interesting motion, and it forced them to take tiny time steps. In the year 2000, Frédéric Masset published a program with the name FARGO, which turns every ring by whole cells and calculates only the rest. Suddenly the same work could be done ten times faster. Today almost every program for such disks uses this idea. Our version is a bit simpler, because we do not even move the cells.</p>
+
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>How many columns does a ring at r = 3 turn in one step of 0.1?</summary>
+<p><b>Answer:</b> 2.2 columns.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): $\frac{\Omega\,\Delta t}{d}$.</p>
+<p><b>Step 1.</b> $\Omega = \frac{1}{\sqrt{2\cdot27}} = \frac{1}{7.35} = 0.136$.</p>
+<p><b>Step 2.</b> $0.136\cdot0.1 = 0.0136$ radians, and $\frac{0.0136}{0.006136} = 2.2$.</p>
+<p><b>Check with the table:</b> for $\Delta t = 0.04$ it is 0.89, and $0.89\cdot2.5 = 2.2$.</p>
+</details>
+
+<details class="worked"><summary>Ring 40 has the mark 0.9000, and ring 41 has 0.8945. Which place on ring 41 lies next to column 20 of ring 40?</summary>
+<p><b>Answer:</b> column 25.6.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): the angle stays the same. The marks differ.</p>
+<p><b>Step 1.</b> The difference of the marks is $0.9000 - 0.8945 = 0.0055$ turns.</p>
+<p><b>Step 2.</b> In columns: $0.0055\cdot1024 = 5.6$.</p>
+<p><b>Step 3.</b> The mark of ring 41 lies farther back, so its columns count higher at the same place: $20 + 5.6 = 25.6$.</p>
+</details>
+
+<details class="worked"><summary>After how many turns has the next ring fallen behind by a full turn?</summary>
+<p><b>Answer:</b> after 109 turns.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): 9.42 columns per turn.</p>
+<p><b>Step.</b> $\frac{1024}{9.42} = 109$. At this moment, both rings lie next to each other as at the start. But the gas on them has been sheared for 109 turns, and two neighbors on a picture are then from quite different places of the old cloud.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li>Carrying the rotation from cell to cell blurs the gas by 8 to 21 cells in half a turn, for nothing.</li>
+<li>Store one mark per ring, and add $\frac{\Omega\,\Delta t}{2\pi}$ to it. The cells keep their numbers, and the gas turns without any blur.</li>
+<li>To find a neighbor on another ring, go over the angle. After one turn, the next ring is 9.42 columns behind.</li>
+<li>Only the whirls are left for the blend, a few hundredths of a cell per step. So you can take large steps.</li>
+<li>Between the steps, turn the marks a little further, and the picture moves smoothly.</li>
+</ul>
+
+<p class="small">References: F. Masset, "FARGO: A fast Eulerian transport algorithm for differentially rotating disks", <i>Astronomy and Astrophysics Supplement</i> <b>141</b>, 165 (2000) (the idea of this page). A. Mignone et al., "A conservative orbital advection scheme for simulations of magnetized shear flows with the PLUTO code", <i>Astronomy and Astrophysics</i> <b>545</b>, A152 (2012) (the same for magnetic gas).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="H_07_moving_paint.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H7 — Moving paint</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_09_stir_feed_fade.html" rel="next">H9 — Stir, feed, fade <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/computeview.js"></script>
+<script src="assets/gas.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: rings with marks
+
+var TURN = 2 * Math.PI;
+
+function omega(r) {
+  return 1 / Math.sqrt(2 * r * r * r);
+}
+
+function ringSector(svg, v, r0, r1, a0, a1, color, opacity) {
+  var pts = pnArc(v, r0, a0, a1).concat(pnArc(v, r1, a1, a0));
+  fgPath(svg, pts, { close: true, fill: color, fillOpacity: opacity, stroke: 'none', width: 0 });
+}
+
+function mrkDraw() {
+  var svg = document.getElementById('mrkFig');
+  var W = pnFree(svg, 372);
+  var names = ['Start', 'Time 20'];
+  var i;
+  var k;
+  for (i = 0; i < 2; i++) {
+    var v = pnOwn(W * (0.25 + 0.5 * i), 200, 16.4);
+    pnSay(svg, W * 0.5 * i, 17, names[i], 'var(--ink)', 'start', 14.5);
+    var step = Math.log(5) / 10;
+    for (k = 0; k < 10; k++) {
+      var r0 = 2 * Math.exp(k * step);
+      var r1 = 2 * Math.exp((k + 1) * step);
+      var a = i * 20 * omega(Math.sqrt(r0 * r1));
+      if (k >= 3 && k <= 7) {
+        var wide = [0.16, 0.28, 0.34, 0.28, 0.16][k - 3];
+        ringSector(svg, v, r0, r1, a + 0.8 - wide, a + 0.8 + wide, 'var(--orange)', 0.7);
+      }
+      fgCircle(svg, v.ox, v.oy, r0 * v.unit, { fill: 'none', stroke: 'var(--muted)', width: 0.9 });
+      pnLine(svg, v, r0 * Math.cos(a), r0 * Math.sin(a), r1 * Math.cos(a), r1 * Math.sin(a), 'var(--blue)', 4);
+    }
+    fgCircle(svg, v.ox, v.oy, 10 * v.unit, { fill: 'none', stroke: 'var(--muted)', width: 0.9 });
+    pnHole(svg, v, 1);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 2: neighbors
+
+function nbrDraw() {
+  var svg = document.getElementById('nbrFig');
+  var W = pnFree(svg, 196);
+  var n = 9;
+  var u = Math.min(74, (W - 90) / (n + 0.5));
+  var x0 = 78;
+  var i;
+  pnSay(svg, x0 - 12, 62, 'ring 6', 'var(--ink)', 'end');
+  pnSay(svg, x0 - 12, 138, 'ring 5', 'var(--ink)', 'end');
+  var g = pnClip(svg, 'nbrClip', x0, 20, n * u, 160);
+  for (i = 0; i < n + 2; i++) {
+    var low = 96 + i;
+    var x = x0 + i * u;
+    pnRect(g, x, 100, u, 60, low === 100 ? 'var(--blue)' : 'var(--muted)', low === 100 ? 0.3 : 0.08);
+    pnFrame(g, x, 100, u, 60, 'var(--muted)', 1);
+    fgText(g, x + u / 2, 136, String(low), { anchor: 'middle', size: 15, weight: low === 100 ? 700 : 400, fill: 'var(--ink)' });
+    var up = 99 + i;
+    var x2 = x0 + (i - 0.8) * u;
+    pnRect(g, x2, 26, u, 60, up === 103 || up === 104 ? 'var(--orange)' : 'var(--muted)', up === 104 ? 0.45 : up === 103 ? 0.18 : 0.08);
+    pnFrame(g, x2, 26, u, 60, 'var(--muted)', 1);
+    fgText(g, x2 + u / 2, 62, String(up), { anchor: 'middle', size: 15, weight: up === 103 || up === 104 ? 700 : 400, fill: 'var(--ink)' });
+  }
+  var at = x0 + 4.5 * u;
+  fgArrow(svg, at, 118, at, 72, 'var(--blue)', 2.4, 10);
+  pnSay(svg, at, 184, 'cell 100 has the place 103.8 above it', 'var(--blue)', 'middle');
+}
+
+// ---------------------------------------------------------------- Figure 3: carried or turned
+
+var rng = { r: null, first: null };
+
+var RNG_SHADE = [
+  'fn gasAt(r: f32, phi: f32) -> f32 {',
+  '  return gridAt(r, phi);',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let c = gasTop(ndc, 10.4);',
+  '  let p = ndc * vec2f(u.aspect, 1.0) * 10.4;',
+  '  let r = length(p);',
+  '  if (u.marks < 0.5 || r < R_IN || r > R_OUT) {',
+  '    return c;',
+  '  }',
+  '  let row = clamp(i32(log(r / R_IN) / GD), 0, GR - 1);',
+  '  let away = fract(atan2(p.y, p.x) / TURN - ringTurn[row] + 0.5) - 0.5;',
+  '  let wide = 20.8 / u.resY;',
+  '  return mix(vec3f(0.1, 0.5, 1.4), c * 0.6, smoothstep(1.2, 2.6, abs(away) * TURN * r / wide));',
+  '}',
+  ''
+].join('\n');
+
+function rngShow(m) {
+  if (rng.r.passes < 30 || !rng.first) {
+    rng.first = m;
+  }
+  document.getElementById('rngRead').innerHTML = gasRow('turns at <i>r</i> = 4.5', (rng.r.v.clock / 84.82).toFixed(2)) +
+    gasRow('steps', String(rng.r.passes)) +
+    gasRow('sharpness', (100 * m.sharp / rng.first.sharp).toFixed(0) + '%') +
+    gasRow('contrast', (100 * m.spread / rng.first.spread).toFixed(0) + '%');
+}
+
+function rngWatch() {
+  var box = document.getElementById('rng').getBoundingClientRect();
+  if (rng.r.gpu && rng.r.running && box.bottom > 0 && box.top < window.innerHeight) {
+    gasMeasure(rng.r, rngShow);
+  }
+}
+
+function rngAgain() {
+  rng.first = null;
+  rng.r.begin();
+}
+
+function rngMethod(k) {
+  rng.r.v.rings = k === 2 ? 1 : 0;
+  rng.r.v.method = k === 0 ? 0 : 2;
+  rngAgain();
+}
+
+function rngWhirls(v) {
+  rng.r.v.stir = v;
+}
+
+function rngMarks() {
+  rng.r.set({ marks: document.getElementById('rngZ').checked ? 1 : 0 });
+}
+
+function fmtPart(v) {
+  return v === 0 ? 'none' : (100 * v).toFixed(0) + '%';
+}
+
+function rngInit() {
+  rng.r = new GasDisk(document.getElementById('rng'), {
+    code: RNG_SHADE, fresh: GAS_FRESH, uniforms: ['marks'], key: false,
+    values: { rings: 1, method: 2, fade: 0, stir: 0, marks: 0 }
+  });
+  gasPause('rngRun', rng.r);
+  fgButtons(['rngM0', 'rngM1', 'rngM2'], rngMethod, 2);
+  fgRange('rngS', fmtPart, rngWhirls);
+  document.getElementById('rngZ').addEventListener('change', rngMarks);
+  document.getElementById('rngAgain').addEventListener('click', rngAgain);
+  setInterval(rngWatch, 400);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('mrkBox'), mrkDraw);
+  fgOnResize(document.getElementById('nbrBox'), nbrDraw);
+  rngInit();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

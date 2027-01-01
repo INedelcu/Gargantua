@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHAPTERS, allLessons } from './manifest.mjs';
+import { CHAPTERS, INTRO, allLessons } from './manifest.mjs';
 
 // The site is the folder above this script's.
 const LEARN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -35,6 +35,17 @@ function entryHtml(L) {
   return '  <div class="entry soon">\n' + inner + '  </div>\n';
 }
 
+function introHtml() {
+  return '<a class="start" href="' + INTRO.file + '">\n' +
+    '  <img src="' + INTRO.image + '" width="480" height="270" alt="">\n' +
+    '  <span class="body">\n' +
+    '    <span class="k">Start here, no math</span>\n' +
+    '    <h2>' + esc(INTRO.title) + '</h2>\n' +
+    '    <p>' + esc(INTRO.desc) + '</p>\n' +
+    '  </span>\n' +
+    '</a>\n';
+}
+
 function chapterHtml(ch, lessons) {
   const mine = lessons.filter(function isMine(L) { return L.letter === ch.letter; });
   const n = mine.length;
@@ -50,7 +61,12 @@ function chapterHtml(ch, lessons) {
   s += '<div class="ch-wrap"><div class="ch-body" id="chb-' + ch.letter + '">\n';
   s += '<p class="ch-intro">' + esc(ch.sub) + '</p>\n';
   s += '<div class="toc">\n';
+  let group = '';
   for (const L of mine) {
+    if (L.group !== group) {
+      group = L.group;
+      s += '  <h3 class="group">' + esc(group) + '</h3>\n';
+    }
     s += entryHtml(L);
   }
   s += '</div>\n</div></div>\n</section>\n\n';
@@ -90,6 +106,7 @@ function buildIndex(lessons) {
 The whole series rests on one idea: light follows the straightest possible path through curved spacetime. Trace that path backward from the camera, one ray per pixel, and see what it reaches: the sky, the glowing gas around the hole, or nothing at all.
 </div>
 
+${introHtml()}
 <div class="overview" id="overview"></div>
 
 <div class="toolbar">
@@ -120,12 +137,9 @@ ${chapters}<p class="foot">${doneCount} of ${lessons.length} lessons written so 
 function navLink(L, cls, rel) {
   const arrowL = '<span class="ico" aria-hidden="true">◄</span> ';
   const arrowR = ' <span class="ico" aria-hidden="true">►</span>';
-  const label = L.id + ' — ' + esc(L.title);
+  const label = (L.id ? L.id + ' — ' : '') + esc(L.title);
   const text = (cls === 'prev') ? arrowL + label : label + arrowR;
-  if (written(L)) {
-    return '  <a class="' + cls + '" href="' + L.file + '" rel="' + rel + '">' + text + '</a>\n';
-  }
-  return '  <span class="' + cls + ' soon" title="Planned">' + text + '</span>\n';
+  return '  <a class="' + cls + '" href="' + L.file + '" rel="' + rel + '">' + text + '</a>\n';
 }
 
 function navHtml(lessons, i, where) {
@@ -133,7 +147,7 @@ function navHtml(lessons, i, where) {
   if (i > 0) {
     s += navLink(lessons[i - 1], 'prev', 'prev');
   }
-  s += '  <a class="toc" href="index.html#ch-' + lessons[i].letter + '">Table of contents</a>\n';
+  s += '  <a class="toc" href="index.html' + (lessons[i].letter ? '#ch-' + lessons[i].letter : '') + '">Table of contents</a>\n';
   if (i + 1 < lessons.length) {
     s += navLink(lessons[i + 1], 'next', 'next');
   }
@@ -141,14 +155,12 @@ function navHtml(lessons, i, where) {
   return s;
 }
 
+// lessons: only the written ones, so that the links skip a planned lesson.
 function stampNav(lessons) {
   let n = 0;
   for (let i = 0; i < lessons.length; i++) {
     const L = lessons[i];
     const p = path.join(LEARN, L.file);
-    if (!fs.existsSync(p)) {
-      continue;
-    }
     let s = fs.readFileSync(p, 'utf8');
     const before = s;
     s = s.replace(/<nav class="pagenav pagenav-top"[\s\S]*?<\/nav>/, navHtml(lessons, i, 'top'));
@@ -163,5 +175,5 @@ function stampNav(lessons) {
 
 const lessons = allLessons();
 const done = buildIndex(lessons);
-const stamped = stampNav(lessons);
+const stamped = stampNav([INTRO].concat(lessons).filter(written));
 console.log('index.html: ' + done + ' of ' + lessons.length + ' lessons written; navigation updated in ' + stamped + ' pages');

@@ -1,5 +1,5 @@
 /* integrators.js: step methods for light in its own plane, u'' = 1.5 u^2 - u with u = 1/r, a prime per angle, r_s = 1
-   (lessons A22 to A27). In JavaScript for the drawings (64 bit), and in WGSL for the graphics card (32 bit).
+   (lessons A30 to A37). In JavaScript for the drawings (64 bit), and in WGSL for the graphics card (32 bit).
 
    var s = inStart(11, 3);                 // camera at r = 11, impact parameter 3, on the way in: s.u, s.w = u', s.E = 1/b^2
    IN.rkn4.step(s, 0.1);                   // one step of 0.1 radians
@@ -7,7 +7,7 @@
    inEnd(s.u, s.w);                        // the angle at which the ray is infinitely far away, -1: it falls in
    inError('rkn4', s, total, n);           // the error in the outgoing direction (radians), with n steps
 
-   inRace(names, steps, onRow, onDone);    // times the methods on the graphics card, see lesson A27 */
+   inRace(names, steps, onRow, onDone);    // times the methods on the graphics card, see lesson A37 */
 
 // ------------------------------------------------------------------ the equation and an accurate reference
 
@@ -25,7 +25,7 @@ function inCopy(s) {
   return { u: s.u, w: s.w, E: s.E };
 }
 
-// The coefficients of the Taylor series of u around this point (lesson A25).
+// The coefficients of the Taylor series of u around this point (lesson A34).
 function inSeries(u, w, order) {
   var c = [u, w];
   var n;
@@ -213,7 +213,7 @@ function inStepDp5(s, d) {
   }
 }
 
-// The point (U, W) of the curve w^2 = u^3 - u^2 + E that a path from the center reaches after the angle d (lesson A26).
+// The point (U, W) of the curve w^2 = u^3 - u^2 + E that a path from the center reaches after the angle d (lesson A35).
 function inFar(E, d) {
   var x = d * d;
   var c2 = 1 / 240;
@@ -430,7 +430,7 @@ function inRayText(id) {
     '}\n';
 }
 
-// ------------------------------------------------------------------ the race on the graphics card (lesson A27)
+// ------------------------------------------------------------------ the race on the graphics card (lesson A37)
 
 var IN_RACE = { W: 1920, H: 1080, r0: 11, busy: false, gpu: null };
 
@@ -752,7 +752,7 @@ function inDuel(p, methods) {
 // how: 0 Verlet, 1 RK4, 2 the exact step, 3 Chin. longest: the longest step in radians.
 
 var IN_PICTURE = [
-  '// The exact step for any angle d (lesson A26). E = 1 / b^2, far: the pin.',
+  '// The exact step for any angle d (lesson A35). E = 1 / b^2, far: the pin.',
   'fn inExact(q: vec2f, E: f32, far: vec2f) -> vec2f {',
   '  let a = 1.0 / far.x;',
   '  let m0 = far.y * a;',

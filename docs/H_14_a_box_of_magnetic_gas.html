@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H14 — A box of magnetic gas — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+#mag { max-width: 560px; margin: 0 auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="H_13_two_satellites_and_a_spring.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H13 — Two satellites and a spring</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_15_from_flat_to_thick.html" rel="next">H15 — From flat to thick <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>A box of magnetic gas</h1>
+<p class="sub">A small cut through the disk with real magnetic gas, on your graphics card. It is quiet for two turns, and then it boils. We measure how fast, and how strongly it rubs.</p>
+
+<p class="lead">In the last lesson, a rubber band tore two satellites apart. We said that magnetic field lines do the same with the gas of a disk. Now we do not want to believe it, but see it. So we cut a small box out of the disk, fill it with gas and a weak magnetic field, and calculate what happens, without any tricks and without a spoon. It is the same kind of simulation that astronomers use, only smaller. And at the end we learn something surprising: why our box gets tired after a few turns, and a real disk does not.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>The swing</b> (<a href="H_12_why_a_disk_should_be_calm.html#3">H12</a>): $u_\text{out}' = 2\,\Omega\,u_\text{along}$ and $u_\text{along}' = -\frac12\,\Omega\,u_\text{out}$.</li>
+<li><b>The best spring</b> (<a href="H_13_two_satellites_and_a_spring.html#4">H13</a>): field lines are springs, and at best, a wave grows 111 times per turn.</li>
+<li><b>The best wave</b> (<a href="H_13_two_satellites_and_a_spring.html#5">H13</a>): $\frac{2\pi v_A}{\lambda} = 0.968\,\Omega$.</li>
+<li><b>Moving paint</b> (<a href="H_07_moving_paint.html">H7</a>): a number that lies in the gas is carried along.</li>
+<li><b>Friction</b> (<a href="H_12_why_a_disk_should_be_calm.html#6">H12</a>): the number $\alpha$ says how strongly the gas rubs. Observed disks have about 0.1 to 0.4.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> A box with a weak magnetic field is quiet for about one and a half turns, then thin layers shoot outward and inward and fold into turbulence that rubs with $\alpha \approx 0.09$; but in a flat cut, the field lines are only carried and leak away, so the turbulence dies, and only a box with three dimensions can feed its own field.
+</div>
+
+<h2 id="1">1. The box</h2>
+
+<p>The whole disk is too much. So we take a small piece of it, and we fly along with it on its orbit. The box is as high as the disk is thick, and as wide as it is high. We look at it from the side: outward is to the right, and up is up.</p>
+<p>We make it simple for ourselves:</p>
+<ul>
+<li>Along the orbit, everything is the same. So we only need a flat picture, not a block. But the gas may still <b>move</b> along the orbit.</li>
+<li>What leaves the box on the right comes in on the left, and the same for top and bottom. So there are no walls.</li>
+<li>One unit of length is the height of the box, the speed of sound is 1, and $\Omega$ is 1. So one turn takes 6.28.</li>
+</ul>
+
+<figure>
+<div class="svgfig" id="cutBox"><svg id="cutFig" role="img" aria-label="Left: a cut through the whole disk from the side, with the black hole in the middle and a small square in the right half. Right: this square, enlarged, with the directions outward and up, and along the orbit away from us."></svg></div>
+<figcaption>Figure 1. Left: the disk, cut through the middle. Right: our box, a small piece of this cut. The gas orbits away from us, into the picture.</figcaption>
+</figure>
+
+<h2 id="2">2. Six numbers in every cell</h2>
+
+<p>The box has 256 × 256 cells. Every cell stores six numbers:</p>
+<div class="tablewrap"><table>
+<tr><th>Number</th><th>Meaning</th></tr>
+<tr><td>1</td><td>how dense the gas is (the logarithm of it)</td></tr>
+<tr><td>2, 3, 4</td><td>the speed outward, along the orbit, and up. Along the orbit, we leave out the even motion that every orbit has anyway.</td></tr>
+<tr><td>5</td><td>a number $A$ for the field lines in our cut</td></tr>
+<tr><td>6</td><td>the field along the orbit</td></tr>
+</table></div>
+
+<p>The fifth one needs an explanation. How do you store lines in a grid? Like a hiking map does! A map stores one height for each place, and the lines are where the height is 10, 20, 30, and so on. We do the same: <b>a field line is a line on which $A$ is constant.</b> And where the lines are close together, the field is strong.</p>
+
+<figure>
+<div class="svgfig" id="linBox"><svg id="linFig" role="img" aria-label="Top: the curve of A across the box, a cosine wave, cut by evenly spaced levels. Bottom: at every crossing there is a vertical field line. The lines are close together where the curve is steep, pointing up in the left half and down in the right half."></svg></div>
+<figcaption>Figure 2. The field at the start. Top: the number $A$ across the box. Bottom: one field line wherever $A$ passes one of the gray levels. Where $A$ is steep, the lines are dense. On the left they point up, on the right down.</figcaption>
+</figure>
+
+<p>Take two places that are 0.01 apart. Say, $A$ is 0.0100 at one and 0.0115 at the other. Then the field there is $\frac{0.0015}{0.01} = 0.15$. This is the strongest place at the start. We measure the field in speeds: it is the speed $v_A$ with which a wave runs along the line. So 0.15 means 15% of the speed of sound.</p>
+<p>And now the best part. In lesson H13 we said that the lines are frozen into the gas. So they move with it. But this means that the number $A$ is simply <b>carried along, like paint</b>! That is all you need to move a magnetic field.</p>
+
+<h2 id="3">3. What pushes the gas</h2>
+
+<p>Four things change the speed of the gas:</p>
+<ol>
+<li>The <b>swing</b> of lesson H12, with the 2 and the ½.</li>
+<li><b>Pressure</b>: gas is pushed away from where it is dense.</li>
+<li><b>Field lines</b>: where they are bent, they pull back like rubber. Where they are crowded, they push each other away.</li>
+<li>A little <b>friction</b>, which smooths the finest details that the grid cannot hold.</li>
+</ol>
+<p>The field along the orbit is made by the gas itself. If the inner end of a field line runs ahead and the outer end stays behind, the line is pulled long along the orbit. The sixth number stores this.</p>
+
+<h2 id="4">4. Watch it</h2>
+
+<p>At the start, the gas rests, except for a tiny random kick of less than 0.3% of the speed of sound. Then we wait.</p>
+
+<figure>
+<div id="mag" role="img" aria-label="A live simulation of magnetic gas in a small box. The colors show motion outward and inward, and dark lines show the field lines."></div>
+<div class="ctl">
+  <label>field <select id="magField"><option value="0.15">0.15</option><option value="0.075">0.075 (weaker)</option><option value="0.0375">0.0375 (very weak)</option><option value="0.6">0.6 (strong)</option><option value="0">none</option></select></label>
+  <label>colors <select id="magWhat"><option value="1">motion outward and inward</option><option value="5">field along the orbit</option></select></label>
+  <label><input id="magLines" type="checkbox" checked> field lines</label>
+  <button id="magSkip" type="button">skip the quiet part</button>
+  <button id="magRun" type="button">pause</button>
+  <button id="magAgain" type="button">start again</button>
+</div>
+<div class="panel" id="magRead"></div>
+<figcaption>Figure 3. Live. Red moves outward, blue moves inward. In the quiet part, the colors are made stronger, so that you can see something. One turn takes 6 seconds. After five turns, it starts again.</figcaption>
+</figure>
+
+<p>What you see:</p>
+<ul>
+<li><b>The first turn.</b> Almost nothing. First you see upright stripes: the crowded field lines push the gas a little to the side. And the random kick swings around, as in lesson H12.</li>
+<li><b>Turns 1 to 2.</b> Out of the noise come <b>layers</b>: one goes outward, the next one goes inward. The field lines get waves. This is the two satellites with the spring, a thousand times side by side.</li>
+<li><b>Turn 2¼.</b> The layers are now fast streams. The field lines are pulled far out, like rubber bands.</li>
+<li><b>Turn 2½.</b> The streams hit each other, break, and fold up. Now it is turbulence.</li>
+<li><b>After turn 3.</b> It becomes slower, and the field lines disappear. At the end, only a few small loops are left. We come back to this in section 8.</li>
+</ul>
+
+<h2 id="5">5. How fast does it grow?</h2>
+
+<figure>
+<div class="svgfig" id="spdBox"><svg id="spdFig" role="img" aria-label="Typical speed outward against time, on a logarithmic scale. Flat near 0.003 during the first turn, then a straight rise from turn 1 to turn 2.5 up to 0.44, then a slow fall to 0.04 at turn 5.5. A second, steeper dashed line shows the best possible growth."></svg></div>
+<figcaption>Figure 4. Measured in our box: the typical speed outward and inward, as a part of the speed of sound. Each step of the left scale is a factor of 10. The dashed line grows 111 times per turn.</figcaption>
+</figure>
+
+<p>On this scale, a growth by equal factors is a straight line (lesson <a href="A_05_integrals_and_logarithm.html">A5</a>). And it is one: from turn 1.25 to turn 2.25, the speed goes from 0.0068 to 0.239. That is 35 times in one turn.</p>
+<p>Lesson H13 promised up to 111. Where is the rest? Our field is not the same everywhere. It is 0.15 only in two places, and between them it goes down to zero. So the spring has the best strength only in a part of the box. With an even field of the best strength, we measured 76 times per turn. The rest is lost to friction, and the layers also must fit into the box as a whole number.</p>
+
+<h2 id="6">6. Stronger and weaker fields</h2>
+
+<p>Which wave is the best one? The rule of lesson H13, with $\Omega = 1$: $\lambda = \frac{6.28\,v_A}{0.968} = 6.5\,v_A$.</p>
+<div class="tablewrap"><table>
+<tr><th>Field</th><th>Best wave</th><th>Fits into the box</th><th>Growth, turn 1¼ to 2¼</th><th>Highest speed</th></tr>
+<tr><td class="num">0.6</td><td class="num">3.9</td><td>no</td><td>none</td><td class="num">–</td></tr>
+<tr><td class="num">0.15</td><td class="num">0.97</td><td>once</td><td class="num">35 ×</td><td class="num">0.44</td></tr>
+<tr><td class="num">0.075</td><td class="num">0.49</td><td>twice</td><td class="num">14 ×</td><td class="num">0.17</td></tr>
+<tr><td class="num">0.0375</td><td class="num">0.24</td><td>four times</td><td class="num">9 ×</td><td class="num">0.08</td></tr>
+</table></div>
+<p>Try them in Figure 3. The strong field is too stiff, and the box stays calm. The weak fields have thinner layers: with 0.0375 you can count four red ones and four blue ones. (They reach their highest speed a bit earlier or at the same time, so the last part of their growth is already slower. And thin layers feel our friction more.)</p>
+
+<h2 id="7">7. How strongly does it rub?</h2>
+
+<p>This was the question of lesson H12: can this carry the angular momentum outward? There are two ways to carry it.</p>
+<ul>
+<li><b>By the gas.</b> A piece moves outward with 0.3, and along the orbit it is 0.2 too fast. So it takes $0.3\cdot0.2 = 0.06$ with it.</li>
+<li><b>By the field.</b> A line that is stretched outward and backward pulls the inner gas back and the outer gas forward. This is the spring. Its part is the field outward times the field backward.</li>
+</ul>
+<p>We add up both over the whole box, and divide by the pressure, which is 1 here. The result is Shakura's and Sunyaev's $\alpha$.</p>
+
+<figure>
+<div class="svgfig" id="rubBox"><svg id="rubFig" role="img" aria-label="Alpha against time. Zero until turn 1.75, then a peak of 0.092 at turn 2.25, 0.076 at 2.5, 0.056 at 2.75, 0.03 at 3, and near zero after 3.25. The field's share is about two thirds."></svg></div>
+<figcaption>Figure 5. Measured in our box: the friction $\alpha$. Green: the part of the field. Orange: the part of the gas.</figcaption>
+</figure>
+
+<p>At the peak, it is 0.092. This is the number that Shakura and Sunyaev needed in 1973, and nobody could say where it came from! And it is made by nothing else than gas, gravity, and a weak magnetic field.</p>
+
+<h2 id="8">8. Why it gets tired</h2>
+
+<p>But then it goes down, and after five turns, our box is almost calm again. A real disk shines for millions of years. What is wrong?</p>
+<p>It is the flat picture. Think again of the number $A$. It is carried along like paint. So where can a higher value of $A$ come from? From nowhere! Moving paint around does not make it darker. And friction mixes it, so the highest value falls and the lowest one rises. In the end, $A$ is the same everywhere. Then there are no field lines anymore, and the spring is gone.</p>
+<p>This argument is from Thomas Cowling, 1934: <b>in a flat picture, no gas can keep its magnetic field alive.</b> In three dimensions, there is a way out. The gas can pull a line along the orbit, lift a piece of it, turn it by a quarter, and fold it back into the cut. Then there are more lines than before. This is called a dynamo, and the Earth makes its field in this way, too. Simulations with three dimensions boil for hundreds of turns without getting tired.</p>
+<p>Why do we not do this here? Count the cost. Our box needs 4,189 steps for one turn, and one step takes 0.056 ms on an RTX 5070. That is 0.23 seconds per turn. With a third dimension, there are 256 times as many cells. That is one minute per turn, for a tiny piece of the disk. Astronomers let such programs run for weeks on large computers. Their pictures of whole disks were used to understand the first photo of a black hole.</p>
+
+<h2 id="9">9. What we learn for our disk</h2>
+
+<p>For a picture at 60 frames per second, the spoon stays. But now we know what it stands for, and how it should behave:</p>
+<ul>
+<li>The whirls are <b>not larger than the disk is thick</b>.</li>
+<li>They live for <b>about a part of a turn</b>, and new ones come all the time.</li>
+<li>Their speed is a part of the <b>speed of sound</b>. In our box it was about 0.3 to 0.4 at best. And in the next lesson you will see that the speed of sound is the orbital speed times $\frac Hr$. So in a thin disk with $\frac Hr = 0.1$, the whirls have 3 to 4% of the orbital speed.</li>
+</ul>
+<p>In lesson H10, our whirls had about 20% of the orbital speed. So we stir much more strongly than nature does in a thin disk. This is fine, as long as you know it: with 3%, you would see only streaks.</p>
+
+<h2 id="10">10. The code</h2>
+
+<p>This is the whole calculation as a compute shader. It looks at two neighbors on each side, and it uses four of the five to get the slopes very exactly:</p>
+<pre><code class="language-hlsl">#define kBoxCells 256
+#define kShear 1.5        // how fast omega falls outward: 1.5 in a disk
+#define kBoxRub 0.0003    // friction of the gas
+#define kBoxLeak 0.0003   // how fast field lines slip through the gas
+
+// Layers: 0 logarithm of the density, 1 speed outward, 2 along, 3 up, 4 lines (A), 5 field along
+RWTexture2DArray&lt;float&gt; g_Box;
+RWTexture2DArray&lt;float&gt; g_Change;
+float g_BoxStep;
+float g_Keep;
+float g_Part;
+
+float Box(int layer, int2 cell)
+{
+    return g_Box[int3(cell &amp; (kBoxCells - 1), layer)];
+}
+
+// The slope outward (x), the slope upward (y), and how much the cell differs from its neighbors (z).
+float3 Slopes(int layer, int2 cell)
+{
+    float here = Box(layer, cell);
+    float4 near = float4(Box(layer, cell + int2(1, 0)), Box(layer, cell - int2(1, 0)),
+                         Box(layer, cell + int2(0, 1)), Box(layer, cell - int2(0, 1)));
+    float4 far = float4(Box(layer, cell + int2(2, 0)), Box(layer, cell - int2(2, 0)),
+                        Box(layer, cell + int2(0, 2)), Box(layer, cell - int2(0, 2)));
+    float2 slope = (8.0 * (near.xz - near.yw) - (far.xz - far.yw)) * kBoxCells / 12.0;
+    float bend = 16.0 * dot(near, 1.0) - dot(far, 1.0) - 60.0 * here;
+    return float3(slope, bend * kBoxCells * kBoxCells / 12.0);
+}
+
+[numthreads(8, 8, 1)]
+void BoxChange(uint3 id : SV_DispatchThreadID)
+{
+    int2 cell = int2(id.xy);
+    float3 dense = Slopes(0, cell);
+    float3 outward = Slopes(1, cell);
+    float3 along = Slopes(2, cell);
+    float3 up = Slopes(3, cell);
+    float3 lines = Slopes(4, cell);
+    float3 twist = Slopes(5, cell);
+    float3 v = float3(Box(1, cell), Box(2, cell), Box(3, cell));
+    float2 move = v.xz;
+
+    // The field is the slope of A, turned by a quarter. Bent and crowded lines push the gas.
+    float3 field = float3(-lines.y, Box(5, cell), lines.x);
+    float3 curl = float3(-twist.y, -lines.z, twist.x);
+    float3 pull = cross(curl, field) * exp(-Box(0, cell));
+    float open = outward.x + up.y;
+
+    float change[6];
+    change[0] = -dot(move, dense.xy) - open + 0.5 * kBoxRub * dense.z;
+    change[1] = -dot(move, outward.xy) + 2.0 * v.y - dense.x + pull.x + kBoxRub * outward.z;
+    change[2] = -dot(move, along.xy) - (2.0 - kShear) * v.x + pull.y + kBoxRub * along.z;
+    change[3] = -dot(move, up.xy) - dense.y + pull.z + kBoxRub * up.z;
+    change[4] = -dot(move, lines.xy) + kBoxLeak * lines.z;      // like paint
+    change[5] = -dot(move, twist.xy) + dot(field.xz, along.xy) - field.y * open
+              - kShear * field.x + kBoxLeak * twist.z;          // stretched by the orbits
+
+    for (int layer = 0; layer &lt; 6; layer++)
+    {
+        int3 to = int3(cell, layer);
+        g_Change[to] = g_Keep * g_Change[to] + g_BoxStep * change[layer];
+    }
+}
+
+[numthreads(8, 8, 1)]
+void BoxAdd(uint3 id : SV_DispatchThreadID)
+{
+    for (int layer = 0; layer &lt; 6; layer++)
+    {
+        g_Box[int3(id.xy, layer)] += g_Part * g_Change[int3(id.xy, layer)];
+    }
+}</code></pre>
+<p>One step has three rounds (a Runge–Kutta method, lesson <a href="A_25_runge_kutta.html">A25</a>). In each round, <code>BoxChange</code> runs and then <code>BoxAdd</code>. The two factors are</p>
+<div class="tablewrap"><table>
+<tr><th>Round</th><th>1</th><th>2</th><th>3</th></tr>
+<tr><td><code>g_Keep</code></td><td class="num">0</td><td class="num">−5/9</td><td class="num">−153/128</td></tr>
+<tr><td><code>g_Part</code></td><td class="num">1/3</td><td class="num">15/16</td><td class="num">8/15</td></tr>
+</table></div>
+<p>With these strange fractions, found by John Williamson in 1980, you need only two copies of the grid instead of four.</p>
+<p>And the step must be small: sound must not run farther than about half a cell. A cell is $\frac{1}{256} = 0.0039$ wide, and the speed of sound is 1. We take 0.0015, which is 38% of a cell.</p>
+
+<h2 id="11">11. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>At two places that are 0.02 apart, A is 0.0210 and 0.0195. How strong is the field between them, and how long is its best wave?</summary>
+<p><b>Answer:</b> 0.075, and 0.49.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a> and <a href="#6">section 6</a>): the field is the slope of $A$, and $\lambda = 6.5\,v_A$.</p>
+<p><b>Step 1.</b> $\frac{0.0015}{0.02} = 0.075$.</p>
+<p><b>Step 2.</b> $6.5\cdot0.075 = 0.49$. So two such waves fit into the box.</p>
+</details>
+
+<details class="worked"><summary>The kick at the start is ten times as strong. How much earlier does it boil, if it grows 35 times per turn?</summary>
+<p><b>Answer:</b> about 0.65 turns.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>): equal factors take equal times.</p>
+<p><b>Step.</b> How many turns make a factor of 10? $\frac{\ln 10}{\ln 35} = \frac{2.30}{3.56} = 0.65$.</p>
+<p><b>Look:</b> even a kick that is a million times weaker would only need $6\cdot0.65 = 3.9$ turns more. That is why it does not matter how quiet a disk is at the beginning.</p>
+</details>
+
+<details class="worked"><summary>You use 512 × 512 cells. How much longer does one turn take to calculate?</summary>
+<p><b>Answer:</b> 8 times as long, about 1.9 seconds.</p>
+<p><b>The rule</b> (<a href="#10">section 10</a>): sound must not run farther than about half a cell in one step.</p>
+<p><b>Step 1.</b> There are 4 times as many cells.</p>
+<p><b>Step 2.</b> A cell is half as wide. So the step must be half as long, and you need twice as many.</p>
+<p><b>Step 3.</b> $4\cdot2 = 8$, and $8\cdot0.23 = 1.9$ seconds.</p>
+</details>
+
+<h2 id="12">12. Takeaways</h2>
+<ul>
+<li>Field lines are the lines on which a number $A$ is constant. The gas carries $A$ along like paint.</li>
+<li>With a weak field, layers grow out of the noise, 35 times per turn in our box. After two and a half turns, they fold into turbulence.</li>
+<li>A weaker field makes thinner layers. A field that is too strong keeps the box calm.</li>
+<li>The turbulence carries angular momentum outward with $\alpha \approx 0.09$, as the observations need it.</li>
+<li>In a flat cut, the field cannot be renewed, so it dies. In three dimensions, it feeds itself.</li>
+<li>For our picture, the spoon stays. But it has an address now.</li>
+</ul>
+
+<p class="small">References: S. A. Balbus and J. F. Hawley, "A powerful local shear instability in weakly magnetized disks", <i>Astrophysical Journal</i> <b>376</b>, 214 (1991); part II with the first simulations of such a box is on page 223 of the same volume. J. F. Hawley, C. F. Gammie and S. A. Balbus, "Local three-dimensional magnetohydrodynamic simulations of accretion disks", <i>Astrophysical Journal</i> <b>440</b>, 742 (1995). T. G. Cowling, "The magnetic field of sunspots", <i>Monthly Notices of the Royal Astronomical Society</i> <b>94</b>, 39 (1934). J. H. Williamson, "Low-storage Runge–Kutta schemes", <i>Journal of Computational Physics</i> <b>35</b>, 48 (1980). Event Horizon Telescope Collaboration, "First M87 Event Horizon Telescope results. V. Physical origin of the asymmetric ring", <i>Astrophysical Journal Letters</i> <b>875</b>, L5 (2019).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="H_13_two_satellites_and_a_spring.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H13 — Two satellites and a spring</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_15_from_flat_to_thick.html" rel="next">H15 — From flat to thick <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/computeview.js"></script>
+<script src="assets/gas.js"></script>
+<script>
+var TURN = 2 * Math.PI;
+
+// ---------------------------------------------------------------- Figure 1: the cut
+
+function cutDraw() {
+  var svg = document.getElementById('cutFig');
+  var W = pnFree(svg, 260);
+  var v = pnOwn(232, 128, 21);
+  var k;
+  pnSay(svg, 0, 17, 'The disk, cut through the middle', 'var(--ink)', 'start', 14.5);
+  for (k = -1; k <= 1; k += 2) {
+    fgPath(svg, [[pnX(v, 2 * k), pnY(v, 0.2)], [pnX(v, 10 * k), pnY(v, 1)], [pnX(v, 10 * k), pnY(v, -1)], [pnX(v, 2 * k), pnY(v, -0.2)]],
+      { close: true, fill: 'var(--orange)', opacity: 0.35, stroke: 'none' });
+  }
+  pnHole(svg, v, 1);
+  var bx = pnX(v, 5.5);
+  var by = pnY(v, 0);
+  var b = 0.55 * v.unit;
+  var x0 = W - 226;
+  var y0 = 34;
+  var side = 190;
+  fgLine(svg, bx + b, by - b, x0, y0, 'var(--muted)', 1, { dash: '5 5' });
+  fgLine(svg, bx + b, by + b, x0, y0 + side, 'var(--muted)', 1, { dash: '5 5' });
+  pnFrame(svg, bx - b, by - b, 2 * b, 2 * b, 'var(--blue)', 2.2);
+  pnRect(svg, x0, y0, side, side, 'var(--orange)', 0.25);
+  pnFrame(svg, x0, y0, side, side, 'var(--blue)', 2.2);
+  pnSay(svg, x0, 17, 'Our box', 'var(--blue)', 'start', 14.5);
+  fgArrow(svg, x0 + 20, y0 + side - 22, x0 + 92, y0 + side - 22, 'var(--ink)', 2, 10);
+  fgArrow(svg, x0 + 20, y0 + side - 22, x0 + 20, y0 + side - 94, 'var(--ink)', 2, 10);
+  pnSay(svg, x0 + 98, y0 + side - 17, 'outward', 'var(--ink)', 'start', 13);
+  pnSay(svg, x0 + 30, y0 + side - 86, 'up', 'var(--ink)', 'start', 13);
+  fgCircle(svg, x0 + 118, y0 + 52, 9, { fill: 'none', stroke: 'var(--ink)', width: 1.8 });
+  fgLine(svg, x0 + 112, y0 + 46, x0 + 124, y0 + 58, 'var(--ink)', 1.8);
+  fgLine(svg, x0 + 124, y0 + 46, x0 + 112, y0 + 58, 'var(--ink)', 1.8);
+  pnHint(svg, x0 + 118, y0 + 80, 'along the orbit', 'middle');
+}
+
+// ---------------------------------------------------------------- Figure 2: lines from a number
+
+function numberA(x) {
+  return -0.15 * Math.cos(TURN * x) / TURN;
+}
+
+function linDraw() {
+  var svg = document.getElementById('linFig');
+  var W = pnFree(svg, 372);
+  var s = pnGraph(svg, { x: 62, y: 32, w: W - 84, h: 150 }, 'The number A', 0, 1, -0.027, 0.027, [0, 0.25, 0.5, 0.75, 1], [-0.02, 0, 0.02], '');
+  var y0 = 214;
+  var y1 = 340;
+  var k;
+  pnFrame(svg, s.x(0), y0, s.x(1) - s.x(0), y1 - y0, 'var(--muted)', 1);
+  for (k = -5; k <= 5; k++) {
+    var level = 0.004 * k;
+    var x = Math.acos(-level * TURN / 0.15) / TURN;
+    fgLine(svg, s.x(0), s.y(level), s.x(1), s.y(level), 'var(--muted)', 0.8);
+    oneLine(svg, s, x, level, y0, y1, 1);
+    oneLine(svg, s, 1 - x, level, y0, y1, -1);
+  }
+  fgPath(svg, pnCurve(s, numberA, 0, 1), { stroke: 'var(--blue)', width: 2.8, fill: 'none' });
+  pnSay(svg, s.x(0.5), y1 + 22, 'field lines: weak', 'var(--green)', 'middle', 13);
+  pnSay(svg, s.x(0.25), y1 + 22, 'strong, up', 'var(--green)', 'middle', 13);
+  pnSay(svg, s.x(0.75), y1 + 22, 'strong, down', 'var(--green)', 'middle', 13);
+}
+
+function oneLine(svg, s, x, level, y0, y1, up) {
+  var X = s.x(x);
+  var mid = (y0 + y1) / 2;
+  fgLine(svg, X, s.y(level), X, y0, 'var(--green)', 0.8, { dash: '3 5' });
+  fgLine(svg, X, y0, X, y1, 'var(--green)', 2);
+  fgArrow(svg, X, mid + 9 * up, X, mid - 9 * up, 'var(--green)', 2, 9);
+  fgCircle(svg, X, s.y(level), 3, { fill: 'var(--green)' });
+}
+
+// ---------------------------------------------------------------- Figures 4 and 5: measured
+
+var WHEN = [0.25, 0.5, 0.74, 0.99, 1.24, 1.49, 1.74, 1.99, 2.23, 2.48, 2.73, 2.98, 3.23, 3.48, 3.72, 3.97, 4.22, 4.47, 4.72, 4.97, 5.21, 5.46];
+var SPEED = [0.00303, 0.00346, 0.00176, 0.00301, 0.00677, 0.0159, 0.039, 0.0985, 0.239, 0.441, 0.308, 0.281, 0.237, 0.187, 0.139, 0.138, 0.0925, 0.125, 0.0824, 0.061, 0.0567, 0.0441];
+var BY_GAS = [0, 0, 0, 0, 0, 0.0002, 0.0012, 0.0071, 0.0331, 0.0255, 0.0214, 0.0068, -0.0012, 0.0009, -0.0012, 0.0013, -0.0016, 0.0028, -0.0021, 0.0005, -0.0001, -0.0001];
+var BY_FIELD = [0, 0, 0, 0, 0.0001, 0.0004, 0.0025, 0.0135, 0.0586, 0.05, 0.0346, 0.0225, 0.0035, 0.0037, 0.0021, 0.0014, 0.0003, 0.0003, 0.0002, 0.0001, 0, 0];
+
+function spdDraw() {
+  var svg = document.getElementById('spdFig');
+  var W = pnFree(svg, 300);
+  var s = pnGraph(svg, { x: 62, y: 32, w: W - 84, h: 220 }, 'Typical speed outward and inward', 0, 5.6, -3, 0, [0, 1, 2, 3, 4, 5], [], 'turns');
+  var names = ['0.001', '0.01', '0.1', '1'];
+  var pts = [];
+  var i;
+  for (i = 0; i < 4; i++) {
+    fgLine(svg, s.x(0), s.y(i - 3), s.x(5.6), s.y(i - 3), 'var(--line)', 1);
+    pnHint(svg, s.x(0) - 8, s.y(i - 3) + 5, names[i], 'end');
+  }
+  for (i = 0; i < WHEN.length; i++) {
+    pts.push([s.x(WHEN[i]), s.y(Math.log10(SPEED[i]))]);
+  }
+  var best = Math.log10(111.3);
+  var from = Math.log10(0.0068);
+  fgLine(svg, s.x(1.24), s.y(from), s.x(1.24 + (-0.05 - from) / best), s.y(-0.05), 'var(--orange)', 2, { dash: '6 5' });
+  pnSay(svg, s.x(1.72), s.y(-0.62), '111 × per turn', 'var(--orange)', 'end', 13.5);
+  fgPath(svg, pts, { stroke: 'var(--blue)', width: 2.6, fill: 'none' });
+  for (i = 0; i < pts.length; i++) {
+    fgCircle(svg, pts[i][0], pts[i][1], 3.5, { fill: 'var(--blue)' });
+  }
+  pnSay(svg, pts[9][0] + 10, pts[9][1] - 6, '0.44', 'var(--blue)', 'start', 13.5);
+  pnSay(svg, pts[4][0] + 12, pts[4][1] + 12, '0.0068', 'var(--blue)', 'start', 13.5);
+  pnSay(svg, pts[6][0] + 16, pts[6][1] + 16, '35 × per turn', 'var(--blue)', 'start', 13.5);
+}
+
+function rubDraw() {
+  var svg = document.getElementById('rubFig');
+  var W = pnFree(svg, 262);
+  var s = pnGraph(svg, { x: 62, y: 32, w: W - 84, h: 182 }, 'Friction α', 0, 5.6, 0, 0.1, [0, 1, 2, 3, 4, 5], [0, 0.02, 0.04, 0.06, 0.08, 0.1], 'turns');
+  var field = [[s.x(0), s.y(0)]];
+  var both = [[s.x(0), s.y(0)]];
+  var i;
+  for (i = 0; i < WHEN.length; i++) {
+    field.push([s.x(WHEN[i]), s.y(BY_FIELD[i])]);
+    both.push([s.x(WHEN[i]), s.y(Math.max(BY_FIELD[i], BY_FIELD[i] + BY_GAS[i]))]);
+  }
+  fgPath(svg, both.concat(field.slice().reverse()), { close: true, fill: 'var(--orange)', opacity: 0.45, stroke: 'none' });
+  fgPath(svg, field.concat([[s.x(5.46), s.y(0)]]), { close: true, fill: 'var(--green)', opacity: 0.45, stroke: 'none' });
+  fgPath(svg, both, { stroke: 'var(--ink)', width: 2, fill: 'none' });
+  fgCircle(svg, both[9][0], both[9][1], 4.5, { fill: 'var(--ink)' });
+  pnSay(svg, both[9][0] + 12, both[9][1] + 3, '0.092', 'var(--ink)', 'start', 14);
+  pnSay(svg, s.x(3.2), s.y(0.052), 'carried by the gas', 'var(--orange)', 'start', 13.5);
+  pnSay(svg, s.x(3.2), s.y(0.036), 'carried by the field', 'var(--green)', 'start', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 3: the live box
+
+var mag = { r: null, skip: false, gain: 300 };
+
+var MAG_PICTURE = [
+  'fn boxAt(k: i32, p: vec2f) -> f32 {',
+  '  let q = p * BD - 0.5;',
+  '  let i = floor(q);',
+  '  let f = q - i;',
+  '  let x = i32(i.x);',
+  '  let z = i32(i.y);',
+  '  return mix(mix(box[boxCell(k, x, z)], box[boxCell(k, x + 1, z)], f.x),',
+  '    mix(box[boxCell(k, x, z + 1)], box[boxCell(k, x + 1, z + 1)], f.x), f.y);',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let p = ndc * 0.5 + 0.5;',
+  '  let v = u.gain * boxAt(i32(u.what), p);',
+  '  var c = mix(vec3f(0.94), vec3f(0.85, 0.25, 0.08), clamp(v, 0.0, 1.0));',
+  '  c = mix(c, vec3f(0.08, 0.33, 0.8), clamp(-v, 0.0, 1.0));',
+  '  let a = boxAt(4, p) / max(u.wave, 0.001) / 0.02;',
+  '  let w = max(fwidth(a), 1e-6);',
+  '  let near = abs(fract(a) - 0.5) / w;',
+  '  let line = (1.0 - clamp(near - 0.4, 0.0, 1.0)) * clamp(1.3 - w * 1.6, 0.0, 1.0) * u.lines;',
+  '  return mix(c, vec3f(0.06, 0.08, 0.07), 0.75 * line);',
+  '}',
+  ''
+].join('\n');
+
+function magShow(g) {
+  var n = BOX_N * BOX_N;
+  var part = BOX_N / 12;
+  var v2 = 0;
+  var c2 = 0;
+  var gas = 0;
+  var lines = 0;
+  var what = mag.r.v.what;
+  var i;
+  for (i = 0; i < n; i++) {
+    var x = i % BOX_N;
+    var out = g[n + i];
+    var fieldOut = -(8 * (g[4 * n + (i + BOX_N) % n] - g[4 * n + (i + n - BOX_N) % n]) - g[4 * n + (i + 2 * BOX_N) % n] + g[4 * n + (i + n - 2 * BOX_N) % n]) * part;
+    v2 += out * out;
+    c2 += g[what * n + i] * g[what * n + i];
+    gas += Math.exp(g[i]) * out * g[2 * n + i];
+    lines -= fieldOut * g[5 * n + i];
+  }
+  var speed = Math.sqrt(v2 / n);
+  var size = Math.sqrt(c2 / n);
+  mag.gain = Math.max(1.8, Math.min(300, 0.6 / (size + 1e-9)));
+  var t = mag.r.v.clock / TURN;
+  document.getElementById('magRead').innerHTML = gasRow('turns', t.toFixed(2)) +
+    gasRow('typical speed outward and inward', (100 * speed).toFixed(speed < 0.01 ? 2 : 1) + '% of sound') +
+    gasRow('friction α', ((gas + lines) / n).toFixed(3)) +
+    gasRow('colors made stronger by', (mag.r.v.gain / 1.8).toFixed(0) + ' ×');
+  if (!(speed < 3)) {
+    magAgain();
+  }
+}
+
+function magWatch() {
+  var b = document.getElementById('mag').getBoundingClientRect();
+  var t = mag.r.v.clock / TURN;
+  if (mag.skip && t > 1.6) {
+    mag.skip = false;
+    mag.r.seconds = 6;
+  }
+  if (mag.r.gpu && mag.r.running && b.bottom > 0 && b.top < window.innerHeight) {
+    if (t > 5) {
+      magAgain();
+      return;
+    }
+    mag.r.read('box', magShow);
+    mag.r.v.gain *= Math.pow(mag.gain / mag.r.v.gain, 0.5);
+  }
+}
+
+function magAgain() {
+  mag.skip = false;
+  mag.r.seconds = 6;
+  mag.gain = 300;
+  mag.r.v.gain = 300;
+  mag.r.v.seed = Math.floor(Math.random() * 50);
+  mag.r.running = true;
+  document.getElementById('magRun').textContent = 'pause';
+  mag.r.begin();
+  mag.r.requestDraw();
+}
+
+function magSkip() {
+  if (mag.r.v.clock / TURN > 1.6) {
+    magAgain();
+  }
+  mag.skip = true;
+  mag.r.seconds = 1.2;
+}
+
+function magField() {
+  mag.r.v.wave = parseFloat(document.getElementById('magField').value);
+  magAgain();
+}
+
+function magWhat() {
+  mag.r.v.what = parseFloat(document.getElementById('magWhat').value);
+  mag.r.requestDraw();
+}
+
+function magLines() {
+  mag.r.v.lines = document.getElementById('magLines').checked ? 1 : 0;
+  mag.r.requestDraw();
+}
+
+function magInit() {
+  mag.r = new GasBox(document.getElementById('mag'), {
+    code: MAG_PICTURE, seconds: 6, maxWidth: 560, uniforms: ['what', 'gain', 'lines'],
+    values: { field: 0, wave: 0.15, rub: 0.0003, leak: 0.0003, kick: 0.001, what: 1, gain: 300, lines: 1 }
+  });
+  gasPause('magRun', mag.r);
+  document.getElementById('magAgain').addEventListener('click', magAgain);
+  document.getElementById('magSkip').addEventListener('click', magSkip);
+  document.getElementById('magField').addEventListener('change', magField);
+  document.getElementById('magWhat').addEventListener('change', magWhat);
+  document.getElementById('magLines').addEventListener('change', magLines);
+  setInterval(magWatch, 200);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('cutBox'), cutDraw);
+  fgOnResize(document.getElementById('linBox'), linDraw);
+  magInit();
+  fgOnResize(document.getElementById('spdBox'), spdDraw);
+  fgOnResize(document.getElementById('rubBox'), rubDraw);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

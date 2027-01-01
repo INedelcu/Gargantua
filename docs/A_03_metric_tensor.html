@@ -205,7 +205,7 @@ $$\dd s^2 = a^2\,\dd\theta^2 + a^2\sin^2\theta\,\dd\phi^2, \qquad g = \begin{pma
 <li><b>The plane:</b> go back to $x$ and $y$, and the metric is the identity matrix everywhere. The ellipses were only the fault of the polar coordinates.</li>
 <li><b>The sphere:</b> no coordinates can do this. However you draw the map, some circles become ellipses or have the wrong size. This is the fault of the sphere itself.</li>
 </ul>
-<p>This difference is called <b>curvature</b>, and lesson A9 shows how to compute it from the metric.</p>
+<p>This difference is called <b>curvature</b>, and lesson A13 shows how to compute it from the metric.</p>
 
 <h2 id="4">4. Measuring curves</h2>
 
@@ -215,7 +215,7 @@ $$\dd s^2 = a^2\,\dd\theta^2 + a^2\sin^2\theta\,\dd\phi^2, \qquad g = \begin{pma
 <div class="eqbox">
 $$L = \int \underbrace{\sqrt{\sum_{ij} g_{ij}\,\tder{x^i}{\lambda}\,\tder{x^j}{\lambda}}}_{\text{your true speed}}\;\dd\lambda.$$
 </div>
-<p>It looks heavy, but it says "speed times time, added up over the whole walk". The sign $\int$ means "add up all the tiny pieces". On a computer it is a loop. (If you have never seen it before, lesson <a href="A_19_integrals_and_logarithm.html">A19</a> explains it slowly.) As an example, take a path that starts at $r = 1$ and moves outward while it turns: $r = 1 + \lambda$ and $\phi = \lambda$, for $\lambda$ from 0 to 1.</p>
+<p>It looks heavy, but it says "speed times time, added up over the whole walk". The sign $\int$ means "add up all the tiny pieces". On a computer it is a loop. (If you have never seen it before, lesson <a href="A_05_integrals_and_logarithm.html">A5</a> explains it slowly.) As an example, take a path that starts at $r = 1$ and moves outward while it turns: $r = 1 + \lambda$ and $\phi = \lambda$, for $\lambda$ from 0 to 1.</p>
 
 <pre class="language-hlsl"><code class="language-hlsl">// Length of the spiral r = 1 + lambda, phi = lambda, for lambda from 0 to 1.
 float SpiralLength(int steps)
@@ -258,7 +258,7 @@ float SpiralLength(int steps)
   <span><i class="swatch" style="border-color:var(--orange)"></i> along the parallel</span>
   <span><i class="swatch" style="border-color:var(--blue)"></i> great circle</span>
 </div>
-<figcaption>Figure 7. Two routes on a sphere of radius 1. Both lengths are sums of 400 small steps, measured with the metric of the sphere. The last row, "chart length", is what you get if you treat the coordinates as true lengths. It is not the length of anything.</figcaption>
+<figcaption>Figure 7. Two routes on a sphere of radius 1. Both lengths are sums of 400 small steps, measured with the metric of the sphere. The last row, "chart length", is what you get if you treat the coordinates as true lengths. It is not the length of anything. At the latitude 0° with 180° between them, the two points are exactly opposite each other. Then every great circle between them is equally long, and the figure draws the one over the pole.</figcaption>
 </figure>
 
 <details class="worked"><summary>Worked example: the two routes of the figure by hand</summary>
@@ -287,7 +287,7 @@ $$\begin{pmatrix}1 & 0\\ 0 & r^2\end{pmatrix} \;\longrightarrow\; \begin{pmatrix
 <figcaption>Figure 9. One radian at the distance 5 is an arc of 5 m. The temperature rises by 10 °C along the whole arc. That is 2 °C for each meter (dots).</figcaption>
 </figure>
 
-<p>The inverse metric returns in lesson A5, and it is in the center of the formula that the shader for a spinning black hole uses (lessons A12 and D10).</p>
+<p>The inverse metric returns in lesson A9, and it is in the center of the formula that the shader for a spinning black hole uses (lessons A18 and D10).</p>
 
 <h2 id="6">6. A first look at spacetime</h2>
 
@@ -323,7 +323,7 @@ $$\dd s^2 = -\left(1 - \frac{r_s}{r}\right)\dd t^2 + \frac{1}{1 - \frac{r_s}{r}}
 </table></div>
 <ul>
 <li><b>The last piece</b> is the metric of a sphere from section 3, with the radius $r$. So the angles work as usual.</li>
-<li><b>The $\dd r^2$ piece</b> says that space is stretched in the outward direction. At $r = 2\,r_s$ its factor is 2, so a small step $\dd r$ has the true length $\sqrt2\,\dd r$, or 1.41 times as much. There is more room between two spheres than their labels say. Lesson A10 draws this as a funnel.</li>
+<li><b>The $\dd r^2$ piece</b> says that space is stretched in the outward direction. At $r = 2\,r_s$ its factor is 2, so a small step $\dd r$ has the true length $\sqrt2\,\dd r$, or 1.41 times as much. There is more room between two spheres than their labels say. Lesson A14 draws this as a funnel.</li>
 <li><b>The $\dd t^2$ piece</b> says that time runs slower near the black hole. A clock that stays at $r = 2\,r_s$ shows only $\sqrt{0.5} = 0.71$ seconds for every second far away.</li>
 <li><b>Far away</b> both factors become 1, and only the Minkowski metric is left, written in spherical coordinates.</li>
 </ul>
@@ -661,10 +661,24 @@ function rtMetricLength(curve) {
     var dth = curve[i][0] - curve[i - 1][0];
     var dph = curve[i][1] - curve[i - 1][1];
     var thm = (curve[i][0] + curve[i - 1][0]) / 2;
+    if (Math.min(curve[i][0], curve[i - 1][0]) < 1e-9) {
+      dph = 0;   // the pole has no longitude: a step that starts or ends there only changes theta
+    }
     var s = Math.sin(thm);
     L += Math.sqrt(dth * dth + s * s * dph * dph);
   }
   return L;
+}
+
+// The middle of the great circle between A and B. Two points that are exactly opposite have no single
+// shortest way, because every great circle between them is equally long. Then we take the one over the pole.
+function rtMiddle(A, B) {
+  var sum = v3add(A, B);
+  var len = Math.sqrt(v3dot(sum, sum));
+  if (len < 1e-9) {
+    return [0, 0, 1];
+  }
+  return v3scale(sum, 1 / len);
 }
 
 function rtUpdate() {
@@ -680,22 +694,20 @@ function rtUpdate() {
   var gcC = [];
   var A = rtPoint(th0, ph0);
   var B = rtPoint(th0, ph1);
-  var gam = Math.acos(fgClamp(v3dot(A, B), -1, 1));
+  // A and B have the same latitude, so the way from A to B crosses its middle in the direction of y
+  var M = rtMiddle(A, B);
+  var gam = 2 * Math.atan2(v3dot(B, [0, 1, 0]), v3dot(B, M));
   var i;
   for (i = 0; i <= n; i++) {
     var t = i / n;
     var ph = ph0 + (ph1 - ph0) * t;
     parC.push([th0, ph]);
     par.push(v3scale(rtPoint(th0, ph), 1.004));
-    // slerp between A and B
-    var P;
-    if (gam < 1e-6) {
-      P = A;
-    } else {
-      P = v3add(v3scale(A, Math.sin((1 - t) * gam) / Math.sin(gam)), v3scale(B, Math.sin(t * gam) / Math.sin(gam)));
-    }
+    // the great circle, with the angle counted from its middle
+    var turn = (t - 0.5) * gam;
+    var P = v3add(v3scale(M, Math.cos(turn)), [0, Math.sin(turn), 0]);
     gc.push(v3scale(P, 1.004));
-    gcC.push([Math.acos(fgClamp(P[2], -1, 1)), Math.atan2(P[1], P[0])]);
+    gcC.push([Math.atan2(Math.hypot(P[0], P[1]), P[2]), Math.atan2(P[1], P[0])]);
   }
   rt.o.par.set(par);
   rt.o.gc.set(gc);
@@ -706,12 +718,16 @@ function rtUpdate() {
   var Lp = rtMetricLength(parC);
   var Lg = rtMetricLength(gcC);
   var naive = Math.abs(ph1 - ph0);
+  var saves = 100 * (1 - Lg / Lp);
+  if (Math.abs(saves) < 0.05) {
+    saves = 0;   // no "-0.0"
+  }
   document.getElementById('rtRead').innerHTML =
     '<div class="row"><span>along the parallel (metric sum)</span><b>' + Lp.toFixed(4) + '</b></div>' +
     '<div class="row"><span>exact: Δφ sin θ</span><b>' + (dl * Math.sin(th0)).toFixed(4) + '</b></div>' +
     '<div class="row"><span>great circle (metric sum)</span><b>' + Lg.toFixed(4) + '</b></div>' +
     '<div class="row"><span>exact: central angle γ</span><b>' + gam.toFixed(4) + '</b></div>' +
-    '<div class="row"><span>great circle saves</span><b>' + (Lp > 0 ? (100 * (1 - Lg / Lp)).toFixed(1) : '0') + '%</b></div>' +
+    '<div class="row"><span>great circle saves</span><b>' + saves.toFixed(1) + '%</b></div>' +
     '<div class="row"><span>"chart length" √(Δθ² + Δφ²)</span><b>' + naive.toFixed(4) + '</b></div>';
 }
 

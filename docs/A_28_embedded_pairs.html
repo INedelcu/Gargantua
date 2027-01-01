@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A28 — Embedded pairs: the step that checks itself — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_27_adaptive_steps.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A27 — Choosing the step size</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_29_inside_a_step.html" rel="next">A29 — Inside a step: where does the ray hit the disk? <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Embedded pairs: the step that checks itself</h1>
+<p class="sub">Take a few looks at the slope. Average them in two different ways, and you get two answers for the price of one. Their difference tells how good the step was. Most programs for black holes in science work like this.</p>
+
+<p class="lead">Two students solve the same problem. If their results agree to three digits, you trust these digits, even if you do not know the solution. In lesson A27 the integrator did the same thing: it took one big step and two small ones, and compared. That worked, but the second student had to be paid. In this lesson the second student works almost for free. This is the first of several lessons about other ways to follow a light ray. The last one, A37, lets all of them race.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>A look</b> (<a href="A_25_runge_kutta.html#1">A25</a>): one calculation of the slope at a trial point. A Runge–Kutta method takes a few looks, goes back to the start, and steps with their average.</li>
+<li><b>Order</b> (<a href="A_23_odes_and_euler.html#4">A23</a>): with order 3, half the step gives $2^3 = 8$ times less error in total. In a single step it is one power more, so 16 times less.</li>
+<li><b>Error control</b> (<a href="A_27_adaptive_steps.html#3">A27</a>): estimate the error of the step. If it is larger than the tolerance, throw the step away and try a smaller one.</li>
+<li><b>Light near a black hole</b> (<a href="A_27_adaptive_steps.html#1">A27</a>): the acceleration is $\vect a = -\tfrac32r_sh^2\,\vect r/r^5$, very strong near the hole and almost nothing far away.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> An embedded pair averages the same looks with two sets of weights, takes the better average as the step and the difference of the two as the size of the error; the pair of Bogacki and Shampine needs 3 looks per step and the pair of Dormand and Prince 6, and both choose their step size without help.
+</div>
+
+<h2 id="1">1. Two averages of the same looks</h2>
+
+<p>We use the example of lesson A25 again: $\dot y = y$, from $y = 1$. This time the step is $\Delta t = 0.5$. The slope at any place is simply the value of $y$ there. Three looks:</p>
+<div class="tablewrap"><table>
+<tr><th>Look</th><th>Walk from the start …</th><th>and arrive at $y$ =</th><th>Slope there</th></tr>
+<tr><td>1</td><td>not at all</td><td>1</td><td>$k_1 = 1$</td></tr>
+<tr><td>2</td><td>½ of the step with $k_1$</td><td>1 + 0.25·1 = 1.25</td><td>$k_2 = 1.25$</td></tr>
+<tr><td>3</td><td>¾ of the step with $k_2$</td><td>1 + 0.375·1.25 = 1.46875</td><td>$k_3 = 1.46875$</td></tr>
+</table></div>
+<p>Average them with the weights $\frac29, \frac39, \frac49$:</p>
+$$\frac{2\cdot1 + 3\cdot1.25 + 4\cdot1.46875}{9} = \frac{11.625}{9} = 1.29167, \qquad y = 1 + 0.5\cdot1.29167 = \mathbf{1.64583}.$$
+<p>This is our new point. Now take a <b>fourth look</b>, right there. The slope is $k_4 = 1.64583$. With four looks we can build a second average. Its weights are $\frac{7}{24}, \frac{6}{24}, \frac{8}{24}, \frac{3}{24}$:</p>
+$$\frac{7\cdot1 + 6\cdot1.25 + 8\cdot1.46875 + 3\cdot1.64583}{24} = \frac{31.1875}{24} = 1.29948,$$
+$$y^* = 1 + 0.5\cdot1.29948 = \mathbf{1.64974}.$$
+<p>So the two students say 1.64583 and 1.64974. They disagree by</p>
+$$1.64974 - 1.64583 = \mathbf{0.0039}.$$
+<p>And the true value? It is $e^{0.5} = 1.64872$. Our new point is wrong by <b>0.0029</b>. The program does not know that. But it knows 0.0039, and this is the right size.</p>
+
+<figure>
+<div class="svgfig" id="twoBox"><svg id="twoFig" role="img" aria-label="Left: the curve y equal to e to the t from 0 to 0.5 with the four looks and their slopes. Right: the two results 1.6458 and 1.6497 and the true value 1.6487 between them on an enlarged scale."></svg></div>
+<figcaption>Figure 1. Left: the four looks, each with a short line that has its slope. The dashed line is the true curve. Right: the end of the step, about 120 times enlarged. The two answers differ by 0.0039 (purple). The program can see this. The error of the step is 0.0029 (red). The program cannot see that one.</figcaption>
+</figure>
+
+<p>The first average has order 3 and the second one has order 2. This pair was found by Przemysław Bogacki and Lawrence Shampine in 1989. MATLAB calls it <code>ode23</code>.</p>
+<p>Make the step smaller, and look at the difference and at the true error of one step:</p>
+<div class="tablewrap"><table>
+<tr><th>Step $\Delta t$</th><th>0.5</th><th>0.25</th><th>0.125</th></tr>
+<tr><td>Difference of the two answers</td><td>0.0039</td><td>0.00041</td><td>0.000046</td></tr>
+<tr><td>True error of the step</td><td>0.0029</td><td>0.00017</td><td>0.000010</td></tr>
+</table></div>
+<p>The true error shrinks faster. So for small steps the difference is too large. <b>That is good:</b> the step is a bit better than the program believes. The difference is really the error of the <i>weaker</i> student, but we keep the answer of the stronger one.</p>
+
+<details class="worked"><summary>Why are both averages allowed?</summary>
+<p>A set of weights has to pass a few tests. The more tests it passes, the higher is its order (lesson A25 mentions them).</p>
+<p><b>Test 1.</b> The weights add up to 1. Otherwise a constant slope would already give a wrong result. $\frac{2 + 3 + 4}{9} = 1$ and $\frac{7 + 6 + 8 + 3}{24} = 1$. Both pass.</p>
+<p><b>Test 2.</b> The slope grows evenly with the time, like the speed of a falling stone. Then the average slope is the one in the middle, at ½. The looks are at 0, ½, ¾ and 1. So the places, averaged with the weights, have to give ½:</p>
+$$\tfrac39\cdot\tfrac12 + \tfrac49\cdot\tfrac34 = \tfrac16 + \tfrac13 = \tfrac12, \qquad \tfrac{6}{24}\cdot\tfrac12 + \tfrac{8}{24}\cdot\tfrac34 + \tfrac{3}{24}\cdot1 = \tfrac{3 + 6 + 3}{24} = \tfrac12.$$
+<p>Both pass.</p>
+<p><b>Test 3.</b> The slope grows like the square of the time. The average of $t^2$ between 0 and 1 is $\frac13$. The first set gives $\frac39\cdot\frac14 + \frac49\cdot\frac{9}{16} = \frac{1}{12} + \frac14 = \frac13$. It passes. The second set gives $\frac{6}{24}\cdot\frac14 + \frac{8}{24}\cdot\frac{9}{16} + \frac{3}{24} = \frac{1.5 + 4.5 + 3}{24} = \frac{3}{8}$. It fails. So the second one has only order 2.</p>
+<p>(For order 3 there is one more test, for a slope that depends on $y$. The first set passes it, too.)</p>
+</details>
+
+<h2 id="2">2. The fourth look is free</h2>
+
+<p>The first answer needs only three looks. We need the fourth one just for the comparison. Does it cost extra?</p>
+<p>Look where it was taken: at the new point. And where does the next step begin? <b>At the new point.</b> So the fourth look of this step is the first look of the next one. We keep it, like the acceleration in Verlet's method (lesson A24).</p>
+
+<figure>
+<div class="svgfig" id="fslBox"><svg id="fslFig" role="img" aria-label="Three steps in a row. Each has four looks, but the last look of a step is also the first look of the next step."></svg></div>
+<figcaption>Figure 2. Three steps in a row. The dots are the looks. Every orange dot belongs to two steps: it ends one and begins the next. So three steps need $3\cdot3 + 1 = 10$ looks and not 12.</figcaption>
+</figure>
+
+<p>Books call this trick <b>FSAL</b>: first same as last. It means 3 looks for each step, with the check included. The step doubling of lesson A27 needs 11 looks for two steps of RK4, where RK4 without a check needs 8. The check is one third extra. Here it is nothing.</p>
+
+<h2 id="3">3. The program chooses the step</h2>
+
+<p>Say we accept an error of 0.001 per step. The step of section 1 has the difference 0.0039. That is too much. So we throw it away. Which step should we try next?</p>
+<p>The difference is the error of the method with order 2. In a single step it goes like $\Delta t^3$. So for an error that is 3.9 times smaller, we need a step that is smaller by the <b>cube root</b> of 3.9:</p>
+$$\Delta t_{\text{new}} = 0.9\cdot0.5\cdot\left(\frac{0.001}{0.0039}\right)^{1/3} = 0.9\cdot0.5\cdot0.635 = \mathbf{0.286}.$$
+<p>The 0.9 is there for safety, as in lesson A27. Try again from $y = 1$ with this step. Now the difference is 0.0006. This is below 0.001. We keep the step, and the formula says how large the next one may be: $0.9\cdot0.286\cdot(0.001/0.0006)^{1/3} = 0.30$.</p>
+
+<figure>
+<div class="svgfig" id="tryBox"><svg id="tryFig" role="img" aria-label="Two tries. The first with the step 0.5 has the difference 0.0039, above the limit of 0.001, and is thrown away. The second with the step 0.286 has the difference 0.0006 and is kept."></svg></div>
+<figcaption>Figure 3. The two tries. Left: how far each of them goes. Right: the difference of its two answers, against the limit of 0.001 (dashed). The first try is thrown away, and its three looks are lost.</figcaption>
+</figure>
+
+<div class="eqbox">
+$$\Delta t_{\text{new}} = 0.9\;\Delta t\left(\frac{\text{tolerance}}{\text{difference}}\right)^{1/q}, \qquad \begin{aligned} q &= 3\ \text{for Bogacki–Shampine},\\ q &= 5\ \text{for Dormand–Prince}. \end{aligned}$$
+</div>
+
+<h2 id="4">4. The large pair: Dormand and Prince</h2>
+
+<p>The same idea works with more looks. John Dormand and Peter Prince found a pair of the orders 5 and 4 in 1980. It takes <b>6 looks for each step</b>, and a seventh one that is free, just like above. Nobody derives such numbers by hand: there are 17 tests to pass for order 5. They are in a table, and we copy the table.</p>
+<details class="worked"><summary>The table</summary>
+<p>Read it like the tables of lesson A25. Each row is one look. The number on the left is the place in the step, the numbers on the right say how much of which earlier slope to use. The last two rows are the two averages.</p>
+$$\def\arraystretch{1.9}\begin{array}{c|ccccccc}
+0 & \\
+\tfrac15 & \tfrac15 \\
+\tfrac{3}{10} & \tfrac{3}{40} & \tfrac{9}{40} \\
+\tfrac45 & \tfrac{44}{45} & -\tfrac{56}{15} & \tfrac{32}{9} \\
+\tfrac89 & \tfrac{19372}{6561} & -\tfrac{25360}{2187} & \tfrac{64448}{6561} & -\tfrac{212}{729} \\
+1 & \tfrac{9017}{3168} & -\tfrac{355}{33} & \tfrac{46732}{5247} & \tfrac{49}{176} & -\tfrac{5103}{18656} \\
+1 & \tfrac{35}{384} & 0 & \tfrac{500}{1113} & \tfrac{125}{192} & -\tfrac{2187}{6784} & \tfrac{11}{84} \\ \hline
+\text{order 5} & \tfrac{35}{384} & 0 & \tfrac{500}{1113} & \tfrac{125}{192} & -\tfrac{2187}{6784} & \tfrac{11}{84} & 0 \\
+\text{order 4} & \tfrac{5179}{57600} & 0 & \tfrac{7571}{16695} & \tfrac{393}{640} & -\tfrac{92097}{339200} & \tfrac{187}{2100} & \tfrac{1}{40}
+\end{array}$$
+</details>
+<p>It is the most used method of all. It is <code>ode45</code> in MATLAB and the standard choice in many other programs. The black hole code <i>Blacklight</i>, which makes pictures for astronomers, offers three methods and recommends this one. The renderer of the film <i>Interstellar</i> used a close relative, the pair of Fehlberg, with the same kind of step control.</p>
+<p>Now a light ray. It comes from the left, passes the hole, and leaves. Both pairs find small steps near the hole and large ones far away, and nobody told them where the hole is.</p>
+
+<figure>
+<div class="svgfig" id="rayBox"><svg id="rayFig" role="img" aria-label="Left: a light ray around a black hole with a dot for each accepted step. Right: the step size along the ray, with crosses for the rejected tries."></svg></div>
+<div class="ctl">
+  <button id="rayA" type="button">Bogacki–Shampine 3(2)</button>
+  <button id="rayB" type="button">Dormand–Prince 5(4)</button>
+</div>
+<div class="ctl">
+  <label>tolerance <input id="rayT" type="range" min="-8" max="-2" step="0.1" value="-4"> <b id="rayTOut"></b></label>
+  <label>impact parameter $b/r_s$ <input id="rayI" type="range" min="2.61" max="6" step="0.01" value="2.8"> <b id="rayIOut"></b></label>
+</div>
+<div class="panel" id="rayRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--teal)"></i> steps that were kept</span>
+  <span><i class="swatch" style="border-color:var(--red)"></i> tries that were thrown away</span>
+</div>
+<figcaption>Figure 4. Left: a dot at the end of each step. Right: the size of each step along the ray, on a logarithmic scale. A red cross is a try that was too bold. The readout compares the outgoing direction with a very accurate calculation.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Set the tolerance to $10^{-3}$ and then to $10^{-7}$. With Dormand–Prince the number of looks grows from 157 to 517, about three times as many. With Bogacki–Shampine it grows from 145 to 1780, twelve times as many. A high order pays off when you want many digits.</li>
+<li>Move $b$ toward 2.61. The ray circles the hole, and there are more small steps.</li>
+<li>Look for the red crosses. Most of them are where the ray comes close to the hole: the steps were long until now, and suddenly they are too long.</li>
+</ol>
+
+<h2 id="5">5. Where it pays off</h2>
+
+<p>The pairs do not care which equation they solve. So they also work around a <b>rotating</b> black hole, where the acceleration depends on the velocity, and where kicks and drifts do not work (lessons A24 and <a href="A_32_implicit_midpoint.html#7">A32</a>). There the equation is long, and each look is expensive. So here is a fair test: rays around a fast hole (spin 0.9), and we count looks.</p>
+<div class="tablewrap"><table>
+<tr><th>Method</th><th colspan="4">Looks, and the error of the outgoing direction (radians)</th></tr>
+<tr><td>RK4, step ∝ distance (<a href="A_27_adaptive_steps.html#2">A27</a>)</td><td>208: $5\cdot10^{-5}$</td><td>404: $3\cdot10^{-6}$</td><td>796: $2\cdot10^{-7}$</td><td>1584: $1\cdot10^{-8}$</td></tr>
+<tr><td>Bogacki–Shampine</td><td>244: $8\cdot10^{-5}$</td><td>412: $1\cdot10^{-5}$</td><td>838: $2\cdot10^{-6}$</td><td>1768: $2\cdot10^{-7}$</td></tr>
+<tr><td>Dormand–Prince</td><td>211: $7\cdot10^{-6}$</td><td>301: $9\cdot10^{-7}$</td><td>439: $1\cdot10^{-7}$</td><td>625: $2\cdot10^{-8}$</td></tr>
+</table></div>
+
+<figure>
+<div class="svgfig" id="kerBox"><svg id="kerFig" role="img" aria-label="Error against the number of looks for a ray around a rotating black hole. Dormand-Prince is lowest, RK4 is in the middle, Bogacki-Shampine is highest."></svg></div>
+<figcaption>Figure 5. The table as a graph (a ray with the angular momentum $3$, camera at 11 $r_s$, 64-bit numbers). Farther down is more accurate, farther left is cheaper. The dashed line is the size of one hundredth of a pixel in a full HD picture with a field of view of 60°.</figcaption>
+</figure>
+
+<p>For an error of $10^{-7}$, Dormand–Prince needs about 440 looks and RK4 more than 900. That is why scientists like it: they want many digits, and they want a promise about the error.</p>
+<p><b>For a picture on the screen it is different.</b> One pixel is about 0.001 radians. An error of a hundredth of a pixel is $10^{-5}$, and nobody can see it. There the three methods are close together.</p>
+
+<h2 id="6">6. On the graphics card</h2>
+
+<p>We measured the pair of Dormand and Prince on an RTX 5070, with one ray for each pixel of a full HD picture and a hole that does not rotate. It adjusted its steps by itself. Lesson A37 explains how this was measured.</p>
+<div class="tablewrap"><table>
+<tr><th>Method</th><th>Tries per ray</th><th>Error in the middle</th><th>Time</th></tr>
+<tr><td>Dormand–Prince with its own steps</td><td>10.0</td><td>0.004 pixels</td><td>0.24 ms</td></tr>
+<tr><td>RK4 with fixed steps in the angle</td><td>15.9</td><td>0.017 pixels</td><td>0.11 ms</td></tr>
+<tr><td>RK4 with fixed steps in the angle, half as long</td><td>31.4</td><td>0.0009 pixels</td><td>0.20 ms</td></tr>
+</table></div>
+<p>It needs fewer steps, but it is not faster. There are three reasons:</p>
+<ol>
+<li><b>The looks are cheap here.</b> In the plane of the ray (lesson C12) one look is just two operations. Adding up seven slopes with long tables of weights is more work than the looks.</li>
+<li><b>Rays wait for each other</b> (lesson A27). If one ray of a group throws its step away, the others wait.</li>
+<li><b>We know this problem.</b> A simple rule for the step is nearly as good as measuring the error.</li>
+</ol>
+<p>So the rule of thumb is: <b>embedded pairs for unknown or expensive equations and for many digits, a fixed rule for a simple equation that you know well.</b></p>
+
+<h2 id="7">7. The code</h2>
+
+<p>This is one try of the small pair, for the ray of lesson A25. The functions <code>Derivative</code> and <code>Advance</code> are the ones from that lesson. The weights of the difference are the two sets, subtracted: $\frac29 - \frac{7}{24} = -\frac{5}{72}$, and so on.</p>
+<div class="codefile">EmbeddedStep.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// One try with the pair of Bogacki and Shampine. k1 is the slope at s, from the step before.
+// Returns true if the step was good. Then s and k1 belong to the new point.
+// stepSize is changed in both cases, for the next try.
+bool EmbeddedStep(inout RayState s, inout RayState k1, inout float stepSize,
+                  float h2, float rs, float tolerance)
+{
+    RayState k2 = Derivative(Advance(s, k1, 0.5 * stepSize), h2, rs);
+    RayState k3 = Derivative(Advance(s, k2, 0.75 * stepSize), h2, rs);
+
+    // the better answer, order 3
+    RayState next;
+    next.pos = s.pos + stepSize / 9.0 * (2.0 * k1.pos + 3.0 * k2.pos + 4.0 * k3.pos);
+    next.vel = s.vel + stepSize / 9.0 * (2.0 * k1.vel + 3.0 * k2.vel + 4.0 * k3.vel);
+
+    // the look at the new point: for the check now, and for the next step
+    RayState k4 = Derivative(next, h2, rs);
+
+    // the difference of the two answers
+    float3 dPos = stepSize / 72.0 * (-5.0 * k1.pos + 6.0 * k2.pos + 8.0 * k3.pos - 9.0 * k4.pos);
+    float3 dVel = stepSize / 72.0 * (-5.0 * k1.vel + 6.0 * k2.vel + 8.0 * k3.vel - 9.0 * k4.vel);
+    float error = max(length(dPos), length(dVel)) / tolerance;
+
+    // the size of the next step: a cube root, and never more than 5 times larger or smaller
+    stepSize *= clamp(0.9 * pow(max(error, 1e-6), -1.0 / 3.0), 0.2, 5.0);
+    if (error &gt; 1.0)
+    {
+        return false;
+    }
+    s = next;
+    k1 = k4;
+    return true;
+}
+</code></pre>
+<p>Check the difference with the numbers of section 1: $\frac{0.5}{72}\left(-5\cdot1 + 6\cdot1.25 + 8\cdot1.46875 - 9\cdot1.64583\right) = \frac{0.5}{72}\cdot(-0.5625) = -0.0039$. It is the same number (the sign does not matter).</p>
+<p>One thing is important in a shader: <b>count the tries.</b> A loop that waits for a good step may never end, for example inside of the hole. So the loop always needs an upper limit.</p>
+
+<h2 id="8">8. Check yourself</h2>
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>Take one step of the small pair for $\dot y = -y$ from $y = 1$ with $\Delta t = 0.5$. What are the two answers?</summary>
+<p><b>Answer:</b> 0.60417 and 0.60286. (True: 0.60653.)</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): looks at the start, at ½ and at ¾ of the step, and then at the new point.</p>
+<p><b>Step 1.</b> $k_1 = -1$. At ½: $1 - 0.25 = 0.75$, so $k_2 = -0.75$. At ¾: $1 - 0.375\cdot0.75 = 0.71875$, so $k_3 = -0.71875$.</p>
+<p><b>Step 2.</b> $\frac{2 + 2.25 + 2.875}{9} = 0.79167$, so $y = 1 - 0.5\cdot0.79167 = 0.60417$.</p>
+<p><b>Step 3.</b> $k_4 = -0.60417$. $\frac{7 + 4.5 + 5.75 + 1.8125}{24} = 0.79427$, so $y^* = 1 - 0.5\cdot0.79427 = 0.60286$.</p>
+<p><b>Step 4.</b> The difference is 0.0013. The true error of 0.60417 is 0.0024. Here the program is a bit too optimistic. An estimate is an estimate.</p>
+</details>
+
+<details class="worked"><summary>The difference is 8 times larger than the tolerance. Which step do you try next, with the small pair?</summary>
+<p><b>Answer:</b> 0.45 times the old one.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): $0.9\cdot\left(\frac{\text{tolerance}}{\text{difference}}\right)^{1/3}$.</p>
+<p><b>Step 1.</b> The cube root of $\frac18$ is $\frac12$, because $\frac12\cdot\frac12\cdot\frac12 = \frac18$.</p>
+<p><b>Step 2.</b> $0.9\cdot\frac12 = 0.45$.</p>
+</details>
+
+<details class="worked"><summary>A ray needs 40 steps with Dormand–Prince, and 5 more tries were thrown away. How many looks were taken?</summary>
+<p><b>Answer:</b> 271.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): every try takes 6 new looks. The first look of a step is the last one of the step before. Only the very first look of the ray is extra.</p>
+<p><b>Step 1.</b> There were $40 + 5 = 45$ tries, so $45\cdot6 = 270$ looks.</p>
+<p><b>Step 2.</b> Plus the first one: 271. (After a bad try we go back to the same point, so its slope is still known.)</p>
+</details>
+
+<details class="worked"><summary>Why do we continue with the answer of order 3, although the check belongs to the answer of order 2?</summary>
+<p><b>Answer:</b> because it is usually the better one, and it costs nothing more.</p>
+<p>The difference estimates the error of the weaker answer. If even the weaker one is good enough, then the stronger one is, too. So we stay on the safe side. (There is one more reason: only the first answer uses the point of the fourth look, so only then this look is free.)</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li><b>An embedded pair</b> averages the same looks twice. The difference is an estimate of the error.</li>
+<li><b>First same as last:</b> the look at the end of a step is the first look of the next one. So the check is free.</li>
+<li>A pair with long steps needs a good way to find the places in between. Lesson <a href="A_29_inside_a_step.html#3">A29</a> has it.</li>
+<li><b>Bogacki–Shampine 3(2)</b> takes 3 looks per step, <b>Dormand–Prince 5(4)</b> takes 6.</li>
+<li>The new step follows from the third or fifth root of tolerance / difference.</li>
+<li>They are best for expensive equations and for many digits, for example around rotating black holes. For simple equations on a graphics card, fixed steps are faster.</li>
+</ul>
+
+<p class="small">References: P. Bogacki and L. F. Shampine, "A 3(2) pair of Runge–Kutta formulas", <i>Applied Mathematics Letters</i> 2, 321 (1989). J. R. Dormand and P. J. Prince, "A family of embedded Runge–Kutta formulae", <i>Journal of Computational and Applied Mathematics</i> 6, 19 (1980). E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I</i>, 2nd ed., Springer (1993), sections II.4 and II.5. C. J. White, "Blacklight: a general-relativistic ray-tracing and analysis tool", <i>The Astrophysical Journal Supplement Series</i> 262, 28 (2022), section 2.2. O. James, E. von Tunzelmann, P. Franklin and K. S. Thorne, "Gravitational lensing by spinning black holes in astrophysics, and in the movie Interstellar", <i>Classical and Quantum Gravity</i> 32, 065001 (2015), appendix A.4. The numbers of sections 5 and 6 were measured for this lesson.</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_27_adaptive_steps.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A27 — Choosing the step size</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_29_inside_a_step.html" rel="next">A29 — Inside a step: where does the ray hit the disk? <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/integrators.js"></script>
+<script>
+function a28Row(label, value) {
+  return '<div class="row"><span>' + label + '</span><b>' + value + '</b></div>';
+}
+
+// ---------------------------------------------------------------- Figure 1: two averages
+
+function twoDraw() {
+  var svg = document.getElementById('twoFig');
+  var W = pnFree(svg, 330);
+  var box = { x: 40, y: 40, w: W * 0.52 - 40, h: 240, left: 0 };
+  var s = pnGraph(svg, box, 'The four looks', 0, 0.5, 0.9, 1.75, [0, 0.25, 0.375, 0.5], [1, 1.25, 1.5, 1.75], '*t*');
+  fgPath(svg, pnCurve(s, Math.exp, 0, 0.5), { stroke: 'var(--ink)', width: 1.8, dash: '6 5' });
+  var looks = [[0, 1, 1], [0.25, 1.25, 1.25], [0.375, 1.46875, 1.46875], [0.5, 1.64583, 1.64583]];
+  var from = [null, 1, 1.25, 1.29167];
+  var i;
+  for (i = 1; i < 4; i++) {
+    fgLine(svg, s.x(0), s.y(1), s.x(looks[i][0]), s.y(looks[i][1]), i === 3 ? 'var(--teal)' : 'var(--faint)', i === 3 ? 2.6 : 1.4);
+  }
+  for (i = 0; i < 4; i++) {
+    var c = i === 3 ? 'var(--teal)' : 'var(--orange)';
+    var dx = 0.03;
+    fgLine(svg, s.x(looks[i][0] - (i ? dx : 0)), s.y(looks[i][1] - (i ? dx : 0) * looks[i][2]), s.x(looks[i][0] + (i < 3 ? dx : 0)), s.y(looks[i][1] + (i < 3 ? dx : 0) * looks[i][2]), c, 4);
+    fgCircle(svg, s.x(looks[i][0]), s.y(looks[i][1]), 5, { fill: c });
+  }
+  pnNote(svg, s, 0, 1, 14, 20, '1', 'var(--orange)');
+  pnNote(svg, s, 0.25, 1.25, 10, 18, '1.25', 'var(--orange)');
+  pnNote(svg, s, 0.375, 1.46875, -10, -8, '1.469', 'var(--orange)', 'end');
+  pnNote(svg, s, 0.5, 1.64583, -12, -10, '1.646', 'var(--teal)', 'end');
+  // the end of the step, enlarged
+  var x0 = W * 0.62;
+  var top = 60;
+  var bottom = 270;
+  function yy(v) {
+    return bottom - (v - 1.6448) / (1.6507 - 1.6448) * (bottom - top);
+  }
+  pnSay(svg, x0 - 20, 17, 'The end of the step, enlarged', 'var(--ink)', 'start', 14.5);
+  var marks = [[1.645833, 'first average: 1.64583', 'var(--teal)'], [1.648721, 'true: 1.64872', 'var(--ink)'], [1.64974, 'second average: 1.64974', 'var(--purple)']];
+  for (i = 0; i < 3; i++) {
+    fgLine(svg, x0, yy(marks[i][0]), x0 + 60, yy(marks[i][0]), marks[i][2], 3, i === 1 ? { dash: '6 5' } : {});
+    pnSay(svg, x0 + 122, yy(marks[i][0]) + 5, marks[i][1], marks[i][2], 'start', 13);
+  }
+  pnSpan(svg, x0 + 82, yy(1.645833), x0 + 82, yy(1.64974), 'var(--purple)', 2);
+  pnSpan(svg, x0 + 102, yy(1.645833), x0 + 102, yy(1.648721), 'var(--red)', 2);
+  pnSay(svg, x0 + 74, yy(1.6473), '0.0039', 'var(--purple)', 'end', 13);
+  pnSay(svg, x0 + 112, yy(1.6470), '0.0029', 'var(--red)', 'start', 13);
+}
+
+// ---------------------------------------------------------------- Figure 2: first same as last
+
+function fslDraw() {
+  var svg = document.getElementById('fslFig');
+  var W = pnFree(svg, 150);
+  var x0 = 24;
+  var u = (W - 48) / 3;
+  var y = 74;
+  var i;
+  var k;
+  fgLine(svg, x0, y, x0 + 3 * u, y, 'var(--muted)', 2);
+  for (i = 0; i < 3; i++) {
+    pnSpan(svg, x0 + i * u + 4, 40, x0 + (i + 1) * u - 4, 40, 'var(--teal)', 2);
+    pnSay(svg, x0 + (i + 0.5) * u, 30, 'step ' + (i + 1), 'var(--teal)', 'middle');
+    fgCircle(svg, x0 + (i + 0.5) * u, y, 7, { fill: 'var(--blue)' });
+    fgCircle(svg, x0 + (i + 0.75) * u, y, 7, { fill: 'var(--blue)' });
+    pnHint(svg, x0 + (i + 0.5) * u, y + 28, '½', 'middle');
+    pnHint(svg, x0 + (i + 0.75) * u, y + 28, '¾', 'middle');
+  }
+  for (k = 0; k < 4; k++) {
+    fgCircle(svg, x0 + k * u, y, 9, { fill: 'var(--orange)' });
+  }
+  pnSay(svg, x0 + u, y + 30, 'look 4 of step 1', 'var(--orange)', 'middle', 13);
+  pnSay(svg, x0 + u, y + 48, '= look 1 of step 2', 'var(--orange)', 'middle', 13);
+  pnSay(svg, x0 + 2 * u, y + 30, 'look 4 of step 2', 'var(--orange)', 'middle', 13);
+  pnSay(svg, x0 + 2 * u, y + 48, '= look 1 of step 3', 'var(--orange)', 'middle', 13);
+}
+
+// ---------------------------------------------------------------- Figure 3: two tries
+
+function tryDraw() {
+  var svg = document.getElementById('tryFig');
+  var W = pnFree(svg, 190);
+  var a = 110;
+  var wide = W * 0.40;
+  var b = W * 0.62;
+  var right = W * 0.30;
+  var rows = [['first try', 0.5, 0.0039, 'var(--red)', 'thrown away'], ['second try', 0.286, 0.000625, 'var(--teal)', 'kept']];
+  var i;
+  pnSay(svg, a, 17, 'How far', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, b, 17, 'Difference of the two answers', 'var(--ink)', 'start', 14.5);
+  for (i = 0; i < 2; i++) {
+    var y = 46 + i * 56;
+    var r = rows[i];
+    pnSay(svg, 0, y + 20, r[0], r[3]);
+    pnRect(svg, a, y, wide * r[1] / 0.5, 28, r[3], 0.35);
+    pnSay(svg, a + 8, y + 20, String(r[1]), r[3]);
+    pnRect(svg, b, y, right * r[2] / 0.0039, 28, r[3], 0.35);
+    pnSay(svg, b + right * r[2] / 0.0039 - (i ? -36 : 8), y + 20, i ? '0.0006: ' + r[4] : '0.0039: ' + r[4], r[3], i ? 'start' : 'end');
+  }
+  var x = b + right * 0.001 / 0.0039;
+  fgLine(svg, x, 34, x, 150, 'var(--ink)', 1.8, { dash: '6 5' });
+  pnHint(svg, x, 168, 'limit: 0.001', 'middle', 'var(--ink)');
+}
+
+// ---------------------------------------------------------------- Figure 4: a light ray with an embedded pair
+
+var PAIR_BS = { name: 'Bogacki–Shampine', q: 3, a: [[], [1 / 2], [0, 3 / 4], [2 / 9, 1 / 3, 4 / 9]], e: [2 / 9 - 7 / 24, 1 / 3 - 1 / 4, 4 / 9 - 1 / 3, -1 / 8] };
+var PAIR_DP = {
+  name: 'Dormand–Prince', q: 5,
+  a: IN_DP_A.concat([IN_DP_B]),
+  e: [35 / 384 - 5179 / 57600, 0, 500 / 1113 - 7571 / 16695, 125 / 192 - 393 / 640, -2187 / 6784 + 92097 / 339200, 11 / 84 - 187 / 2100, -1 / 40]
+};
+var ray = { pair: PAIR_BS, b: 0, ref: 0 };
+
+function raySlope(y, b) {
+  var r2 = y[0] * y[0] + y[1] * y[1];
+  var k = -1.5 * b * b / (r2 * r2 * Math.sqrt(r2));
+  return [y[2], y[3], k * y[0], k * y[1]];
+}
+
+function rayWalk(y, slopes, weights, d) {
+  var out = y.slice();
+  var i;
+  var j;
+  for (j = 0; j < weights.length; j++) {
+    for (i = 0; i < 4; i++) {
+      out[i] += d * weights[j] * slopes[j][i];
+    }
+  }
+  return out;
+}
+
+// From the left, 30 away, with speed 1. Stops 30 away again, or in the hole.
+function rayTrace(pair, b, tol) {
+  var y = [-Math.sqrt(900 - b * b), b, 1, 0];
+  var k = [raySlope(y, b)];
+  var d = 1;
+  var out = { good: [{ y: y, way: 0, d: 0 }], bad: [], looks: 1, fell: false, end: y };
+  var way = 0;
+  var i;
+  for (i = 0; i < 6000; i++) {
+    var r = Math.hypot(y[0], y[1]);
+    if (r < 1) {
+      out.fell = true;
+      break;
+    }
+    if (r > 30 && y[0] * y[2] + y[1] * y[3] > 0) {
+      break;
+    }
+    k.length = 1;
+    var s;
+    var next = y;
+    for (s = 1; s < pair.a.length; s++) {
+      next = rayWalk(y, k, pair.a[s], d);
+      k.push(raySlope(next, b));
+    }
+    out.looks += pair.a.length - 1;
+    var diff = rayWalk([0, 0, 0, 0], k, pair.e, d);
+    var err = Math.max(Math.hypot(diff[0], diff[1]), Math.hypot(diff[2], diff[3])) / tol;
+    if (err <= 1) {
+      way += d;
+      y = next;
+      out.good.push({ y: y, way: way, d: d });
+      k[0] = k[k.length - 1];
+    } else {
+      out.bad.push({ y: y, way: way, d: d });
+    }
+    d *= fgClamp(0.9 * Math.pow(Math.max(err, 1e-10), -1 / pair.q), 0.2, 5);
+  }
+  out.end = y;
+  return out;
+}
+
+// The direction of the ray far away, from its last point.
+function rayOut(t, b) {
+  var y = t.end;
+  var r = Math.hypot(y[0], y[1]);
+  var h = Math.abs(y[0] * y[3] - y[1] * y[2]);
+  var rate = (y[0] * y[2] + y[1] * y[3]) / r;
+  return Math.atan2(y[1], y[0]) - inEnd(1 / r, -rate / h);
+}
+
+function rayFmtT(v) {
+  return fgSci(Math.pow(10, v), 1);
+}
+
+function rayFmtB(v) {
+  return v.toFixed(2);
+}
+
+function rayPick(k) {
+  ray.pair = k === 0 ? PAIR_BS : PAIR_DP;
+  rayDraw();
+}
+
+function rayDraw() {
+  var svg = document.getElementById('rayFig');
+  var W = pnFree(svg, 380);
+  var b = fgValue('rayI');
+  var tol = Math.pow(10, fgValue('rayT'));
+  var t = rayTrace(ray.pair, b, tol);
+  if (ray.b !== b) {
+    ray.b = b;
+    ray.ref = rayOut(rayTrace(PAIR_DP, b, 1e-12), b);
+  }
+  var side = W * 0.46;
+  var v = pnOwn(side * 0.5, 200, side / 18);
+  var g = pnClip(svg, 'rayClip', 0, 26, side, 350);
+  var i;
+  pnSay(svg, 0, 17, 'The ray', 'var(--ink)', 'start', 14.5);
+  pnHole(g, v);
+  var fine = rayTrace(PAIR_DP, b, 1e-6);
+  var pts = [];
+  var j;
+  for (i = 1; i < fine.good.length; i++) {
+    // straight pieces are too coarse for the eye: a cubic through both ends with their velocities
+    var p = fine.good[i - 1].y;
+    var q = fine.good[i].y;
+    var d = fine.good[i].d;
+    for (j = 0; j < 6; j++) {
+      var s = j / 6;
+      var h1 = s * (1 - s) * (1 - s) * d;
+      var h2 = -s * s * (1 - s) * d;
+      var m = s * s * (3 - 2 * s);
+      pts.push([pnX(v, p[0] + (q[0] - p[0]) * m + h1 * p[2] + h2 * q[2]), pnY(v, p[1] + (q[1] - p[1]) * m + h1 * p[3] + h2 * q[3])]);
+    }
+  }
+  fgPath(g, pts, { stroke: 'var(--faint)', width: 2 });
+  for (i = 0; i < t.good.length; i++) {
+    fgCircle(g, pnX(v, t.good[i].y[0]), pnY(v, t.good[i].y[1]), 3.6, { fill: 'var(--teal)' });
+  }
+  pnFrame(svg, 0.7, 26, side - 1.4, 350, 'var(--line)');
+  var total = t.good[t.good.length - 1].way;
+  var box = { x: side + 62, y: 40, w: W - side - 74, h: 290 };
+  function sx(w) {
+    return box.x + box.w * w / 66;
+  }
+  function sy(d2) {
+    return box.y + box.h * (1 - fgClamp(Math.log(d2 / 0.01) / Math.log(3000), 0, 1));
+  }
+  pnSay(svg, side + 20, 17, 'The size of the steps', 'var(--ink)', 'start', 14.5);
+  fgAxes(svg, box, sx, sy, { xTicks: [0, 20, 40, 60], yTicks: [0.01, 0.1, 1, 10], yFmt: String, xLabel: 'way along the ray' });
+  var line = [];
+  for (i = 1; i < t.good.length; i++) {
+    line.push([sx(Math.min(66, t.good[i].way - t.good[i].d)), sy(t.good[i].d)]);
+  }
+  fgPath(svg, line, { stroke: 'var(--teal)', width: 1.8 });
+  for (i = 0; i < line.length; i++) {
+    fgCircle(svg, line[i][0], line[i][1], 3, { fill: 'var(--teal)' });
+  }
+  for (i = 0; i < t.bad.length; i++) {
+    var x = sx(Math.min(66, t.bad[i].way));
+    var y = sy(t.bad[i].d);
+    fgLine(svg, x - 4, y - 4, x + 4, y + 4, 'var(--red)', 2.2);
+    fgLine(svg, x - 4, y + 4, x + 4, y - 4, 'var(--red)', 2.2);
+  }
+  var off = Math.abs(rayOut(t, b) - ray.ref) % (2 * Math.PI);
+  off = Math.min(off, 2 * Math.PI - off);
+  document.getElementById('rayRead').innerHTML =
+    a28Row('steps kept / thrown away', (t.good.length - 1) + ' / ' + t.bad.length) +
+    a28Row('looks', String(t.looks)) +
+    a28Row('error of the outgoing direction', t.fell ? 'the ray fell in' : fgSci(off, 1) + ' radians, ' + fgSci(off / 0.00107, 1) + ' pixels');
+}
+
+// ---------------------------------------------------------------- Figure 5: around a rotating hole
+
+var KER = [
+  ['Bogacki–Shampine', 'var(--gold)', [[130, 1.9e-4], [244, 8.4e-5], [412, 1.4e-5], [838, 1.8e-6], [1768, 2.2e-7]], 3, 10, -8],
+  ['RK4', 'var(--blue)', [[208, 4.7e-5], [404, 3.0e-6], [796, 1.9e-7], [1584, 1.3e-8]], 3, 10, 0],
+  ['Dormand–Prince', 'var(--teal)', [[115, 2.0e-3], [163, 1.2e-4], [211, 6.6e-6], [301, 9.3e-7], [439, 1.3e-7], [625, 1.5e-8]], 4, -14, 24]
+];
+
+function kerDraw() {
+  var svg = document.getElementById('kerFig');
+  var W = pnFree(svg, 350);
+  var box = { x: 56, y: 28, w: W - 76, h: 270 };
+  var g = inLogGraph(svg, box, {
+    x0: 100, x1: 2500, y0: 5e-9, y1: 5e-3, xTicks: [100, 200, 500, 1000, 2000], yTicks: [1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3],
+    xLabel: 'looks per ray', yLabel: 'error (radians)'
+  });
+  fgLine(svg, box.x, g.y(1.07e-5), box.x + box.w, g.y(1.07e-5), 'var(--ink)', 1.4, { dash: '6 5' });
+  pnHint(svg, box.x + box.w - 4, g.y(1.07e-5) - 7, 'a hundredth of a pixel', 'end', 'var(--ink)');
+  var i;
+  for (i = 0; i < KER.length; i++) {
+    inLogLine(svg, g, KER[i][2], KER[i][1], { text: KER[i][0], at: KER[i][3], dx: KER[i][4], dy: KER[i][5], anchor: KER[i][4] < 0 ? 'end' : 'start' });
+  }
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('twoBox'), twoDraw);
+  fgOnResize(document.getElementById('fslBox'), fslDraw);
+  fgOnResize(document.getElementById('tryBox'), tryDraw);
+  fgRange('rayT', rayFmtT, rayDraw);
+  fgRange('rayI', rayFmtB, rayDraw);
+  fgButtons(['rayA', 'rayB'], rayPick, 0);
+  fgOnResize(document.getElementById('rayBox'), rayDraw);
+  fgOnResize(document.getElementById('kerBox'), kerDraw);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

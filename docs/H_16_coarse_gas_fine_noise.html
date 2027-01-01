@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H16 — Coarse gas, fine noise — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="H_15_from_flat_to_thick.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H15 — From flat to thick</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_17_the_living_disk_in_unity.html" rel="next">H17 — The living disk in Unity <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Coarse gas, fine noise</h1>
+<p class="sub">The grid knows the large shapes, and noise adds the small puffs. But the noise must travel with the gas. So let the grid carry the places, with two clocks.</p>
+
+<p class="lead">Our clouds have hills and holes now, but up close they look like soap. All the small puffs are missing, because they do not fit into the grid. A finer grid is the expensive answer. The cheap answer is noise: it has details of any size, and it costs the grid nothing. There is only one problem. Gas flows, and noise stands still. In this lesson we teach the noise to swim along. The trick is to turn the question around: we do not move the noise, we remember <b>where the gas came from</b>.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Two clocks</b> (<a href="H_02_two_clocks.html#2">H2</a>): two copies of the noise start again in turn, and each one has the weight 0 when it jumps. The weights are $\sin(\pi a)$, where $a$ goes from 0 to 1.</li>
+<li><b>Where did it come from?</b> (<a href="H_07_moving_paint.html#1">H7</a>): each cell looks back to the place where its gas was one step before, and takes the number from there.</li>
+<li><b>Rings with zero marks</b> (<a href="H_08_turn_the_rings_first.html#2">H8</a>): the large motion has a formula, and the grid only calculates the small rest.</li>
+<li><b>Hills</b> (<a href="H_15_from_flat_to_thick.html#5">H15</a>): density = flat number times bell minus 0.15.</li>
+<li><b>Noise in a cube</b> (<a href="C_07_procedural_noise.html#3">C7</a>): a small 3D texture with puffs, which repeats.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Let every cell of the grid carry the place where its gas was when a clock started, read the noise at that place instead of at the cell, hide the restart of the clock behind a second one, and use this noise to carve the surface of the clouds.
+</div>
+
+<h2 id="1">1. What does not fit into the grid</h2>
+
+<p>At $r = 4.5$, a cell of our gas is $4.5\cdot0.00614 = 0.028$ wide (lesson <a href="H_06_a_grid_that_fits_the_disk.html">H6</a>). A puff needs at least four cells, or it is only a dot. So nothing smaller than 0.11 survives. The disk there has the height $H = 0.27$. So the smallest thing in our gas is nearly half as large as the disk is high!</p>
+<p>For puffs that are four times smaller, we would need a grid with $4\cdot4 = 16$ times as many cells. And noise? It has no smallest size. You can read it anywhere, as finely as you want, and it takes no memory.</p>
+
+<h2 id="2">2. Three ways that do not work</h2>
+
+<ul>
+<li><b>The noise stands still.</b> The clouds slide through it, like people behind a frosted shower door. The eye notices at once.</li>
+<li><b>The noise turns with the rings</b>, as in lesson H2. This is right on the average. But when a whirl carries a cloud outward, the puffs on it stay behind, and they boil up at one side and vanish at the other.</li>
+<li><b>The noise is mixed into the gas</b> and carried by the grid. Then it is in the grid, and small puffs do not fit.</li>
+</ul>
+
+<h2 id="3">3. A name tag</h2>
+
+<p>Imagine that at the time 0, every bit of gas gets a name tag. On it is written where it is right now: "angle 0.21, radius 4.41". Then the gas swims away, and it takes its tag along. Later, you want to know which noise belongs to the gas at some place. You read its tag, and you look up the noise <b>at the place that is written on the tag</b>.</p>
+<p>That's all! The noise itself never moves. But every piece of gas keeps its own puff, wherever it goes.</p>
+<p>And the grid can carry this tag without trouble, because it is smooth: neighbors come from nearly the same place. Only the noise has the fine details, and it is not in the grid.</p>
+
+<p>Here is an example. A clock started 10 units of time ago. Now there is gas at $r = 4.5$ and at the angle 1.000 (in radians). Where did it start?</p>
+<ul>
+<li>Its ring has turned by $\Omega\cdot10 = 0.741$. This has a formula, so we do not need to store it.</li>
+<li>The whirls have pushed it 0.050 along the orbit, and 0.020 outward. This is what the grid stores. (We count both in radians, as in lesson H6: outward, 0.020 means 2% of the radius.)</li>
+</ul>
+<p>So it started at the angle $1.000 - 0.741 - 0.050 = 0.209$, and at the radius $4.5\cdot e^{-0.020} = 4.41$. There we read the noise.</p>
+
+<figure>
+<div class="svgfig" id="tagBox"><svg id="tagFig" role="img" aria-label="The disk from above. A piece of gas starts at the angle 0.209 and radius 4.41 and moves along an arc to the angle 1.000 and radius 4.5. An enlarged view at the end shows the small push of the whirls: 0.050 along and 0.020 outward."></svg></div>
+<figcaption>Figure 1. Left: the gas started at the blue point, and now it is at the orange one. Most of the way is the turning of the ring (gray). Right: the end, enlarged 12 times. The whirls have only added the small rest, and only this rest is stored.</figcaption>
+</figure>
+
+<h2 id="4">4. A small trap</h2>
+
+<p>Our gas was pushed outward by 0.020. So before, it was on a smaller ring, and smaller rings turn faster. We calculated the 0.741 with the ring where it is <b>now</b>. That is a bit too little!</p>
+<p>How much? $\Omega$ falls by 1.5 times the part by which the radius grows. So on the old ring, it was larger by the part $1.5\cdot0.020 = 0.03$. In the time 10, this is $0.03\cdot0.741 = 0.022$ more.</p>
+<p>That is not a small correction. It is as large as the push itself! And it grows with the age of the gas. So in every step, if a whirl pushes the gas outward by $d$, we add</p>
+$$1.5\;\Omega\;d\cdot\text{age}$$
+<p>to the way along the orbit.</p>
+
+<h2 id="5">5. One step</h2>
+
+<p>The grid needs one more texture with four numbers per cell: the way along and the way outward for clock A, and the same for clock B. In each step, every cell does this:</p>
+<ol>
+<li>Look back, as for the gas: where was my gas one step ago? Take the four numbers from there.</li>
+<li>Add the push of this step to all of them, and the correction of section 4.</li>
+<li>If a clock has just started again, write 0 to its two numbers. Everybody gets a new name tag.</li>
+</ol>
+
+<figure>
+<div id="tags" role="img" aria-label="A live picture of the disk from above. A checkerboard shows the places where the gas started. It is pulled into streaks and stirred by whirls, and it starts again with every period."></div>
+<div class="ctl">
+  <label><input id="tagsSwirl" type="checkbox" checked> carried by the whirls, too</label>
+  <label>clocks <select id="tagsTwo"><option value="0">only clock A</option><option value="1">both, blended</option></select></label>
+  <label>period <input id="tagsT" type="range" min="4" max="48" step="2" value="16"> <b id="tagsTOut"></b></label>
+  <button id="tagsRun" type="button">pause</button>
+</div>
+<div class="panel" id="tagsRead"></div>
+<figcaption>Figure 2. Live. Each square shows from which square of the start its gas comes. When the clock starts again, all squares are square. Switch off the whirls to see the difference.</figcaption>
+</figure>
+
+<h2 id="6">6. Does it swim along exactly?</h2>
+
+<p>We can test it. We painted a pattern into the gas itself and let the grid carry it for a whole period, without new gas. And we calculated the same pattern from the name tags. Both pictures should be the same.</p>
+<div class="tablewrap"><table>
+<tr><th>After the time 15</th><th>Mean difference</th></tr>
+<tr><td>Name tags, carried by the whirls</td><td class="num">0.2%</td></tr>
+<tr><td>Only the turning of the rings (lesson H2)</td><td class="num">2.1%</td></tr>
+</table></div>
+<p>The remaining 0.2% are there from the first moment on, so they come from the blending of the cells. The name tags do not drift away from the gas.</p>
+
+<h2 id="7">7. How old may a tag get?</h2>
+
+<p>The old problem stays: the shear pulls every puff into a streak. That is right, real gas does it, too. But at some point the streaks are so thin that you see only flicker. Then it is time for new tags.</p>
+<p>With the period 16, the gas at $r = 2$ turns 0.64 times in one period, and at $r = 4.5$ only 0.19 times. In the middle of its life, when a clock has its full weight, the shear is $1.5\,\Omega\cdot8$:</p>
+<div class="tablewrap"><table>
+<tr><th>$r$</th><td class="num">2</td><td class="num">3</td><td class="num">4.5</td><td class="num">8</td></tr>
+<tr><th>Shear</th><td class="num">3.0</td><td class="num">1.6</td><td class="num">0.9</td><td class="num">0.4</td></tr>
+<tr><th>Length : width of a puff</th><td class="num">11</td><td class="num">4.4</td><td class="num">2.4</td><td class="num">1.5</td></tr>
+</table></div>
+<p>(The ratio is $s^2$ with $s - \frac1s$ = shear, lesson <a href="H_01_how_a_puff_becomes_a_streak.html">H1</a>.) So near the hole there are streaks, and outside there are round puffs. This is exactly what we want.</p>
+
+<h2 id="8">8. Carve the clouds</h2>
+
+<p>Now we have a noise number $n$ for every point in space. On the average it is 0, and mostly it is between −1 and 1. What do we do with it? Not simply add it to the gas! We let it <b>carve</b>:</p>
+$$\text{density} = \max\left(0,\;q\;e^{-\frac{y^2}{2H^2}}\,(1 + 0.4\,n) - 0.15\right).$$
+<p>Look at two places. Deep in the cloud, flat number times bell is 0.9:</p>
+<ul>
+<li>$n = 1$: $0.9\cdot1.4 - 0.15 = 1.11$. $\;n = -1$: $0.9\cdot0.6 - 0.15 = 0.39$. Both are dense. You cannot look in there anyway.</li>
+</ul>
+<p>Near the surface, it is 0.2:</p>
+<ul>
+<li>$n = 1$: $0.2\cdot1.4 - 0.15 = 0.13$, gas. $\;n = -1$: $0.2\cdot0.6 - 0.15 = -0.03$, empty.</li>
+</ul>
+<p>So the noise decides where the surface is. It makes bumps and bites. And there is a gift: far above the surface, $q\,e^{-y^2/2H^2}$ is so small that no $n$ can help. Then we do not even read the noise.</p>
+
+<figure>
+<div id="carve" role="img" aria-label="A cut through a few hills of gas. With noise, their smooth surface becomes bumpy."></div>
+<div class="ctl">
+  <label>strength of the noise <input id="carveS" type="range" min="0" max="1" step="0.05" value="0.4"> <b id="carveSOut"></b></label>
+</div>
+<figcaption>Figure 3. Live. A cut through the disk from $r$ = 3.2 to $r$ = 6.8. Move the slider to 0, and you see the hills of lesson H15.</figcaption>
+</figure>
+
+<p>How large should the puffs be? We put 64 of them around the disk. At the radius $r$, one is $\frac{2\pi r}{64} = 0.098\,r$ long. With $\frac Hr = 0.06$, this is $1.6\,H$. Smaller ones are added on top, with a half, a quarter, and an eighth of the size. In all three directions, we use the same scale: the angle in turns times 64, $\frac{\ln(r/2)}{2\pi}$ times 64, and $\frac{y}{2\pi r}$ times 64. So the puffs are round.</p>
+
+<h2 id="9">9. See it</h2>
+
+<figure>
+<div id="fine" role="img" aria-label="A live picture of the simulated disk with fine puffs that travel with the gas."></div>
+<div class="ctl">
+  <label>noise <select id="fineWay"><option value="2">carried by the grid</option><option value="1">turns with the rings</option><option value="0">stands still</option></select></label>
+  <label>strength <input id="fineS" type="range" min="0" max="1" step="0.05" value="0.4"> <b id="fineSOut"></b></label>
+  <label>puffs around <select id="fineN"><option>32</option><option selected>64</option><option>96</option><option>128</option></select></label>
+  <button id="fineRun" type="button">pause</button>
+</div>
+<figcaption>Figure 4. Live. The gas of lesson H10, with a height and with fine noise. Go close, and compare "carried by the grid" with "stands still".</figcaption>
+</figure>
+
+<p>What does it cost? (RTX 5070, 1080p.)</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>Time</th></tr>
+<tr><td>Carry the name tags, per step</td><td class="num">0.02 ms</td></tr>
+<tr><td>Picture without noise</td><td class="num">3.0 ms</td></tr>
+<tr><td>Picture with noise from a cube of 64 × 64 × 64 numbers</td><td class="num">5.5 ms</td></tr>
+<tr><td>Picture with noise that is calculated at every point</td><td class="num">16 to 25 ms</td></tr>
+</table></div>
+<p>So read the noise from a texture, do not calculate it. And if something has to become cheaper, take the noise first: fewer sizes, or a longer step.</p>
+
+<h2 id="10">10. The code</h2>
+
+<p>The new texture has the same size as the gas, and it uses the same zero marks. Here, simple blending between two neighbors is good enough. Lesson H7 warned you that it blurs. But these numbers are smooth, and they start again after each period, so the blur has no time to do harm.</p>
+<pre><code class="language-hlsl">#define kPlacePeriod 16.0            // how long a name tag lives
+
+Texture2D&lt;float4&gt; g_Places;          // since clock A (xy) and clock B (zw) started:
+RWTexture2D&lt;float4&gt; g_PlacesOut;     // carried along the orbit, carried outward, in radians
+SamplerState sampler_g_Places;       // bilinear, repeat in x, clamp in y
+
+float ClockAge(int k)
+{
+    return frac(g_GasTime / kPlacePeriod + 0.5 * k) * kPlacePeriod;
+}
+
+float4 ReadPlaces(float turns, float row)
+{
+    row = clamp(row, 0.0, kCellsAcross - 1.001);
+    int ring = (int)row;
+    float x = turns + 0.5 / kCellsAround;
+    float2 inner = float2(x - g_Mark[ring], (ring + 0.5) / kCellsAcross);
+    float2 outer = float2(x - g_Mark[ring + 1], (ring + 1.5) / kCellsAcross);
+    return lerp(g_Places.SampleLevel(sampler_g_Places, inner, 0),
+                g_Places.SampleLevel(sampler_g_Places, outer, 0), row - ring);
+}
+
+[numthreads(8, 8, 1)]
+void CarryPlaces(uint3 id : SV_DispatchThreadID)
+{
+    if (id.y &lt; kCellsAcross)
+    {
+        float2 way = g_Whirl[id.xy] * g_GasStep;                     // in cells: along, outward
+        float turns = (id.x - way.x) / kCellsAround + g_Mark[id.y];
+        float4 carried = ReadPlaces(turns, id.y - way.y);
+
+        float2 push = way * kCellSize;                               // in radians
+        float late = 1.5 * Omega(RowRadius(id.y)) * push.y;          // it was on another ring
+        carried.xy += float2(push.x + late * ClockAge(0), push.y);
+        carried.zw += float2(push.x + late * ClockAge(1), push.y);
+        carried.xy *= ClockAge(0) &gt;= g_GasStep;                      // new name tags
+        carried.zw *= ClockAge(1) &gt;= g_GasStep;
+        g_PlacesOut[id.xy] = carried;
+    }
+}</code></pre>
+<p>In the order of lesson H9, <code>CarryPlaces</code> runs right after <code>MoveGas</code>, before the rings turn. And this replaces <code>CloudAt</code> of lesson H15:</p>
+<pre><code class="language-hlsl">#define kPuffsAround 64.0
+#define kPuffsPerCube 8.0
+#define kPuffStrength 0.4
+Texture3D&lt;float&gt; g_PuffTex;
+SamplerState sampler_g_PuffTex;      // trilinear, repeat
+
+// The noise that belongs to the gas at this place: about -1 to 1, 0 on the average.
+float Puffs(float3 pos)
+{
+    float r = length(pos.xz);
+    float turns = (atan2(pos.z, pos.x) - Omega(r) * g_SinceStep) / (2.0 * PI);
+    float around = log(r / 2.0) / (2.0 * PI);                        // outward, in turns as well
+    float4 carried = ReadPlaces(turns, log(r / 2.0) / kCellSize - 0.5) / (2.0 * PI);
+    float sum = 0.0;
+    for (int k = 0; k &lt; 2; k++)
+    {
+        float age = ClockAge(k);
+        float2 push = k == 0 ? carried.xy : carried.zw;
+        float3 start = float3(turns - Omega(r) * age / (2.0 * PI) - push.x, around - push.y,
+                              pos.y / (2.0 * PI * r));
+        float life = 2.0 * floor(g_GasTime / kPlacePeriod + 0.5 * k) + k;
+        float3 shift = frac(life * float3(0.618034, 0.754878, 0.569840));
+        float3 coord = start * kPuffsAround / kPuffsPerCube;
+        float n = g_PuffTex.SampleLevel(sampler_g_PuffTex, coord + shift, 0)
+                + 0.4 * g_PuffTex.SampleLevel(sampler_g_PuffTex, 4.0 * coord + shift.yzx, 0);
+        sum += sin(PI * age / kPlacePeriod) * n;
+    }
+    return sum;
+}
+
+// x: how dense the gas is, y: how bright it glows.
+float2 CloudAt(float3 pos)
+{
+    float r = length(pos.xz);
+    float height = pos.y / (kThickness * r);
+    float gas = ReadGas(pos.xz);
+    float hill = gas * exp(-0.5 * height * height);
+    if (hill * (1.0 + 2.5 * kPuffStrength) &lt; kCloudCut)
+    {
+        return 0.0;                                                  // no noise can help here
+    }
+    float n = Puffs(pos);
+    float density = max(0.0, hill * (1.0 + kPuffStrength * n) - kCloudCut);
+    return float2(density, (0.08 + 0.92 * gas) * max(0.3, 1.0 + 0.12 * n));
+}</code></pre>
+<p><code>g_PuffTex</code> is any 3D noise that repeats, with an average of 0. If yours has puffs with eight along each side, use 8 for <code>kPuffsPerCube</code>. The line with <code>shift</code> gives each round of each clock another piece of the cube. Without it, the same puffs would come back every 16 units of time.</p>
+
+<h2 id="11">11. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>Gas is now at r = 2 and at the angle 3.00. The clock is 6 old, and the grid says: 0.10 along, −0.05 outward. Where did it start?</summary>
+<p><b>Answer:</b> at the angle 1.40 and at $r = 2.10$.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): take away the turning of the ring and the two stored numbers.</p>
+<p><b>Step 1.</b> The ring has turned by $0.25\cdot6 = 1.50$. So the angle was $3.00 - 1.50 - 0.10 = 1.40$.</p>
+<p><b>Step 2.</b> The radius was $2\cdot e^{0.05} = 2.10$.</p>
+<p><b>Look:</b> the minus sign means that it was pushed inward. So it came from farther out.</p>
+</details>
+
+<details class="worked"><summary>At r = 2, a whirl pushes the gas outward by 0.01 in one step. Clock A is 2 old, clock B is 10 old. What is added to the way along the orbit?</summary>
+<p><b>Answer:</b> 0.0075 for A, and 0.0375 for B.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>): $1.5\,\Omega\,d\cdot\text{age}$.</p>
+<p><b>Step 1.</b> $1.5\cdot0.25\cdot0.01 = 0.00375$.</p>
+<p><b>Step 2.</b> Times 2 is 0.0075, and times 10 is 0.0375.</p>
+<p><b>Look:</b> for the older clock, the correction is almost four times as large as the push itself.</p>
+</details>
+
+<details class="worked"><summary>Flat number times bell is 0.1, and the strength of the noise is 0.4. Which n is needed to have gas there?</summary>
+<p><b>Answer:</b> more than 1.25.</p>
+<p><b>The rule</b> (<a href="#8">section 8</a>): $0.1\cdot(1 + 0.4\,n)$ must be larger than 0.15.</p>
+<p><b>Step.</b> $1 + 0.4\,n > 1.5$, so $n > 1.25$.</p>
+<p><b>Look:</b> this happens, but not often. So here you see a few single wisps above the cloud.</p>
+</details>
+
+<h2 id="12">12. Takeaways</h2>
+<ul>
+<li>A grid cannot hold things that are smaller than about four cells. Noise can.</li>
+<li>Do not move the noise. Let the gas carry a name tag with the place where it started, and read the noise there.</li>
+<li>Store only the part that the whirls add. The turning of the rings has a formula.</li>
+<li>Gas that is pushed outward was on a faster ring before: add $1.5\,\Omega\,d\cdot\text{age}$.</li>
+<li>Two clocks give new tags in turn, so the streaks never become too thin.</li>
+<li>Use the noise to carve the surface. Inside and far outside, it is not needed.</li>
+</ul>
+
+<p class="small">References: N. Max and B. Becker, "Flow visualization using moving textures", <i>Proceedings of the ICASE/LaRC Symposium on Visualizing Time-Varying Data</i> (1995). F. Neyret, "Advected textures", <i>ACM SIGGRAPH / Eurographics Symposium on Computer Animation</i>, 147 (2003). T. Kim, N. Thürey, D. James and M. Gross, "Wavelet turbulence for fluid simulation", <i>ACM Transactions on Graphics</i> <b>27</b>(3), 50 (2008).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="H_15_from_flat_to_thick.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H15 — From flat to thick</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_17_the_living_disk_in_unity.html" rel="next">H17 — The living disk in Unity <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/computeview.js"></script>
+<script src="assets/gas.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: a name tag
+
+function tagArc(v, r, a0, a1) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 80; i++) {
+    var a = a0 + (a1 - a0) * i / 80;
+    pts.push([pnX(v, r * Math.cos(a)), pnY(v, r * Math.sin(a))]);
+  }
+  return pts;
+}
+
+function tagDraw() {
+  var svg = document.getElementById('tagFig');
+  var W = pnFree(svg, 372);
+  var v = pnOwn(66, 320, 62);
+  var k;
+  pnSay(svg, 0, 17, 'From above', 'var(--ink)', 'start', 14.5);
+  var g = pnClip(svg, 'tagClip', 0, 28, 380, 344);
+  for (k = 2; k <= 5; k++) {
+    fgCircle(g, v.ox, v.oy, k * v.unit, { fill: 'none', stroke: 'var(--line)', width: 1.2 });
+  }
+  pnHole(g, v, 1);
+  fgLine(g, v.ox, v.oy, v.ox + 5 * v.unit, v.oy, 'var(--muted)', 1, { dash: '4 4' });
+  var way = tagArc(v, 4.455, 0.209, 1);
+  fgPath(g, way, { stroke: 'var(--muted)', width: 3, fill: 'none' });
+  fgArrow(g, way[38][0], way[38][1], way[44][0], way[44][1], 'var(--muted)', 3, 13);
+  var start = [pnX(v, 4.41 * Math.cos(0.209)), pnY(v, 4.41 * Math.sin(0.209))];
+  var end = [pnX(v, 4.5 * Math.cos(1)), pnY(v, 4.5 * Math.sin(1))];
+  fgCircle(svg, start[0], start[1], 7, { fill: 'var(--blue)', stroke: 'var(--card)', width: 1.5 });
+  fgCircle(svg, end[0], end[1], 7, { fill: 'var(--orange)', stroke: 'var(--card)', width: 1.5 });
+  pnSay(svg, start[0] - 12, start[1] + 26, 'start: 0.209', 'var(--blue)', 'end', 13.5);
+  pnSay(svg, end[0] - 14, end[1] - 8, 'now: 1.000', 'var(--orange)', 'end', 13.5);
+  pnSay(svg, way[40][0] - 16, way[40][1] + 14, 'the ring: 0.741', 'var(--muted)', 'end', 13.5);
+
+  // The end, enlarged: along to the upper left, outward to the upper right, as in the picture on the left.
+  var x0 = W - 372;
+  pnSay(svg, x0, 17, 'The end, 12 times as large', 'var(--ink)', 'start', 14.5);
+  pnFrame(svg, x0, 32, 372, 332, 'var(--muted)', 1);
+  var b = pnOwn(x0 + 222, 250, 62 * 12 * 4.5);
+  var along = [-Math.sin(1), Math.cos(1)];
+  var out = [Math.cos(1), Math.sin(1)];
+  function at(d, o) {
+    return [pnX(b, d * along[0] + o * out[0]), pnY(b, d * along[1] + o * out[1])];
+  }
+  var p = at(0, 0);
+  var q = at(0.05, 0);
+  var e = at(0.05, 0.02);
+  var c = pnClip(svg, 'tagZoom', x0, 32, 372, 332);
+  var back = at(-0.06, 0);
+  fgLine(c, back[0], back[1], p[0], p[1], 'var(--muted)', 4);
+  var r0 = at(0.12, 0);
+  fgLine(c, p[0], p[1], r0[0], r0[1], 'var(--line)', 1.4);
+  fgArrow(c, p[0], p[1], q[0], q[1], 'var(--green)', 3.2, 13);
+  fgArrow(c, q[0], q[1], e[0], e[1], 'var(--green)', 3.2, 13);
+  fgCircle(c, p[0], p[1], 6, { fill: 'var(--muted)' });
+  fgCircle(c, e[0], e[1], 8, { fill: 'var(--orange)', stroke: 'var(--card)', width: 1.5 });
+  pnSay(c, (p[0] + q[0]) / 2 - 12, (p[1] + q[1]) / 2 + 22, 'along: 0.050', 'var(--green)', 'end', 13.5);
+  pnSay(c, e[0] + 8, e[1] + 34, 'outward: 0.020', 'var(--green)', 'start', 13.5);
+  pnSay(c, p[0] - 12, p[1] + 30, 'here the ring ends', 'var(--muted)', 'end', 13.5);
+  pnSay(c, e[0], e[1] - 16, 'now', 'var(--orange)', 'middle', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 2: the tags, live
+
+var tags = { r: null };
+
+var TAGS_PICTURE = [
+  'fn gasAt(r: f32, phi: f32) -> f32 {',
+  '  return 0.0;',
+  '}',
+  'fn square(angle: f32, outward: f32) -> f32 {',
+  '  let c = vec2i(floor(vec2f(angle, outward) / TURN * 40.0));',
+  '  return f32((c.x + c.y) & 1);',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  var sum = 0.0;',
+  '  for (var i = 0; i < 4; i++) {',
+  '    let shift = (vec2f(f32(i & 1), f32(i >> 1)) - 0.5) / vec2f(u.resX, u.resY);',
+  '    let p = (ndc + shift) * vec2f(u.aspect, 1.0) * 10.2;',
+  '    let r = length(p);',
+  '    if (r < R_IN || r > R_OUT) {',
+  '      continue;',
+  '    }',
+  '    let phi = atan2(p.y, p.x);',
+  '    var a = startPlaces(r, phi);',
+  '    if (u.swirl < 0.5) {',
+  '      a = vec4f(phi - omega(r) * clockAge(0.0), log(r / R_IN), phi - omega(r) * clockAge(1.0), log(r / R_IN));',
+  '    }',
+  '    var v = square(a.x, a.y);',
+  '    if (u.two > 0.5) {',
+  '      let w = vec2f(clockWeight(0.0), clockWeight(1.0));',
+  '      v = 0.5 + 0.7 * dot(w, vec2f(v, square(a.z, a.w)) - 0.5);',
+  '    }',
+  '    sum += 0.25 * (0.16 + 0.78 * v);',
+  '  }',
+  '  let p = ndc * vec2f(u.aspect, 1.0) * 10.2;',
+  '  let warm = clamp(1.0 - length(p) / 11.0, 0.0, 1.0);',
+  '  return sum * mix(vec3f(0.78, 0.86, 1.0), vec3f(1.0, 0.76, 0.42), warm);',
+  '}',
+  ''
+].join('\n');
+
+function tagsBegin() {
+  tags.r.begin();
+  tags.r.requestDraw();
+}
+
+function tagsPeriod(v) {
+  tags.r.v.period = v;
+  tagsBegin();
+}
+
+function tagsSwirl() {
+  tags.r.v.swirl = document.getElementById('tagsSwirl').checked ? 1 : 0;
+  tags.r.requestDraw();
+}
+
+function tagsTwo() {
+  tags.r.v.two = parseFloat(document.getElementById('tagsTwo').value);
+  tags.r.requestDraw();
+}
+
+function tagsShow() {
+  var v = tags.r.v;
+  var a = v.clock / v.period;
+  var b = a + 0.5;
+  a -= Math.floor(a);
+  b -= Math.floor(b);
+  document.getElementById('tagsRead').innerHTML = gasRow('clock A: age', (a * v.period).toFixed(1)) +
+    gasRow('clock B: age', (b * v.period).toFixed(1)) +
+    gasRow('weight of A', Math.sin(Math.PI * a).toFixed(2)) +
+    gasRow('weight of B', Math.sin(Math.PI * b).toFixed(2));
+}
+
+function fmtWhole(v) {
+  return v.toFixed(0);
+}
+
+function tagsInit() {
+  tags.r = new GasDisk(document.getElementById('tags'), {
+    fluid: true, carry: true, tone: 0, key: false, code: TAGS_PICTURE, uniforms: ['swirl', 'two'], values: { stir: 0.05, swirl: 1, two: 0, period: 16 }
+  });
+  document.getElementById('tagsSwirl').addEventListener('change', tagsSwirl);
+  document.getElementById('tagsTwo').addEventListener('change', tagsTwo);
+  fgRange('tagsT', fmtWhole, tagsPeriod);
+  gasPause('tagsRun', tags.r);
+  setInterval(tagsShow, 100);
+}
+
+// ---------------------------------------------------------------- Figure 3: carving, a cut
+
+var carve = { r: null };
+
+var CARVE_PICTURE = [
+  'fn gasAt(r: f32, phi: f32) -> f32 {',
+  '  return 0.0;',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  let r = 5.0 + 1.8 * ndc.x;',
+  '  let y = 1.8 * ndc.y / u.aspect;',
+  '  let q = max(0.03, 0.55 + 0.42 * sin(5.1 * r + 0.9) + 0.2 * sin(11.0 * r));',
+  '  let z = y / (0.06 * r);',
+  '  let hill = q * exp(-0.5 * z * z);',
+  '  let n = 1.6 * ringClouds(log(r / 2.0) / TURN, y / (TURN * r) + 0.37, 64, 5);',
+  '  let d = max(0.0, hill * (1.0 + u.strength * n) - 0.15);',
+  '  var c = mix(vec3f(0.02, 0.025, 0.05), vec3f(1.0, 0.62, 0.25), 1.0 - exp(-3.5 * d));',
+  '  if (abs(ndc.y) < 1.2 / u.resY && fract(px.x / 12.0) < 0.5) {',
+  '    c = vec3f(0.5);',
+  '  }',
+  '  return c;',
+  '}',
+  ''
+].join('\n');
+
+function carveStrength(v) {
+  carve.r.v.strength = v;
+  carve.r.requestDraw();
+}
+
+function fmtTwo(v) {
+  return v.toFixed(2);
+}
+
+function carveInit() {
+  carve.r = new FragView(document.getElementById('carve'), {
+    aspect: 2.5, uniforms: ['clock', 'bent', 'thick', 'falloff', 'strength'], values: { clock: 0, bent: 0, thick: 6, falloff: 1.5, strength: 0.4 },
+    code: GAS_LIB + CARVE_PICTURE, tone: 0, key: false
+  });
+  fgRange('carveS', fmtTwo, carveStrength);
+}
+
+// ---------------------------------------------------------------- Figure 4: the disk, live
+
+var fine = { r: null };
+
+var FINE_PICTURE = [
+  'fn cloudTop() -> f32 {',
+  '  return 2.5;',
+  '}',
+  'fn puffs(r: f32, phi: f32, y: f32) -> f32 {',
+  '  let s = log(r / R_IN);',
+  '  var place = vec4f(phi, s, phi, s);',
+  '  if (u.way > 1.5) {',
+  '    place = startPlaces(r, phi);',
+  '  } else if (u.way > 0.5) {',
+  '    place = vec4f(phi - omega(r) * clockAge(0.0), s, phi - omega(r) * clockAge(1.0), s);',
+  '  }',
+  '  var sum = 0.0;',
+  '  for (var m = 0; m < 2; m++) {',
+  '    let a = select(place.xy, place.zw, m == 1);',
+  '    let p = vec3f(fract(a.x / TURN + 1.0), a.y / TURN, y / r / TURN) * u.around / 8.0;',
+  '    let life = select(f32(m) * 7.0, clockRound(f32(m)), u.way > 0.5);',
+  '    let shift = fract(life * vec3f(0.618034, 0.754878, 0.569840));',
+  '    sum += clockWeight(f32(m)) * (puffAt(p + shift) + 0.4 * puffAt(4.0 * p + shift.yzx));',
+  '  }',
+  '  return sum;',
+  '}',
+  'fn cloudAt(r: f32, phi: f32, y: f32, h: f32) -> vec2f {',
+  '  let z = y / h;',
+  '  let q = gridFast(r, phi);',
+  '  let hill = q * exp(-0.5 * z * z);',
+  '  if (hill * (1.0 + 2.5 * u.strength) < 0.15) {',
+  '    return vec2f(0.0);',
+  '  }',
+  '  let n = puffs(r, phi, y);',
+  '  return vec2f(max(0.0, hill * (1.0 + u.strength * n) - 0.15), (0.08 + 0.92 * q) * max(0.3, 1.0 + 0.3 * u.strength * n));',
+  '}',
+  'fn gasAt(r: f32, phi: f32) -> f32 {',
+  '  return 0.0;',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  return gasCloud(ndc, px);',
+  '}',
+  ''
+].join('\n');
+
+function fineWay() {
+  fine.r.v.way = parseFloat(document.getElementById('fineWay').value);
+  fine.r.requestDraw();
+}
+
+function fineAround() {
+  fine.r.v.around = parseFloat(document.getElementById('fineN').value);
+  fine.r.requestDraw();
+}
+
+function fineStrength(v) {
+  fine.r.v.strength = v;
+  fine.r.requestDraw();
+}
+
+function fineInit() {
+  fine.r = new GasDisk(document.getElementById('fine'), {
+    fluid: true, carry: true, code: GAS_CLOUD + FINE_PICTURE, fresh: GAS_FRESH, uniforms: ['way', 'ratio', 'stride', 'strength', 'around'],
+    values: { way: 2, ratio: 0.06, stride: 0.25, stir: 0.05, strength: 0.4, around: 64 }, camera: { yaw: 0.3, pitch: 0.25, dist: 13, fov: 50 }
+  });
+  document.getElementById('fineWay').addEventListener('change', fineWay);
+  document.getElementById('fineN').addEventListener('change', fineAround);
+  fgRange('fineS', fmtTwo, fineStrength);
+  gasPause('fineRun', fine.r);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('tagBox'), tagDraw);
+  tagsInit();
+  carveInit();
+  fineInit();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A21 — Where is it zero? Halving and Newton — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_20_floating_point.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A20 — Floating-point numbers on the GPU</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_22_integrals_by_computer.html" rel="next">A22 — Integrals by computer <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Where is it zero? Halving and Newton</h1>
+<p class="sub">Many questions have no formula for the answer. How close does this ray come? In which direction do I see that planet? A program can still answer them: it guesses, looks how wrong it was, and guesses better. This lesson shows the two best ways to guess.</p>
+
+<p class="lead">You want to hang up a picture at the right height. Nobody calculates this. You hold it up, somebody says "too high", you move it down, "a bit too low", and after a few rounds it is right. A computer can do the same, and it is very good at it. There are two ways. The careful one only listens to "too high" and "too low". The bold one also listens to <b>how much</b>, and it is done in five rounds. But sometimes it jumps out of the window. At the end we put the two together.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Slope</b> (<a href="A_01_vectors_and_derivatives.html#4">A1</a>): $f'$ tells how fast $f$ changes. The slope of $r^3$ is $3r^2$, the slope of $9r$ is 9, and the slope of a fixed number is 0. A line through two points of a curve is called a secant.</li>
+<li><b>Prediction</b> (<a href="A_01_vectors_and_derivatives.html#6">A1</a>): a little farther on, at $r + \Delta$, the value is about $f + f'\Delta$. The first part that we leave out is $\frac12f''\Delta^2$.</li>
+<li><b>A ray on its hill</b> (<a href="A_15_symmetries_conserved.html#5">A15</a>): light with the impact parameter $b$ turns back where the hill $\frac{1}{r^2} - \frac{1}{r^3}$ has the height $\frac{1}{b^2}$. If $b$ is less than 2.598, it never turns back and falls in. (Lengths are in units of $r_s$.)</li>
+<li><b>Three solutions</b> (<a href="A_17_complex_numbers.html#closest">A17</a>): this equation has three solutions. At $b = 2.598$ two of them meet.</li>
+<li><b>One sheet for each ray</b> (<a href="A_19_light_in_one_plane.html#3">A19</a>): a ray stays in one plane, and there $u = \frac1r$ obeys $u'' = \frac32u^2 - u$. $u = 0$ means infinitely far away.</li>
+<li><b>32 bits</b> (<a href="A_20_floating_point.html#2">A20</a>): a shader keeps about 7 digits of a number.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Write the question as $f(x) = 0$; if $f$ has different signs at two places, cutting the interval in half again and again always finds the zero, with 10 rounds for 3 digits, while Newton's step $x - \frac{f}{f'}$ doubles the number of right digits in each round but can get lost where the curve is flat, so a good program uses Newton's step only as long as it stays inside the interval.
+</div>
+
+<h2 id="1">1. Guess my number</h2>
+
+<p>I think of a number between 1 and 1000. You may ask questions, and I only answer yes or no. What do you ask?</p>
+<p>"Is it 1? Is it 2?" can take a thousand questions. A better one is: "Is it bigger than 500?" Whatever I say, <b>half of the numbers are gone</b>. Then you take the middle of the rest, and so on. Say my number is 700:</p>
+<div class="tablewrap"><table>
+<tr><th>Question</th><th>Answer</th><th>It is between</th><th>Numbers left</th></tr>
+<tr><td>bigger than 500?</td><td>yes</td><td>501 and 1000</td><td>500</td></tr>
+<tr><td>bigger than 750?</td><td>no</td><td>501 and 750</td><td>250</td></tr>
+<tr><td>bigger than 625?</td><td>yes</td><td>626 and 750</td><td>125</td></tr>
+<tr><td>bigger than 688?</td><td>yes</td><td>689 and 750</td><td>62</td></tr>
+<tr><td>bigger than 719?</td><td>no</td><td>689 and 719</td><td>31</td></tr>
+<tr><td>bigger than 704?</td><td>no</td><td>689 and 704</td><td>16</td></tr>
+</table></div>
+<p>After this it goes 8, 4, 2, 1. So <b>ten questions</b> are enough, for any number. The reason is $2^{10} = 1024$: ten halvings make a thousand numbers into one.</p>
+
+<figure>
+<div class="svgfig" id="gueBox"><svg id="gueFig" role="img" aria-label="Eleven bars. The first one covers all numbers from 1 to 1000. Each next bar is half as long and still contains 700."></svg></div>
+<figcaption>Figure 1. The numbers that are left after each question, to scale. The dashed line is 700. Every bar is half as long as the one before.</figcaption>
+</figure>
+
+<h2 id="2">2. Halving: where does the ray turn back?</h2>
+
+<p>Now a real question. A ray of light has the impact parameter $b = 3$. How close does it come to the black hole? By lesson A15 it turns back where</p>
+$$\frac{1}{r^2} - \frac{1}{r^3} = \frac19.$$
+<p>First we make it nicer. Multiply everything by $9r^3$:</p>
+$$9r - 9 = r^3.$$
+<p>Then bring everything to one side and give it a name:</p>
+<div class="eqbox">
+$$f(r) = r^3 - 9r + 9, \qquad\text{and we look for } f(r) = 0.$$
+</div>
+<p>You can do this with every equation. "Left side = right side" is the same as "left side − right side = 0". So every question of this kind becomes: <b>where is it zero?</b> Such a place is called a <b>zero</b> of $f$. (Many books say "root".)</p>
+<p>Try two places:</p>
+<ol>
+<li>$f(2) = 8 - 18 + 9 = -1$. Negative.</li>
+<li>$f(3) = 27 - 27 + 9 = 9$. Positive.</li>
+</ol>
+<p>The curve of $f$ has no jumps. It is below zero at 2 and above zero at 3, so it must go through zero <b>somewhere between 2 and 3</b>. Now play the game of section 1. Look at the middle. If $f$ is positive there, the zero is to the left. If it is negative, the zero is to the right.</p>
+<div class="tablewrap"><table>
+<tr><th>Round</th><th>Middle $r$</th><th>$f(r)$</th><th>The zero is between</th><th>Width</th></tr>
+<tr><td>1</td><td>2.5</td><td>+2.125</td><td>2 and 2.5</td><td>0.5</td></tr>
+<tr><td>2</td><td>2.25</td><td>+0.141</td><td>2 and 2.25</td><td>0.25</td></tr>
+<tr><td>3</td><td>2.125</td><td>−0.529</td><td>2.125 and 2.25</td><td>0.125</td></tr>
+<tr><td>4</td><td>2.1875</td><td>−0.220</td><td>2.1875 and 2.25</td><td>0.0625</td></tr>
+<tr><td>5</td><td>2.21875</td><td>−0.046</td><td>2.21875 and 2.25</td><td>0.03125</td></tr>
+</table></div>
+<p>So the ray comes as close as about 2.23. (The exact value is 2.226682. This is the 2.23 of lesson A15.) Ten rounds give three more digits, like in the game, because $2^{10}$ is about 1000. After 24 rounds the width is 0.00000006, and a 32-bit number cannot do better.</p>
+
+<figure>
+<div class="svgfig" id="halBox"><svg id="halFig" role="img" aria-label="Left: the curve f from r = 1 to 3 with the middles of the five rounds. It is negative between 1.18 and 2.23. Right: the interval after each round, always half as long, always containing 2.2267."></svg></div>
+<figcaption>Figure 2. Left: the curve of $f$ with the five middles (orange). Where the curve is below zero, the hill is higher than the level of the ray, and light with $b = 3$ cannot be there. Right: the interval after each round. The dashed line is the zero.</figcaption>
+</figure>
+
+<p>This method is called <b>halving</b>, or <b>bisection</b> in books. It has two great strengths:</p>
+<ul>
+<li><b>It cannot fail.</b> Once you have two places with different signs, the zero is trapped.</li>
+<li><b>It needs only a yes or a no.</b> "Is this point inside the cloud?" or "Does this ray fall into the hole?" is enough. You do not need any formula.</li>
+</ul>
+<p>But you must find the two places first. Look at $f(1) = 1 - 9 + 9 = 1$ and $f(3) = 9$. Both are positive, and you could think that there is nothing in between. In fact there are <b>two</b> zeros, at 1.185 and at 2.227, as you see in figure 2. Two places with the same sign tell you nothing.</p>
+
+<h2 id="3">3. Newton: follow the slope</h2>
+
+<p>Halving throws something away. At 2.25 the value was 0.141, almost zero. At 2.5 it was 2.125. Halving looks only at the sign, and to it both are just "positive". But the first value says: "you are nearly there!"</p>
+<p>How near? For this we need the slope. Stand at $r = 3$. There $f = 9$, and the slope is</p>
+$$f'(r) = 3r^2 - 9, \qquad f'(3) = 27 - 9 = 18.$$
+<p>So the curve goes down by 18 for each unit to the left. We are 9 above zero. If the curve were a straight line, how far would we have to go? $\frac{9}{18} = 0.5$. So go to $3 - 0.5 = 2.5$.</p>
+<p>The curve is not a straight line, so we do not land exactly on the zero. But we are closer, and we simply do it again. At 2.5 we have $f = 2.125$ and the slope $3\cdot6.25 - 9 = 9.75$. The step is $\frac{2.125}{9.75} = 0.218$, and we land at 2.282. In letters:</p>
+<div class="eqbox">
+$$r_{\text{new}} = r - \frac{f(r)}{f'(r)}.$$
+</div>
+<p>This is <b>Newton's method</b>. It is the prediction of lesson A1, turned around. There we asked: what is $f + f'\Delta$ after a step $\Delta$? Here we ask: for which $\Delta$ is it zero? The answer is $\Delta = -\frac{f}{f'}$.</p>
+<div class="tablewrap"><table>
+<tr><th>Round</th><th>$r$</th><th>$f(r)$</th><th>Slope $f'(r)$</th><th>Step $f/f'$</th></tr>
+<tr><td>1</td><td>3</td><td>9</td><td>18</td><td>0.5</td></tr>
+<tr><td>2</td><td>2.5</td><td>2.125</td><td>9.75</td><td>0.2179</td></tr>
+<tr><td>3</td><td>2.2821</td><td>0.3459</td><td>6.623</td><td>0.0522</td></tr>
+<tr><td>4</td><td>2.229825</td><td>0.01853</td><td>5.916</td><td>0.003132</td></tr>
+<tr><td>5</td><td>2.226693</td><td>0.0000656</td><td>5.874</td><td>0.0000112</td></tr>
+<tr><td></td><td><b>2.226682</b></td><td></td><td></td><td></td></tr>
+</table></div>
+<p>Five rounds, and all seven digits are right.</p>
+
+<figure>
+<div class="svgfig" id="newBox"><svg id="newFig" role="img" aria-label="Three graphs of the same curve, each more enlarged. In each one, the tangent at the current place is followed down to the axis: from 3 to 2.5, from 2.5 to 2.282, from 2.282 to 2.230."></svg></div>
+<figcaption>Figure 3. The first three rounds. Go up to the curve (dashed), then slide down along the tangent (orange) to the axis. Each picture is enlarged more than the one before. In the last one, the tangent and the curve are already hard to tell apart.</figcaption>
+</figure>
+
+<h3 id="root">A square root with four operations</h3>
+<p>What is $\sqrt2$? It is the zero of $f(x) = x^2 - 2$, whose slope is $2x$. Put both into Newton's rule:</p>
+$$x_{\text{new}} = x - \frac{x^2 - 2}{2x} = x - \frac x2 + \frac1x = \frac12\left(x + \frac2x\right).$$
+<p>This is the average of $x$ and $\frac2x$. Start at 1:</p>
+<ol>
+<li>$\frac12\left(1 + \frac21\right) = 1.5$</li>
+<li>$\frac12\left(1.5 + \frac{2}{1.5}\right) = \frac12\,(1.5 + 1.33333) = 1.41667$</li>
+<li>$\frac12\left(1.41667 + \frac{2}{1.41667}\right) = \frac12\,(1.41667 + 1.41176) = 1.414216$</li>
+</ol>
+<p>The true value is 1.414214. You can also see it as a picture. Draw a rectangle with the area 2. One side is $x$, so the other one is $\frac2x$. It is too long and too flat. Take the average of the two sides as the new side, and keep the area. Each time the rectangle is closer to a square, and the side of a square with the area 2 is $\sqrt2$. Heron of Alexandria described this rule almost 2000 years ago, long before anybody knew what a slope is.</p>
+
+<figure>
+<div class="svgfig" id="recBox"><svg id="recFig" role="img" aria-label="Three rectangles with the area 2: 1 by 2, 1.5 by 1.333, and 1.417 by 1.412, which is almost a square."></svg></div>
+<figcaption>Figure 4. Three rectangles, all with the area 2. The side on the left is $x$. In the third one, the two sides differ by less than half a percent.</figcaption>
+</figure>
+
+<h2 id="4">4. Why is it so fast?</h2>
+
+<p>How far are we from the zero after each round? For Newton, count from the start at 3. For halving, take the width of the interval:</p>
+<div class="tablewrap"><table>
+<tr><th>After round</th><th>Halving</th><th>Newton</th></tr>
+<tr><td>0</td><td>1</td><td>0.77</td></tr>
+<tr><td>1</td><td>0.5</td><td>0.27</td></tr>
+<tr><td>2</td><td>0.25</td><td>0.055</td></tr>
+<tr><td>3</td><td>0.125</td><td>0.0031</td></tr>
+<tr><td>4</td><td>0.0625</td><td>0.000011</td></tr>
+<tr><td>5</td><td>0.03125</td><td>0.00000000014</td></tr>
+</table></div>
+<p>Count the zeros behind the point in the last column: 1, 2, 4, 9. <b>The number of right digits doubles in every round.</b> Where does this come from? From the part that we left out. Call the distance to the zero $e$. The exact prediction for the value at the zero is</p>
+$$0 = f - f'e + \tfrac12f''e^2 - \dots$$
+<p>Newton drops the third part. This is a mistake of $\frac12f''e^2$ in the height, and because the curve has the slope $f'$, it is a mistake of</p>
+<div class="eqbox">
+$$e_{\text{new}} \approx \frac{f''}{2f'}\;e^2$$
+</div>
+<p>in the place. So the new error is the old one <b>squared</b>, times a number. Here $f'' = 6r$. At our zero this is 13.36, and the slope is 5.874. So the number is $\frac{13.36}{2\cdot5.874} = 1.137$. Check it with round 4:</p>
+$$1.137\cdot0.00314^2 = 1.137\cdot0.00000986 = 0.0000112.$$
+<p>This is the value in the table. And if you square something small, it gets <b>very</b> small.</p>
+
+<figure>
+<div class="svgfig" id="errBox"><svg id="errFig" role="img" aria-label="The distance from the zero after each round on a logarithmic scale. Halving is a straight line that falls slowly. Newton falls faster and faster and is below the limit of 32 bits after five rounds."></svg></div>
+<figcaption>Figure 5. The table. Each line of the paper is 100 times less than the one above. Halving goes down evenly. Newton goes down faster and faster. Below the dashed line, a 32-bit number cannot show the difference.</figcaption>
+</figure>
+
+<h2 id="5">5. When Newton gets lost</h2>
+
+<p>All this was with a start at 3. Now start at 1.75, which is closer to the zero:</p>
+<ol>
+<li>$f(1.75) = 5.359 - 15.75 + 9 = -1.391$</li>
+<li>$f'(1.75) = 3\cdot3.0625 - 9 = 0.1875$. The curve is almost flat here.</li>
+<li>The step: $\frac{-1.391}{0.1875} = -7.42$. So we land at $1.75 + 7.42 = \mathbf{9.17}$.</li>
+</ol>
+<p>That was far too much. From 9.17 Newton does come back, but it takes eight more rounds. And now start a tiny bit farther to the left, at 1.7. The slope is $3\cdot2.89 - 9 = -0.33$. Now it is negative! So the step goes to the other side:</p>
+$$1.7 - \frac{-1.387}{-0.33} = 1.7 - 4.20 = -2.50.$$
+<p>A distance of −2.5 makes no sense, but the method does not know this. It goes on and arrives at −3.411. This is a correct zero of $f$, the third solution of lesson A17. It is only not the one we wanted.</p>
+
+<figure>
+<div class="svgfig" id="losBox"><svg id="losFig" role="img" aria-label="Left: the tangent at 1.75 is almost flat and reaches the axis only at 9.17. Right: the tangent at 1.7 leans the other way and reaches the axis at minus 2.5."></svg></div>
+<figcaption>Figure 6. Two starts, only 0.05 apart. Left: from 1.75 the flat tangent leads to 9.17. Right: from 1.7 it leads to −2.50. In between, at $\sqrt3 = 1.732$, the tangent is level and never reaches the axis.</figcaption>
+</figure>
+
+<figure>
+<div class="svgfig" id="staBox"><svg id="staFig" role="img" aria-label="The curve f with a start that can be dragged along the axis, and the steps of Newton's method from there. A strip below shows for every start which zero it leads to."></svg></div>
+<div class="ctl">
+  <span class="ctl-l">start at</span>
+  <button id="staE0" type="button">3</button>
+  <button id="staE1" type="button">1.75</button>
+  <button id="staE2" type="button">1.7</button>
+  <button id="staE3" type="button">1</button>
+</div>
+<div class="panel" id="staRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--blue)"></i> leads to −3.411</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> leads to 1.185</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> leads to 2.227</span>
+</div>
+<figcaption>Figure 7. Drag the orange start along the axis. The strip at the bottom shows where each start ends.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Start anywhere to the right of 2.227. It always works, and the steps never go too far.</li>
+<li>Move slowly from 1.8 to 1.6. Within this short way, the end jumps between all three zeros.</li>
+</ol>
+
+<h3 id="plane">Every start at once</h3>
+<p>Near 1.7 the strip has a few stripes that are too thin to see well. How fine do they get? Lesson A17 gives us a way to see more. Newton's rule only needs plus, minus, times and divided, and complex numbers can do all of this. So the start may also be a <b>complex number</b>, a point of the plane. Take every point as a start, and color it by the zero where it ends:</p>
+
+<figure>
+<canvas id="plaCanvas" width="1000" height="500" role="img" aria-label="The plane of complex starts, colored by the zero they lead to. Three large areas of color, separated by chains of ever smaller bulbs." style="display:block;width:100%;height:auto;border-radius:8px"></canvas>
+<div class="ctl">
+  <span class="ctl-l">show</span>
+  <button id="plaE0" type="button">from −5 to 5</button>
+  <button id="plaE1" type="button">10 × larger</button>
+  <button id="plaE2" type="button">100 × larger</button>
+</div>
+<figcaption>Figure 8. Each pixel is a start. Blue leads to −3.411, green to 1.185, purple to 2.227. Darker pixels need more rounds. The strip of figure 7 is the horizontal line through the middle. The buttons enlarge a piece of the border between blue and green.</figcaption>
+</figure>
+<p>Around each zero there is a large safe land. But the borders are not lines. Wherever blue and green try to meet, there is a purple drop in between. Enlarge it: between two drops there is a smaller one, and then a still smaller one, without end. This picture is called a <b>Newton fractal</b>. It is beautiful, and it is also a warning: near a border, nobody can guess where Newton ends.</p>
+
+<h3 id="touch">A zero that is only touched</h3>
+<p>Now aim the ray closer to the hole. With the general $b$, the same steps as in section 2 give</p>
+$$f(r) = r^3 - b^2r + b^2.$$
+<p>At the edge of the shadow, $b = 2.598$ and $b^2 = 6.75$. Two zeros have met at 1.5, and the curve only touches the axis there. Start at 3 again:</p>
+<div class="tablewrap"><table>
+<tr><th>Round</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+<tr><th>$r$</th><td>3</td><td>2.333</td><td>1.947</td><td>1.733</td><td>1.619</td><td>1.560</td><td>1.530</td></tr>
+<tr><th>Distance to 1.5</th><td>1.5</td><td>0.833</td><td>0.447</td><td>0.233</td><td>0.119</td><td>0.060</td><td>0.030</td></tr>
+</table></div>
+<p>The great speed is gone. Each round only halves the distance. Why? Near 1.5, the curve is a small bowl: at the distance $e$ it has the height $4.5\,e^2$ and the slope $9\,e$. So the step is $\frac{4.5\,e^2}{9\,e} = \frac e2$, half of the way. And the other method, halving, cannot even begin here. The curve is positive on both sides, so there are no two places with different signs.</p>
+<p>A little closer, at $b = 2.5$, the bowl does not reach the axis any more. There is no zero between 1 and 3, and Newton jumps around: 3, 2.30, 1.88, 1.62, 1.38, 1.89, 1.62, 1.39, 1.93, … It does this for 242 rounds. Then it happens to jump far enough to the left and ends at −2.899, a distance that makes no sense. So before you search, ask whether there is something to find. For our ray this is easy: compare $b$ with 2.598.</p>
+
+<figure>
+<div class="svgfig" id="touBox"><svg id="touFig" role="img" aria-label="Left: the curve for three impact parameters. For 3 it crosses the axis twice, for 2.598 it touches it at 1.5, for 2.5 it stays above. Right: bars for the distance from 1.5 after each round, each half as long as the one before."></svg></div>
+<figcaption>Figure 9. Left: three rays. With $b = 3$ the curve crosses the axis, with 2.598 it only touches it, and with 2.5 it misses it. Right: the distance from 1.5 after each round at the edge of the shadow. It only halves.</figcaption>
+</figure>
+
+<h2 id="6">6. Both together</h2>
+
+<p>Halving is slow and safe. Newton is fast and sometimes crazy. So let Newton run, but <b>inside a fence</b>. The fence is the interval of the halving method. In each round:</p>
+<ol>
+<li>Calculate $f$ and the slope at the place where you are.</li>
+<li>Move the fence. If $f$ is negative, this place is the new left end. If it is positive, it is the new right end.</li>
+<li>Ask Newton for the next place. Is it inside the fence? Then go there. If not, go to the middle.</li>
+</ol>
+<p>Take the bad start of section 5 again, 1.75, with a fence from 1.5 to 3. ($f(1.5) = 3.375 - 13.5 + 9 = -1.125$ is negative and $f(3) = 9$ is positive, so the zero is trapped.)</p>
+<div class="tablewrap"><table>
+<tr><th>Round</th><th>$r$</th><th>$f(r)$</th><th>The new fence</th><th>Newton says</th><th>So go to</th></tr>
+<tr><td>1</td><td>1.75</td><td>−1.391</td><td>1.75 to 3</td><td>9.17, outside!</td><td>the middle, 2.375</td></tr>
+<tr><td>2</td><td>2.375</td><td>+1.021</td><td>1.75 to 2.375</td><td>2.2461</td><td>2.2461</td></tr>
+<tr><td>3</td><td>2.2461</td><td>+0.116</td><td>1.75 to 2.2461</td><td>2.22709</td><td>2.22709</td></tr>
+<tr><td>4</td><td>2.22709</td><td>+0.0024</td><td>1.75 to 2.22709</td><td>2.226682</td><td>2.226682</td></tr>
+</table></div>
+<p>Four rounds in place of nine. One single halving was enough to bring Newton to a good place, and from there it did the rest.</p>
+
+<figure>
+<div class="svgfig" id="safBox"><svg id="safFig" role="img" aria-label="Four rows, one for each round, with the fence as a bar and the place as a dot. In the first row Newton wants to leave the fence to the right, so the middle is taken."></svg></div>
+<figcaption>Figure 10. The table. The bar is the fence after each round, the dot is the place where we are, and the arrow goes to the next place. In the first round Newton points out of the picture (red), so we take the middle.</figcaption>
+</figure>
+
+<h3 id="start">Or: choose a good start</h3>
+<p>Sometimes you can do without a fence. Look at figure 7 again. To the right of 2.227 the curve bends upward everywhere. ($f'' = 6r$ is positive.) A tangent of such a curve always lies <b>below</b> it. So the tangent reaches zero before the curve does, and Newton's step is always a bit too short and never too long. It walks down to the zero from the right and cannot miss it.</p>
+<p>So we only need a start that is surely to the right of the zero. Try $r = b$:</p>
+$$f(b) = b^3 - b^2\cdot b + b^2 = b^2.$$
+<p>This is positive. And it makes sense: a straight line would pass at the distance $b$, and the black hole pulls the ray closer. So $b$ is always too far out. An example with $b = 4$, where $f = r^3 - 16r + 16$:</p>
+<ol>
+<li>At 4: $f = 16$ and the slope is $48 - 16 = 32$. Go to $4 - 0.5 = 3.5$.</li>
+<li>At 3.5: $f = 42.875 - 56 + 16 = 2.875$, the slope is $36.75 - 16 = 20.75$. Go to $3.5 - 0.1386 = 3.3614$.</li>
+<li>At 3.3614: $f = 0.1989$, the slope is 17.90. Go to 3.3503. The exact value is 3.35026.</li>
+</ol>
+
+<figure>
+<div class="svgfig" id="gooBox"><svg id="gooFig" role="img" aria-label="The curve for b = 4 between 3 and 4. The tangents from 4 and from 3.5 lie below the curve and reach the axis to the right of the zero at 3.35."></svg></div>
+<figcaption>Figure 11. The ray with $b = 4$. The tangents (orange) lie below the curve, so they reach the axis before it does. All places stay to the right of the zero at 3.350.</figcaption>
+</figure>
+
+<details class="worked"><summary>Is there really no formula for this one?</summary>
+<p>There is. An equation with $r^3$ can still be solved with a formula, and for our ray it is</p>
+$$r = \frac{2b}{\sqrt3}\,\cos\left(\tfrac13\arccos\left(-\frac{3\sqrt3}{2b}\right)\right).$$
+<p>Check it with $b = 3$. The fraction is $\frac{5.196}{6} = 0.866$, and the angle whose cosine is $-0.866$ is 150°. A third of it is 50°, and $\cos50° = 0.6428$. Then $\frac{2\cdot3}{1.732} = 3.464$, and $3.464\cdot0.6428 = 2.2267$. This is our zero.</p>
+<p>That is why it is a good example to practice with: we can check the answer. For the questions that come now, nobody has such a formula.</p>
+</details>
+
+<h2 id="7">7. Without a slope: where do I see the planet?</h2>
+
+<p>You want to write a name next to a planet, or draw a lens flare around it. For this, the program must know <b>in which direction the camera sees it</b>. Without a black hole it is the straight line. But now light bends.</p>
+<p>Our example: the camera is at the distance 10 from the hole. The planet is at the distance 6, and it is almost behind the hole: seen from the center, it is 150° away from the camera. The straight line to it points 11.2° away from the hole. But the shadow reaches out to 15.0°. So in this direction the camera sees only black! A ray that starts there is pulled into the hole. The light of the planet must come around it, on another way.</p>
+<p>The camera, the planet and the hole lie in one plane, and the ray stays in it (lesson A19). So only one number is unknown: the angle $\alpha$ between the direction to the hole and the direction in which we look. Let us try. We send a ray in the direction $\alpha$, follow it step by step until it has gone around by 150°, and look how far from the hole it is there. It should be 6.</p>
+<ol>
+<li>$\alpha = 20°$: the ray arrives at the distance 3.22. Too close.</li>
+<li>$\alpha = 30°$: it arrives at 9.28. Too far.</li>
+</ol>
+<p>For the calculation we use $u = \frac1r$, because it stays small even when a ray flies away to infinity. The planet has $u = \frac16 = 0.1667$. So the two tries miss it by</p>
+$$f(20°) = 0.3101 - 0.1667 = 0.1434, \qquad f(30°) = 0.1077 - 0.1667 = -0.0590.$$
+<p>The signs are different, so the answer is in between. Halving would work. But we want it faster, and Newton needs the slope. What is the slope of $f$? Our $f$ is not a formula. It is a whole program that follows a ray in a hundred steps.</p>
+<p>But we already have <b>two points</b> of the curve. Draw a straight line through them, the secant of lesson A1. Its slope is</p>
+$$\frac{-0.0590 - 0.1434}{30 - 20} = -0.02024 \text{ per degree.}$$
+<p>Use it in place of $f'$:</p>
+$$\alpha_{\text{new}} = 30 - \frac{-0.0590}{-0.02024} = 30 - 2.91 = 27.09°.$$
+<p>Then do the same with the last two tries, 30° and 27.09°, and so on. This is the <b>secant method</b>:</p>
+<div class="tablewrap"><table>
+<tr><th>Try</th><th>Direction $\alpha$</th><th>Arrives at the distance</th></tr>
+<tr><td>1</td><td>20°</td><td>3.22</td></tr>
+<tr><td>2</td><td>30°</td><td>9.28</td></tr>
+<tr><td>3</td><td>27.09°</td><td>6.91</td></tr>
+<tr><td>4</td><td>25.37°</td><td>5.80</td></tr>
+<tr><td>5</td><td>25.74°</td><td>6.016</td></tr>
+<tr><td>6</td><td>25.709°</td><td>6.0003</td></tr>
+<tr><td>7</td><td>25.7088°</td><td>6.0000</td></tr>
+</table></div>
+<p>So the planet appears <b>25.7°</b> away from the hole and not 11.2°. Seven rays were enough, and a computer traces them in less than a thousandth of a second.</p>
+
+<figure>
+<div class="svgfig" id="secBox"><svg id="secFig" role="img" aria-label="Left: how much the ray misses the planet, against the direction. The straight line through the first two tries reaches zero at 27.09 degrees, the curve at 25.71. Right: the rays of the tries around the black hole, from above."></svg></div>
+<figcaption>Figure 12. Left: the first two tries and the line through them. It reaches zero at 27.09°, which is the third try. Right: the rays, to scale. Gray: the first two tries. Orange: the ray that hits. Dashed: the straight line. Red: a ray that starts in this direction does not stay on the line and falls in.</figcaption>
+</figure>
+
+<p>The secant method is a little slower than Newton: the number of right digits grows by 1.6 in each round and not by 2. But it needs only one look per round and no slope. So for a function that is a whole program, it is usually the best choice. It can get lost like Newton, and the fence of section 6 helps here, too.</p>
+<p>There is a <b>second answer</b>. The light can also go around the other side, by $360 - 150 = 210$ degrees. The same search finds 18.6°, on the other side of the hole. This is the second image of the planet. (With a full extra turn there are still more of them, closer and closer to the shadow. Lesson D15 counts them.)</p>
+
+<figure>
+<div class="svgfig" id="aimBox"><svg id="aimFig" role="img" aria-label="A camera on the left, a black hole in the middle and a planet that can be dragged. The two rays that connect them are found by the secant method."></svg></div>
+<div class="panel" id="aimRead"></div>
+<div class="legend">
+  <span><i class="swatch" style="border-color:var(--orange)"></i> the light of the first image</span>
+  <span><i class="swatch" style="border-color:var(--green)"></i> the light of the second image</span>
+  <span><i class="swatch dash" style="border-color:var(--muted)"></i> the straight line</span>
+  <span><i class="swatch" style="border-color:var(--purple)"></i> where you see it</span>
+</div>
+<figcaption>Figure 13. Drag the planet. For each place, the page searches both rays in the same way as in the text, with a fence. The small circles show the directions in which the camera sees the planet.</figcaption>
+</figure>
+<p>Try this:</p>
+<ol>
+<li>Move the planet exactly behind the hole. Both images are now equally far from it. In space, the planet is a ring.</li>
+<li>Move it to the front, between the camera and the hole. The bent ray and the straight line are now almost the same.</li>
+</ol>
+<p>Around a rotating black hole, a ray does not stay in one plane. Then two angles are unknown, and the ray can miss in two directions. The idea is still the same. The slope becomes a 2×2 matrix (the Jacobian of lesson A8), and in place of dividing by it we multiply with its inverse (lesson A6).</p>
+
+<h2 id="8">8. In a shader</h2>
+
+<h3 id="surface">The surface between two steps</h3>
+<p>A ray march goes in steps and asks at each place: am I inside something? When the answer changes from no to yes, the surface is somewhere between the last two places. An example: the ground rises like $\frac{x^2}{10}$, and a ray flies at the height 2. We take steps of 1:</p>
+<ol>
+<li>At $x = 4$ the ground is at $\frac{16}{10} = 1.6$. The ray is above it.</li>
+<li>At $x = 5$ it is at $\frac{25}{10} = 2.5$. The ray is inside.</li>
+</ol>
+<p>Now halve:</p>
+<div class="tablewrap"><table>
+<tr><th>Middle $x$</th><th>Ground</th><th>Inside?</th><th>The surface is between</th></tr>
+<tr><td>4.5</td><td>2.025</td><td>yes</td><td>4 and 4.5</td></tr>
+<tr><td>4.25</td><td>1.806</td><td>no</td><td>4.25 and 4.5</td></tr>
+<tr><td>4.375</td><td>1.914</td><td>no</td><td>4.375 and 4.5</td></tr>
+<tr><td>4.4375</td><td>1.969</td><td>no</td><td>4.4375 and 4.5</td></tr>
+</table></div>
+<p>The true place is $\sqrt{20} = 4.472$. Four extra looks made the hit 16 times more exact. With smaller steps everywhere, you would pay 16 times as much for the whole ray.</p>
+<p>If you know the heights and not only yes or no, use a line, as in section 7. The ray is 0.4 above the ground at 4 and 0.5 below it at 5. So the crossing is at about $4 + \frac{0.4}{0.4 + 0.5} = 4.44$, without any extra look. Lesson C5 finds the crossing with the thin disk in this way. And if you know the slopes at both ends, too, you can do much better (lesson <a href="A_29_inside_a_step.html#7">A29</a>).</p>
+
+<figure>
+<div class="svgfig" id="groBox"><svg id="groFig" role="img" aria-label="Left: a horizontal ray with steps of 1 flies into rising ground between 4 and 5. Right: this step enlarged, with the four middles."></svg></div>
+<figcaption>Figure 14. Left: the ray with steps of 1. Blue places are outside, orange ones are inside. Right: the step from 4 to 5, enlarged, with the four middles in their order.</figcaption>
+</figure>
+
+<div class="callout warn">
+<b>What halving cannot repair.</b> If a thin thing lies completely between two steps, both ends say "outside". Then nobody starts to halve, and the thing is not in the picture. It is the same trap as in section 2: two equal answers tell you nothing. Only smaller steps help.
+</div>
+
+<h3 id="stop">When to stop</h3>
+<p>Do not wait until $f$ is exactly 0. In 32 bits this may never happen, because the number that would give 0 may not exist (lesson A20). There are two good ways: stop when the step has become tiny, or do a fixed number of rounds. On a graphics card, a fixed number is often the best, because thousands of pixels run together, and all of them wait for the slowest one.</p>
+
+<div class="codefile">FindZero.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// The closest point of a ray that comes from outside, from its impact parameter b.
+// Both in units of rs. Returns 0 if the ray falls in.
+float ClosestPoint(float b)
+{
+    if (b &lt; 2.5981)
+    {
+        return 0.0;
+    }
+    float b2 = b * b;
+    float r = b; // to the right of the zero, so Newton never jumps too far
+    for (int i = 0; i &lt; 14; i++)
+    {
+        float f = (r * r - b2) * r + b2;
+        float slope = 3.0 * r * r - b2;
+        float way = f / slope;
+        r -= way;
+        if (way &lt; 1e-6 * r)
+        {
+            break;
+        }
+    }
+    return r;
+}
+
+// One round of Newton inside a fence. f must be negative at low and positive at high.
+// Returns the next place to look at.
+float SafeRound(float x, float f, float slope, inout float low, inout float high)
+{
+    if (f &gt; 0.0)
+    {
+        high = x;
+    }
+    else
+    {
+        low = x;
+    }
+    float next = x - f / slope;
+    if (next &gt; low &amp;&amp; next &lt; high)
+    {
+        return next;
+    }
+    return 0.5 * (low + high);
+}
+
+// Your own question. Here it is the ground of figure 14.
+bool IsInside(float3 p)
+{
+    return p.y &lt; 0.1 * p.x * p.x;
+}
+
+// A ray march was at 'outside' and then at 'inside'. Finds the surface to 1/32 of this step.
+float3 HitBetween(float3 outside, float3 inside)
+{
+    for (int i = 0; i &lt; 5; i++)
+    {
+        float3 middle = 0.5 * (outside + inside);
+        if (IsInside(middle))
+        {
+            inside = middle;
+        }
+        else
+        {
+            outside = middle;
+        }
+    }
+    return inside;
+}</code></pre>
+<p><code>ClosestPoint</code> needs 4 to 6 rounds for most rays, and up to 13 for a few pixels at the edge of the shadow. This is the slow touching zero of section 5. What is it good for? You know at the camera how close a ray will come. If its closest point is farther out than the disk, it can never hit the disk, and you can skip this whole test. (Lesson <a href="A_36_sky_without_steps.html#onezero">A36</a> avoids the slow zero. It looks for the negative zero instead. There, the curve always crosses the line, and 3 rounds are enough for every ray.)</p>
+<p>In <code>SafeRound</code>, look at a slope of 0. Then <code>f / slope</code> is infinite or not a number. Every comparison with such a value is false (or the place is outside), so the function goes to the middle. Nothing breaks.</p>
+
+<h2 id="9">9. Check yourself</h2>
+
+<p>Answer first, then open. Every solution starts with the result and then goes one step at a time.</p>
+
+<details class="worked"><summary>I think of a number between 1 and a million. How many yes-or-no questions do you need?</summary>
+<p><b>Answer:</b> 20.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): each question halves the numbers that are left.</p>
+<p><b>Step 1.</b> Ten questions make a thousand numbers into one, because $2^{10} = 1024$.</p>
+<p><b>Step 2.</b> A million is a thousand times a thousand. So the first ten questions leave about a thousand numbers, and ten more leave one.</p>
+<p><b>Check:</b> $2^{20} = 1{,}048{,}576$. This is just a little more than a million.</p>
+</details>
+
+<details class="worked"><summary>Calculate $\sqrt{10}$ with two rounds of Newton. Start at 3.</summary>
+<p><b>Answer:</b> 3.16228.</p>
+<p><b>The rule</b> (<a href="#root">section 3</a>): the new $x$ is the average of $x$ and $\frac{10}{x}$.</p>
+<p><b>Step 1.</b> $\frac12\left(3 + \frac{10}{3}\right) = \frac12\,(3 + 3.33333) = 3.16667$.</p>
+<p><b>Step 2.</b> $\frac12\left(3.16667 + \frac{10}{3.16667}\right) = \frac12\,(3.16667 + 3.15789) = 3.16228$.</p>
+<p><b>Check:</b> $3.16228^2 = 10.00001$.</p>
+</details>
+
+<details class="worked"><summary>A famous line in the code of old 3D games is <code>y = y * (1.5 - 0.5 * x * y * y)</code>. Put in $x = 4$ and $y = 0.4$, and repeat it once. What does it calculate?</summary>
+<p><b>Answer:</b> $\frac{1}{\sqrt x}$, here 0.5. It is one round of Newton.</p>
+<p><b>Step 1.</b> $0.4\cdot(1.5 - 0.5\cdot4\cdot0.16) = 0.4\cdot(1.5 - 0.32) = 0.472$.</p>
+<p><b>Step 2.</b> $0.472\cdot(1.5 - 0.5\cdot4\cdot0.22278) = 0.472\cdot1.05443 = 0.4977$. It goes to $0.5 = \frac{1}{\sqrt4}$.</p>
+<p><b>Why?</b> $y = \frac{1}{\sqrt x}$ is the zero of $f(y) = \frac{1}{y^2} - x$, with the slope $-\frac{2}{y^3}$. Newton's rule:</p>
+$$y + \frac{y^3}{2}\left(\frac{1}{y^2} - x\right) = y + \frac y2 - \frac{x\,y^3}{2} = y\left(1.5 - 0.5\,x\,y^2\right).$$
+<p>There is no division and no root in it. That was the trick: on those computers, both were slow. Games need $\frac{1}{\sqrt x}$ all the time, to give an arrow the length 1.</p>
+</details>
+
+<details class="worked"><summary>A star on an oval orbit: to find it on a certain day, you have to solve $E - 0.5\sin E = 1$ (the angle $E$ is in radians). Do one round of Newton from $E = 1$.</summary>
+<p><b>Answer:</b> 1.576. One more round gives 1.500, and the exact value is 1.4987.</p>
+<p><b>Step 1.</b> Everything on one side: $f(E) = E - 0.5\sin E - 1$.</p>
+<p><b>Step 2.</b> The slope: $f'(E) = 1 - 0.5\cos E$.</p>
+<p><b>Step 3.</b> At $E = 1$: $f = 1 - 0.5\cdot0.8415 - 1 = -0.4207$, and the slope is $1 - 0.5\cdot0.5403 = 0.7298$.</p>
+<p><b>Step 4.</b> The new place: $1 + \frac{0.4207}{0.7298} = 1 + 0.5765 = 1.5765$.</p>
+<p>This is Kepler's equation. Lesson G10 uses it to show a real star on its way around the black hole in our galaxy.</p>
+</details>
+
+<details class="worked"><summary>You have a program that only says whether a ray with a given $b$ falls into the hole. Find the edge of the shadow with five questions. Start with $b = 2$ (falls in) and $b = 3$ (escapes).</summary>
+<p><b>Answer:</b> between 2.594 and 2.625.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): halving needs only a yes or a no.</p>
+<p><b>Step 1.</b> 2.5: falls in. So the edge is between 2.5 and 3.</p>
+<p><b>Step 2.</b> 2.75: escapes. Between 2.5 and 2.75.</p>
+<p><b>Step 3.</b> 2.625: escapes. Between 2.5 and 2.625.</p>
+<p><b>Step 4.</b> 2.5625: falls in. Between 2.5625 and 2.625.</p>
+<p><b>Step 5.</b> 2.59375: falls in. Between 2.59375 and 2.625.</p>
+<p><b>Check:</b> the exact edge is 2.598 (lesson A15). You can measure the shadow of <b>any</b> black hole like this, even if nobody has a formula for it.</p>
+</details>
+
+<details class="worked"><summary>Your ray march takes steps of 0.5. You want to know the place of a hit to 0.001. How many halvings?</summary>
+<p><b>Answer:</b> 9.</p>
+<p><b>Step 1.</b> How many times smaller must the interval be? $\frac{0.5}{0.001} = 500$ times.</p>
+<p><b>Step 2.</b> $2^8 = 256$ is not enough. $2^9 = 512$ is enough.</p>
+<p><b>Check:</b> $\frac{0.5}{512} = 0.00098$.</p>
+</details>
+
+<h2 id="10">10. Takeaways</h2>
+
+<ul>
+<li>Bring everything to one side. Then every equation asks: <b>where is $f$ zero?</b></li>
+<li><b>Halving</b> needs two places with different signs, and only a yes or a no in each round. It cannot fail. Ten rounds give three digits.</li>
+<li><b>Newton</b> follows the slope: $x - \frac{f}{f'}$. Near the zero, each round doubles the number of right digits.</li>
+<li>Newton gets lost where the curve is flat, and it is slow where the curve only touches zero, as at the edge of the shadow.</li>
+<li>The best of both: Newton inside a <b>fence</b>. If it wants to jump out, take the middle.</li>
+<li>Without a formula for the slope, take the line through the last two tries. So you can aim a bent ray at a planet with about seven rays.</li>
+<li>In a ray march, a few halvings make a hit exact. They cannot find what the steps have jumped over.</li>
+</ul>
+
+<p class="small">References: W. H. Press, S. A. Teukolsky, W. T. Vetterling and B. P. Flannery, <i>Numerical Recipes</i>, 3rd ed., Cambridge University Press (2007), chapter 9 (halving, secant, and Newton inside a fence). R. P. Brent, <i>Algorithms for Minimization without Derivatives</i>, Prentice-Hall (1973), chapter 4 (a fast and safe method that needs no slope). T. J. Ypma, "Historical development of the Newton–Raphson method", <i>SIAM Review</i> 37, 531 (1995).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_20_floating_point.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A20 — Floating-point numbers on the GPU</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_22_integrals_by_computer.html" rel="next">A22 — Integrals by computer <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/integrators.js"></script>
+<script>
+var DEG = Math.PI / 180;
+
+// ---------------------------------------------------------------- the function of the lesson: f(r) = r^3 - b^2 r + b^2
+
+function cubic(r, b2) {
+  return (r * r - b2) * r + b2;
+}
+
+function cubicSlope(r, b2) {
+  return 3 * r * r - b2;
+}
+
+function newtonStep(r, b2) {
+  return r - cubic(r, b2) / cubicSlope(r, b2);
+}
+
+// The curve of f between a and b, in pixels.
+function cubicCurve(s, b2, a, b) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 160; i++) {
+    var x = a + (b - a) * i / 160;
+    pts.push([s.x(x), s.y(cubic(x, b2))]);
+  }
+  return pts;
+}
+
+// One round of Newton as a drawing: up (or down) to the curve, then along the tangent to the axis. Returns the next place.
+function drawRound(g, s, r, b2, color, width) {
+  var f = cubic(r, b2);
+  var next = newtonStep(r, b2);
+  fgLine(g, s.x(r), s.y(0), s.x(r), s.y(f), 'var(--muted)', 1.5, { dash: '4 4' });
+  fgLine(g, s.x(r), s.y(f), s.x(next), s.y(0), color, width || 2.4);
+  fgCircle(g, s.x(r), s.y(f), 4.5, { fill: color });
+  return next;
+}
+
+function zeroLine(svg, s, a, b) {
+  fgLine(svg, s.x(a), s.y(0), s.x(b), s.y(0), 'var(--muted)', 1.6);
+}
+
+function axisDot(svg, s, r, color, radius) {
+  fgCircle(svg, s.x(r), s.y(0), radius || 5, { fill: color });
+}
+
+// No button is selected anymore once something has been moved by hand.
+function clearButtons(ids) {
+  var i;
+  for (i = 0; i < ids.length; i++) {
+    document.getElementById(ids[i]).classList.remove('sel');
+  }
+}
+
+// ---------------------------------------------------------------- Figure 1: guess my number
+
+function gueDraw() {
+  var svg = document.getElementById('gueFig');
+  var W = pnFree(svg, 350);
+  var left = 110;
+  var x = fgScale(0, 1000, left, W - 110);
+  var low = 1;
+  var high = 1000;
+  var n;
+  var i;
+  pnSay(svg, 0, 17, 'After question', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, W, 17, 'Numbers left', 'var(--ink)', 'end', 14.5);
+  for (n = 0; n <= 10; n++) {
+    var y = 32 + n * 25;
+    pnRect(svg, x(low - 1), y, Math.max(2, x(high) - x(low - 1)), 17, 'var(--blue)', 0.75);
+    pnSay(svg, 60, y + 14, n === 0 ? 'start' : String(n), 'var(--muted)', 'middle', 13.5);
+    pnSay(svg, W - 42, y + 14, String(high - low + 1), 'var(--blue)', 'middle', 13.5);
+    var middle = Math.floor((low + high) / 2);
+    if (700 > middle) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  fgLine(svg, x(700), 26, x(700), 312, 'var(--orange)', 1.8, { dash: '5 4' });
+  fgLine(svg, x(0), 316, x(1000), 316, 'var(--muted)', 1.4);
+  for (i = 0; i <= 1000; i += 250) {
+    fgLine(svg, x(i), 312, x(i), 320, 'var(--muted)', 1.4);
+    pnHint(svg, x(i), 338, i === 0 ? '1' : String(i), 'middle');
+  }
+  pnSay(svg, x(700), 338, '700', 'var(--orange)', 'middle', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 2: halving
+
+function halDraw() {
+  var svg = document.getElementById('halFig');
+  var W = pnFree(svg, 330);
+  var box = { x: 40, y: 34, w: W * 0.5 - 60, h: 250, left: 0 };
+  var s = pnGraph(svg, box, 'The curve', 1, 3, -2, 9, [1, 1.5, 2, 2.5, 3], [-2, 0, 2, 4, 6, 8], '*r*');
+  var g = pnClip(svg, 'halClip', box.x, box.y, box.w, box.h);
+  var zeros = [1.184793, 2.226682];
+  var bowl = cubicCurve(s, 9, zeros[0], zeros[1]);
+  fgPath(g, bowl, { close: true, fill: 'var(--red)', fillOpacity: 0.16, stroke: 'none', width: 0 });
+  zeroLine(svg, s, 1, 3);
+  fgPath(g, cubicCurve(s, 9, 1, 3), { stroke: 'var(--blue)', width: 3 });
+  pnNote(svg, s, 1.66, -0.7, 0, 5, 'negative', 'var(--red)', 'middle', 13.5);
+  var mids = [2.5, 2.25, 2.125, 2.1875, 2.21875];
+  var i;
+  for (i = 0; i < mids.length; i++) {
+    fgCircle(svg, s.x(mids[i]), s.y(cubic(mids[i], 9)), 4.5, { fill: 'var(--orange)' });
+  }
+  pnNote(svg, s, 2.5, 2.125, -10, -6, '1', 'var(--orange)', 'end', 13.5);
+  pnNote(svg, s, 2.25, 0.141, -4, -10, '2', 'var(--orange)', 'end', 13.5);
+  fgCircle(svg, s.x(2), s.y(-1), 5, { fill: 'var(--red)' });
+  fgCircle(svg, s.x(3), s.y(9), 5, { fill: 'var(--green)' });
+  pnNote(svg, s, 3, 9, -12, 14, '*f*(3) = 9', 'var(--green)', 'end', 13.5);
+  pnNote(svg, s, 2, -1, -12, -28, '*f*(2) = −1', 'var(--red)', 'end', 13.5);
+  fgLine(svg, s.x(2) - 14, s.y(-1) - 24, s.x(2) - 4, s.y(-1) - 6, 'var(--red)', 1.2);
+  // the intervals
+  var x = fgScale(2, 3, W * 0.5 + 66, W - 24);
+  var low = 2;
+  var high = 3;
+  pnSay(svg, W * 0.5 + 8, 17, 'Where the zero can be', 'var(--ink)', 'start', 14.5);
+  for (i = 0; i <= 5; i++) {
+    var y = 44 + i * 39;
+    pnSay(svg, W * 0.5 + 34, y + 15, i === 0 ? 'start' : String(i), 'var(--muted)', 'middle', 13.5);
+    pnRect(svg, x(low), y, x(high) - x(low), 20, 'var(--blue)', 0.75);
+    pnHint(svg, x(high) + 8, y + 15, i === 5 ? '2.219 to 2.25' : (i === 0 ? '' : String(low) + ' to ' + String(high)), 'start');
+    var middle = 0.5 * (low + high);
+    if (cubic(middle, 9) > 0) {
+      high = middle;
+    } else {
+      low = middle;
+    }
+  }
+  fgLine(svg, x(2.226682), 36, x(2.226682), 284, 'var(--orange)', 1.8, { dash: '5 4' });
+  fgLine(svg, x(2), 284, x(3), 284, 'var(--muted)', 1.4);
+  for (i = 0; i <= 4; i++) {
+    fgLine(svg, x(2 + i / 4), 280, x(2 + i / 4), 288, 'var(--muted)', 1.4);
+    pnHint(svg, x(2 + i / 4), 304, String(2 + i / 4), 'middle');
+  }
+  pnSay(svg, x(2.226682), 324, '2.2267', 'var(--orange)', 'middle', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 3: three rounds of Newton
+
+function newDraw() {
+  var svg = document.getElementById('newFig');
+  var W = pnFree(svg, 320);
+  var w = (W - 3 * 38 - 20) / 3;
+  var starts = [3, 2.5, 89 / 39];
+  var ranges = [[2, 3.1, -1, 10], [2.15, 2.56, -0.4, 2.6], [2.215, 2.295, -0.06, 0.42]];
+  var xt = [[2, 2.5, 3], [2.2, 2.3, 2.4, 2.5], [2.22, 2.24, 2.26, 2.28]];
+  var yt = [[0, 2, 4, 6, 8, 10], [0, 0.5, 1, 1.5, 2, 2.5], [0, 0.1, 0.2, 0.3, 0.4]];
+  var titles = ['From 3', 'From 2.5', 'From 2.282'];
+  var names = ['3', '2.5', '2.282', '2.230'];
+  var i;
+  for (i = 0; i < 3; i++) {
+    var box = { x: 34 + i * (w + 48), y: 34, w: w, h: 240, left: i * (w + 48) };
+    var R = ranges[i];
+    var s = pnGraph(svg, box, titles[i], R[0], R[1], R[2], R[3], xt[i], yt[i], '*r*');
+    var g = pnClip(svg, 'newClip' + i, box.x, box.y, box.w, box.h);
+    zeroLine(svg, s, R[0], R[1]);
+    fgPath(g, cubicCurve(s, 9, R[0], R[1]), { stroke: 'var(--blue)', width: 3 });
+    var next = drawRound(g, s, starts[i], 9, 'var(--orange)');
+    axisDot(svg, s, starts[i], 'var(--muted)', 4);
+    axisDot(svg, s, next, 'var(--orange)', 5);
+    pnNote(svg, s, next, 0, i === 2 ? 2 : 4, -12, names[i + 1], 'var(--orange)', 'end', 14);
+    var f = cubic(starts[i], 9);
+    pnNote(svg, s, starts[i], f, -12, i === 0 ? 2 : 0, '*f* = ' + (i === 0 ? '9' : fgFmt(f, 3)), 'var(--blue)', 'end', 13.5);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 4: rectangles with the area 2
+
+function recDraw() {
+  var svg = document.getElementById('recFig');
+  var W = pnFree(svg, 240);
+  var unit = Math.min(112, W / 7);
+  var xs = [1, 1.5, 17 / 12];
+  var names = [['1', '2'], ['1.5', '1.333'], ['1.4167', '1.4118']];
+  var colors = ['var(--blue)', 'var(--green)', 'var(--purple)'];
+  var titles = ['Start', 'After one round', 'After two rounds'];
+  var x = 66;
+  var i;
+  for (i = 0; i < 3; i++) {
+    var h = xs[i] * unit;
+    var w = 2 / xs[i] * unit;
+    pnSay(svg, x, 17, titles[i], 'var(--ink)', 'start', 14.5);
+    pnRect(svg, x, 206 - h, w, h, colors[i], 0.2);
+    pnFrame(svg, x, 206 - h, w, h, colors[i], 2.4);
+    pnSay(svg, x - 9, 206 - h / 2 + 5, names[i][0], colors[i], 'end', 14);
+    pnSay(svg, x + w / 2, 228, names[i][1], colors[i], 'middle', 14);
+    pnSay(svg, x + w / 2, 206 - h / 2 + 5, 'area 2', 'var(--muted)', 'middle', 13.5);
+    x += w + (i === 1 ? 104 : 86);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 5: the errors
+
+var POWERS = ['1', '0.01', '0.0001', '10⁻⁶', '10⁻⁸', '10⁻¹⁰'];
+
+function powerText(v) {
+  return POWERS[Math.round(-v / 2)];
+}
+
+function errDraw() {
+  var svg = document.getElementById('errFig');
+  var W = pnFree(svg, 340);
+  var box = { x: 62, y: 34, w: W - 90, h: 260, left: 0 };
+  var s = { x: fgScale(0, 10, box.x, box.x + box.w), y: fgScale(-10.4, 0.4, box.y + box.h, box.y) };
+  pnSay(svg, 0, 17, 'Distance from the zero', 'var(--ink)', 'start', 14.5);
+  fgAxes(svg, box, s.x, s.y, { xTicks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], yTicks: [0, -2, -4, -6, -8, -10], yFmt: powerText, xLabel: 'rounds' });
+  var limit = Math.log10(2.4e-7);
+  fgLine(svg, s.x(0), s.y(limit), s.x(10), s.y(limit), 'var(--muted)', 1.6, { dash: '6 4' });
+  pnNote(svg, s, 10, limit, -6, 18, 'the limit of 32 bits', 'var(--muted)', 'end', 13.5);
+  var half = [];
+  var newton = [];
+  var r = 3;
+  var n;
+  for (n = 0; n <= 10; n++) {
+    half.push([s.x(n), s.y(-n * Math.log10(2))]);
+  }
+  for (n = 0; n <= 5; n++) {
+    newton.push([s.x(n), s.y(Math.log10(r - 2.226681596905678))]);
+    r = newtonStep(r, 9);
+  }
+  fgPath(svg, half, { stroke: 'var(--blue)', width: 2.4 });
+  fgPath(svg, newton, { stroke: 'var(--orange)', width: 2.4 });
+  for (n = 0; n <= 10; n++) {
+    fgCircle(svg, half[n][0], half[n][1], 4.5, { fill: 'var(--blue)' });
+    if (n <= 5) {
+      fgCircle(svg, newton[n][0], newton[n][1], 4.5, { fill: 'var(--orange)' });
+    }
+  }
+  pnNote(svg, s, 7, -2.1, 0, -14, 'halving', 'var(--blue)', 'start', 14.5);
+  pnNote(svg, s, 4, -4.95, 14, 4, 'Newton', 'var(--orange)', 'start', 14.5);
+}
+
+// ---------------------------------------------------------------- Figure 6: two bad starts
+
+function losDraw() {
+  var svg = document.getElementById('losFig');
+  var W = pnFree(svg, 320);
+  var w = W * 0.5 - 58;
+  var boxes = [{ x: 36, y: 34, w: w, h: 240, left: 0 }, { x: W * 0.5 + 44, y: 34, w: w, h: 240, left: W * 0.5 + 8 }];
+  var s = pnGraph(svg, boxes[0], 'Start at 1.75', 0, 10, -4, 12, [0, 2, 4, 6, 8, 10], [-4, 0, 4, 8, 12], '*r*');
+  var g = pnClip(svg, 'losClipA', boxes[0].x, boxes[0].y, boxes[0].w, boxes[0].h);
+  zeroLine(svg, s, 0, 10);
+  fgPath(g, cubicCurve(s, 9, 0, 3.2), { stroke: 'var(--blue)', width: 3 });
+  drawRound(g, s, 1.75, 9, 'var(--orange)');
+  axisDot(svg, s, 1.75, 'var(--muted)', 4);
+  axisDot(svg, s, 9.1667, 'var(--orange)', 5.5);
+  axisDot(svg, s, 2.226682, 'var(--purple)', 5);
+  pnNote(svg, s, 9.1667, 0, 0, -12, '9.17', 'var(--orange)', 'middle', 14);
+  pnNote(svg, s, 1.75, 0, -4, -11, '1.75', 'var(--muted)', 'middle', 13.5);
+  pnNote(svg, s, 2.226682, 0, 12, -14, 'the zero', 'var(--purple)', 'start', 13.5);
+  var t = pnGraph(svg, boxes[1], 'Start at 1.7', -4, 3, -4, 20, [-4, -3, -2, -1, 0, 1, 2, 3], [0, 5, 10, 15, 20], '*r*');
+  var k = pnClip(svg, 'losClipB', boxes[1].x, boxes[1].y, boxes[1].w, boxes[1].h);
+  zeroLine(svg, t, -4, 3);
+  fgPath(k, cubicCurve(t, 9, -4, 3), { stroke: 'var(--blue)', width: 3 });
+  drawRound(k, t, 1.7, 9, 'var(--orange)');
+  axisDot(svg, t, 1.7, 'var(--muted)', 4);
+  axisDot(svg, t, -2.503, 'var(--orange)', 5.5);
+  axisDot(svg, t, 2.226682, 'var(--purple)', 5);
+  axisDot(svg, t, -3.411474, 'var(--green)', 5);
+  pnNote(svg, t, -2.503, 0, 4, 20, '−2.50', 'var(--orange)', 'middle', 14);
+  pnNote(svg, t, -3.411474, 0, 12, -10, '−3.411', 'var(--green)', 'start', 13.5);
+  pnNote(svg, t, 1.7, 0, 0, -11, '1.7', 'var(--muted)', 'middle', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 7: drag the start
+
+var ZEROS = [-3.411474127809773, 1.1847925309040963, 2.226681596905678];
+var ZERO_COLORS = ['var(--blue)', 'var(--green)', 'var(--purple)'];
+var STA_X0 = -5;
+var STA_X1 = 6;
+var sta = { start: 3, s: null };
+
+// Newton from r, until it stands still. Returns the places.
+function staPlaces(r) {
+  var places = [r];
+  var n;
+  for (n = 0; n < 60; n++) {
+    var next = newtonStep(r, 9);
+    if (!isFinite(next)) {
+      break;
+    }
+    places.push(next);
+    if (Math.abs(next - r) < 1e-7) {
+      break;
+    }
+    r = next;
+  }
+  return places;
+}
+
+function nearestZero(r) {
+  var best = 0;
+  var i;
+  for (i = 1; i < 3; i++) {
+    if (Math.abs(r - ZEROS[i]) < Math.abs(r - ZEROS[best])) {
+      best = i;
+    }
+  }
+  return best;
+}
+
+function staDraw() {
+  var svg = document.getElementById('staFig');
+  var W = pnFree(svg, 390);
+  var box = { x: 36, y: 34, w: W - 56, h: 262, left: 0 };
+  var s = pnGraph(svg, box, 'Newton from ' + fgFmt(sta.start, 2).replace('-', '−'), STA_X0, STA_X1, -6, 22, [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6], [-5, 0, 5, 10, 15, 20], '*r*');
+  var g = pnClip(svg, 'staClip', box.x, box.y, box.w, box.h);
+  var i;
+  sta.s = s;
+  zeroLine(svg, s, STA_X0, STA_X1);
+  fgPath(g, cubicCurve(s, 9, STA_X0, STA_X1), { stroke: 'var(--muted)', width: 2.6 });
+  var places = staPlaces(sta.start);
+  for (i = 0; i + 1 < places.length && i < 14; i++) {
+    drawRound(g, s, places[i], 9, 'var(--orange)', i === 0 ? 2.6 : 1.5);
+  }
+  for (i = 0; i < 3; i++) {
+    axisDot(svg, s, ZEROS[i], ZERO_COLORS[i], 6);
+  }
+  // the strip: neighbors with the same end become one piece
+  var y = 340;
+  var from = STA_X0;
+  var end = nearestZero(staPlaces(STA_X0).pop());
+  var N = 1600;
+  for (i = 1; i <= N; i++) {
+    var r = STA_X0 + (STA_X1 - STA_X0) * i / N;
+    var now = nearestZero(staPlaces(r).pop());
+    if (now !== end || i === N) {
+      pnRect(svg, s.x(from), y, s.x(r) - s.x(from), 26, ZERO_COLORS[end], 0.85);
+      from = r;
+      end = now;
+    }
+  }
+  fgLine(svg, s.x(sta.start), y - 7, s.x(sta.start), y + 32, 'var(--orange)', 3);
+  fgCircle(svg, s.x(sta.start), s.y(0), 9, { fill: 'var(--orange)', stroke: 'var(--card)', width: 2 });
+  pnHint(svg, s.x(STA_X0), 386, 'where each start ends', 'start');
+  var text = [];
+  for (i = 0; i < places.length && i < 7; i++) {
+    text.push(fgFmt(places[i], 3).replace('-', '−'));
+  }
+  var last = places[places.length - 1];
+  var read = inDuelRow('the places', text.join(', ') + (places.length > 7 ? ', …' : ''));
+  read += inDuelRow('it ends at', fgFmt(last, 3).replace('-', '−') + ' after ' + (places.length - 2) + ' rounds');
+  document.getElementById('staRead').innerHTML = read;
+}
+
+function staPick(k) {
+  sta.start = [3, 1.75, 1.7, 1][k];
+  staDraw();
+}
+
+function staMove(x) {
+  var s = sta.s;
+  var r = STA_X0 + (x - s.x(STA_X0)) / (s.x(STA_X1) - s.x(STA_X0)) * (STA_X1 - STA_X0);
+  sta.start = Math.round(fgClamp(r, STA_X0, STA_X1) * 100) / 100;
+  clearButtons(['staE0', 'staE1', 'staE2', 'staE3']);
+  staDraw();
+}
+
+// ---------------------------------------------------------------- Figure 8: every complex start
+
+// The place that is enlarged.
+var PLA_X = -2.105;
+var PLA_Y = 0.935;
+var PLA_RGB = [[62, 126, 204], [56, 161, 105], [139, 92, 222]];
+
+// Newton with complex numbers from x + i y. Returns [number of the zero, rounds].
+function plaEnd(x, y) {
+  var n;
+  for (n = 0; n < 60; n++) {
+    // z squared
+    var ax = x * x - y * y;
+    var ay = 2 * x * y;
+    // f = z^3 - 9 z + 9, slope = 3 z^2 - 9
+    var fx = (ax - 9) * x - ay * y + 9;
+    var fy = (ax - 9) * y + ay * x;
+    var gx = 3 * ax - 9;
+    var gy = 3 * ay;
+    var d = gx * gx + gy * gy;
+    if (d === 0) {
+      break;
+    }
+    var sx = (fx * gx + fy * gy) / d;
+    var sy = (fy * gx - fx * gy) / d;
+    x -= sx;
+    y -= sy;
+    if (sx * sx + sy * sy < 1e-8) {
+      break;
+    }
+  }
+  return [nearestZero(x), n];
+}
+
+function plaPaint(zoom, cx, cy) {
+  var canvas = document.getElementById('plaCanvas');
+  var c = canvas.getContext('2d');
+  var w = canvas.width;
+  var h = canvas.height;
+  var image = c.createImageData(w, h);
+  var size = 10 / zoom / w;
+  var i;
+  var j;
+  for (j = 0; j < h; j++) {
+    for (i = 0; i < w; i++) {
+      var end = plaEnd(cx + (i + 0.5 - w / 2) * size, cy + (h / 2 - j - 0.5) * size);
+      var rgb = PLA_RGB[end[0]];
+      var light = 0.25 + 0.95 * Math.exp(-end[1] / 9);
+      var p = 4 * (j * w + i);
+      image.data[p] = Math.min(255, rgb[0] * light);
+      image.data[p + 1] = Math.min(255, rgb[1] * light);
+      image.data[p + 2] = Math.min(255, rgb[2] * light);
+      image.data[p + 3] = 255;
+    }
+  }
+  c.putImageData(image, 0, 0);
+  c.font = '700 20px system-ui, sans-serif';
+  c.textAlign = 'center';
+  c.fillStyle = '#fff';
+  for (i = 0; i < 3; i++) {
+    var px = (ZEROS[i] - cx) / size + w / 2;
+    if (zoom === 1) {
+      c.beginPath();
+      c.arc(px, h / 2, 7, 0, 2 * Math.PI);
+      c.fill();
+      c.fillText(['−3.411', '1.185', '2.227'][i], px, h / 2 - 16);
+    }
+  }
+}
+
+function plaPick(k) {
+  plaPaint([1, 10, 100][k], k === 0 ? 0 : PLA_X, k === 0 ? 0 : PLA_Y);
+}
+
+// ---------------------------------------------------------------- Figure 9: crossing, touching, missing
+
+function touDraw() {
+  var svg = document.getElementById('touFig');
+  var W = pnFree(svg, 320);
+  var box = { x: 36, y: 34, w: W * 0.5 - 56, h: 240, left: 0 };
+  var s = pnGraph(svg, box, 'Three rays', 1, 2.6, -1.6, 2.4, [1, 1.5, 2, 2.5], [-1, 0, 1, 2], '*r*');
+  var g = pnClip(svg, 'touClip', box.x, box.y, box.w, box.h);
+  zeroLine(svg, s, 1, 2.6);
+  fgPath(g, cubicCurve(s, 9, 1, 2.6), { stroke: 'var(--blue)', width: 2.8 });
+  fgPath(g, cubicCurve(s, 6.75, 1, 2.6), { stroke: 'var(--orange)', width: 2.8 });
+  fgPath(g, cubicCurve(s, 6.25, 1, 2.6), { stroke: 'var(--red)', width: 2.8 });
+  axisDot(svg, s, 1.184793, 'var(--blue)', 5);
+  axisDot(svg, s, 2.226682, 'var(--blue)', 5);
+  axisDot(svg, s, 1.5, 'var(--orange)', 5.5);
+  pnNote(svg, s, 1.75, cubic(1.75, 9), 0, -12, '*b* = 3', 'var(--blue)', 'middle', 13.5);
+  pnNote(svg, s, 1.95, cubic(1.95, 6.75), 12, 10, '2.598', 'var(--orange)', 'start', 13.5);
+  pnNote(svg, s, 1.72, cubic(1.72, 6.25), -6, -12, '2.5', 'var(--red)', 'end', 13.5);
+  // the bars
+  var x = fgScale(0, 1.5, W * 0.5 + 74, W - 62);
+  var r = 3;
+  var n;
+  pnSay(svg, W * 0.5 + 8, 17, 'At 2.598: distance from 1.5', 'var(--ink)', 'start', 14.5);
+  for (n = 0; n <= 6; n++) {
+    var y = 40 + n * 34;
+    var e = r - 1.5;
+    pnSay(svg, W * 0.5 + 40, y + 16, n === 0 ? 'start' : String(n), 'var(--muted)', 'middle', 13.5);
+    pnRect(svg, x(0), y, x(e) - x(0), 22, 'var(--orange)', 0.8);
+    pnSay(svg, x(e) + 8, y + 16, fgFmt(e, n === 0 ? 1 : 3), 'var(--orange)', 'start', 13.5);
+    r = newtonStep(r, 6.75);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 10: Newton inside a fence
+
+function safDraw() {
+  var svg = document.getElementById('safFig');
+  var W = pnFree(svg, 290);
+  var x = fgScale(1.5, 3, 110, W - 90);
+  var low = 1.5;
+  var high = 3;
+  var r = 1.75;
+  var n;
+  var i;
+  pnSay(svg, 0, 17, 'Round', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, 110, 17, 'The fence and the next place', 'var(--ink)', 'start', 14.5);
+  for (n = 1; n <= 4; n++) {
+    var y = 46 + (n - 1) * 50;
+    if (cubic(r, 9) > 0) {
+      high = r;
+    } else {
+      low = r;
+    }
+    var next = newtonStep(r, 9);
+    var inside = next > low && next < high;
+    pnSay(svg, 24, y + 15, String(n), 'var(--muted)', 'middle', 14);
+    pnRect(svg, x(low), y, x(high) - x(low), 20, 'var(--blue)', 0.28);
+    fgLine(svg, x(low), y - 5, x(low), y + 25, 'var(--blue)', 3);
+    fgLine(svg, x(high), y - 5, x(high), y + 25, 'var(--blue)', 3);
+    if (!inside) {
+      fgArrow(svg, x(r), y - 9, x(3) + 52, y - 9, 'var(--red)', 2, 9);
+      pnSay(svg, x(3) + 56, y - 5, '9.17', 'var(--red)', 'start', 13.5);
+      next = 0.5 * (low + high);
+    }
+    if (Math.abs(x(next) - x(r)) > 16) {
+      fgArrow(svg, x(r), y + 10, x(next) + (next > r ? -6 : 6), y + 10, 'var(--orange)', 2.4, 10);
+    }
+    fgCircle(svg, x(next), y + 10, 4.5, { fill: 'none', stroke: 'var(--orange)', width: 2 });
+    fgCircle(svg, x(r), y + 10, 5.5, { fill: 'var(--orange)' });
+    if (n < 4) {
+      pnSay(svg, x(r), y + 41, ['1.75', '2.375', '2.246'][n - 1], 'var(--orange)', 'middle', 13);
+      pnSay(svg, x(next) + (n === 2 ? -8 : 0), y + 41, ['2.375', '2.246', ''][n - 1], 'var(--muted)', n === 2 ? 'end' : 'middle', 13);
+    } else {
+      pnSay(svg, x(next), y + 41, '2.2267', 'var(--orange)', 'middle', 13);
+    }
+    r = next;
+  }
+  fgLine(svg, x(1.5), 254, x(3), 254, 'var(--muted)', 1.4);
+  for (i = 0; i <= 6; i++) {
+    fgLine(svg, x(1.5 + i / 4), 250, x(1.5 + i / 4), 258, 'var(--muted)', 1.4);
+    pnHint(svg, x(1.5 + i / 4), 276, String(1.5 + i / 4), 'middle');
+  }
+}
+
+// ---------------------------------------------------------------- Figure 11: tangents below the curve
+
+function gooDraw() {
+  var svg = document.getElementById('gooFig');
+  var W = pnFree(svg, 330);
+  var box = { x: 40, y: 34, w: W - 70, h: 250, left: 0 };
+  var s = pnGraph(svg, box, 'The ray with *b* = 4', 3.2, 4.05, -2.5, 17, [3.2, 3.4, 3.6, 3.8, 4], [0, 5, 10, 15], '*r*');
+  var g = pnClip(svg, 'gooClip', box.x, box.y, box.w, box.h);
+  zeroLine(svg, s, 3.2, 4.05);
+  fgPath(g, cubicCurve(s, 16, 3.2, 4.05), { stroke: 'var(--blue)', width: 3 });
+  var r = 4;
+  var i;
+  for (i = 0; i < 2; i++) {
+    axisDot(svg, s, r, 'var(--muted)', 4);
+    r = drawRound(g, s, r, 16, 'var(--orange)');
+  }
+  axisDot(svg, s, 3.5, 'var(--orange)', 5);
+  axisDot(svg, s, r, 'var(--orange)', 5);
+  axisDot(svg, s, 3.350262, 'var(--purple)', 5);
+  pnNote(svg, s, 4, 16, -12, 2, '*f* = 16', 'var(--blue)', 'end', 13.5);
+  pnNote(svg, s, 3.5, 2.875, -12, -2, '*f* = 2.875', 'var(--blue)', 'end', 13.5);
+  pnNote(svg, s, 3.5, 0, 2, 20, '3.5', 'var(--orange)', 'middle', 14);
+  pnNote(svg, s, r, 0, 2, 20, '3.361', 'var(--orange)', 'start', 14);
+  pnNote(svg, s, 3.350262, 0, -8, -10, 'the zero, 3.350', 'var(--purple)', 'end', 13.5);
+}
+
+// ---------------------------------------------------------------- a ray from the camera, in its plane (lesson A19)
+
+var CAMERA = 10;
+
+// Follows the ray that leaves the camera at the angle alpha (degrees) from the direction to the hole,
+// until it has gone around by phi (radians). Returns u there, and the points on the way.
+// A ray that falls in gets a u above 1, larger if it falls in earlier.
+function aimTrace(alpha, phi) {
+  var n = Math.ceil(phi / 0.01);
+  var d = phi / n;
+  var u = 1 / CAMERA;
+  var w = u / Math.tan(alpha * DEG);
+  var pts = [[-CAMERA, 0]];
+  var i;
+  for (i = 1; i <= n; i++) {
+    var k1 = inF(u);
+    var w2 = w + d / 2 * k1;
+    var k2 = inF(u + d / 2 * w);
+    var w3 = w + d / 2 * k2;
+    var k3 = inF(u + d / 2 * w2);
+    var w4 = w + d * k3;
+    var k4 = inF(u + d * w3);
+    u += d / 6 * (w + 2 * w2 + 2 * w3 + w4);
+    w += d / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
+    if (u >= 1) {
+      return { u: 1 + (n - i) * d, pts: pts };
+    }
+    if (u > 0.02) {
+      pts.push([-Math.cos(i * d) / u, Math.sin(i * d) / u]);
+    }
+  }
+  return { u: u, pts: pts };
+}
+
+// The secant method with a fence. Starts with 20 and 30 degrees. Returns the directions that were tried.
+function aimSolve(phi, r) {
+  var low = 0.05;
+  var high = 179.9;
+  var a = 20;
+  var fa = aimTrace(a, phi).u - 1 / r;
+  var tries = [a];
+  var b = 30;
+  var i;
+  if (fa > 0) {
+    low = a;
+  } else {
+    high = a;
+  }
+  for (i = 0; i < 50; i++) {
+    var fb = aimTrace(b, phi).u - 1 / r;
+    tries.push(b);
+    if (Math.abs(fb) < 1e-7) {
+      break;
+    }
+    if (fb > 0) {
+      low = Math.max(low, b);
+    } else {
+      high = Math.min(high, b);
+    }
+    var next = b - fb * (b - a) / (fb - fa);
+    if (!(next > low && next < high)) {
+      next = 0.5 * (low + high);
+    }
+    a = b;
+    fa = fb;
+    b = next;
+  }
+  return tries;
+}
+
+function flip(pts, up) {
+  var out = [];
+  var i;
+  for (i = 0; i < pts.length; i++) {
+    out.push([pts[i][0], up * pts[i][1]]);
+  }
+  return out;
+}
+
+function drawCamera(svg, v) {
+  pnDot(svg, v, -CAMERA, 0, 6, 'var(--ink)');
+  pnLabel(svg, v, -CAMERA, 0, 0, 24, 'camera', 'var(--muted)', 13.5, 'middle', 700);
+}
+
+// ---------------------------------------------------------------- Figure 12: the line through two tries
+
+function secMiss(alpha) {
+  return aimTrace(alpha, 150 * DEG).u - 1 / 6;
+}
+
+function secDraw() {
+  var svg = document.getElementById('secFig');
+  var W = pnFree(svg, 320);
+  var box = { x: 46, y: 34, w: W * 0.42 - 56, h: 240, left: 0 };
+  var s = pnGraph(svg, box, 'How much it misses, in *u*', 18, 32, -0.1, 0.2, [20, 25, 30], [-0.1, 0, 0.1, 0.2], 'direction *α* (degrees)');
+  var g = pnClip(svg, 'secClip', box.x, box.y, box.w, box.h);
+  zeroLine(svg, s, 18, 32);
+  fgPath(g, pnCurve(s, secMiss, 18, 32), { stroke: 'var(--blue)', width: 2.8 });
+  var f20 = secMiss(20);
+  var f30 = secMiss(30);
+  fgLine(g, s.x(18), s.y(f20 - 2 * (f30 - f20) / 10), s.x(32), s.y(f30 + 2 * (f30 - f20) / 10), 'var(--orange)', 2.2);
+  fgCircle(svg, s.x(20), s.y(f20), 5.5, { fill: 'var(--muted)' });
+  fgCircle(svg, s.x(30), s.y(f30), 5.5, { fill: 'var(--muted)' });
+  axisDot(svg, s, 27.087, 'var(--orange)', 5.5);
+  axisDot(svg, s, 25.7088, 'var(--purple)', 5.5);
+  pnNote(svg, s, 20, f20, 10, -6, '20°', 'var(--muted)', 'start', 13.5);
+  pnNote(svg, s, 30, f30, 0, 22, '30°', 'var(--muted)', 'middle', 13.5);
+  pnNote(svg, s, 27.087, 0, 6, -10, '27.09°', 'var(--orange)', 'start', 13.5);
+  pnNote(svg, s, 25.7088, 0, -4, 20, '25.71°', 'var(--purple)', 'end', 13.5);
+  // the rays
+  var left = W * 0.42 + 16;
+  var unit = (W - left) / 21.5;
+  var v = pnOwn(left + 11.3 * unit, 196, unit);
+  pnSay(svg, left, 17, 'The rays', 'var(--ink)', 'start', 14.5);
+  var k = pnClip(svg, 'secClipB', left, 26, W - left, 290);
+  var px = 6 * Math.cos(30 * DEG);
+  pnPath(k, v, aimTrace(20, 150 * DEG).pts, { stroke: 'var(--faint)', width: 2.4 });
+  pnPath(k, v, aimTrace(30, 150 * DEG).pts, { stroke: 'var(--faint)', width: 2.4 });
+  pnLine(k, v, -CAMERA, 0, px, 3, 'var(--muted)', 1.5, { dash: '5 4' });
+  pnPath(k, v, aimTrace(11.168, 150 * DEG).pts, { stroke: 'var(--red)', width: 2.4 });
+  pnHole(svg, v);
+  pnPath(k, v, aimTrace(25.708771, 150 * DEG).pts, { stroke: 'var(--orange)', width: 2.8 });
+  pnLine(svg, v, 0, 0, 9.28433 * Math.cos(30 * DEG) + 0.6, 9.28433 * 0.5 + 0.35, 'var(--muted)', 1.2, { dash: '2 4' });
+  pnDot(svg, v, 3.22465 * Math.cos(30 * DEG), 3.22465 * 0.5, 4, 'var(--muted)');
+  pnDot(svg, v, 9.28433 * Math.cos(30 * DEG), 9.28433 * 0.5, 4, 'var(--muted)');
+  pnDot(svg, v, px, 3, 7, 'var(--green)');
+  drawCamera(svg, v);
+  pnLabel(svg, v, px, 3, 4, 22, 'planet', 'var(--green)', 13.5, 'start', 700);
+  pnLabel(svg, v, 3.22465 * Math.cos(30 * DEG), 3.22465 * 0.5, 10, 14, '20°', 'var(--muted)', 13.5, 'start', 700);
+  pnLabel(svg, v, 9.28433 * Math.cos(30 * DEG), 9.28433 * 0.5, 10, 12, '30°', 'var(--muted)', 13.5, 'start', 700);
+}
+
+// ---------------------------------------------------------------- Figure 13: drag the planet
+
+var aim = { x: 6 * Math.cos(30 * DEG), y: 3, v: null };
+
+// Both images: index 0 is the short way, 1 the long way.
+function aimImage(svg, v, k, color) {
+  var r = Math.hypot(aim.x, aim.y);
+  var side = aim.y < 0 ? -1 : 1;
+  var phi = Math.PI - Math.atan2(Math.abs(aim.y), aim.x);
+  var way = k === 0 ? phi : 2 * Math.PI - phi;
+  var up = k === 0 ? side : -side;
+  var tries = aimSolve(way, r);
+  var alpha = tries[tries.length - 1];
+  var a = alpha * DEG;
+  // the circle: as far away as the planet, if there is enough room in the picture
+  var far = Math.min(Math.hypot(aim.x + CAMERA, aim.y), 5.3 / Math.sin(a));
+  pnPath(svg, v, flip(aimTrace(alpha, way).pts, up), { stroke: color, width: 2.8 });
+  var sx = -CAMERA + far * Math.cos(a);
+  var sy = up * far * Math.sin(a);
+  pnLine(svg, v, -CAMERA, 0, sx, sy, 'var(--purple)', 1.3, { dash: '3 4' });
+  fgCircle(svg, pnX(v, sx), pnY(v, sy), 6.5, { fill: 'none', stroke: 'var(--purple)', width: 2.2 });
+  return { alpha: alpha, tries: tries };
+}
+
+function aimDraw() {
+  var svg = document.getElementById('aimFig');
+  var W = pnFree(svg, 420);
+  var unit = W / 23;
+  var v = pnOwn(W * 0.5, 210, unit);
+  aim.v = v;
+  var g = pnClip(svg, 'aimClip', 0, 0, W, 420);
+  pnLine(g, v, -CAMERA, 0, aim.x, aim.y, 'var(--muted)', 1.5, { dash: '5 4' });
+  pnHole(g, v);
+  var second = aimImage(g, v, 1, 'var(--green)');
+  var first = aimImage(g, v, 0, 'var(--orange)');
+  drawCamera(svg, v);
+  fgCircle(svg, pnX(v, aim.x), pnY(v, aim.y), 11, { fill: 'var(--blue)', stroke: 'var(--card)', width: 2 });
+  pnLabel(svg, v, aim.x, aim.y, 0, aim.y < 0 ? 30 : -18, 'planet', 'var(--blue)', 14, 'middle', 700);
+  var straight = Math.atan2(Math.abs(aim.y), aim.x + CAMERA) / DEG;
+  var list = [];
+  var i;
+  for (i = 0; i < first.tries.length && i < 7; i++) {
+    list.push(fgFmt(first.tries[i], i < 2 ? 0 : 2) + '°');
+  }
+  var read = inDuelRow('the straight line', fgFmt(straight, 1) + '° from the hole' + (straight < 15 && aim.x > 0 ? ', only shadow there' : ''));
+  read += inDuelRow('first image', fgFmt(first.alpha, 1) + '°');
+  read += inDuelRow('second image', fgFmt(second.alpha, 1) + '° on the other side');
+  read += inDuelRow('rays needed', first.tries.length + ' and ' + second.tries.length);
+  read += inDuelRow('the tries', list.join(', ') + (first.tries.length > 7 ? ', …' : ''));
+  document.getElementById('aimRead').innerHTML = read;
+}
+
+function aimHit(x, y) {
+  return Math.hypot(x - pnX(aim.v, aim.x), y - pnY(aim.v, aim.y)) < 28;
+}
+
+function aimMove(x, y) {
+  var v = aim.v;
+  var px = fgClamp((x - v.ox) / v.unit, -8, 10.6);
+  var py = fgClamp((v.oy - y) / v.unit, -4.8, 4.8);
+  // exactly in front of the hole there is no plane to choose
+  if (px < 0 && Math.abs(py) < 0.15) {
+    py = py < 0 ? -0.15 : 0.15;
+  }
+  var r = Math.hypot(px, py);
+  if (r < 1.7) {
+    px = r > 0.01 ? px * 1.7 / r : 1.7;
+    py = r > 0.01 ? py * 1.7 / r : 0;
+  }
+  aim.x = px;
+  aim.y = Math.abs(py) < 0.08 ? 0 : py;
+  aimDraw();
+}
+
+// ---------------------------------------------------------------- Figure 14: the ground between two steps
+
+function ground(x) {
+  return x * x / 10;
+}
+
+function groundCurve(v, a, b) {
+  var pts = [];
+  var i;
+  for (i = 0; i <= 80; i++) {
+    var x = a + (b - a) * i / 80;
+    pts.push([x, ground(x)]);
+  }
+  return pts;
+}
+
+function groundArea(svg, v, a, b, bottom) {
+  var pts = groundCurve(v, a, b);
+  pts.push([b, bottom]);
+  pts.push([a, bottom]);
+  pnPath(svg, v, pts, { close: true, fill: 'var(--green)', fillOpacity: 0.16, stroke: 'none', width: 0 });
+  pnPath(svg, v, groundCurve(v, a, b), { stroke: 'var(--green)', width: 2.8 });
+}
+
+function groDraw() {
+  var svg = document.getElementById('groFig');
+  var W = pnFree(svg, 320);
+  var unit = (W * 0.5 - 40) / 6;
+  var v = pnOwn(16, 270, unit);
+  var i;
+  pnSay(svg, 0, 17, 'Steps of 1', 'var(--ink)', 'start', 14.5);
+  groundArea(svg, v, 0, 5.9, -0.15);
+  pnLine(svg, v, 0, 2, 5, 2, 'var(--orange)', 2.4);
+  for (i = 0; i <= 5; i++) {
+    pnDot(svg, v, i, 2, 5.5, i < 5 ? 'var(--blue)' : 'var(--orange)');
+    pnLabel(svg, v, i, 2, 0, -14, String(i), i < 5 ? 'var(--blue)' : 'var(--orange)', 13.5, 'middle', 700);
+  }
+  pnLabel(svg, v, 1.5, 2, 0, 24, 'the ray, at the height 2', 'var(--muted)', 13.5, 'middle', 700);
+  pnLabel(svg, v, 4.4, 0.7, 0, 0, 'ground', 'var(--green)', 14, 'middle', 700);
+  // the step from 4 to 5
+  var left = W * 0.5 + 8;
+  var big = W * 0.5 - 60;
+  var z = pnOwn(left + 30 - 4 * big, 160 + 2 * big, big);
+  pnSay(svg, left, 17, 'The step from 4 to 5', 'var(--ink)', 'start', 14.5);
+  var g = pnClip(svg, 'groClip', left, 30, W - left, 268);
+  groundArea(g, z, 3.9, 5.1, 1.4);
+  pnLine(g, z, 4, 2, 5, 2, 'var(--orange)', 2.4);
+  pnLine(g, z, 4.4721, 1.62, 4.4721, 2.36, 'var(--purple)', 1.5, { dash: '4 4' });
+  pnLabel(svg, z, 4.4721, 2.36, 0, -6, '4.472', 'var(--purple)', 13.5, 'middle', 700);
+  pnDot(svg, z, 4, 2, 6, 'var(--blue)');
+  pnDot(svg, z, 5, 2, 6, 'var(--orange)');
+  pnLabel(svg, z, 4, 2, 0, -14, '4', 'var(--blue)', 13.5, 'middle', 700);
+  pnLabel(svg, z, 5, 2, 0, -14, '5', 'var(--orange)', 13.5, 'middle', 700);
+  var mids = [4.5, 4.25, 4.375, 4.4375];
+  var down = [44, 24, 44, 64];
+  for (i = 0; i < 4; i++) {
+    var color = i === 0 ? 'var(--orange)' : 'var(--blue)';
+    fgLine(svg, pnX(z, mids[i]), pnY(z, 2), pnX(z, mids[i]), pnY(z, 2) + down[i] - 13, color, 1.2);
+    pnDot(svg, z, mids[i], 2, 4.5, color);
+    pnLabel(svg, z, mids[i], 2, 0, down[i], String(i + 1), color, 13.5, 'middle', 700);
+  }
+}
+
+// ----------------------------------------------------------------
+
+function init() {
+  fgOnResize(document.getElementById('gueBox'), gueDraw);
+  fgOnResize(document.getElementById('halBox'), halDraw);
+  fgOnResize(document.getElementById('newBox'), newDraw);
+  fgOnResize(document.getElementById('recBox'), recDraw);
+  fgOnResize(document.getElementById('errBox'), errDraw);
+  fgOnResize(document.getElementById('losBox'), losDraw);
+  fgOnResize(document.getElementById('touBox'), touDraw);
+  fgOnResize(document.getElementById('safBox'), safDraw);
+  fgOnResize(document.getElementById('gooBox'), gooDraw);
+  fgOnResize(document.getElementById('secBox'), secDraw);
+  fgOnResize(document.getElementById('groBox'), groDraw);
+  fgButtons(['staE0', 'staE1', 'staE2', 'staE3'], staPick, 0);
+  fgDrag(document.getElementById('staFig'), staMove);
+  fgOnResize(document.getElementById('staBox'), staDraw);
+  fgButtons(['plaE0', 'plaE1', 'plaE2'], plaPick, 0);
+  plaPick(0);
+  fgDrag(document.getElementById('aimFig'), aimMove, aimHit);
+  fgOnResize(document.getElementById('aimBox'), aimDraw);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

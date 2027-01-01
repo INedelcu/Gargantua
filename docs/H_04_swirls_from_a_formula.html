@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H4 — Swirls from a formula — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+<style>
+.h4two{display:flex; gap:22px; justify-content:center}
+.h4two canvas{width:380px; height:380px; border:1px solid var(--line); border-radius:8px; background:var(--surface)}
+.h4two p{text-align:center; margin:6px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="H_03_puffs_that_are_born_and_die.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H3 — Puffs that are born and die</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_05_a_million_particles.html" rel="next">H5 — A million particles <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Swirls from a formula</h1>
+<p class="sub">Random arrows push all the gas into a few heaps. Arrows that run along the contour lines of a landscape never do. One line of code separates the two.</p>
+
+<p class="lead">Our puffs move on perfect circles, like cars on a race track that never change the lane. Real gas is full of whirls. They carry a cloud a little inward here and a little outward there, and they curl up its edges like milk in coffee. We want such swirls, still without a simulation. The first idea is random arrows, and it fails in an instructive way. The second idea is one of the most elegant tricks in computer graphics.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Puffs</b> (<a href="H_03_puffs_that_are_born_and_die.html">H3</a>): cells that are equal squares when we count with $\ln r$ and the angle. <code>GasPuffs</code> gives their sum at any place and time, with the average 0.</li>
+<li><b>Turn back the time</b> (<a href="H_03_puffs_that_are_born_and_die.html#3">H3</a>): do not ask where a cloud is now. Ask where this gas was before.</li>
+<li><b>Slope in two directions</b> (<a href="A_01_vectors_and_derivatives.html">A1</a>): on a landscape $\psi(x, y)$, $\frac{\partial\psi}{\partial x}$ is the slope if you walk along $x$, and $\frac{\partial\psi}{\partial y}$ the slope along $y$.</li>
+<li><b>The order does not matter</b> (<a href="A_09_christoffel_symbols.html">A9</a>): first the slope along $x$ and then along $y$ gives the same as the other way round.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Take any smooth random landscape and let the gas run along its contour lines, always with the hill on its left and the faster the steeper it is: then exactly as much gas flows into every region as flows out of it, so nothing piles up; and our puffs are such a landscape already.
+</div>
+
+<h2 id="1">1. Random arrows make heaps</h2>
+
+<p>Put a random arrow at every place, and let the gas follow. What happens in one small square? Gas flows through its four sides. Say, per unit of time:</p>
+<div class="tablewrap"><table>
+<tr><th>Side</th><th>left</th><th>right</th><th>bottom</th><th>top</th><th>together</th></tr>
+<tr><td>gas that flows out</td><td class="num">−0.6</td><td class="num">−0.2</td><td class="num">+0.3</td><td class="num">−0.1</td><td class="num">−0.6</td></tr>
+</table></div>
+<p>(Minus means that it flows in.) Together, 0.6 flows in, and after a while there is a heap. Somewhere else the sum is positive, and a hole appears. For random numbers, the sum is practically never 0.</p>
+<p>Real gas does not do this. When it is squeezed, its pressure rises and pushes it apart again. That is the subject of lesson <a href="H_10_pressure.html">H10</a>. Here we look for arrows that have the sum 0 from the beginning.</p>
+
+<h2 id="2">2. A landscape</h2>
+
+<p>Do not choose the flow through the sides. Choose a <b>height</b> for every corner, as random as you like. And then say: the flow out through a side is the height at its end minus the height at its start, if you walk around the square with the inside on your left.</p>
+<p>Take the heights 3, 5, 2 and 7, starting at the lower left corner:</p>
+<ul>
+<li>bottom, from 3 to 5: $5 - 3 = +2$,</li>
+<li>right, from 5 to 2: $2 - 5 = -3$,</li>
+<li>top, from 2 to 7: $7 - 2 = +5$,</li>
+<li>left, from 7 back to 3: $3 - 7 = -4$.</li>
+</ul>
+<p>The sum is $2 - 3 + 5 - 4 = 0$. And it must be 0, for any four numbers. You walk in a circle and come back to the height where you started. So whatever you climb, you also descend.</p>
+
+<figure>
+<div class="svgfig" id="celBox"><svg id="celFig" role="img" aria-label="Left: a square with random flows through its sides, 0.6 in, 0.2 in, 0.1 in and 0.3 out. Together 0.6 flows in. Right: a square with the heights 3, 5, 2 and 7 at its corners. The flows are 2 out, 3 in, 5 out and 4 in, together 0."></svg></div>
+<figcaption>Figure 1. Left: random flows through the four sides. 0.6 is left over and piles up. Right: random heights at the four corners. The flows are differences of heights, and their sum is always 0.</figcaption>
+</figure>
+
+<h2 id="3">3. Along the contour lines</h2>
+
+<p>Make the square smaller and smaller. The difference of the heights, divided by the length of the side, becomes the slope of the landscape $\psi$ (psi). And the rule for the velocity becomes</p>
+$$v_x = \frac{\partial\psi}{\partial y},\qquad v_y = -\frac{\partial\psi}{\partial x}.$$
+<p>So we take the two slopes, swap them, and change one sign. What does this mean? The arrow $\left(\frac{\partial\psi}{\partial x}, \frac{\partial\psi}{\partial y}\right)$ points uphill, the steepest way. Swapping and changing one sign turns it by 90° to the right. So the gas never climbs and never descends. It runs along the <b>contour lines</b>, the lines of equal height on a hiking map. Where the landscape is steep, it runs fast. The hill is always on its left side.</p>
+<p>Take one puff of lesson H3 as a hill. Its height is $(1 - d^2)^3$. Halfway out, at $d = 0.5$, the slope is</p>
+$$-6d\,(1 - d^2)^2 = -3\cdot0.5625 = -1.69.$$
+<p>So the gas there runs around the hill with the speed 1.69, and since the hill is on its left, it runs counterclockwise. A puff with a negative height is a valley, and around it the gas runs clockwise. <b>Every puff is a whirl.</b> A crowd of puffs is a crowd of whirls, and where two of them touch, a cloud is pulled out into a thread.</p>
+
+<figure>
+<div class="svgfig" id="hilBox"><svg id="hilFig" role="img" aria-label="Left: one hill with its contour circles and arrows that run around it counterclockwise, longest halfway out. Right: two hills and a valley, with arrows that run around the hills counterclockwise and around the valley clockwise."></svg></div>
+<figcaption>Figure 2. Left: one hill (orange) with its contour lines. The arrows are longest where it is steep. Right: two hills and a valley (blue). Between a hill and a valley both push in the same direction, and the gas runs fastest.</figcaption>
+</figure>
+
+<details class="worked"><summary>The proof in one line</summary>
+<p>How much more gas flows out of a tiny square than into it? Along $x$, it is the change of $v_x$ from the left side to the right side, and along $y$, the change of $v_y$ from the bottom to the top. Per area:</p>
+$$\frac{\partial v_x}{\partial x} + \frac{\partial v_y}{\partial y}.$$
+<p>This sum is called the <b>divergence</b>. Now put in the rule:</p>
+$$\frac{\partial}{\partial x}\frac{\partial\psi}{\partial y} - \frac{\partial}{\partial y}\frac{\partial\psi}{\partial x} = 0,$$
+<p>because the order of the two derivatives does not matter. It is 0 at every place and for every landscape.</p>
+<p>In three dimensions, the same trick needs three landscapes instead of one, and the swapping becomes the <b>curl</b> of a vector field. That is why the trick is called <b>curl noise</b>. In books about flowing water, $\psi$ is the <b>stream function</b>.</p>
+</details>
+
+<p>Now let 3000 dots run in both kinds of arrows. They start at random places.</p>
+
+<figure>
+<div class="h4two">
+<div><canvas id="dotA" width="380" height="380" role="img" aria-label="3000 dots that follow random arrows and collect in a few heaps"></canvas><p class="small">random arrows: <b id="dotAOut"></b></p></div>
+<div><canvas id="dotB" width="380" height="380" role="img" aria-label="3000 dots that follow the contour lines of a landscape and stay evenly spread"></canvas><p class="small">along contour lines: <b id="dotBOut"></b></p></div>
+</div>
+<div class="ctl">
+  <button id="dotNew" type="button">new arrows</button>
+  <button id="dotAgain" type="button">start again</button>
+</div>
+<figcaption>Figure 3. Live. Both fields are equally random and equally fast. The number under each picture tells how much of the area is empty. For dots at random places it is 5%.</figcaption>
+</figure>
+
+<p>The left picture collapses into a few heaps and lines within seconds. The right one goes on forever. (Why 5%? We cut each picture into 1000 small squares and count the ones without a dot. With 3 dots per square on average, $e^{-3} = 0.05$ of the squares are empty by chance.)</p>
+
+<h2 id="4">4. On the disk</h2>
+
+<p>For the disk we use the unrolled picture of lesson H3, with $s = \ln r$ upward and the angle $\varphi$ across. Its cells are squares, so the rule looks the same:</p>
+$$\text{outward} = \frac{\partial\psi}{\partial\varphi},\qquad\text{along the orbit} = -\frac{\partial\psi}{\partial s}.$$
+<p>And for $\psi$ we take what we already have: <code>GasPuffs</code> with another seed. This brings three advantages for free. The whirls are born and die. They turn with the gas. And they are stretched by the shear, just like real ones.</p>
+<p>We do not know a formula for the slope of this sum, but we can measure it. Ask for the height a little farther out and a little farther in, and take the difference:</p>
+$$\frac{\partial\psi}{\partial s} \approx \frac{\psi(s + e) - \psi(s - e)}{2e}.$$
+<p>With $e$ = one tenth of a cell this is exact enough. It needs four calls of <code>GasPuffs</code>, two for each direction.</p>
+
+<h2 id="5">5. Push the clouds</h2>
+
+<p>How do the whirls change the picture? As in lesson H3, we turn back the time. The gas that is here now has been carried along by a whirl. So before we look for the clouds, we go back by the way that the whirl has carried it:</p>
+$$\text{look at the place}\quad(s,\ \varphi) - \text{way}\cdot\text{swirl}.$$
+<p>This is one big straight step, where the gas really took a curved path. So it is only right if the way is shorter than the whirl. In units of a puff, the slope is about 1 to 2, so a way of 0.1 to 0.3 is a good choice.</p>
+<p>Is that realistic? Take a way of 0.1 and a slope of 2. The gas is moved by $0.2$ puffs, and for 14 puffs around the disk this is an angle of $0.2\cdot0.449 = 0.09$. In the half turn that a puff lives, the gas goes $\pi = 3.14$ along its orbit. So the whirls are $\frac{0.09}{3.14} = 3\%$ as fast as the orbit. In simulations of real disks they move at a few percent of the orbital speed, too.</p>
+
+<figure>
+<div id="swl" role="img" aria-label="A live picture of the procedural disk with swirls from a formula, with a slider for the way the gas is carried."></div>
+<div class="ctl">
+  <label>way <input id="swlW" type="range" min="0" max="0.5" step="0.01" value="0.14"> <b id="swlWOut"></b></label>
+  <label>lifetime <input id="swlL" type="range" min="0.1" max="1.5" step="0.05" value="0.5"> <b id="swlLOut"></b></label>
+  <label><input id="swlP" type="checkbox"> show the landscape</label>
+</div>
+<div class="ctl">
+  <button id="swlRun" type="button">pause</button>
+  <button id="swlC0" type="button">from above</button>
+  <button id="swlC1" type="button">camera</button>
+  <button id="swlT" type="button">measure the time</button>
+  <b id="swlTOut" class="small"></b>
+</div>
+<figcaption>Figure 4. Live. Start with the way 0, which is the disk of lesson H3, and move the slider slowly. The edges of the clouds curl up, then the clouds tear. Above 0.3 they turn into crumbs. With "show the landscape" you see the hills (orange) and valleys (blue) that push the gas.</figcaption>
+</figure>
+
+<h2 id="6">6. The code</h2>
+
+<pre><code class="language-hlsl">// The slope of the landscape, turned by a right angle: outward and along the orbit, per puff.
+float2 Swirl(float r, float phi, float time, int around, int seed)
+{
+    float e = 0.1 * 2.0 * PI / around;            // a tenth of a puff
+    float outer = GasPuffs(r * exp(e), phi, time, around, kGasLife, seed);
+    float inner = GasPuffs(r * exp(-e), phi, time, around, kGasLife, seed);
+    float ahead = GasPuffs(r, phi + e, time, around, kGasLife, seed);
+    float behind = GasPuffs(r, phi - e, time, around, kGasLife, seed);
+    return float2(ahead - behind, inner - outer) * 5.0;      // 5 = one puff / (2 e)
+}
+
+// The disk of lesson H3, pushed by whirls of two sizes.
+float SwirlingGas(float r, float phi, float time)
+{
+    float2 way = Swirl(r, phi, time, 14, 21) * (2.0 * PI / 14.0);
+    way += Swirl(r, phi, time, 28, 22) * (2.0 * PI / 28.0);
+    way *= kSwirlWay;                             // 0.1 to 0.3
+    return GasDensity(r * exp(-way.x), phi - way.y, time);
+}</code></pre>
+<p><code>Swirl</code> gives the slope per puff. In <code>SwirlingGas</code>, two layers of whirls are added. The small ones have half the size, so they also carry the gas only half as far. Then we look for the clouds at the place where the gas came from.</p>
+<p>The way outward is a step in $\ln r$, so the radius is multiplied by $e^{-\text{way}}$.</p>
+
+<h2 id="7">7. What it costs</h2>
+
+<p>Two layers of whirls need $2\cdot4\cdot18 = 144$ more puffs for each point, and together with the clouds it is 216. On an RTX 5070, the disk from above takes 1.3 ms instead of 0.6 ms at 1920 × 1080. If you need it faster:</p>
+<ul>
+<li>Calculate the slope directly. The slope of $(1 - d^2)^3$ is $-6\,(1 - d^2)^2$ times the arrow from the center to the point. With it, one pass over the 18 puffs gives both slopes instead of four passes. One thing must be added by hand: gas farther out was turned back by a smaller angle, so the slope outward also contains $1.5\,\Omega\cdot\text{age}$ times the slope along the orbit.</li>
+<li>Calculate the way on a coarse grid. Large whirls change slowly from place to place. A texture with 256 × 64 cells is enough for them.</li>
+</ul>
+
+<h2 id="8">8. The limits of a formula</h2>
+
+<p>We now have a disk that turns correctly, that is born and dies, and that swirls. All of it depends only on the time. This is a fine place to stop, and many films and games do. But watch a whirl for a while. It pushes the clouds around it, and the clouds do not remember it. When the whirl is gone, the cloud is back on its old orbit, as if nothing had happened. In real gas, every push leaves a trace. A thread that was pulled out once stays pulled out, gets folded again by the next whirl, and again by the one after that.</p>
+<p>For this we need a memory: particles that remember their place (<a href="H_05_a_million_particles.html">H5</a>), or a grid that remembers its gas (<a href="H_06_a_grid_that_fits_the_disk.html">H6</a> to <a href="H_09_stir_feed_fade.html">H9</a>). The whirls of this lesson come along. On the grid they will do the stirring.</p>
+
+<h2 id="9">9. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>A square has the heights 1, 4, 4 and 0 at its corners, starting at the lower left and walking counterclockwise. What flows out through each side?</summary>
+<p><b>Answer:</b> bottom +3, right 0, top −4, left +1.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): the height at the end of a side minus the height at its start.</p>
+<p><b>Step 1.</b> Bottom: $4 - 1 = 3$. Right: $4 - 4 = 0$.</p>
+<p><b>Step 2.</b> Top: $0 - 4 = -4$. Left: $1 - 0 = 1$.</p>
+<p><b>Check:</b> $3 + 0 - 4 + 1 = 0$.</p>
+</details>
+
+<details class="worked"><summary>The landscape is a plane that rises evenly to the north: ψ = 2y. Where does the gas flow?</summary>
+<p><b>Answer:</b> to the east ($+x$), with the speed 2, everywhere.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): $v_x = \frac{\partial\psi}{\partial y}$ and $v_y = -\frac{\partial\psi}{\partial x}$.</p>
+<p><b>Step 1.</b> $\frac{\partial\psi}{\partial y} = 2$, so $v_x = 2$.</p>
+<p><b>Step 2.</b> $\frac{\partial\psi}{\partial x} = 0$, so $v_y = 0$.</p>
+<p><b>Check:</b> the higher land is in the north. If you walk to the east, the north is on your left.</p>
+</details>
+
+<details class="worked"><summary>Your swirls are made of 28 puffs around the disk, the slope is about 1.5 per puff, and the way is 0.2. How far is the gas moved at r = 4?</summary>
+<p><b>Answer:</b> by about 0.27 $r_s$.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>): way times slope gives the shift in puffs. A puff is $\frac{2\pi}{28}$ wide, as an angle.</p>
+<p><b>Step 1.</b> $0.2\cdot1.5 = 0.3$ puffs.</p>
+<p><b>Step 2.</b> A puff is 0.224 radians. So the shift is $0.3\cdot0.224 = 0.067$ radians.</p>
+<p><b>Step 3.</b> At $r = 4$ this is $0.067\cdot4 = 0.27$.</p>
+</details>
+
+<h2 id="10">10. Takeaways</h2>
+<ul>
+<li>Random arrows pile up gas, because in general more flows into a place than out of it, or less.</li>
+<li>Take the slopes of a landscape, swap them, and change one sign. The gas then follows the contour lines, and the sum for every region is exactly 0.</li>
+<li>Every puff is a hill or a valley, and so every puff is a whirl.</li>
+<li>To push the clouds, go back by way times swirl and look there. Keep the way below 0.3 puffs.</li>
+<li>A formula has no memory. Threads that are folded again and again need particles or a grid.</li>
+</ul>
+
+<p class="small">References: R. Bridson, J. Hourihan and M. Nordenstam, "Curl-noise for procedural fluid flow", <i>ACM Transactions on Graphics</i> <b>26</b>, 46 (2007) (the trick of this page). K. Perlin and F. Neyret, "Flow noise", <i>SIGGRAPH 2001 Technical Sketches</i> (pushing noise with itself).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="H_03_puffs_that_are_born_and_die.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H3 — Puffs that are born and die</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_05_a_million_particles.html" rel="next">H5 — A million particles <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/computeview.js"></script>
+<script src="assets/gas.js"></script>
+<script>
+// ---------------------------------------------------------------- Figure 1: what flows through the sides of a square
+
+var TURN = 2 * Math.PI;
+
+// An arrow through the middle of a side. side: 0 bottom, 1 right, 2 top, 3 left. Positive flows go out.
+function sideFlow(svg, x, y, size, side, flow, scale, digits) {
+  var nx = [0, 1, 0, -1][side];
+  var ny = [1, 0, -1, 0][side];
+  var mx = x + size / 2 + nx * size / 2;
+  var my = y + size / 2 + ny * size / 2;
+  var L = Math.abs(flow) * scale / 2;
+  var s = flow > 0 ? 1 : -1;
+  var color = flow > 0 ? 'var(--blue)' : 'var(--orange)';
+  fgArrow(svg, mx - s * nx * L, my - s * ny * L, mx + s * nx * L, my + s * ny * L, color, 3, 11);
+  var text = (flow > 0 ? '+' : '−') + Math.abs(flow).toFixed(digits);
+  if (side === 1 || side === 3) {
+    pnSay(svg, mx + nx * 12, my - 14, text, color, side === 1 ? 'start' : 'end');
+  } else {
+    pnSay(svg, mx + 16, my + ny * 26 + 5, text, color, 'start');
+  }
+}
+
+function celDraw() {
+  var svg = document.getElementById('celFig');
+  var W = pnFree(svg, 300);
+  var size = 150;
+  var xs = [W * 0.25 - size / 2, W * 0.75 - size / 2];
+  var y = 74;
+  pnSay(svg, 0, 17, 'Random flows', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, W * 0.5, 17, 'Random heights', 'var(--ink)', 'start', 14.5);
+  var i;
+  for (i = 0; i < 2; i++) {
+    pnRect(svg, xs[i], y, size, size, 'var(--muted)', 0.1);
+    pnFrame(svg, xs[i], y, size, size, 'var(--ink)', 1.5);
+  }
+  var a = [0.3, -0.2, -0.1, -0.6];
+  var b = [2, -3, 5, -4];
+  for (i = 0; i < 4; i++) {
+    sideFlow(svg, xs[0], y, size, i, a[i], 110, 1);
+    sideFlow(svg, xs[1], y, size, i, b[i], 14, 0);
+  }
+  pnSay(svg, xs[0] + size / 2, y + size / 2 - 2, 'together', 'var(--ink)', 'middle');
+  pnSay(svg, xs[0] + size / 2, y + size / 2 + 19, '−0.6', 'var(--orange)', 'middle', 16);
+  pnSay(svg, xs[1] + size / 2, y + size / 2 - 2, 'together', 'var(--ink)', 'middle');
+  pnSay(svg, xs[1] + size / 2, y + size / 2 + 19, '0', 'var(--ink)', 'middle', 16);
+  var corners = [[0, 1, 3], [1, 1, 5], [1, 0, 2], [0, 0, 7]];
+  for (i = 0; i < 4; i++) {
+    var cx = xs[1] + corners[i][0] * size;
+    var cy = y + corners[i][1] * size;
+    fgCircle(svg, cx, cy, 14, { fill: 'var(--green)', stroke: 'var(--card)', width: 2 });
+    pnOn(svg, cx, cy + 5, String(corners[i][2]), '#fff', 'middle');
+  }
+  fgCircle(svg, W * 0.5 + 8, 288, 7, { fill: 'var(--green)' });
+  pnHint(svg, W * 0.5 + 22, 293, 'height', 'start');
+  fgArrow(svg, W * 0.5 + 90, 288, W * 0.5 + 120, 288, 'var(--blue)', 3, 10);
+  pnHint(svg, W * 0.5 + 128, 293, 'flows out', 'start');
+  fgArrow(svg, W * 0.5 + 212, 288, W * 0.5 + 242, 288, 'var(--orange)', 3, 10);
+  pnHint(svg, W * 0.5 + 250, 293, 'flows in', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 2: whirls around hills
+
+var HILLS = [[-1.05, 0.1, 1, 1], [0.35, -0.25, -1, 1], [1.5, 0.35, 0.8, 0.9]];
+
+// The slopes of some puffs at a place. Each has a center, a height and a radius.
+function slopes(list, x, y) {
+  var gx = 0;
+  var gy = 0;
+  var i;
+  for (i = 0; i < list.length; i++) {
+    var dx = (x - list[i][0]) / list[i][3];
+    var dy = (y - list[i][1]) / list[i][3];
+    var f = Math.max(0, 1 - dx * dx - dy * dy);
+    var k = -6 * f * f * list[i][2] / list[i][3];
+    gx += k * dx;
+    gy += k * dy;
+  }
+  return [gx, gy];
+}
+
+function hillRings(svg, v, hill) {
+  var levels = [0.1, 0.3, 0.5, 0.7, 0.9];
+  var color = hill[2] > 0 ? 'var(--orange)' : 'var(--blue)';
+  var i;
+  fgCircle(svg, pnX(v, hill[0]), pnY(v, hill[1]), hill[3] * v.unit, { fill: color, fillOpacity: 0.08, stroke: 'none' });
+  for (i = 0; i < levels.length; i++) {
+    var d = Math.sqrt(1 - Math.pow(levels[i], 1 / 3));
+    fgCircle(svg, pnX(v, hill[0]), pnY(v, hill[1]), d * hill[3] * v.unit, {
+      fill: color, fillOpacity: 0.1, stroke: color, width: 1.1
+    });
+  }
+}
+
+function flowArrow(svg, v, list, x, y, scale) {
+  var g = slopes(list, x, y);
+  var vx = g[1] * scale;
+  var vy = -g[0] * scale;
+  if (Math.hypot(vx, vy) * v.unit < 5) {
+    return;
+  }
+  pnArrow(svg, v, x - vx / 2, y - vy / 2, x + vx / 2, y + vy / 2, 'var(--ink)', 1.7, 6);
+}
+
+function hilDraw() {
+  var svg = document.getElementById('hilFig');
+  var W = pnFree(svg, 300);
+  var left = pnOwn(W * 0.19, 162, 124);
+  var right = pnOwn(W * 0.68, 162, 88);
+  var one = [[0, 0, 1, 1]];
+  pnSay(svg, 0, 17, 'One hill', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, W * 0.42, 17, 'Two hills and a valley', 'var(--ink)', 'start', 14.5);
+  hillRings(svg, left, one[0]);
+  var i;
+  var k;
+  for (k = 1; k <= 4; k++) {
+    for (i = 0; i < 3 + 3 * k; i++) {
+      var a = (i + k * 0.37) * TURN / (3 + 3 * k);
+      flowArrow(svg, left, one, 0.21 * k * Math.cos(a), 0.21 * k * Math.sin(a), 0.16);
+    }
+  }
+  for (i = 0; i < 3; i++) {
+    hillRings(svg, right, HILLS[i]);
+  }
+  var x;
+  var y;
+  for (x = -1.95; x <= 2.4; x += 0.26) {
+    for (y = -1.2; y <= 1.25; y += 0.26) {
+      flowArrow(svg, right, HILLS, x, y, 0.13);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: 3000 dots in two fields
+
+var DOTS = 3000;
+var WAVES = 14;
+var dot = { fields: [], places: [], ctx: [], seed: 3, last: 0 };
+
+function dotDice() {
+  dot.seed = (dot.seed * 16807) % 2147483647;
+  return dot.seed / 2147483647;
+}
+
+// A smooth random landscape that repeats at the edges: waves with a strength, two whole numbers and a start.
+function dotWaves() {
+  var list = [];
+  while (list.length < WAVES) {
+    var kx = Math.floor(dotDice() * 9) - 4;
+    var ky = Math.floor(dotDice() * 9) - 4;
+    var k = Math.hypot(kx, ky);
+    if (k >= 1 && k <= 4.5) {
+      list.push([1 / (k * TURN), kx * TURN, ky * TURN, dotDice() * TURN]);
+    }
+  }
+  return list;
+}
+
+// Velocity of field 0 (two random numbers) or field 1 (along the contour lines), written into out.
+function dotVelocity(which, x, y, out) {
+  var a = 0;
+  var b = 0;
+  var i;
+  var w;
+  var s;
+  if (which === 1) {
+    for (i = 0; i < WAVES; i++) {
+      w = dot.fields[0][i];
+      s = w[0] * Math.cos(w[1] * x + w[2] * y + w[3]);
+      a += s * w[2];
+      b -= s * w[1];
+    }
+  } else {
+    for (i = 0; i < WAVES; i++) {
+      w = dot.fields[1][i];
+      a += w[0] * w[2] * Math.cos(w[1] * x + w[2] * y + w[3]);
+      w = dot.fields[2][i];
+      b += w[0] * w[1] * Math.cos(w[1] * x + w[2] * y + w[3]);
+    }
+  }
+  out[0] = a;
+  out[1] = b;
+}
+
+function dotStart() {
+  var w;
+  var i;
+  for (w = 0; w < 2; w++) {
+    dot.places[w] = new Float64Array(2 * DOTS);
+    for (i = 0; i < 2 * DOTS; i++) {
+      dot.places[w][i] = dotDice();
+    }
+  }
+}
+
+function dotFields() {
+  var i;
+  for (i = 0; i < 3; i++) {
+    dot.fields[i] = dotWaves();
+  }
+  dotStart();
+}
+
+// Part of the 1000 squares (40 by 25) without a dot.
+function dotEmpty(p) {
+  var counts = new Uint8Array(1000);
+  var i;
+  for (i = 0; i < DOTS; i++) {
+    counts[Math.min(24, Math.floor(p[2 * i + 1] * 25)) * 40 + Math.min(39, Math.floor(p[2 * i] * 40))] = 1;
+  }
+  var full = 0;
+  for (i = 0; i < 1000; i++) {
+    full += counts[i];
+  }
+  return 1 - full / 1000;
+}
+
+function dotStep(dt) {
+  var v = [0, 0];
+  var w;
+  var i;
+  for (w = 0; w < 2; w++) {
+    var p = dot.places[w];
+    for (i = 0; i < DOTS; i++) {
+      var x = p[2 * i];
+      var y = p[2 * i + 1];
+      dotVelocity(w, x, y, v);
+      dotVelocity(w, x + v[0] * dt / 2, y + v[1] * dt / 2, v);
+      x += v[0] * dt;
+      y += v[1] * dt;
+      p[2 * i] = x - Math.floor(x);
+      p[2 * i + 1] = y - Math.floor(y);
+    }
+  }
+}
+
+function dotPaint() {
+  var w;
+  var i;
+  var ink = getComputedStyle(document.body).getPropertyValue('--blue');
+  for (w = 0; w < 2; w++) {
+    var c = dot.ctx[w];
+    var S = c.canvas.width;
+    c.clearRect(0, 0, S, S);
+    c.fillStyle = ink;
+    for (i = 0; i < DOTS; i++) {
+      c.fillRect(dot.places[w][2 * i] * S - 1, dot.places[w][2 * i + 1] * S - 1, 2.4, 2.4);
+    }
+  }
+  document.getElementById('dotAOut').textContent = (100 * dotEmpty(dot.places[0])).toFixed(0) + '% empty';
+  document.getElementById('dotBOut').textContent = (100 * dotEmpty(dot.places[1])).toFixed(0) + '% empty';
+}
+
+function dotTick(now) {
+  var box = dot.ctx[0].canvas.getBoundingClientRect();
+  if (box.bottom > 0 && box.top < window.innerHeight) {
+    dotStep(Math.min(0.04, (now - dot.last) / 1000) * 0.35);
+    dotPaint();
+  }
+  dot.last = now;
+  requestAnimationFrame(dotTick);
+}
+
+function dotInit() {
+  dot.ctx = [document.getElementById('dotA').getContext('2d'), document.getElementById('dotB').getContext('2d')];
+  dotFields();
+  document.getElementById('dotNew').addEventListener('click', dotFields);
+  document.getElementById('dotAgain').addEventListener('click', dotStart);
+  requestAnimationFrame(dotTick);
+}
+
+// ---------------------------------------------------------------- Figure 4: swirls in the disk
+
+var swl = { r: null };
+
+var SWL_CODE = [
+  'fn gasAt(r: f32, phi: f32) -> f32 {',
+  '  let t = u.clock;',
+  '  var q = vec2f(0.0);',
+  '  if (u.way > 0.0) {',
+  '    q = gasSwirl(r, phi, t, 14, u.life, 21) * 2.0 * TURN / 14.0 + gasSwirl(r, phi, t, 28, u.life, 22) * 2.0 * TURN / 28.0;',
+  '    q *= u.way;',
+  '  }',
+  '  let a = r * exp(-q.x);',
+  '  let b = phi - q.y;',
+  '  var s = 0.0;',
+  '  var w = 0.55;',
+  '  for (var k = 0; k < 4; k++) {',
+  '    s += w * gasPuffs(a, b, t, 14 << u32(k), u.life, k + 1);',
+  '    w *= 0.6;',
+  '  }',
+  '  return clamp(0.55 + s, 0.0, 1.5);',
+  '}',
+  'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',
+  '  if (u.bent > 0.5) {',
+  '    return gasBent(ndc);',
+  '  }',
+  '  let c = gasTop(ndc, 10.4);',
+  '  let p = ndc * vec2f(u.aspect, 1.0) * 10.4;',
+  '  let r = length(p);',
+  '  if (u.land < 0.5 || r < R_IN || r > R_OUT) {',
+  '    return c;',
+  '  }',
+  '  let h = gasPuffs(r, atan2(p.y, p.x), u.clock, 14, u.life, 21);',
+  '  return c * 0.25 + vec3f(1.0, 0.3, 0.05) * max(0.0, h) * 0.5 + vec3f(0.05, 0.3, 1.0) * max(0.0, -h) * 0.5;',
+  '}',
+  ''
+].join('\n');
+
+function swlWay(v) {
+  swl.r.set({ way: v });
+}
+
+function swlLife(v) {
+  swl.r.set({ life: v });
+}
+
+function swlLand() {
+  swl.r.set({ land: document.getElementById('swlP').checked ? 1 : 0 });
+}
+
+function swlCamera(k) {
+  swl.r.set({ bent: k });
+}
+
+function swlTimed(ms) {
+  var full = ms * 1920 * 1080 / (swl.r.W * swl.r.H);
+  document.getElementById('swlTOut').textContent = full.toFixed(2) + ' ms for 1920 × 1080 pixels';
+}
+
+function swlMeasure() {
+  swl.r.timeIt(60, swlTimed);
+}
+
+function fmt2(v) {
+  return v.toFixed(2);
+}
+
+function swlInit() {
+  swl.r = new FragView(document.getElementById('swl'), {
+    aspect: 16 / 9, uniforms: ['clock', 'bent', 'thick', 'falloff', 'way', 'life', 'land'],
+    values: { clock: 300, bent: 0, thick: 6, falloff: 1.5, way: 0.14, life: 0.5, land: 0 },
+    code: GAS_LIB + SWL_CODE, camera: GAS_CAMERA
+  });
+  gasPlay(swl.r, 10);
+  gasPause('swlRun', swl.r);
+  fgButtons(['swlC0', 'swlC1'], swlCamera, 0);
+  fgRange('swlW', fmt2, swlWay);
+  fgRange('swlL', fmt2, swlLife);
+  document.getElementById('swlP').addEventListener('change', swlLand);
+  document.getElementById('swlT').addEventListener('click', swlMeasure);
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('celBox'), celDraw);
+  fgOnResize(document.getElementById('hilBox'), hilDraw);
+  dotInit();
+  swlInit();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

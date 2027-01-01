@@ -7,8 +7,12 @@
      compute: '@compute @workgroup_size(16, 16) fn shoot(...) { ... }',              // sees u and the buffers
      steps: [{ entry: 'shoot', groups: [128, 128, 1] }],                             // these run in order, every frame
      passes: 100,                                                                   // stop after so many frames, 0: never
-     keep: true                                                                     // false: buffers start at 0 every frame
+     keep: true,                                                                    // false: buffers start at 0 every frame
+                                                                                    // from: ['sweeps', 3] skips a step while v.sweeps < 3
+     substeps: 4,                                                                   // run the steps so often per frame
+     onStep: fn                                                                     // fn(view) before each of them
    });
+   v.hold = true;               // draw without running the steps (chapter H)
    v.recount();                 // empty the buffers and start again
    v.read('counts', fn);        // fn(typed array), a moment later
    v.load('places', array);     // puts a Float32Array into a buffer, at the start of every recount (G9)
@@ -117,10 +121,15 @@ CompView.prototype.initGpu = function cvInitGpu() {
   });
   g.bind = device.createBindGroup({ layout: drawLayout, entries: res });
   g.compBind = device.createBindGroup({ layout: compLayout, entries: res });
+  var made = {};
   for (i = 0; i < this.opts.steps.length; i++) {
-    g.kernels.push(device.createComputePipeline({
-      layout: device.createPipelineLayout({ bindGroupLayouts: [compLayout] }), compute: { module: comp, entryPoint: this.opts.steps[i].entry }
-    }));
+    var entry = this.opts.steps[i].entry;
+    if (!made[entry]) {
+      made[entry] = device.createComputePipeline({
+        layout: device.createPipelineLayout({ bindGroupLayouts: [compLayout] }), compute: { module: comp, entryPoint: entry }
+      });
+    }
+    g.kernels.push(made[entry]);
   }
   this.gpu = g;
   this.makeTarget();
@@ -157,11 +166,30 @@ CompView.prototype.compute = function cvCompute() {
       }
     }
   }
+  var often = this.opts.substeps || 1;
+  var k;
+  for (k = 0; k < often; k++) {
+    this.runSteps(enc);
+    enc = FV.device.createCommandEncoder();
+  }
+};
+
+// All steps once, with the numbers of this moment.
+CompView.prototype.runSteps = function cvRunSteps(enc) {
+  var g = this.gpu;
+  var i;
+  if (this.opts.onStep) {
+    this.opts.onStep(this);
+  }
   this.v.turns = this.passes;
   this.writeUniforms();
   var pass = enc.beginComputePass();
   for (i = 0; i < g.kernels.length; i++) {
-    var n = this.opts.steps[i].groups;
+    var step = this.opts.steps[i];
+    if (step.from && this.v[step.from[0]] < step.from[1]) {
+      continue;
+    }
+    var n = step.groups;
     pass.setPipeline(g.kernels[i]);
     pass.setBindGroup(0, g.compBind);
     pass.dispatchWorkgroups(n[0], n[1], n[2]);
@@ -192,7 +220,7 @@ CompView.prototype.writeUniforms = function cvWriteUniforms() {
 
 CompView.prototype.render = function cvRender() {
   var limit = this.opts.passes || 0;
-  if (this.emptyFirst || limit === 0 || this.passes < limit) {
+  if (this.emptyFirst || (!this.hold && (limit === 0 || this.passes < limit))) {
     this.compute();
   }
   FragView.prototype.render.call(this);

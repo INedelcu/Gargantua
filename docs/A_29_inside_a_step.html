@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A29 — Inside a step — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_28_embedded_pairs.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A28 — Embedded pairs: the step that checks itself</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_30_runge_kutta_nystrom.html" rel="next">A30 — Runge–Kutta–Nyström: one good look in the middle <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Inside a step: where does the ray hit the disk?</h1>
+<p class="sub">An integrator gives you points on the path of a ray. The disk never waits at one of these points. It lies somewhere between two of them. This lesson finds the place, and you already have every number that is needed.</p>
+
+<p class="lead">A sprinter runs toward the finish line, and your camera takes two photos. In the first one, the runner is still in front of the line. In the second one, the runner is behind it. When did the runner cross the line? You can guess that the speed was the same all the time between the two photos. But look closer: in each photo the runner is a little blurred, because the shutter was open for a moment. A long blur means fast, a short one means slow. So each photo tells you <b>two</b> things: the place and the speed. With both, the guess becomes much better. Our light rays have such a blur, too. At the end of each step, we know the place <b>and</b> the slope.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Light in one plane</b> (<a href="A_19_light_in_one_plane.html#5">A19</a>): a ray stays on one sheet through the hole. With $u = \frac1r$ and the angle $\phi$ around the hole, $u'' = \frac32u^2 - u$. Lengths are in units of $r_s$, and a prime means "per radian". A straight line obeys $u'' = -u$.</li>
+<li><b>Back into the room</b> (<a href="A_19_light_in_one_plane.html#8">A19</a>): $\vect e_x$ points from the hole to the camera, $\vect e_y$ is perpendicular to it on the sheet, and $\vect r = \frac1u\left(\cos\phi\;\vect e_x + \sin\phi\;\vect e_y\right)$.</li>
+<li><b>RK4</b> (<a href="A_25_runge_kutta.html#2">A25</a>): one step that looks at the slope four times.</li>
+<li><b>Newton's method</b> (<a href="A_21_halving_and_newton.html#3">A21</a>): to find where $f$ is zero, go from $x$ to $x - \frac{f}{f'}$, and repeat.</li>
+<li><b>Tick</b> (<a href="A_26_a_better_clock.html#2">A26</a>): one step of the clock that we use. For light the best clock is the angle $\phi$.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Between the two ends of a step, do not draw a straight line: draw the one cubic curve that has the right places and the right slopes at both ends, $a + t\cdot\text{way} + t(1 - t)\left[(1 - t)\cdot\text{early} - t\cdot\text{late}\right]$; it costs no new look at the slope, it is about as exact as RK4 itself, and it gives the place, the direction and the time at which the ray hits the disk.
+</div>
+
+<h2 id="1">1. The disk lies between two points</h2>
+
+<p>The disk around our black hole lies in the plane $y = 0$. A ray runs on its own sheet of paper. Both planes go through the hole. And two planes that share a point cut each other in a straight line. So on the sheet, the disk is a <b>straight line through the hole</b>.</p>
+<p>At which angle? The direction at the angle $\phi$ is $\cos\phi\;\vect e_x + \sin\phi\;\vect e_y$. We need the angle at which the height $y$ of this direction is 0. Only the $y$ parts of the two arrows matter. An example:</p>
+<ul>
+<li>$\vect e_x$ has the height 0.4. This is the direction to the camera. If the camera is at $r = 5$, then it is $5\cdot0.4 = 2$ above the disk.</li>
+<li>$\vect e_y$ has the height −0.475. So the ray goes downward.</li>
+</ul>
+$$0.4\cos\phi - 0.475\sin\phi = 0 \quad\Rightarrow\quad \tan\phi = \frac{0.4}{0.475} = 0.842 \quad\Rightarrow\quad \phi = 40.1° = 0.70\ \text{radians}.$$
+
+<figure>
+<div class="svgfig" id="angBox"><svg id="angFig" role="img" aria-label="Left: the sheet of the ray with the hole, the two arrows, and the disk as a straight line through the hole at 40.1 degrees. Right: the height of a direction against the angle is a wave that is zero at 40.1 and at 220.1 degrees."></svg></div>
+<figcaption>Figure 1. Left: the sheet of the ray. The plane of the disk (orange) is a straight line through the hole. Right: the height of the direction at each angle. It is zero at 40.1°, and again half a turn later, at 220.1°.</figcaption>
+</figure>
+
+<div class="eqbox">
+$$\tan\phi_\text{disk} = -\frac{y\text{ part of }\vect e_x}{y\text{ part of }\vect e_y}$$
+<p style="margin:0;text-align:center">If the angle comes out negative, add 180°. The next crossings follow after every half turn.</p>
+</div>
+
+<p>So we know <b>before the first step</b> at which angles the ray will meet the plane of the disk. What we do not know is how far from the hole it is then. Only the integrator can tell us that. And it says something only at the ends of its steps.</p>
+
+<h2 id="2">2. The straight line misses it</h2>
+
+<p>Our example ray starts at $r = 5$, so $u = 0.2$, and it has the slope $u' = 0.2$. We take one very large step of RK4, a tick of 1 radian, or 57°. The result is</p>
+$$u = 0.3226, \qquad u' = 0.0407, \qquad r = \frac{1}{0.3226} = 3.100.$$
+
+<details><summary>Show: the four looks of this step</summary>
+<p>The slope of $u$ is $u'$, and the slope of $u'$ is $\frac32u^2 - u$.</p>
+<div class="tablewrap"><table>
+<tr><th>Look</th><th>$u$ there</th><th>$u'$ there</th><th>$\frac32u^2 - u$</th></tr>
+<tr><td>start</td><td class="num">0.2000</td><td class="num">0.2000</td><td class="num">−0.1400</td></tr>
+<tr><td>middle</td><td class="num">0.3000</td><td class="num">0.1300</td><td class="num">−0.1650</td></tr>
+<tr><td>middle again</td><td class="num">0.2650</td><td class="num">0.1175</td><td class="num">−0.1597</td></tr>
+<tr><td>end</td><td class="num">0.3175</td><td class="num">0.0403</td><td class="num">−0.1663</td></tr>
+</table></div>
+<p>$u = 0.2 + \frac16\,(0.2000 + 2\cdot0.1300 + 2\cdot0.1175 + 0.0403) = 0.2 + 0.1226 = 0.3226$.</p>
+<p>$u' = 0.2 - \frac16\,(0.1400 + 2\cdot0.1650 + 2\cdot0.1597 + 0.1663) = 0.2 - 0.1593 = 0.0407$.</p>
+</details>
+
+<p>The disk is at the angle 0.70, in the middle of this step. The simplest idea is to draw a straight line from one end to the other, and cut it with the disk.</p>
+<ul>
+<li>The start is at $(5,\ 0)$ on the sheet. Its height above the disk is $5\cdot0.4 = 2$.</li>
+<li>The end is at $3.100\cdot(\cos57.3°,\ \sin57.3°) = (1.675,\ 2.609)$. Its height is $1.675\cdot0.4 - 2.609\cdot0.475 = -0.569$. So it is below the disk.</li>
+<li>The height falls by $2.569$ in total, and we need the first $2$ of it. This is the part $t = \frac{2}{2.569} = 0.778$ of the line.</li>
+<li>The place is $5 - 0.778\cdot3.325 = 2.41$ to the right and $0.778\cdot2.609 = 2.03$ up. Its distance from the hole is $\sqrt{2.41^2 + 2.03^2} = \mathbf{3.15}$.</li>
+</ul>
+<p>With thousands of tiny steps we get the true answer: the ray meets the disk at $r = \mathbf{3.305}$. The straight line is wrong by 0.15.</p>
+
+<figure>
+<div class="svgfig" id="cutBox"><svg id="cutFig" role="img" aria-label="One step of 57 degrees from r = 5 to r = 3.1, to scale. The true ray bulges outward and crosses the disk at 3.305. The straight line between the ends crosses it at 3.15."></svg></div>
+<figcaption>Figure 2. The step, to scale. The true ray (green) bends around the hole. The straight line (red) takes the short way, so it meets the disk too close to the hole.</figcaption>
+</figure>
+
+<h3>How large is this mistake in general?</h3>
+
+<p>Look at the simplest curve that is not straight, $x^2$. From $x = 0$ to $x = 1$, the straight line between its ends is $x$. In the middle the line is at $\frac12$ and the curve at $\frac14$. So the gap is $\frac14$. Now make the step half as long. From 0 to $\frac12$ the line goes up to $\frac14$. In the middle it is at $\frac18$, and the curve is at $\left(\frac14\right)^2 = \frac1{16}$. The gap is $\frac1{16}$, four times smaller.</p>
+
+<figure>
+<div class="svgfig" id="gapBox"><svg id="gapFig" role="img" aria-label="Left: the curve x squared from 0 to 1 with one straight line, the gap in the middle is one quarter. Right: the same curve with two straight lines, each gap is one sixteenth."></svg></div>
+<figcaption>Figure 3. The curve $x^2$ and straight lines between its points. Left: one step, gap $\frac14$. Right: two steps, and each gap is $\frac1{16}$.</figcaption>
+</figure>
+
+<p>So the gap is $\frac14\Delta^2$ for a step of the length $\Delta$. The second derivative of $x^2$ is 2. A curve with the second derivative $f''$ bends $\frac{f''}{2}$ times as much. This gives a rule for every smooth curve:</p>
+$$\text{gap of the straight line} \approx \tfrac18\,\Delta^2\,f''.$$
+<p>Now use it for light. A straight line on the sheet obeys $u'' = -u$. A ray obeys $u'' = -u + \frac32u^2$. They differ by $\frac32u^2$, and this is the part that bends the ray away from the line. So $u$ is wrong by about $\frac18\Delta^2\cdot\frac32u^2 = \frac3{16}\Delta^2u^2$. We want the mistake in the distance $r = \frac1u$. The derivative of $\frac1u$ is $-\frac1{u^2}$, so we divide by $u^2$, and $u$ cancels:</p>
+
+<div class="eqbox">
+$$\text{the straight line misses the distance by about } \tfrac{3}{16}\,\Delta\phi^2$$
+<p style="margin:0;text-align:center">in units of $r_s$, with $\Delta\phi$ in radians, <b>no matter how far</b> from the hole.</p>
+</div>
+
+<div class="tablewrap"><table>
+<tr><th>Tick</th><td class="num">0.05 (2.9°)</td><td class="num">0.1 (5.7°)</td><td class="num">0.2 (11°)</td><td class="num">0.4 (23°)</td><td class="num">1 (57°)</td></tr>
+<tr><th>$\frac3{16}\Delta\phi^2$</th><td class="num">0.0005</td><td class="num">0.0019</td><td class="num">0.0075</td><td class="num">0.030</td><td class="num">0.19</td></tr>
+<tr><th>largest gap, from $r = 5$</th><td class="num">0.0005</td><td class="num">0.0019</td><td class="num">0.0075</td><td class="num">0.031</td><td class="num">0.20</td></tr>
+</table></div>
+<p>The rule works well even for large ticks. Is 0.0019 much? That depends on the camera. The camera of chapter C is at $r = 11$, just outside of the disk. In the lower corner of its picture, the disk is only 1.9 away, and one pixel covers about 0.0014 there. So with a tick of 0.1, the streaks of the disk are already more than one pixel away from their place.</p>
+
+<h2 id="3">3. Two photos of a car</h2>
+
+<p>Let us use the slopes. Here is a small example that we can check by hand. A car stands at a red light. The light turns green, and the car drives off. You take two photos, 2 seconds apart, and you can read the speedometer in both:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>Place</th><th>Speed</th></tr>
+<tr><th>First photo</th><td class="num">0 m</td><td class="num">0 m/s</td></tr>
+<tr><th>Second photo, 2 s later</th><td class="num">4 m</td><td class="num">4 m/s</td></tr>
+</table></div>
+<p>Where was the car in the middle, after 1 second? The straight line says 2 m. But this cannot be right. The car was slow at first and fast at the end, so after half of the time it has driven less than half of the way.</p>
+
+<p>We keep the straight line and add a <b>correction</b>. We count the part of the step with $t$, from 0 to 1. What do we know about the correction?</p>
+<ol>
+<li><b>At both ends it is 0</b>, because there the line is right. The simplest thing that is 0 at both ends is $t(1 - t)$.</li>
+<li><b>At the start</b> it must repair the slope. In one step, the line goes up by $\text{way} = 4 - 0 = 4$. With the speed at the start, the car would go only $0\cdot2\,\text{s} = 0$ in one step. We call the difference <b>early</b>: $0 - 4 = -4$.</li>
+<li><b>At the end</b> it is the same. With the speed at the end, the car would go $4\cdot2\,\text{s} = 8$ in one step. We call the difference <b>late</b>: $8 - 4 = +4$.</li>
+</ol>
+<p>Close to the start, $t(1 - t)$ is nearly $t$. So we have to multiply it with "early" there. Close to the end, $t(1 - t)$ is nearly $1 - t$, the part that is still left. It gets smaller, so its slope is $-1$, and we have to multiply it with "−late". In between, we go evenly from one to the other: $(1 - t)\cdot\text{early} - t\cdot\text{late}$. That is all.</p>
+
+<div class="eqbox">
+$$\text{value}(t) = a + t\cdot\text{way} + t(1 - t)\Big[(1 - t)\cdot\text{early} - t\cdot\text{late}\Big]$$
+$$\text{way} = b - a, \qquad \text{early} = \text{slope}_a\cdot\Delta - \text{way}, \qquad \text{late} = \text{slope}_b\cdot\Delta - \text{way}$$
+<p style="margin:0;text-align:center">$a$ and $b$ are the values at the two ends, and $\Delta$ is the length of the step.</p>
+</div>
+
+<p>Now the car in the middle, $t = \frac12$:</p>
+$$0 + \tfrac12\cdot4 + \tfrac14\left[\tfrac12\cdot(-4) - \tfrac12\cdot4\right] = 2 + \tfrac14\cdot(-4) = \mathbf{1\ m}.$$
+<p>Is it true? A car that gets faster evenly has driven $x = T^2$ after the time $T$, with the speed $2T$. This fits both photos: $2^2 = 4$ m and $2\cdot2 = 4$ m/s. And after 1 second, $1^2 = 1$ m. Exactly right.</p>
+
+<figure>
+<div class="svgfig" id="carBox"><svg id="carFig" role="img" aria-label="Place of the car against the time. The true curve T squared and the cubic lie on each other and give 1 m after one second. The straight line gives 2 m. The curve with forgotten step length gives 1.5 m."></svg></div>
+<figcaption>Figure 4. Above: the road, with the car every half second. Below: its place against the time. The thick blue ends show the two speeds. The curve through both places with both speeds (blue) lies on the true path (wide green). The dashed curve belongs to the mistake below: the speeds were not multiplied by the 2 seconds.</figcaption>
+</figure>
+
+<p>This curve has a name, the <b>cubic Hermite curve</b>, after Charles Hermite. It is called cubic because the highest power in it is $t\cdot t\cdot t$. A cubic has four numbers that we can choose, and we know four things: two places and two slopes. So there is exactly one such curve.</p>
+
+<div class="callout warn"><b>The usual mistake.</b> The formula needs "how much would it change in one <b>whole step</b>", not "per second" or "per radian". So multiply each slope with the length of the step. If you forget the 2 seconds here, you get early = −4 and late = 0, and the car is at 1.5 m. The curve still goes through both places, so the picture looks almost right, and the mistake is hard to find.</div>
+
+<h2 id="4">4. The ray, by hand</h2>
+
+<p>Back to our ray. The program already has both places and both slopes, because it carries $u$ and $u'$ along. So there is nothing new to calculate. The tick is 1 radian, so the slopes stay as they are:</p>
+<ul>
+<li>$\text{way} = 0.3226 - 0.2 = 0.1226$</li>
+<li>$\text{early} = 0.2\cdot1 - 0.1226 = 0.0774$</li>
+<li>$\text{late} = 0.0407\cdot1 - 0.1226 = -0.0819$</li>
+</ul>
+<p>The disk is at 0.70 radians. This is the part $t = \frac{0.70}{1} = 0.7$ of the tick.</p>
+$$u = 0.2 + 0.7\cdot0.1226 + 0.7\cdot0.3\,\big[0.3\cdot0.0774 + 0.7\cdot0.0819\big] = 0.2858 + 0.0169 = 0.3027$$
+$$r = \frac{1}{0.3027} = \mathbf{3.303}.$$
+<p>The truth is 3.305, and the straight line gave 3.15. Our mistake is now about a hundred times smaller, and we never looked at the slope again.</p>
+
+<figure>
+<div class="svgfig" id="addBox"><svg id="addFig" role="img" aria-label="Left: the two parts of the correction, one for early and one for late, and their sum. Right: u against the angle: a straight line from 0.2 to 0.3226, and above it the cubic, which lies on the true ray. At 0.7 the line is at 0.2858 and the cubic at 0.3027."></svg></div>
+<figcaption>Figure 5. Left: the correction is a sum of two bumps. The first repairs the slope at the start, the second the slope at the end. Right: $u$ against the angle. Line plus correction (blue) lies on the true ray (wide green).</figcaption>
+</figure>
+
+<p>One word of care. The first part, $0.2858$, is <b>not</b> the straight line of section 2. A line in the table of $u$ and $\phi$ is a spiral in space. It would put the disk at $\frac1{0.2858} = 3.50$, too far out. Both lines are wrong, on different sides.</p>
+
+<figure>
+<div class="svgfig" id="stpBox"><svg id="stpFig" role="img" aria-label="One step of a ray that starts at r = 5, with the true ray, the straight line and the cubic curve. Sliders change the length of the step and the angle of the disk."></svg></div>
+<div class="ctl">
+  <label>tick <input id="stpD" type="range" min="0.1" max="2" step="0.05" value="1.4"> <b id="stpDOut"></b></label>
+  <label>the disk, in parts of the tick <input id="stpT" type="range" min="0" max="1" step="0.01" value="0.5"> <b id="stpTOut"></b></label>
+</div>
+<div class="panel" id="stpRead"></div>
+<figcaption>Figure 6. One step of RK4 from $r = 5$. Wide green: the true ray. Blue: the cubic. Red: the straight line. The disk is orange. The numbers compare the three places.</figcaption>
+</figure>
+
+<p>Try this:</p>
+<ol>
+<li>Go to a tick of 2. This is 115° in one step. In the middle, the cubic is now wrong by 0.03. But RK4 itself is worse: move the disk to 1, and you see that its last point is wrong by 0.18.</li>
+<li>Go to a tick of 0.5. By eye, you cannot tell the blue and the green curve apart. But the red line is still wrong by 0.05.</li>
+<li>Go to a tick of 1 and move the disk to 1. The line and the cubic agree there, because both end at the point that RK4 has found.</li>
+</ol>
+
+<h2 id="5">5. How good is the curve?</h2>
+
+<p>Our formula makes no mistake at all for $x^2$, as we saw with the car. It makes none for $x^3$ either, because $x^3$ is itself a cubic. The first curve that it gets wrong is $x^4$. Let us see how wrong.</p>
+<p>From $x = 0$ to $x = 1$, $x^4$ goes from 0 to 1. Its slope is $4x^3$, so 0 at the start and 4 at the end. Then way = 1, early = −1 and late = 3. In the middle:</p>
+$$\tfrac12 + \tfrac14\left[\tfrac12\cdot(-1) - \tfrac12\cdot3\right] = \tfrac12 - \tfrac12 = 0, \qquad\text{but}\qquad \left(\tfrac12\right)^4 = \tfrac1{16}.$$
+<p>The mistake is $\frac1{16}$. For a step that is half as long, $x^4$ and all its parts are $2^4 = 16$ times smaller. So the mistake is 16 times smaller, too.</p>
+
+<details><summary>Show: the mistake at every place, and the rule for all curves</summary>
+<p>Put the numbers into the formula, but keep $t = x$:</p>
+$$x + x(1 - x)\left[-(1 - x) - 3x\right] = x - x(1 - x)(1 + 2x) = x - x\,(1 + x - 2x^2) = 2x^3 - x^2.$$
+<p>The mistake is $x^4 - 2x^3 + x^2 = x^2(1 - x)^2$. At both ends it is zero, and its slope is zero, too, as it should be. It is largest in the middle, where it is $\left(\frac12\cdot\frac12\right)^2 = \frac1{16}$.</p>
+<p>By Taylor's formula (lesson A1), every smooth curve is a cubic plus $\frac{f''''}{24}x^4$ plus smaller parts. Here $f''''$ is the fourth derivative. The cubic part is exact. So the mistake is about</p>
+$$\frac1{16}\cdot\frac{f''''}{24}\,\Delta^4 = \frac{1}{384}\,\Delta^4f''''.$$
+</details>
+
+<p>Now with light. We start at $r = 5$ again, take the exact values at both ends of the step, and look for the largest mistake in between:</p>
+<div class="tablewrap"><table>
+<tr><th>Tick</th><td class="num">0.8</td><td class="num">0.4</td><td class="num">0.2</td><td class="num">0.1</td></tr>
+<tr><th>straight line, wrong by</th><td class="num">0.13</td><td class="num">0.031</td><td class="num">0.0075</td><td class="num">0.0019</td></tr>
+<tr><th>cubic, wrong by</th><td class="num">0.0014</td><td class="num">0.00016</td><td class="num">0.000013</td><td class="num">0.000001</td></tr>
+</table></div>
+<p>Each time the tick is halved, the straight line gets 4 times better. The cubic gets 9, then 12, then 14 times better. It comes closer and closer to 16.</p>
+<p>We know the number 16 from lesson A25. Half the step makes RK4 16 times better. So the two belong together. RK4 makes very good points, and the cubic fills the space between them with the same quality. A straight line between two good points throws this quality away.</p>
+
+<figure>
+<div class="svgfig" id="errBox"><svg id="errFig" role="img" aria-label="Left: x to the fourth from 0 to 1 with the cubic and the straight line. In the middle the cubic is at 0 and the curve at one sixteenth. Right: the largest mistake in r along a whole ray against the tick, for the straight line, the cubic, and the points of RK4."></svg></div>
+<figcaption>Figure 7. Left: the curve $x^4$ (green), the cubic with the same ends and slopes (blue), and the line (red). Right: the ray with $b = 3$, from $r = 11$ until it is back there. Shown is the largest mistake in $r$ as long as the ray is closer than 10. The mistake of the cubic is about as large as the mistake of the points themselves. (At 0.4 the points are so good by chance.)</figcaption>
+</figure>
+
+<h2 id="6">6. Direction and time at the hit</h2>
+
+<p>The place is not all that we need. If a ray comes in very flat, its pixel covers a longer piece of the disk (lesson <a href="C_14_pixel_footprint.html">C14</a>). And the polarization of the light depends on the direction in which it leaves the gas (lesson <a href="E_14_polarization.html">E14</a>). So we also want the <b>direction</b> of the ray at the hit. The curve knows it. It is the derivative of our formula:</p>
+$$\text{change}(t) = \text{way} + (1 - t)(1 - 3t)\cdot\text{early} - t\,(2 - 3t)\cdot\text{late}.$$
+<details><summary>Show: where this comes from</summary>
+<p>The correction has two parts, $t(1 - t)^2\cdot\text{early}$ and $-t^2(1 - t)\cdot\text{late}$. We need the slope of each. By the product rule (lesson A1):</p>
+<p>The slope of $t\cdot(1 - t)^2$ is $(1 - t)^2 - 2t(1 - t) = (1 - t)(1 - t - 2t) = (1 - t)(1 - 3t)$.</p>
+<p>The slope of $t^2 - t^3$ is $2t - 3t^2 = t\,(2 - 3t)$.</p>
+<p><b>Check.</b> At $t = 0$ we get way + early, and this is the slope at the start. At $t = 1$ we get way − (−1)·late = way + late, the slope at the end.</p>
+</details>
+<p>This is again the change in one whole step. Divide by the tick to get the slope $u'$. For our hit at $t = 0.7$:</p>
+$$u' = 0.1226 + 0.3\cdot(-1.1)\cdot0.0774 - 0.7\cdot(-0.1)\cdot(-0.0819) = 0.1226 - 0.0255 - 0.0057 = 0.0913.$$
+<p>The true slope is 0.0903. What does it mean in space? While the ray turns by a tiny angle $\dd\phi$, it moves by $r\,\dd\phi$ around the hole, and by $\dd r = -\frac{u'}{u^2}\dd\phi$ along the radius. With $r = \frac1u$, these two are in the ratio $u$ to $u'$. So the tangent of the angle between the ray and the direction to the hole is $\frac{u}{u'}$:</p>
+$$\frac{0.3027}{0.0913} = 3.32 \;\Rightarrow\; 73.2°. \qquad \text{The true angle is } 73.4°, \text{ and the straight line has } 78.2°.$$
+
+<figure>
+<div class="svgfig" id="dirBox"><svg id="dirFig" role="img" aria-label="The directions at the hit. The cubic comes in at 73.2 degrees to the direction of the hole, the true ray at 73.4 degrees, and the straight line at 78.2 degrees."></svg></div>
+<figcaption>Figure 8. The place of the hit, enlarged. The angles are measured from the direction to the hole. The line is 5° off. The cubic (blue) and the true ray (green) differ by 0.2°, so here they lie on each other.</figcaption>
+</figure>
+
+<p>The same formula works for <b>every</b> row that the integrator carries. Take the time. In lesson A26 we carried it along as one more row, and its slope is known at both ends of each step. For the ray with $b = 3$ and ticks of 0.1, a straight line between two times is wrong by up to 0.18 (in units of $\frac{r_s}{c}$) inside of $r = 10$. The cubic is wrong by 0.004. If the clouds of the disk move, this is how you ask for their place at the right moment (lesson <a href="E_13_light_needs_time.html">E13</a>).</p>
+
+<h2 id="7">7. When you do not know the angle</h2>
+
+<p>So far we knew at which angle the disk waits. This is not always so. The first ray tracer of chapter C follows a ray with a place $(x, y, z)$ and a velocity. Around a spinning hole (chapter D), the ray does not even stay on one sheet. Then we only see that the height changes its sign: at one end of the step the ray is above the disk, at the other end below it.</p>
+<p>The cubic still helps. We have the height $y$ at both ends. We also have its slope at both ends, because this is the $y$ part of the velocity. (In the tracer with spin of lesson <a href="D_10_hamiltonian_tracer.html">D10</a>, take the velocity and not the momentum. They are not the same there.) An example:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>Height $y$</th><th>Change of $y$ in one whole step</th></tr>
+<tr><th>Start</th><td class="num">0.2</td><td class="num">−0.3</td></tr>
+<tr><th>End</th><td class="num">−0.3</td><td class="num">−0.7</td></tr>
+</table></div>
+<p>Then way = −0.5, early = 0.2 and late = −0.2. Now we look for the $t$ where the height is 0. This is a job for Newton's method:</p>
+<ul>
+<li><b>Start with the line.</b> It falls by 0.5 in total, and we need the first 0.2. So $t = \frac{0.2}{0.5} = 0.4$.</li>
+<li><b>Ask the cubic there.</b> The height is $0.2 - 0.2 + 0.24\cdot[0.6\cdot0.2 + 0.4\cdot0.2] = 0.048$. We are still above the disk. The slope is $-0.5 + 0.6\cdot(-0.2)\cdot0.2 + 0.4\cdot0.8\cdot0.2 = -0.46$.</li>
+<li><b>Newton's step.</b> $t = 0.4 + \frac{0.048}{0.46} = 0.504$.</li>
+<li><b>Once more.</b> The height is now −0.0022 and the slope −0.50. So $t = 0.504 - 0.004 = 0.500$.</li>
+</ul>
+<p>Two rounds are enough. With $t = 0.5$ we ask the two cubics for $x$ and $z$, and we have the place. No round needs a new look at the black hole. We only ask the curve again.</p>
+
+<figure>
+<div class="svgfig" id="newBox"><svg id="newFig" role="img" aria-label="Left: the height during the step, as a line and as a cubic, with the two steps of Newton's method. Right: a step whose two ends are both above the surface, while the cubic dips below it between 0.21 and 0.79."></svg></div>
+<figcaption>Figure 9. Left: the height in the example. The line is at zero at 0.4, the cubic at 0.5. The dashed line is Newton's first step. Right: both ends are above the surface, but the ray dips below it.</figcaption>
+</figure>
+
+<h3>Two crossings in one step</h3>
+<p>In the picture on the right, both ends of the step are 0.1 above a surface. If you compare only the signs, nothing happens in this step. But look at the slopes: −0.6 at the start and +0.6 at the end. The ray first goes down and then up again. Way = 0, early = −0.6 and late = 0.6, so in the middle it is at</p>
+$$0.1 + \tfrac14\left[\tfrac12\cdot(-0.6) - \tfrac12\cdot0.6\right] = 0.1 - 0.15 = -0.05.$$
+<p>It was inside, and the cubic saw it. So for a planet or for the top of a cloud, also check this: if the ray comes closer at the start of the step and goes away at its end, ask for the lowest place in between.</p>
+<p>For the plane of the disk you do not need this check. We saw in section 1 that two crossings of a ray are always half a turn apart. No sensible tick is that long.</p>
+
+<h2 id="8">8. Or land on the disk</h2>
+
+<p>There is a second way, and it is just as simple. If you know the angle of the disk, you can <b>end a step exactly there</b>. In our example we do not take a tick of 1, but a tick of 0.70. RK4 then gives $r = 3.304$. This is the real integrator and not a curve between its points. After the disk, go on as usual.</p>
+<p>What does it cost? The step before the disk gets shorter, and the ray has to make up for it later. This is between nothing and a whole step, so on average half a step, or 2 looks, for each crossing.</p>
+<p>And if you do not know the angle? Then use the clock trick of lesson A26. Take the <b>height</b> as the clock: divide all slopes by the slope of $y$. Then one step of the length $-y$ ends exactly on the disk. Michel Hénon described this trick in 1982. He needed it to find the places where orbits cross a plane.</p>
+
+<h3>Which one should you take?</h3>
+<div class="tablewrap"><table>
+<tr><th></th><th>The cubic</th><th>Landing</th></tr>
+<tr><th>New looks</th><td>none</td><td>about 2 for each crossing</td></tr>
+<tr><th>Exactness</th><td>as good as the step around it</td><td>better, because the steps get shorter</td></tr>
+<tr><th>Many places in one step</th><td>each one is nearly free</td><td>each one needs a step of its own</td></tr>
+<tr><th>Good for</th><td>thick clouds, planets, times, unknown angles</td><td>one thin disk at a known angle</td></tr>
+</table></div>
+
+<h2 id="9">9. In the picture</h2>
+
+<p>How much of this can you see? We take the camera of chapter C, at $r = 10.98$ and 2° above the disk, and a picture with 1920 × 1080 pixels. For many pixels we follow the ray and note where it hits the disk. Then we compare this place with the exact one and measure the mistake in <b>pixels</b>. The table shows the worst 1% of the hits.</p>
+
+<div class="tablewrap"><table>
+<tr><th>Longest tick</th><th>Looks per ray</th><th>Straight line</th><th>Cubic</th><th>Landing</th></tr>
+<tr><td class="num">0.05</td><td class="num">217</td><td class="num">0.36</td><td class="num">0.0001</td><td class="num">0.00002</td></tr>
+<tr><td class="num">0.1</td><td class="num">110</td><td class="num">1.4</td><td class="num">0.002</td><td class="num">0.0003</td></tr>
+<tr><td class="num">0.2</td><td class="num">56</td><td class="num">6.8</td><td class="num">0.04</td><td class="num">0.004</td></tr>
+<tr><td class="num">0.4</td><td class="num">31</td><td class="num">25</td><td class="num">0.4</td><td class="num">0.05</td></tr>
+<tr><td class="num">0.8</td><td class="num">21</td><td class="num">37</td><td class="num">0.9</td><td class="num">0.4</td></tr>
+</table></div>
+<p class="small">Mistakes in pixels, calculated in 64 bit, with the first two places where a ray meets the disk. Landing needs 1 to 2 looks more per ray than the table says.</p>
+
+<p>Compare the first row with the fourth one. The cubic with a tick of 0.4 is as good as the straight line with a tick of 0.05. And it needs 31 looks in place of 217, seven times fewer. With straight lines, all those small steps were not there for the black hole. They were there only to find the disk.</p>
+
+<figure>
+<canvas id="picCanvas" width="960" height="480" style="width:100%;border-radius:8px;display:block" role="img" aria-label="A thin disk with a pattern of rings and spokes around a black hole. In the left half the hits are found with a straight line, in the right half with the cubic."></canvas>
+<div class="ctl">
+  <span class="small">camera</span>
+  <button id="picA" type="button">2° above the disk</button>
+  <button id="picB" type="button">20°</button>
+  <button id="picC" type="button">60°</button>
+  <label>longest tick <input id="picD" type="range" min="0.05" max="1" step="0.05" value="0.8"> <b id="picDOut"></b></label>
+</div>
+<div class="panel" id="picRead"></div>
+<figcaption>Figure 10. One picture, with the same steps on both sides. Left half: a straight line between the ends of each step. Right half: the cubic. The disk goes from $r = 2$ to $r = 10$. Its rings are 1 apart, and its spokes 15°. The mistakes below the picture are for 1920 × 1080 pixels.</figcaption>
+</figure>
+
+<p>Try this:</p>
+<ol>
+<li>Start with the tick 0.8, at 60°. Each ray takes only about four steps. Look at the line in the middle. The rings of the left half do not meet the rings of the right half. The right ones are at the true place.</li>
+<li>Go to 2° above the disk. Compare the near edge of the disk at the far left and at the far right of the picture. There the disk is close to the camera, and the mistake is largest.</li>
+<li>Make the tick smaller until both sides fit together. Then read how large the mistake of the straight line still is.</li>
+</ol>
+
+<h3>A thick disk of clouds</h3>
+<p>The real disk of our renderer is not thin. Lesson C6 walks through its gas in tiny pieces, along the straight line from one end of the step to the other. There is no single hit, and landing does not help. But the cubic does. Cut each step into a few pieces, and put the <b>corners</b> of these pieces onto the cubic:</p>
+<div class="tablewrap"><table>
+<tr><th></th><th>Looks per 0.2 radians</th><th>Largest gap to the true ray ($b = 3$)</th></tr>
+<tr><th>tick 0.2, one straight piece</th><td class="num">4</td><td class="num">0.0078</td></tr>
+<tr><th>tick 0.05, one straight piece each</th><td class="num">16</td><td class="num">0.0005</td></tr>
+<tr><th>tick 0.2, cut into 4 pieces on the cubic</th><td class="num">4</td><td class="num">0.0005</td></tr>
+</table></div>
+<p>The third row is as close to the ray as the second one, for a quarter of the looks. This makes only the path cheaper. The walk through the clouds costs as much as before, and it is often the larger part. We have not measured this version on a graphics card.</p>
+
+<h2 id="10">10. In a shader</h2>
+
+<p>Here is a complete search for a thin disk. It uses the angle as the clock, so it knows <code>diskAngle</code> before it starts. <code>InsideStep</code> and <code>ChangeInsideStep</code> are the two formulas of this lesson. They know nothing about black holes, so you can use them for every row of every integrator.</p>
+
+<div class="codefile">InsideStep.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">#define PI 3.14159265
+#define kTick 0.2               // the longest tick, in radians around the hole
+#define kDiskInner 2.0          // in units of rs
+#define kDiskOuter 10.0
+
+// A number goes from a to b in one step. What is it after the part t (0 to 1) of this step?
+// changeA and changeB are its slopes at both ends, times the length of the step.
+float InsideStep(float a, float b, float changeA, float changeB, float t)
+{
+    float way = b - a;
+    float early = changeA - way;
+    float late = changeB - way;
+    return a + t * way + t * (1.0 - t) * ((1.0 - t) * early - t * late);
+}
+
+// The slope at the same place, also times the length of the step.
+float ChangeInsideStep(float a, float b, float changeA, float changeB, float t)
+{
+    float way = b - a;
+    float early = changeA - way;
+    float late = changeB - way;
+    return way + (1.0 - t) * (1.0 - 3.0 * t) * early - t * (2.0 - 3.0 * t) * late;
+}
+
+// The first angle, between 0 and PI, at which the ray goes through the plane y = 0.
+// It does so again after every half turn. ex and ey: the directions of its sheet (lesson A19).
+float FirstDiskAngle(float3 ex, float3 ey)
+{
+    if (abs(ex.y) + abs(ey.y) &lt; 1e-6)
+    {
+        return 1e9;                     // the whole sheet lies in the plane: no crossing
+    }
+    float angle = atan(-ex.y / ey.y);
+    return angle &gt; 0.0 ? angle : angle + PI;
+}
+
+// One step of RK4 for light in its plane (lessons A19 and A25). state = (u, du / dphi).
+float2 StepRay(float2 state, float tick)
+{
+    float2 k1 = float2(state.y, state.x * (1.5 * state.x - 1.0));
+    float2 s2 = state + 0.5 * tick * k1;
+    float2 k2 = float2(s2.y, s2.x * (1.5 * s2.x - 1.0));
+    float2 s3 = state + 0.5 * tick * k2;
+    float2 k3 = float2(s3.y, s3.x * (1.5 * s3.x - 1.0));
+    float2 s4 = state + tick * k3;
+    float2 k4 = float2(s4.y, s4.x * (1.5 * s4.x - 1.0));
+    return state + tick / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
+}
+
+// Follows a ray from the camera to the first place where it hits the thin disk.
+bool FindDisk(float2 state, float3 ex, float3 ey, out float3 place, out float3 direction)
+{
+    place = 0.0;
+    direction = 0.0;
+    float phi = 0.0;
+    float diskAngle = FirstDiskAngle(ex, ey);
+    for (int i = 0; i &lt; 300; i++)
+    {
+        if (state.x &gt;= 1.0 || (state.x * kDiskOuter &lt; 1.0 &amp;&amp; state.y &lt; 0.0))
+        {
+            return false;               // it fell in, or it left the disk for good
+        }
+        float tick = min(kTick, 0.5 * state.x / max(abs(state.y), 1e-6));
+        float2 next = StepRay(state, tick);
+        if (diskAngle &lt;= phi + tick)
+        {
+            // The disk lies inside this step.
+            float t = saturate((diskAngle - phi) / tick);
+            float u = InsideStep(state.x, next.x, tick * state.y, tick * next.y, t);
+            if (u * kDiskInner &lt;= 1.0 &amp;&amp; u * kDiskOuter &gt;= 1.0)
+            {
+                float w = ChangeInsideStep(state.x, next.x, tick * state.y, tick * next.y, t)
+                        / tick;
+                float3 outward = cos(diskAngle) * ex + sin(diskAngle) * ey;
+                float3 around = cos(diskAngle) * ey - sin(diskAngle) * ex;
+                place = outward / u;
+                direction = normalize(u * around - w * outward);
+                return true;
+            }
+            diskAngle += PI;            // through the hole in the middle, or outside
+        }
+        state = next;
+        phi += tick;
+    }
+    return false;
+}</code></pre>
+
+<p>Four details:</p>
+<ul>
+<li><b>The direction.</b> In the plane, the ray moves by $u$ parts around the hole and by $-u'$ parts outward (section 6). <code>around</code> and <code>outward</code> are these two directions in space.</li>
+<li><b>The next crossing.</b> If the ray goes through the hole in the middle of the disk, or passes outside of it, we add half a turn to <code>diskAngle</code> and go on. This finds the lower arch and the rings of light, too.</li>
+<li><b>A transparent disk.</b> Then do not return at the hit. Add the color, as in lesson C5, and go on with the next crossing.</li>
+<li><b>A camera exactly in the plane of the disk.</b> Then the $y$ part of $\vect e_x$ is 0, and the angle would be 0, at the camera itself. The test <code>angle &gt; 0.0</code> turns it into half a turn. And if the whole sheet lies in the disk, there is no crossing, and the function returns a number that is never reached.</li>
+</ul>
+<p>We compared this code in 32 bit with an exact calculation, for five cameras and 72,000 rays. With a tick of 0.2, the place was typically wrong by 0.00003 or less, and every ray had the right fate, except for one that hit the disk exactly at its rim.</p>
+
+<h2 id="11">11. Check yourself</h2>
+
+<details class="worked"><summary>$\vect e_x$ has the height 0.2, and $\vect e_y$ has the height 0.6. At which angles does the ray meet the plane of the disk?</summary>
+<p><b>Answer:</b> at 161.6°, and then at 341.6°.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): $\tan\phi = -\frac{0.2}{0.6} = -0.333$.</p>
+<p><b>Step 1.</b> The calculator says $-18.4°$. This would be before the start, so we add 180°: $161.6°$.</p>
+<p><b>Step 2.</b> After half a turn more: $341.6°$.</p>
+<p><b>Check:</b> $0.2\cdot\cos161.6° + 0.6\cdot\sin161.6° = -0.190 + 0.189 \approx 0$. And it makes sense: the camera is above the disk, and the ray first flies upward. So it has to go far around the hole before it can come down.</p>
+</details>
+
+<details class="worked"><summary>You use straight lines, and the disk must not be more than 0.001 away from its true place. How long may a tick be?</summary>
+<p><b>Answer:</b> 0.073 radians, or 4.2°.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): the mistake is $\frac3{16}\Delta\phi^2$.</p>
+<p><b>Step 1.</b> $\frac3{16}\Delta\phi^2 = 0.001$, so $\Delta\phi^2 = 0.001\cdot\frac{16}3 = 0.00533$.</p>
+<p><b>Step 2.</b> The square root is $0.073$. Times 57.3° it is 4.2°.</p>
+<p><b>Check:</b> the table of section 2 has 0.0005 for 0.05 and 0.0019 for 0.1. Our tick lies between them.</p>
+</details>
+
+<details class="worked"><summary>Find a short formula for the middle of a step. Then use it: a ray goes from $u = 0.3$, $u' = 0.1$ to $u = 0.3293$, $u' = 0.0169$ in a tick of 0.5. Where is it after half of the tick?</summary>
+<p><b>Answer:</b> $\frac{a + b}{2} + \frac18\left(\text{slope}_a - \text{slope}_b\right)\Delta$. The ray is at $u = 0.3198$, so $r = 3.13$.</p>
+<p><b>Step 1.</b> Put $t = \frac12$ into the formula of <a href="#3">section 3</a>: $a + \frac12\text{way} + \frac14\left[\frac12\text{early} - \frac12\text{late}\right]$.</p>
+<p><b>Step 2.</b> The first two are the average $\frac{a + b}2$. In early − late, the way cancels. What remains is $\text{slope}_a\Delta - \text{slope}_b\Delta$, times $\frac14\cdot\frac12 = \frac18$.</p>
+<p><b>Step 3.</b> The average is $\frac{0.3 + 0.3293}{2} = 0.31465$.</p>
+<p><b>Step 4.</b> The correction is $\frac18\,(0.1 - 0.0169)\cdot0.5 = 0.0052$. Together: $0.3198$.</p>
+<p><b>Check:</b> the car of section 3 has $\frac{0 + 4}2 + \frac18\,(0 - 4)\cdot2 = 2 - 1 = 1$ m. Right again.</p>
+</details>
+
+<details class="worked"><summary>The ray of section 4 goes from $r = 5$ to $r = 3.1$. At which angle does it pass $r = 4$?</summary>
+<p><b>Answer:</b> at 0.279 radians, or 16°.</p>
+<p><b>The idea.</b> Now we know $u = \frac14 = 0.25$ and look for $t$. This is the question of <a href="#7">section 7</a>. We start with the line and then use Newton's method. (way = 0.1226, early = 0.0774, late = −0.0819.)</p>
+<p><b>Step 1.</b> The line: $t = \frac{0.25 - 0.2}{0.1226} = 0.408$.</p>
+<p><b>Step 2.</b> The cubic there: $0.25 + 0.408\cdot0.592\cdot[0.592\cdot0.0774 + 0.408\cdot0.0819] = 0.2691$. This is too much by 0.0191. The slope is $0.1226 - 0.592\cdot0.224\cdot0.0774 + 0.408\cdot0.776\cdot0.0819 = 0.138$.</p>
+<p><b>Step 3.</b> $t = 0.408 - \frac{0.0191}{0.138} = 0.270$.</p>
+<p><b>Step 4.</b> The cubic at 0.270 is 0.2486, and the slope is 0.160. So $t = 0.270 + \frac{0.0014}{0.160} = 0.279$.</p>
+<p><b>Check:</b> a calculation with tiny steps gives 0.278.</p>
+</details>
+
+<details class="worked"><summary>Both ends of a step are 0.3 above the top of a cloud. In one whole step, the height would change by −1 at the start and by +0.8 at the end. Does the ray touch the cloud?</summary>
+<p><b>Answer:</b> no, but it comes close. Its lowest place is 0.074 above the cloud.</p>
+<p><b>Step 1.</b> It goes down at the start and up at the end. So there is a lowest place in between, and we have to look (<a href="#7">section 7</a>).</p>
+<p><b>Step 2.</b> The middle, with the short formula from above: $0.3 + \frac18\,(-1 - 0.8) = 0.3 - 0.225 = 0.075$.</p>
+<p><b>Step 3.</b> Is this the lowest place? The slope in the middle is $\text{way} - \frac14\text{early} - \frac14\text{late} = 0 + 0.25 - 0.2 = 0.05$. It already goes up a little. So the lowest place is a bit earlier, but hardly lower: 0.074.</p>
+</details>
+
+<details class="worked"><summary>Somebody finds the disk with a straight line in 3D and says: "I halved my ticks, and the picture is now four times better. So RK4 must have an error." Is this right?</summary>
+<p><b>Answer:</b> no. RK4 is fine. The straight line is the weak part.</p>
+<p><b>Step 1.</b> With half the tick, RK4 gets about 16 times better (lesson A25). The straight line gets only 4 times better (<a href="#2">section 2</a>).</p>
+<p><b>Step 2.</b> We see the sum of both mistakes, and the larger one wins. For small ticks this is the straight line.</p>
+<p><b>Step 3.</b> So the factor 4 tells you <b>where</b> the mistake comes from. Counting how much better a picture gets is a good way to find the weak part of a program.</p>
+</details>
+
+<h2 id="12">12. Takeaways</h2>
+
+<ul>
+<li>On the sheet of a ray, the plane of the disk is a straight line through the hole. So we know before the first step at which angles the ray meets it.</li>
+<li>A straight line between the two ends of a step misses the distance by about $\frac3{16}\Delta\phi^2$, no matter how far from the hole.</li>
+<li>Both ends have a place <b>and</b> a slope. One cubic curve fits all four numbers. Half the tick makes it about 16 times better, like RK4 itself.</li>
+<li>It costs no new look at the slope. Do not forget to multiply the slopes with the length of the step.</li>
+<li>Its derivative gives the direction of the ray at the hit. And the same formula works for the time and for every other row.</li>
+<li>If you do not know where the crossing is, start with the line and use Newton's method on the cubic. Look at the slopes, too: a ray can go in and out again within one step.</li>
+<li>For one thin disk at a known angle, you can also end a step exactly on the disk.</li>
+<li>For a thick disk, take long ticks for the path, and put the corners of the short pieces onto the cubic.</li>
+</ul>
+
+<p class="small">References: C. Hermite, "Sur la formule d'interpolation de Lagrange", <i>Journal für die reine und angewandte Mathematik</i> 84, 70–79 (1878). M. Hénon, "On the numerical computation of Poincaré maps", <i>Physica D</i> 5, 412–414 (1982). L. F. Shampine, "Interpolation for Runge–Kutta methods", <i>SIAM Journal on Numerical Analysis</i> 22, 1014–1027 (1985). E. Hairer, S. P. Nørsett and G. Wanner, <i>Solving Ordinary Differential Equations I</i>, 2nd ed., Springer (1993), section II.6 (dense output).</p>
+
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_28_embedded_pairs.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A28 — Embedded pairs: the step that checks itself</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_30_runge_kutta_nystrom.html" rel="next">A30 — Runge–Kutta–Nyström: one good look in the middle <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/integrators.js"></script>
+<script>
+var DEG = Math.PI / 180;
+var TRUE_LINE = { stroke: 'var(--green)', width: 9, opacity: 0.35 };
+
+// ---------------------------------------------------------------- the curve inside a step
+
+// The value after the part t of a step from a to b. changeA and changeB: slope times step.
+function inside(a, b, changeA, changeB, t) {
+  var way = b - a;
+  return a + t * way + t * (1 - t) * ((1 - t) * (changeA - way) - t * (changeB - way));
+}
+
+// The slope there, as a change per whole step.
+function changeInside(a, b, changeA, changeB, t) {
+  var way = b - a;
+  return way + (1 - t) * (1 - 3 * t) * (changeA - way) - t * (2 - 3 * t) * (changeB - way);
+}
+
+// ---------------------------------------------------------------- light around the hole, lengths in units of rs
+
+function bend(u) {
+  return 1.5 * u * u - u;
+}
+
+// One step of RK4 in the angle: [u, du/dphi]
+function angleStep(u, w, d) {
+  var k1 = bend(u);
+  var u2 = u + d / 2 * w;
+  var w2 = w + d / 2 * k1;
+  var k2 = bend(u2);
+  var u3 = u + d / 2 * w2;
+  var w3 = w + d / 2 * k2;
+  var k3 = bend(u3);
+  var u4 = u + d * w3;
+  var w4 = w + d * k3;
+  return [u + d / 6 * (w + 2 * w2 + 2 * w3 + w4), w + d / 6 * (k1 + 2 * k2 + 2 * k3 + bend(u4))];
+}
+
+// The same way in many small steps.
+function exactStep(u, w, d, count) {
+  var s = [u, w];
+  var i;
+  for (i = 0; i < count; i++) {
+    s = angleStep(s[0], s[1], d / count);
+  }
+  return s;
+}
+
+// u on the straight line in space between two points, at the part t of the angle d between them
+function onLine(a, b, d, t) {
+  return (a * Math.sin(d * (1 - t)) + b * Math.sin(d * t)) / Math.sin(d);
+}
+
+// A point of the sheet from u and the angle
+function sheet(u, phi) {
+  return [Math.cos(phi) / u, Math.sin(phi) / u];
+}
+
+// The example of the lesson: from r = 5 with the slope 0.2. The end of one RK4 step of the length d.
+var START = { u: 0.2, w: 0.2 };
+var DISK = 0.7;
+
+// Points of the three curves for a step d: [true, cubic, line]
+function threeCurves(d) {
+  var end = angleStep(START.u, START.w, d);
+  var s = [START.u, START.w];
+  var curves = [[], [], []];
+  var i;
+  for (i = 0; i <= 80; i++) {
+    var t = i / 80;
+    curves[0].push(sheet(s[0], t * d));
+    curves[1].push(sheet(inside(START.u, end[0], START.w * d, end[1] * d, t), t * d));
+    s = exactStep(s[0], s[1], d / 80, 4);
+  }
+  curves[2].push(sheet(START.u, 0), sheet(end[0], d));
+  return curves;
+}
+
+// ---------------------------------------------------------------- drawing
+
+function mark(svg, x, y, color, radius) {
+  fgCircle(svg, x, y, radius || 5, { fill: color, stroke: 'var(--card)', width: 1.4 });
+}
+
+// A curve through the values of a list [x, y] of a graph
+function listCurve(svg, s, list, attrs) {
+  var pts = [];
+  var i;
+  for (i = 0; i < list.length; i++) {
+    pts.push([s.x(list[i][0]), s.y(list[i][1])]);
+  }
+  fgPath(svg, pts, attrs);
+}
+
+// ---------------------------------------------------------------- Figure 1: the disk is a line on the sheet
+
+function heightAt(deg) {
+  return 0.4 * Math.cos(deg * DEG) - 0.475 * Math.sin(deg * DEG);
+}
+
+function angDraw() {
+  var svg = document.getElementById('angFig');
+  var W = pnFree(svg, 350);
+  var wide = W * 0.47;
+  var unit = wide / 9.4;
+  var v = pnOwn(3.1 * unit, 40 + 3.9 * unit, unit);
+  var c = Math.cos(DISK);
+  var n = Math.sin(DISK);
+  pnTitle(svg, { left: 0 }, 'On the sheet of the ray');
+  var g = pnClip(svg, 'angClip', 0, 28, wide, 312);
+  pnLine(g, v, -6 * c, -6 * n, 9 * c, 9 * n, 'var(--orange)', 3);
+  pnHole(g, v);
+  pnPath(g, v, threeCurves(1.3)[0], { stroke: 'var(--green)', width: 2.6 });
+  pnLine(g, v, 1, 0, 5, 0, 'var(--muted)', 1.3, { dash: '5 4' });
+  pnArrow(g, v, 1, 0, 2.7, 0, 'var(--blue)', 2.6, 11);
+  pnArrow(g, v, 0, 1, 0, 2.7, 'var(--purple)', 2.6, 11);
+  fgPath(g, pnArc(v, 1.75, 0, DISK), { stroke: 'var(--ink)', width: 1.6 });
+  pnLabel(g, v, 1.95 * Math.cos(0.33), 1.95 * Math.sin(0.33), 3, 5, '40.1°', 'var(--ink)', 13.5, 'start', 700);
+  pnLabel(g, v, 2.1, 0, 0, 19, 'e_{*x*}', 'var(--blue)', 15, 'middle', 700);
+  pnLabel(g, v, 0, 2.2, -10, 4, 'e_{*y*}', 'var(--purple)', 15, 'end', 700);
+  mark(g, pnX(v, 5), pnY(v, 0), 'var(--ink)', 6);
+  pnLabel(g, v, 5, 0, 0, 22, 'camera', 'var(--ink)', 13.5, 'middle', 700);
+  pnLabel(g, v, -2.1 * c, -2.1 * n, 12, 12, 'plane of the disk', 'var(--orange)', 13.5, 'start', 700);
+  pnLabel(g, v, 4.1, -1.9, 0, 0, 'above the disk', 'var(--muted)', 13, 'middle');
+  pnLabel(g, v, -1.3, 3.1, 0, 0, 'below the disk', 'var(--muted)', 13, 'middle');
+  var box = { x: wide + 62, y: 32, w: W - wide - 76, h: 262, left: wide + 24 };
+  var s = pnGraph(svg, box, 'The height of each direction', 0, 360, -0.7, 0.7, [0, 90, 180, 270, 360], [-0.6, -0.3, 0, 0.3, 0.6], 'angle in degrees');
+  fgLine(svg, s.x(0), s.y(0), s.x(360), s.y(0), 'var(--orange)', 2);
+  fgPath(svg, pnCurve(s, heightAt, 0, 360), { stroke: 'var(--blue)', width: 2.8 });
+  mark(svg, s.x(DISK / DEG), s.y(0), 'var(--orange)', 6);
+  mark(svg, s.x(DISK / DEG + 180), s.y(0), 'var(--orange)', 6);
+  pnNote(svg, s, DISK / DEG, 0, 10, -10, '40.1°', 'var(--ink)', 'start', 13.5);
+  pnNote(svg, s, DISK / DEG + 180, 0, 10, 20, '220.1°', 'var(--ink)', 'start', 13.5);
+  pnNote(svg, s, 0, 0.4, 9, -4, '0.4', 'var(--blue)', 'start', 13.5);
+}
+
+// ---------------------------------------------------------------- Figure 2: the straight line cuts the corner
+
+function cutDraw() {
+  var svg = document.getElementById('cutFig');
+  var W = pnFree(svg, 440);
+  var unit = W / 6.15;
+  var v = pnOwn(0.72 * unit, 440 - 0.42 * unit, unit);
+  var curves = threeCurves(1);
+  var c = Math.cos(DISK);
+  var n = Math.sin(DISK);
+  var g = pnClip(svg, 'cutClip', 0, 0, W, 440);
+  pnHole(g, v);
+  pnLine(g, v, 0, 0, 8 * c, 8 * n, 'var(--orange)', 3);
+  pnLabel(g, v, 4.25 * c, 4.25 * n, 12, 14, 'plane of the disk', 'var(--orange)', 14, 'start', 700);
+  pnPath(g, v, curves[0], { stroke: 'var(--green)', width: 3.2 });
+  pnPath(g, v, curves[2], { stroke: 'var(--red)', width: 2.4 });
+  var i;
+  var ends = curves[2];
+  for (i = 0; i < 2; i++) {
+    // the way straight to the line of the disk
+    var along = ends[i][0] * c + ends[i][1] * n;
+    pnLine(g, v, ends[i][0], ends[i][1], along * c, along * n, 'var(--muted)', 1.4, { dash: '4 4' });
+    mark(g, pnX(v, ends[i][0]), pnY(v, ends[i][1]), 'var(--ink)', 6);
+  }
+  mark(g, pnX(v, 3.1528 * c), pnY(v, 3.1528 * n), 'var(--red)', 6);
+  mark(g, pnX(v, 3.3049 * c), pnY(v, 3.3049 * n), 'var(--green)', 6);
+  pnLabel(g, v, 3.1528 * c, 3.1528 * n, 4, 46, 'line: 3.15', 'var(--red)', 14.5, 'middle', 700);
+  pnLabel(g, v, 3.3049 * c, 3.3049 * n, 6, -60, 'true ray: 3.305', 'var(--green)', 14.5, 'middle', 700);
+  pnLabel(g, v, 4.42, 1.35, 12, 0, 'height 2', 'var(--muted)', 13.5, 'start', 700);
+  pnLabel(g, v, 1.92, 2.17, -9, 6, 'height −0.57', 'var(--muted)', 13.5, 'end', 700);
+  pnLabel(g, v, 5, 0, 0, 23, 'start, *r* = 5', 'var(--ink)', 14, 'middle', 700);
+  pnLabel(g, v, ends[1][0], ends[1][1], -12, -8, 'end, *r* = 3.1', 'var(--ink)', 14, 'end', 700);
+}
+
+// ---------------------------------------------------------------- Figure 3: the gap of x squared
+
+function square(x) {
+  return x * x;
+}
+
+function gapDraw() {
+  var svg = document.getElementById('gapFig');
+  var boxes = pnBoxes(svg, [1, 1], 230, 30);
+  var k;
+  for (k = 0; k < 2; k++) {
+    var s = pnGraph(svg, boxes[k], k === 0 ? 'One step' : 'Two steps', 0, 1, 0, 1, [0, 0.25, 0.5, 0.75, 1], [0, 0.25, 0.5, 0.75, 1], '*x*');
+    fgPath(svg, pnCurve(s, square, 0, 1), { stroke: 'var(--green)', width: 2.8 });
+    var steps = k + 1;
+    var i;
+    for (i = 0; i < steps; i++) {
+      var a = i / steps;
+      var b = (i + 1) / steps;
+      var m = (a + b) / 2;
+      fgLine(svg, s.x(a), s.y(a * a), s.x(b), s.y(b * b), 'var(--red)', 2.2);
+      pnSpan(svg, s.x(m), s.y((a * a + b * b) / 2), s.x(m), s.y(m * m), 'var(--ink)', 2);
+      pnNote(svg, s, m, k === 0 ? 0.33 : (a * a + b * b) / 2, -10, k === 0 ? 5 : -7, k === 0 ? '1/4' : '1/16', 'var(--ink)', 'end', 14);
+    }
+    for (i = 0; i <= steps; i++) {
+      mark(svg, s.x(i / steps), s.y(i * i / (steps * steps)), 'var(--ink)', 5);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Figure 4: two photos of a car
+
+function carCurve(x) {
+  return inside(0, 4, 0, 8, x / 2);
+}
+
+function carForgot(x) {
+  return inside(0, 4, 0, 4, x / 2);
+}
+
+// A small car. Its front is at x.
+function carShape(svg, x, y, color, opacity) {
+  var g = fgEl('g', { opacity: opacity }, svg);
+  fgPath(g, [[x, y - 6], [x, y - 14], [x - 11, y - 17], [x - 18, y - 27], [x - 37, y - 27], [x - 44, y - 16], [x - 50, y - 14], [x - 50, y - 6]], { close: true, fill: color, stroke: 'none', width: 0 });
+  fgCircle(g, x - 12, y - 6, 6, { fill: 'var(--ink)', stroke: 'var(--card)', width: 1.5 });
+  fgCircle(g, x - 38, y - 6, 6, { fill: 'var(--ink)', stroke: 'var(--card)', width: 1.5 });
+}
+
+function carDraw() {
+  var svg = document.getElementById('carFig');
+  var W = pnFree(svg, 434);
+  var i;
+  var left = 66;
+  var long = W - left - 40;
+  fgLine(svg, 8, 62, W - 8, 62, 'var(--muted)', 2);
+  for (i = 0; i <= 4; i++) {
+    fgLine(svg, left + long * i / 4, 62, left + long * i / 4, 70, 'var(--muted)', 1.6);
+    pnHint(svg, left + long * i / 4, 86, i + ' m', 'middle');
+  }
+  for (i = 0; i <= 4; i++) {
+    var time = i / 2;
+    var x = left + long * time * time / 4;
+    var photo = i === 0 || i === 4;
+    carShape(svg, x, 62, 'var(--blue)', photo ? 1 : 0.35);
+    pnSay(svg, x - 25, 22, time + ' s', photo ? 'var(--ink)' : 'var(--muted)', 'middle', 13);
+  }
+  var box = { x: 50, y: 122, w: W - 64, h: 262, left: 0 };
+  fgText(svg, 0, 108, 'Place in meters', { fill: 'var(--ink)', size: 14.5, weight: 700 });
+  var s = pnGraph(svg, box, '', 0, 2, 0, 4, [0, 0.5, 1, 1.5, 2], [0, 1, 2, 3, 4], 'time in seconds');
+  fgLine(svg, s.x(0), s.y(0), s.x(2), s.y(4), 'var(--red)', 2.4);
+  fgPath(svg, pnCurve(s, carForgot, 0, 2), { stroke: 'var(--muted)', width: 2, dash: '6 5' });
+  fgPath(svg, pnCurve(s, square, 0, 2), TRUE_LINE);
+  fgPath(svg, pnCurve(s, carCurve, 0, 2), { stroke: 'var(--blue)', width: 2.6 });
+  fgLine(svg, s.x(0), s.y(0), s.x(0.28), s.y(0), 'var(--blue)', 5);
+  fgLine(svg, s.x(1.86), s.y(3.44), s.x(2), s.y(4), 'var(--blue)', 5);
+  mark(svg, s.x(0), s.y(0), 'var(--ink)', 6);
+  mark(svg, s.x(2), s.y(4), 'var(--ink)', 6);
+  mark(svg, s.x(1), s.y(2), 'var(--red)', 6);
+  mark(svg, s.x(1), s.y(1), 'var(--blue)', 6);
+  mark(svg, s.x(1), s.y(1.5), 'var(--muted)', 5);
+  pnNote(svg, s, 1, 2, -12, -6, 'line: 2 m', 'var(--red)', 'end');
+  pnNote(svg, s, 1, 1, 14, 14, 'curve: 1 m, and this is true', 'var(--blue)', 'start');
+  pnNote(svg, s, 1, 1.5, 13, 6, '1.5 m', 'var(--muted)', 'start');
+}
+
+
+// ---------------------------------------------------------------- Figure 5: line plus correction
+
+var WAY = 0.1226;
+var EARLY = 0.0774;
+var LATE = -0.0819;
+
+function bumpEarly(t) {
+  return t * (1 - t) * (1 - t) * EARLY;
+}
+
+function bumpLate(t) {
+  return -t * t * (1 - t) * LATE;
+}
+
+function bumpSum(t) {
+  return bumpEarly(t) + bumpLate(t);
+}
+
+function rayCurve(t) {
+  return 0.2 + t * WAY + bumpSum(t);
+}
+
+function addDraw() {
+  var svg = document.getElementById('addFig');
+  var boxes = pnBoxes(svg, [1, 1.15], 270, 30);
+  var ticks = [0, 0.2, 0.4, 0.6, 0.8, 1];
+  var s = pnGraph(svg, boxes[0], 'The correction', 0, 1, 0, 0.024, ticks, [0, 0.01, 0.02], '*t*');
+  fgPath(svg, pnCurve(s, bumpEarly, 0, 1), { stroke: 'var(--orange)', width: 2.6 });
+  fgPath(svg, pnCurve(s, bumpLate, 0, 1), { stroke: 'var(--purple)', width: 2.6 });
+  fgPath(svg, pnCurve(s, bumpSum, 0, 1), { stroke: 'var(--blue)', width: 2.8 });
+  fgLine(svg, s.x(0.7), s.y(0), s.x(0.7), s.y(bumpSum(0.7)), 'var(--muted)', 1.4, { dash: '4 4' });
+  mark(svg, s.x(0.7), s.y(bumpSum(0.7)), 'var(--blue)', 5.5);
+  pnNote(svg, s, 0.7, bumpSum(0.7), 8, -7, '0.0169', 'var(--blue)', 'start');
+  pnNote(svg, s, 0.2, bumpSum(0.2), -14, -6, 'sum', 'var(--blue)', 'end');
+  pnNote(svg, s, 0.29, 0.0022, 0, 0, 'late', 'var(--purple)', 'start');
+  pnNote(svg, s, 0.5, 0.0035, 0, 0, 'early', 'var(--orange)', 'start');
+  s = pnGraph(svg, boxes[1], '*u* during the step', 0, 1, 0.18, 0.34, ticks, [0.2, 0.25, 0.3], 'angle φ in radians');
+  var list = [];
+  var state = [START.u, START.w];
+  var i;
+  for (i = 0; i <= 50; i++) {
+    list.push([i / 50, state[0]]);
+    state = exactStep(state[0], state[1], 0.02, 2);
+  }
+  listCurve(svg, s, list, TRUE_LINE);
+  fgLine(svg, s.x(0), s.y(0.2), s.x(1), s.y(0.3226), 'var(--muted)', 2.2, { dash: '6 5' });
+  fgPath(svg, pnCurve(s, rayCurve, 0, 1), { stroke: 'var(--blue)', width: 2.6 });
+  fgLine(svg, s.x(0.7), s.y(0.18), s.x(0.7), s.y(0.34), 'var(--orange)', 2);
+  mark(svg, s.x(0.7), s.y(0.2858), 'var(--muted)', 5.5);
+  mark(svg, s.x(0.7), s.y(0.3027), 'var(--blue)', 5.5);
+  mark(svg, s.x(0), s.y(0.2), 'var(--ink)', 5.5);
+  mark(svg, s.x(1), s.y(0.3226), 'var(--ink)', 5.5);
+  pnNote(svg, s, 0.7, 0.3027, -9, -11, '0.3027', 'var(--blue)', 'end');
+  pnNote(svg, s, 0.7, 0.2858, 11, 15, '0.2858', 'var(--muted)', 'start');
+  pnNote(svg, s, 0.7, 0.19, 10, 0, 'the disk', 'var(--orange)', 'start');
+}
+
+// ---------------------------------------------------------------- Figure 6: one step to play with
+
+function stpDraw() {
+  var svg = document.getElementById('stpFig');
+  var W = pnFree(svg, 400);
+  var d = fgValue('stpD');
+  var t = fgValue('stpT');
+  var unit = 400 / 4.9;
+  var v = pnOwn(W / 2 - 1.35 * unit, 400 - 0.55 * unit, unit);
+  var curves = threeCurves(d);
+  var end = angleStep(START.u, START.w, d);
+  var phi = t * d;
+  var c = Math.cos(phi);
+  var n = Math.sin(phi);
+  var truth = 1 / exactStep(START.u, START.w, phi, 400)[0];
+  var cubic = 1 / inside(START.u, end[0], START.w * d, end[1] * d, t);
+  var line = 1 / onLine(START.u, end[0], d, t);
+  var g = pnClip(svg, 'stpClip', 0, 0, W, 400);
+  pnHole(g, v);
+  pnLine(g, v, 0, 0, 9 * c, 9 * n, 'var(--orange)', 2.6);
+  pnPath(g, v, curves[0], TRUE_LINE);
+  pnPath(g, v, curves[2], { stroke: 'var(--red)', width: 2.2 });
+  pnPath(g, v, curves[1], { stroke: 'var(--blue)', width: 2.4 });
+  mark(g, pnX(v, curves[2][0][0]), pnY(v, curves[2][0][1]), 'var(--ink)', 5.5);
+  mark(g, pnX(v, curves[2][1][0]), pnY(v, curves[2][1][1]), 'var(--ink)', 5.5);
+  mark(g, pnX(v, line * c), pnY(v, line * n), 'var(--red)', 5.5);
+  mark(g, pnX(v, cubic * c), pnY(v, cubic * n), 'var(--blue)', 5.5);
+  pnSay(svg, 12, 24, 'true ray', 'var(--green)', 'start', 14);
+  pnSay(svg, 12, 45, 'cubic', 'var(--blue)', 'start', 14);
+  pnSay(svg, 12, 66, 'straight line', 'var(--red)', 'start', 14);
+  var read = inDuelRow('true ray: the disk is at r', fgFmt(truth, 4));
+  read += inDuelRow('cubic', fgFmt(cubic, 4) + ', wrong by ' + fgFmt(Math.abs(cubic - truth), 4));
+  read += inDuelRow('straight line', fgFmt(line, 4) + ', wrong by ' + fgFmt(Math.abs(line - truth), 4));
+  document.getElementById('stpRead').innerHTML = read;
+}
+
+// ---------------------------------------------------------------- Figure 7: how good is the curve?
+
+function fourth(x) {
+  return x * x * x * x;
+}
+
+function fourthCubic(x) {
+  return 2 * x * x * x - x * x;
+}
+
+// The largest mistakes in r along the ray with b = 3, as long as it is closer than 10: [line, cubic, points of RK4]
+function rayMistakes(d) {
+  var u = 1 / 11;
+  var w = Math.sqrt(1 / 9 - u * u + u * u * u);
+  var fine = [u, w];
+  var worst = [0, 0, 0];
+  var n;
+  for (n = 0; n < 400; n++) {
+    var next = angleStep(u, w, d);
+    if (next[0] < 1 / 11 && next[1] < 0) {
+      break;
+    }
+    var i;
+    for (i = 1; i <= 20; i++) {
+      var t = i / 20;
+      fine = exactStep(fine[0], fine[1], d / 20, 6);
+      if (fine[0] > 0.1) {
+        var r = 1 / fine[0];
+        worst[0] = Math.max(worst[0], Math.abs(1 / onLine(u, next[0], d, t) - r));
+        worst[1] = Math.max(worst[1], Math.abs(1 / inside(u, next[0], d * w, d * next[1], t) - r));
+        if (i === 20) {
+          worst[2] = Math.max(worst[2], Math.abs(1 / next[0] - r));
+        }
+      }
+    }
+    u = next[0];
+    w = next[1];
+  }
+  return worst;
+}
+
+var mistakeTable = null;
+
+function errDraw() {
+  var svg = document.getElementById('errFig');
+  var boxes = pnBoxes(svg, [1, 1.25], 280, 40);
+  var i;
+  var k;
+  var s = pnGraph(svg, boxes[0], 'The curve *x*⁴', 0, 1, -0.2, 1, [0, 0.25, 0.5, 0.75, 1], [0, 0.25, 0.5, 0.75, 1], '*x*');
+  fgLine(svg, s.x(0), s.y(0), s.x(1), s.y(1), 'var(--red)', 2.2);
+  fgPath(svg, pnCurve(s, fourth, 0, 1), { stroke: 'var(--green)', width: 2.8 });
+  fgPath(svg, pnCurve(s, fourthCubic, 0, 1), { stroke: 'var(--blue)', width: 2.4 });
+  mark(svg, s.x(0.5), s.y(0), 'var(--blue)', 5);
+  mark(svg, s.x(0.5), s.y(0.0625), 'var(--green)', 5);
+  pnNote(svg, s, 0.5, 0.0625, -4, -13, '1/16', 'var(--green)', 'middle');
+  pnNote(svg, s, 0.5, 0, 4, 21, '0', 'var(--blue)', 'middle');
+  var ticks = [0.025, 0.05, 0.1, 0.2, 0.4, 0.8];
+  if (!mistakeTable) {
+    mistakeTable = [];
+    for (i = 0; i < ticks.length; i++) {
+      mistakeTable.push(rayMistakes(ticks[i]));
+    }
+  }
+  var box = { x: boxes[1].x + 26, y: boxes[1].y, w: boxes[1].w - 26, h: boxes[1].h, left: boxes[1].left };
+  s = { x: fgScale(Math.log(0.021), Math.log(0.95), box.x, box.x + box.w), y: fgScale(-7.6, 0, box.y + box.h, box.y) };
+  pnTitle(svg, box, 'Largest mistake in *r*');
+  for (k = -7; k <= 0; k++) {
+    fgLine(svg, box.x, s.y(k), box.x + box.w, s.y(k), 'var(--grid)', 1);
+    fgText(svg, box.x - 7, s.y(k) + 4.5, k > -4 ? String(Math.pow(10, k).toFixed(-k)) : '10' + superscript(k), { fill: 'var(--muted)', size: 12.5, anchor: 'end' });
+  }
+  for (i = 0; i < ticks.length; i++) {
+    fgText(svg, s.x(Math.log(ticks[i])), box.y + box.h + 18, String(ticks[i]), { fill: 'var(--muted)', size: 12.5, anchor: 'middle' });
+  }
+  fgLine(svg, box.x, box.y + box.h, box.x + box.w, box.y + box.h, 'var(--muted)', 1.2);
+  pnHint(svg, box.x + box.w / 2, box.y + box.h + 35, 'tick in radians', 'middle');
+  var colors = ['var(--red)', 'var(--blue)', 'var(--purple)'];
+  for (k = 0; k < 3; k++) {
+    var pts = [];
+    for (i = 0; i < ticks.length; i++) {
+      pts.push([s.x(Math.log(ticks[i])), s.y(Math.log(mistakeTable[i][k]) / Math.LN10)]);
+    }
+    fgPath(svg, pts, { stroke: colors[k], width: k === 2 ? 2 : 2.6, dash: k === 2 ? '5 4' : undefined });
+    for (i = 0; i < pts.length; i++) {
+      mark(svg, pts[i][0], pts[i][1], colors[k], k === 2 ? 3.5 : 5);
+    }
+  }
+  pnSay(svg, s.x(Math.log(0.05)), s.y(-2.75), 'straight line', 'var(--red)', 'middle');
+  pnSay(svg, s.x(Math.log(0.055)), s.y(-5.05), 'cubic', 'var(--blue)', 'end');
+  pnSay(svg, s.x(Math.log(0.14)), s.y(-5.35), 'points of RK4', 'var(--purple)', 'start');
+}
+
+function superscript(k) {
+  var digits = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  return (k < 0 ? '⁻' : '') + digits.charAt(Math.abs(k));
+}
+
+// ---------------------------------------------------------------- Figure 8: the direction at the hit
+
+function dirDraw() {
+  var svg = document.getElementById('dirFig');
+  var W = pnFree(svg, 304);
+  var c = Math.cos(DISK);
+  var n = Math.sin(DISK);
+  var hit = [W * 0.6, 92];
+  // inward and around, as pixels (y down)
+  var inward = [-c, n];
+  var around = [-n, -c];
+  var beta = [73.4, 73.2, 78.2];
+  var colors = ['var(--green)', 'var(--blue)', 'var(--red)'];
+  var i;
+  fgLine(svg, hit[0] - inward[0] * 120, hit[1] - inward[1] * 120, hit[0] + inward[0] * 285, hit[1] + inward[1] * 285, 'var(--orange)', 3);
+  for (i = 0; i < 3; i++) {
+    var x = Math.cos(beta[i] * DEG) * inward[0] + Math.sin(beta[i] * DEG) * around[0];
+    var y = Math.cos(beta[i] * DEG) * inward[1] + Math.sin(beta[i] * DEG) * around[1];
+    var attrs = { stroke: colors[i], width: i === 0 ? 10 : 2.6, opacity: i === 0 ? 0.35 : 1 };
+    fgPath(svg, [[hit[0] - x * 250, hit[1] - y * 250], [hit[0] + x * 330, hit[1] + y * 330]], attrs);
+  }
+  var arc = [];
+  for (i = 0; i <= 30; i++) {
+    var b = 73.2 * i / 30 * DEG;
+    arc.push([hit[0] + 84 * (Math.cos(b) * inward[0] + Math.sin(b) * around[0]), hit[1] + 84 * (Math.cos(b) * inward[1] + Math.sin(b) * around[1])]);
+  }
+  fgPath(svg, arc, { stroke: 'var(--ink)', width: 1.7 });
+  mark(svg, hit[0], hit[1], 'var(--ink)', 6);
+  pnSay(svg, hit[0] - 96, hit[1] + 12, '73.2°', 'var(--ink)', 'end', 15);
+  pnSay(svg, hit[0] + inward[0] * 285 + 22, hit[1] + inward[1] * 285 + 8, 'to the hole', 'var(--orange)', 'start', 14);
+  pnSay(svg, hit[0] + 128, hit[1] + 142, 'straight line', 'var(--red)', 'end', 14);
+  pnSay(svg, hit[0] + 122, hit[1] + 44, 'cubic and true ray', 'var(--blue)', 'start', 14);
+}
+
+// ---------------------------------------------------------------- Figure 9: the height during a step
+
+function heightCurve(t) {
+  return inside(0.2, -0.3, -0.3, -0.7, t);
+}
+
+function dipCurve(t) {
+  return inside(0.1, 0.1, -0.6, 0.6, t);
+}
+
+function newDraw() {
+  var svg = document.getElementById('newFig');
+  var boxes = pnBoxes(svg, [1.15, 1], 260, 30);
+  var ticks = [0, 0.2, 0.4, 0.6, 0.8, 1];
+  var s = pnGraph(svg, boxes[0], 'Where is the height 0?', 0, 1, -0.3, 0.2, ticks, [-0.3, -0.2, -0.1, 0, 0.1, 0.2], '*t*');
+  fgLine(svg, s.x(0), s.y(0), s.x(1), s.y(0), 'var(--orange)', 2.4);
+  fgLine(svg, s.x(0), s.y(0.2), s.x(1), s.y(-0.3), 'var(--red)', 2.2);
+  fgPath(svg, pnCurve(s, heightCurve, 0, 1), { stroke: 'var(--blue)', width: 2.8 });
+  fgLine(svg, s.x(0.4), s.y(0), s.x(0.4), s.y(0.048), 'var(--ink)', 1.8);
+  fgLine(svg, s.x(0.26), s.y(0.048 + 0.14 * 0.46), s.x(0.5043), s.y(0), 'var(--ink)', 1.8, { dash: '5 4' });
+  mark(svg, s.x(0.4), s.y(0), 'var(--red)', 5.5);
+  mark(svg, s.x(0.4), s.y(0.048), 'var(--blue)', 5);
+  mark(svg, s.x(0.5043), s.y(0), 'var(--blue)', 5.5);
+  pnNote(svg, s, 0.4, 0, -6, 21, '0.4', 'var(--red)', 'end');
+  pnNote(svg, s, 0.5043, 0, 7, -11, '0.504', 'var(--blue)', 'start');
+  pnNote(svg, s, 0.97, 0, 0, -9, 'the disk', 'var(--orange)', 'end');
+  s = pnGraph(svg, boxes[1], 'In and out again', 0, 1, -0.1, 0.15, ticks, [-0.1, -0.05, 0, 0.05, 0.1, 0.15], '*t*');
+  pnRect(svg, s.x(0), s.y(0), s.x(1) - s.x(0), s.y(-0.1) - s.y(0), 'var(--orange)', 0.16);
+  fgLine(svg, s.x(0), s.y(0), s.x(1), s.y(0), 'var(--orange)', 2.4);
+  fgLine(svg, s.x(0), s.y(0.1), s.x(1), s.y(0.1), 'var(--red)', 2.2);
+  fgPath(svg, pnCurve(s, dipCurve, 0, 1), { stroke: 'var(--blue)', width: 2.8 });
+  mark(svg, s.x(0), s.y(0.1), 'var(--ink)', 5.5);
+  mark(svg, s.x(1), s.y(0.1), 'var(--ink)', 5.5);
+  mark(svg, s.x(0.5), s.y(-0.05), 'var(--blue)', 5.5);
+  pnNote(svg, s, 0.5, -0.05, 0, 23, '−0.05', 'var(--blue)', 'middle');
+  pnNote(svg, s, 0.5, 0.1, 0, -10, 'the line sees nothing', 'var(--red)', 'middle');
+}
+
+// ---------------------------------------------------------------- Figure 10: the picture
+
+var PIC_R = 10.98;
+var pic = { view: 2, heights: [2.1, 20, 60], samples: [null, null, null] };
+var PIC_IN = 2;
+var PIC_OUT = 10;
+
+// All steps of a ray that leaves the camera at the angle alpha from the direction to the hole:
+// the angles, u and du/dphi at the ends of the steps, until it falls in or is out for good.
+function picRay(alpha, tick) {
+  var u = 1 / PIC_R;
+  var w = Math.cos(alpha) / (PIC_R * Math.sin(alpha));
+  var phi = 0;
+  var list = [0, u, w];
+  var n;
+  for (n = 0; n < 2000; n++) {
+    if (u >= 1 || (u * PIC_OUT < 1 && w < 0)) {
+      break;
+    }
+    var d = Math.min(tick, 0.5 * u / Math.max(Math.abs(w), 1e-6));
+    var next = angleStep(u, w, d);
+    u = next[0];
+    w = next[1];
+    phi += d;
+    list.push(phi, u, w);
+  }
+  return list;
+}
+
+// r at the angle where the disk is, or 0 if the ray does not get there. curve: cubic or line.
+function picPlace(list, angle, curve) {
+  var last = list.length / 3 - 1;
+  if (angle > list[3 * last]) {
+    return 0;
+  }
+  var low = 0;
+  var high = last;
+  while (high - low > 1) {
+    var middle = (low + high) >> 1;
+    if (list[3 * middle] < angle) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  var a = 3 * low;
+  var d = list[a + 3] - list[a];
+  var t = (angle - list[a]) / d;
+  if (curve) {
+    return 1 / inside(list[a + 1], list[a + 4], d * list[a + 2], d * list[a + 5], t);
+  }
+  return 1 / onLine(list[a + 1], list[a + 4], d, t);
+}
+
+// The camera looks at the hole from the height tilt (in radians). A direction of the picture is given by
+// x (right) and y (up), both as tangents. Returns the angle of the first crossing with the disk in hit.
+var hit = { alpha: 0, angle: 0, ex: [0, 0, 0], ey: [0, 0, 0] };
+
+function picLook(x, y, tilt) {
+  var q = Math.sqrt(x * x + y * y);
+  var cx = x / q;
+  var cy = y / q;
+  var c = Math.cos(tilt);
+  var s = Math.sin(tilt);
+  hit.alpha = Math.atan(q);
+  hit.ex[0] = 0;
+  hit.ex[1] = s;
+  hit.ex[2] = c;
+  hit.ey[0] = cx;
+  hit.ey[1] = cy * c;
+  hit.ey[2] = -cy * s;
+  var angle = Math.atan(-hit.ex[1] / hit.ey[1]);
+  hit.angle = angle > 0 ? angle : angle + Math.PI;
+}
+
+// The color of the disk at the distance r and the angle turn (in degrees) around it
+function picColor(r, turn, out) {
+  var ring = Math.floor(r);
+  var ray = Math.floor(turn / 15);
+  var light = (ring + ray) % 2 === 0 ? 1 : 0.62;
+  var inner = (r - PIC_IN) / (PIC_OUT - PIC_IN);
+  out[0] = 255 * light;
+  out[1] = (222 - 92 * inner) * light;
+  out[2] = (170 - 140 * inner) * light;
+}
+
+// The mistakes in pixels of a picture with 1080 lines: for some pixels, the true place, and how the place moves per pixel.
+function picSamples(view) {
+  var tilt = pic.heights[view] * DEG;
+  var size = Math.tan(30 * DEG) * 2 / 1080;
+  var list = [];
+  var i;
+  var j;
+  var k;
+  for (j = 20.5; j < 1080; j += 40) {
+    for (i = 20.5; i < 1920; i += 40) {
+      var places = [];
+      for (k = 0; k < 5; k++) {
+        var x = (i - 960 + [0, 0.5, -0.5, 0, 0][k]) * size;
+        var y = (540 - j + [0, 0, 0, 0.5, -0.5][k]) * size;
+        picLook(x, y, tilt);
+        var r = picPlace(picRay(hit.alpha, 0.02), hit.angle, true);
+        places.push([r, r * (Math.cos(hit.angle) * hit.ex[0] + Math.sin(hit.angle) * hit.ey[0]), r * (Math.cos(hit.angle) * hit.ex[2] + Math.sin(hit.angle) * hit.ey[2])]);
+      }
+      if (places[0][0] >= PIC_IN && places[0][0] <= PIC_OUT && places[1][0] && places[2][0] && places[3][0] && places[4][0]) {
+        list.push([(i - 960) * size, (540 - j) * size, places[0][1], places[0][2],
+          places[1][1] - places[2][1], places[3][1] - places[4][1], places[1][2] - places[2][2], places[3][2] - places[4][2]]);
+      }
+    }
+  }
+  return list;
+}
+
+function byNumber(a, b) {
+  return a - b;
+}
+
+// The mistake of the worst 1% in pixels: [line, cubic]
+function picMistakes(view, tick) {
+  if (!pic.samples[view]) {
+    pic.samples[view] = picSamples(view);
+  }
+  var list = pic.samples[view];
+  var tilt = pic.heights[view] * DEG;
+  var found = [[], []];
+  var i;
+  var k;
+  for (i = 0; i < list.length; i++) {
+    var p = list[i];
+    picLook(p[0], p[1], tilt);
+    var steps = picRay(hit.alpha, tick);
+    for (k = 0; k < 2; k++) {
+      var r = picPlace(steps, hit.angle, k === 1);
+      if (r) {
+        var dx = r * (Math.cos(hit.angle) * hit.ex[0] + Math.sin(hit.angle) * hit.ey[0]) - p[2];
+        var dz = r * (Math.cos(hit.angle) * hit.ex[2] + Math.sin(hit.angle) * hit.ey[2]) - p[3];
+        var det = p[4] * p[7] - p[5] * p[6];
+        found[k].push(Math.hypot((dx * p[7] - p[5] * dz) / det, (p[4] * dz - p[6] * dx) / det));
+      }
+    }
+  }
+  found[0].sort(byNumber);
+  found[1].sort(byNumber);
+  return [found[0][Math.floor(0.99 * (found[0].length - 1))], found[1][Math.floor(0.99 * (found[1].length - 1))]];
+}
+
+function picPaint() {
+  var canvas = document.getElementById('picCanvas');
+  var c = canvas.getContext('2d');
+  var w = canvas.width;
+  var h = canvas.height;
+  var image = c.createImageData(w, h);
+  var zoom = Math.tan(30 * DEG) * 2 / h;
+  var tick = fgValue('picD');
+  var tilt = pic.heights[pic.view] * DEG;
+  var fine = 3;
+  var count = Math.ceil(Math.hypot(w / 2 + 1, h / 2 + 1) * fine) + 1;
+  var rays = [];
+  var steps = 0;
+  var weight = 0;
+  var i;
+  var j;
+  var a;
+  for (i = 0; i < count; i++) {
+    rays.push(picRay(Math.atan((i + 0.5) / fine * zoom), tick));
+    steps += (rays[i].length / 3 - 1) * i;
+    weight += i;
+  }
+  var color = [0, 0, 0];
+  for (j = 0; j < h; j++) {
+    for (i = 0; i < w; i++) {
+      var sum = [0, 0, 0];
+      for (a = 0; a < 4; a++) {
+        var x = i + 0.25 + 0.5 * (a & 1) - w / 2;
+        var y = h / 2 - j - 0.25 - 0.5 * (a >> 1);
+        picLook(x * zoom, y * zoom, tilt);
+        var list = rays[Math.floor(Math.sqrt(x * x + y * y) * fine)];
+        var angle = hit.angle;
+        var r = 1;
+        while (r) {
+          r = picPlace(list, angle, i >= w / 2);
+          if (r >= PIC_IN && r <= PIC_OUT) {
+            var px = Math.cos(angle) * hit.ex[0] + Math.sin(angle) * hit.ey[0];
+            var pz = Math.cos(angle) * hit.ex[2] + Math.sin(angle) * hit.ey[2];
+            picColor(r, Math.atan2(px, pz) / DEG + 187.5, color);
+            sum[0] += color[0];
+            sum[1] += color[1];
+            sum[2] += color[2];
+            break;
+          }
+          angle += Math.PI;
+        }
+        if (!r) {
+          // the sky, or the shadow
+          var fell = list[list.length - 2] >= 1;
+          sum[0] += fell ? 0 : 24;
+          sum[1] += fell ? 0 : 30;
+          sum[2] += fell ? 0 : 52;
+        }
+      }
+      var at = 4 * (j * w + i);
+      image.data[at] = sum[0] / 4;
+      image.data[at + 1] = sum[1] / 4;
+      image.data[at + 2] = sum[2] / 4;
+      image.data[at + 3] = 255;
+    }
+  }
+  c.putImageData(image, 0, 0);
+  c.fillStyle = '#fff';
+  c.fillRect(w / 2 - 1, 0, 2, h);
+  c.font = '700 19px system-ui, sans-serif';
+  c.shadowColor = '#000';
+  c.shadowBlur = 6;
+  c.textAlign = 'left';
+  c.fillText('straight line', 16, 30);
+  c.textAlign = 'right';
+  c.fillText('cubic', w - 16, 30);
+  c.shadowBlur = 0;
+  var wrong = picMistakes(pic.view, tick);
+  var read = inDuelRow('steps per ray, on both sides', fgFmt(steps / weight, 1));
+  read += inDuelRow('straight line: the worst 1% are wrong by', pixelText(wrong[0]));
+  read += inDuelRow('cubic: the worst 1% are wrong by', pixelText(wrong[1]));
+  document.getElementById('picRead').innerHTML = read;
+}
+
+function pixelText(e) {
+  return e < 0.001 ? 'less than 0.001 pixels' : fgFmt(e, e < 1 ? 3 : 1) + ' pixels';
+}
+
+function picChoose(k) {
+  pic.view = k;
+  picPaint();
+}
+
+// ---------------------------------------------------------------- start
+
+function twoDigits(v) {
+  return fgFmt(v, 2);
+}
+
+function tickText(v) {
+  return fgFmt(v, 2) + ' (' + fgFmt(v / DEG, 0) + '°)';
+}
+
+function init() {
+  fgOnResize(document.getElementById('angBox'), angDraw);
+  fgOnResize(document.getElementById('cutBox'), cutDraw);
+  fgOnResize(document.getElementById('gapBox'), gapDraw);
+  fgOnResize(document.getElementById('carBox'), carDraw);
+  fgOnResize(document.getElementById('addBox'), addDraw);
+  fgRange('stpD', tickText, stpDraw);
+  fgRange('stpT', twoDigits, stpDraw);
+  fgOnResize(document.getElementById('stpBox'), stpDraw);
+  fgOnResize(document.getElementById('errBox'), errDraw);
+  fgOnResize(document.getElementById('dirBox'), dirDraw);
+  fgOnResize(document.getElementById('newBox'), newDraw);
+  fgRange('picD', tickText, picPaint);
+  fgButtons(['picA', 'picB', 'picC'], picChoose, 2);
+  picPaint();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

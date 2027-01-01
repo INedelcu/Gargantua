@@ -137,7 +137,7 @@
 <h2 id="4">4. A bundle instead of a ray</h2>
 
 <p>Now to the heart of the film's program. Our shader sends one ray through the center of each pixel. The sky is full of stars, and a star is only a point. A ray hits it or misses it. So when the camera moves a bit, the star is there, then it is gone, then it is back. That is the flicker of lesson <a href="C_13_smooth_edges.html">C13</a>.</p>
-<p>DNGR sends a thin <b>bundle</b> of light instead, with a circle as its cross section. Think of a drinking straw that starts at the pixel. On its way around the hole, one side of the straw is a little closer to the hole than the other, so it is bent a little more. The circle becomes an ellipse. When the bundle arrives at the sky, it covers a small ellipse there, and the pixel collects the light of <i>all</i> stars inside of it.</p>
+<p>DNGR sends a thin <b>bundle</b> of light instead, with a circle as its cross section. Think of a drinking straw that starts at the pixel. On its way around the hole, one side of the straw is a little closer to the hole than the other, so it is bent a little more. The circle becomes an ellipse. (Every matrix makes an ellipse out of a circle, and lesson <a href="A_07_stretching_directions.html#5">A7</a> finds its long and its short side.) When the bundle arrives at the sky, it covers a small ellipse there, and the pixel collects the light of <i>all</i> stars inside of it.</p>
 <p>Let us do this for our camera, $22M$ from a hole without spin. The angle between the ray and the direction to the hole is called $\psi$ (psi). We ask how a small round pixel arrives at the sky:</p>
 <div class="tablewrap"><table>
 <tr><th>$\psi$</th><th>toward the hole it gets</th><th>around the hole it gets</th><th>area</th><th>a star looks</th></tr>
@@ -163,7 +163,7 @@
 <figcaption>Figure 7. A bundle of light and its ellipse on the sky, for a camera at $r = 22M$ and no spin. Left: the view of the camera, with the black shadow and the ring on which a star exactly behind the hole would appear (dashed). Right: the patch of sky that the pixel covers (orange), and the size of the pixel without the hole (dashed). Move $\psi$ to 28.3°, to the dashed ring: the ellipse becomes a line.</figcaption>
 </figure>
 
-<p>How did the film calculate the ellipse? Lesson C14 had two ways: compare with the ray of the neighbor pixel, or derive an equation for the small difference. DNGR uses the second one. The equation is the one of lesson <a href="A_09_riemann_tensor.html">A9</a>, geodesic deviation, for a hole with spin. It makes every step about three times as expensive.</p>
+<p>How did the film calculate the ellipse? Lesson C14 had two ways: compare with the ray of the neighbor pixel, or derive an equation for the small difference. DNGR uses the second one. The equation is the one of lesson <a href="A_13_riemann_tensor.html">A13</a>, geodesic deviation, for a hole with spin. It makes every step about three times as expensive.</p>
 <p>There is one more trick against blinking. The bundles of neighboring pixels overlap. The radius of each one is twice the distance between two pixels, and it counts light in its center more than light at its edge. When a star wanders from one pixel to the next, it fades out here while it fades in there. The team chose the weights such that the sum stays the same within 2%.</p>
 
 <figure>
@@ -200,7 +200,7 @@
 
 <h2 id="6">6. The same rays, another way</h2>
 
-<p>How does a ray find its way in DNGR? It uses the coordinates of lesson <a href="D_02_kerr_metric.html">D2</a>, Hamilton's equations with the conserved numbers of lesson <a href="D_06_carter_constant.html">D6</a>, and a Runge–Kutta method that measures its own error and picks the step from it (lesson <a href="A_16_adaptive_steps.html#3">A16</a>). We use fixed rules for the step, because on a graphics card neighbors should do the same thing at the same time (lesson <a href="A_16_adaptive_steps.html#4">A16</a>). The film was calculated on normal processors, where each pixel can take its own time.</p>
+<p>How does a ray find its way in DNGR? It uses the coordinates of lesson <a href="D_02_kerr_metric.html">D2</a>, Hamilton's equations with the conserved numbers of lesson <a href="D_06_carter_constant.html">D6</a>, and a Runge–Kutta method that measures its own error and picks the step from it (lesson <a href="A_27_adaptive_steps.html#3">A27</a>). We use fixed rules for the step, because on a graphics card neighbors should do the same thing at the same time (lesson <a href="A_27_adaptive_steps.html#4">A27</a>). The film was calculated on normal processors, where each pixel can take its own time.</p>
 <p>One detail is nice. These coordinates break at the horizon (lesson <a href="D_09_kerr_schild.html#1">D9</a>). So the program could not look out from inside the hole. For the one view from in there, artists made the picture by hand. With the coordinates of lesson D9 our tracer can do it, see lesson <a href="E_12_falling_camera.html">E12</a>.</p>
 
 <h3>Half an hour or 3 milliseconds</h3>
@@ -293,7 +293,7 @@ float ShutterTime(uint i, uint n, float noise, float exposure)
 <p>Kip Thorne wrote a book for everybody about the physics in the film, <i>The Science of Interstellar</i>. It goes well with these lessons:</p>
 <div class="tablewrap"><table>
 <tr><th>in the book</th><th>here</th></tr>
-<tr><td>chapter 4: tides</td><td><a href="A_09_riemann_tensor.html">A9</a>, <a href="B_06_horizon_and_infall.html">B6</a></td></tr>
+<tr><td>chapter 4: tides</td><td><a href="A_13_riemann_tensor.html">A13</a>, <a href="B_06_horizon_and_infall.html">B6</a></td></tr>
 <tr><td>chapter 6: the size and the spin of Gargantua</td><td><a href="C_16_huge_black_hole.html">C16</a>, <a href="E_09_time_dilation.html">E9</a></td></tr>
 <tr><td>chapter 9, Figure 9.8: the paths of the light that make the ring above and below the shadow</td><td><a href="C_05_thin_disk.html">C5</a></td></tr>
 <tr><td>chapter 17: Miller's planet</td><td><a href="E_09_time_dilation.html#5">E9</a>, <a href="E_15_clocks_in_the_scene.html">E15</a></td></tr>

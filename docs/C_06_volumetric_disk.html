@@ -33,7 +33,7 @@
 <li><b>The disk</b> (<a href="C_05_thin_disk.html#3">C5</a>): it lies in the plane $y = 0$, from $r = 2$ to $r = 10$. $u$ goes around it and $v$ across it, both from 0 to 1. <code>DiskRamp</code> gives its color and opacity, and <code>DiskBrightness</code> makes the inner part brighter.</li>
 <li><b>Transmittance</b> $T$ (<a href="C_05_thin_disk.html#4">C5</a>): the part of the light that still gets through, from 1 (everything) to 0 (nothing).</li>
 <li><b>Mixing rule</b> (<a href="C_05_thin_disk.html#4">C5</a>): $\text{color} \mathrel{+}= \text{glow}\cdot\alpha\cdot T$, then $T \mathrel{*}= 1 - \alpha$. $\alpha$ is the opacity of the piece. We start at the camera, so the nearest piece comes first.</li>
-<li><b>The number</b> $e = 2.718$ (<a href="A_13_odes_and_euler.html#1">A13</a>): $e^{-x}$ starts at 1 and shrinks. $e^{-1} = 0.37$.</li>
+<li><b>The number</b> $e = 2.718$ (<a href="A_23_odes_and_euler.html#1">A23</a>): $e^{-x}$ starts at 1 and shrinks. $e^{-1} = 0.37$.</li>
 </ul>
 </div>
 
@@ -122,7 +122,7 @@ $$T = e^{-\kappa\,\rho\,\Delta s}.$$
 
 <h2 id="3">3. How long should the steps be?</h2>
 
-<p>Near the disk, an RK4 step is 0.08 to 0.5 long. That is longer than the whole disk is thick. So we divide the part of the ray inside the disk into much smaller pieces, only for the gas. The ray itself is still straight there.</p>
+<p>Near the disk, an RK4 step is 0.08 to 0.5 long. That is longer than the whole disk is thick. So we divide the part of the ray inside the disk into much smaller pieces, only for the gas. The ray itself is still straight there. (If you want longer RK4 steps, put the ends of the pieces onto the curve of lesson <a href="A_29_inside_a_step.html#9">A29</a>.)</p>
 <p>The gas becomes full within a quarter of $H$. At the inner edge this is only $0.05/4 = 0.0125$. If our steps are 0.02, we can miss this layer completely in one pixel and hit it in the next. In the picture, this is noise in a zigzag shape. So the steps have to follow the thickness:</p>
 $$\Delta s = 0.1\,H, \qquad\text{but not below 0.008 and not above 0.02}.$$
 <p>That is 0.008 at the inner edge, 0.012 in the middle and 0.018 outside. We only pay for small steps where the disk is thin.</p>
@@ -204,7 +204,7 @@ void SampleVolumetricDisk(float3 a, float3 b,
 <h2 id="4">4. Stripes, and how to hide them</h2>
 
 <p>Suppose that every pixel takes its first look at the gas after exactly 0.02, the second after 0.04, and so on. Then all these points lie on spheres around the camera, like the layers of an onion. Where such a layer cuts the surface of the disk, one pixel hits it and its neighbor just misses it. In the picture you see rings that have nothing to do with the gas.</p>
-<p>The remedy is simple. Let each pixel start at a different, random distance between 0 and one step. The error does not go away, but it is now different in each pixel. The rings become noise.</p>
+<p>A cleverer rule for the sum does not help, because at its surface the gas begins almost with a jump (lesson <a href="A_22_integrals_by_computer.html#7">A22</a>). But there is a simple remedy. Let each pixel start at a different, random distance between 0 and one step. The error does not go away, but it is now different in each pixel. The rings become noise.</p>
 
 <figure>
 <div class="svgfig" id="oniBox"><svg id="oniFig" role="img" aria-label="Two pictures of a camera that looks down at a thin layer. Left: all rays start with the same distance, so their points lie on circles around the camera, and the pixels that hit the layer come in groups. Right: every ray starts at another distance, and hits and misses are mixed."></svg></div>
@@ -281,7 +281,7 @@ void SampleVolumetricDisk(float3 a, float3 b,
 <details class="worked"><summary>Where the formula with $1 - T$ comes from</summary>
 <p>Here $I$ is the light, and $G$ is the glow of the gas. Along a very short piece $\dd s$, the light loses a part and gains a part:</p>
 $$\frac{\dd I}{\dd s} = -\kappa\rho\,I + \kappa\rho\,G = -\kappa\rho\,(I - G).$$
-<p>Look at the difference $D = I - G$. If $\rho$ and $G$ are the same along a step, then $G$ does not change, and so $\frac{\dd D}{\dd s} = -\kappa\rho\,D$. This is the coffee of lesson <a href="A_13_odes_and_euler.html#1">A13</a>: the difference shrinks at a rate that is proportional to itself. After the step it is smaller by the factor $T = e^{-\kappa\rho\Delta s}$:</p>
+<p>Look at the difference $D = I - G$. If $\rho$ and $G$ are the same along a step, then $G$ does not change, and so $\frac{\dd D}{\dd s} = -\kappa\rho\,D$. This is the coffee of lesson <a href="A_23_odes_and_euler.html#1">A23</a>: the difference shrinks at a rate that is proportional to itself. After the step it is smaller by the factor $T = e^{-\kappa\rho\Delta s}$:</p>
 $$I_\text{out} - G = (I_\text{in} - G)\,T \quad\Rightarrow\quad I_\text{out} = I_\text{in}\,T + G\,(1 - T).$$
 <p>You may find shaders that add $G\,\kappa\rho\,\Delta s$ instead. This is nearly the same for thin gas. For thick gas it becomes far too bright, while $1 - T$ is never more than 1.</p>
 </details>

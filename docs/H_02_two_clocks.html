@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H2 — Two clocks — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="H_01_how_a_puff_becomes_a_streak.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H1 — How a puff becomes a streak</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_03_puffs_that_are_born_and_die.html" rel="next">H3 — Puffs that are born and die <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>Two clocks</h1>
+<p class="sub">Let the rotation wind up the noise for a while, then start again. And hide the restart behind a second copy that starts at another time.</p>
+
+<p class="lead">Lesson H1 ended with a wish: gas should be born round, get stretched, and disappear before it is a hair. This lesson fulfills it with the smallest possible change. We keep the noise of chapter C and add two clocks, in ten lines of code. Games have used the same trick for flowing water for years. It has one trap, and we walk into it on purpose, because it teaches what a disk really needs.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Gas turns at its own speed</b> (<a href="H_01_how_a_puff_becomes_a_streak.html#1">H1</a>): $\Omega = \frac{1}{\sqrt{2r^3}}$, with lengths in $r_s$ and times in $r_s/c$. One turn takes 25.1 at $r = 2$, 84.8 at $r = 4.5$ and 281 at $r = 10$.</li>
+<li><b>Lifetime</b> (<a href="H_01_how_a_puff_becomes_a_streak.html#6">H1</a>): gas that is between 0.3 and 0.6 turns old looks best. After more than a turn it is a hair.</li>
+<li><b>Noise</b> (<a href="C_07_procedural_noise.html">C7</a>): a 3D texture of random clouds that repeats without a seam.</li>
+<li><b>Logarithm as a coordinate</b> (<a href="C_18_noise_on_a_ring.html">C18</a>): with $\ln r$ as the second coordinate, the clouds of the noise stay round on a ring.</li>
+<li><b>Sine and cosine</b> (<a href="A_01_vectors_and_derivatives.html">A1</a>): $\sin^2x + \cos^2x = 1$, for every $x$.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> Two copies of the noise are wound up by the rotation and restart in turn, and each one is invisible at the moment when it restarts; if the squares of the two weights add up to 1, the clouds keep their contrast, and if both clocks are the same for the whole disk, nothing winds up.
+</div>
+
+<h2 id="1">1. One clock</h2>
+
+<p>Start simple. Choose a <b>period</b> $T = 30$ and wind up the noise only from 0 to $T$. Then jump back to the start and use other clouds. The <b>age</b> of the gas is the time since the last jump.</p>
+<p>Take the time 100. $\frac{100}{30} = 3.33$. So three periods are over, and the fourth has come to 0.33 of its length. The age is $0.33\cdot30 = 10$. In code, <code>floor</code> gives the 3 and <code>frac</code> gives the 0.33.</p>
+<p>Now the age can never be larger than 30. How many turns is that?</p>
+<div class="tablewrap"><table>
+<tr><th>Radius $r$</th><td class="num">2</td><td class="num">3</td><td class="num">4.5</td><td class="num">8</td><td class="num">10</td></tr>
+<tr><th>One turn takes</th><td class="num">25.1</td><td class="num">46.2</td><td class="num">84.8</td><td class="num">201</td><td class="num">281</td></tr>
+<tr><th>Largest age, in turns</th><td class="num">1.19</td><td class="num">0.65</td><td class="num">0.35</td><td class="num">0.15</td><td class="num">0.11</td></tr>
+</table></div>
+<p>That is not bad. But every 30 units of time, the whole disk jumps to a new picture.</p>
+
+<h2 id="2">2. A second clock</h2>
+
+<p>A jump that nobody sees is no problem. So take a second copy of the noise, with other clouds, whose clock is half a period ahead. And give each copy a <b>weight</b>: 0 at its birth, 1 in the middle of its life, and 0 at the end. When copy A jumps, its weight is 0, and the picture consists only of copy B, which is in the middle of its life. Half a period later it is the other way round.</p>
+<p>At our time 100, clock A shows 0.33 and clock B shows $0.33 + 0.5 = 0.83$. So copy A is 10 old and copy B is 25 old.</p>
+
+<figure>
+<div class="svgfig" id="sawBox"><svg id="sawFig" role="img" aria-label="Top: the ages of the two copies over the time, two saw teeth that are shifted by half a period. Bottom: their weights, two humps that are zero when the age jumps back. At the time 100 the ages are 10 and 25."></svg></div>
+<figcaption>Figure 1. Top: the ages of copy A (blue) and copy B (orange). Each falls back to 0 once in every period. Bottom: their weights. Whenever an age falls, the weight is 0. The dashed line is our example, the time 100.</figcaption>
+</figure>
+
+<h2 id="3">3. Which weights?</h2>
+
+<p>The first idea is straight lines: the weight goes up evenly to 1 and down again. At every moment the two weights add up to 1. That is right for colors, but it is wrong for noise. Let us see why with coins.</p>
+<p>A coin shows $+1$ or $-1$. This is the simplest noise. Its average is 0, and its typical size is 1. Now mix two coins with the weights 0.5 and 0.5. There are four cases:</p>
+<div class="tablewrap"><table>
+<tr><th>Coin A</th><th>Coin B</th><th>0.5 A + 0.5 B</th><th>its square</th><th>0.707 A + 0.707 B</th><th>its square</th></tr>
+<tr><td class="num">+1</td><td class="num">+1</td><td class="num">+1</td><td class="num">1</td><td class="num">+1.414</td><td class="num">2</td></tr>
+<tr><td class="num">+1</td><td class="num">−1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td class="num">−1</td><td class="num">+1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td class="num">−1</td><td class="num">−1</td><td class="num">−1</td><td class="num">1</td><td class="num">−1.414</td><td class="num">2</td></tr>
+<tr><th colspan="3">average of the squares</th><td class="num">0.5</td><td></td><td class="num">1</td></tr>
+<tr><th colspan="3">typical size (the root of it)</th><td class="num">0.707</td><td></td><td class="num">1</td></tr>
+</table></div>
+<p>With 0.5 and 0.5 the two coins often cancel each other, and the mix is flatter than one coin. With 0.707 and 0.707 it is as strong as before. The typical size is called the <b>spread</b> (or standard deviation), and the rule is: for two independent noises with the same spread, the spread of the mix is</p>
+$$\sqrt{w_A^2 + w_B^2}\ \cdot\ \text{spread}.$$
+<p>So the <b>squares</b> of the weights must add up to 1. And we know two such numbers: sine and cosine. With the age $a$ counted from 0 to 1,</p>
+$$w = \sin(\pi a).$$
+<p>For copy A this is $\sin(\pi a)$. Copy B is half a period ahead, and $\sin\left(\pi a + \frac\pi2\right) = \cos(\pi a)$. (In the second half of A's life the clock of B has already jumped, which takes away a minus sign.) In our example: $w_A = \sin(60°) = 0.866$ and $w_B = \sin(150°) = 0.5$. The squares are 0.75 and 0.25, and together they are 1.</p>
+
+<figure>
+<div class="svgfig" id="wgtBox"><svg id="wgtFig" role="img" aria-label="Left: straight weights, and the contrast of the mix, which falls from 1 to 0.707 twice in every period. Right: sine weights, and the contrast stays at 1."></svg></div>
+<figcaption>Figure 2. The weights over one period (blue and orange) and the contrast of the mixed clouds (black). Left: straight weights. Twice in every period the clouds lose 29% of their contrast, and the disk seems to breathe. Right: round weights. The contrast stays at 1.</figcaption>
+</figure>
+
+<details class="worked"><summary>Why the squares add up</summary>
+<p>Let $A$ and $B$ be two noises with the average 0. The mix is $w_AA + w_BB$, and its square is</p>
+$$(w_AA + w_BB)^2 = w_A^2A^2 + 2w_Aw_B\,AB + w_B^2B^2.$$
+<p>Now take the average over many places. $A^2$ and $B^2$ both have the average $s^2$, where $s$ is the spread. The product $AB$ has the average 0: wherever $A$ is positive, $B$ is as often positive as negative, because they know nothing of each other. So</p>
+$$\text{average of the square} = (w_A^2 + w_B^2)\,s^2,$$
+<p>and the root of this is the formula above.</p>
+<p>One thing is needed for it: the average must be 0. So we take the average away from the noise first, and add it again after the mix. If you forget this, the brightness goes up and down instead of the contrast, because $\sin + \cos$ is not always 1. At the age 0.25, it is 1.41.</p>
+</details>
+
+<h2 id="4">4. Live</h2>
+
+<figure>
+<div id="two" role="img" aria-label="A live picture of the disk made of two copies of noise that restart in turn, with buttons for the weights, a slider for the period and a switch for separate clocks for every ring."></div>
+<div class="ctl">
+  <button id="twoM0" type="button">one clock</button>
+  <button id="twoM1" type="button">two, straight weights</button>
+  <button id="twoM2" type="button">two, round weights</button>
+</div>
+<div class="ctl">
+  <label>period <input id="twoT" type="range" min="6" max="120" step="2" value="30"> <b id="twoTOut"></b></label>
+  <button id="twoRun" type="button">pause</button>
+  <button id="twoC0" type="button">from above</button>
+  <button id="twoC1" type="button">camera</button>
+</div>
+<div class="ctl">
+  <label><input id="twoTrap" type="checkbox"> a period of its own for every ring (section 6)</label>
+  <button id="twoZero" type="button">time back to 0</button>
+</div>
+<div class="panel" id="twoRead"></div>
+<figcaption>Figure 3. Live. With one clock you see a jump about every 5 seconds. With two clocks it is gone. Then compare the two kinds of weights: watch the dark holes, which fade and come back with straight weights.</figcaption>
+</figure>
+
+<h2 id="5">5. The code</h2>
+
+<pre><code class="language-hlsl">#define kClockPeriod 30.0            // r_s / c: how old the clouds can get
+
+// Clouds that turn with the gas and never get older than kClockPeriod. The average is 0.
+// angle: 0 to 1 around the disk. r: in r_s.
+float TwoClocks(float angle, float r)
+{
+    float sum = 0.0;
+    for (int k = 0; k &lt; 2; k++)
+    {
+        float clock = g_GasTime / kClockPeriod + 0.5 * k;
+        float birth = floor(clock);
+        float age = clock - birth;                                  // 0 to 1
+        float turns = Omega(r) * age * kClockPeriod / (2.0 * PI);   // since the birth
+        float slice = frac((2.0 * birth + k) * 0.618034);           // new clouds at every birth
+        float3 coord = float3(angle - turns, log(r / 2.0) / (2.0 * PI), 0.0) * kBillowTilesAround;
+        coord.z = slice;
+        float n = g_BillowTex.SampleLevel(sampler_g_BillowTex, coord, 0) - kBillowMean;
+        sum += sin(PI * age) * n;
+    }
+    return sum;
+}</code></pre>
+<p>Three details:</p>
+<ul>
+<li><b>New clouds at every birth.</b> Without the line with <code>slice</code>, the same clouds would come back after every period, and the disk would be a film of 30 units in a loop. The noise is a 3D texture, and we use only a flat cut through it. So a new birth simply takes another cut. The number 0.618 is the golden ratio. Its multiples spread evenly between 0 and 1 and never repeat (lesson <a href="C_15_blue_noise.html">C15</a> uses it in the same way).</li>
+<li><b>Average 0.</b> <code>kBillowMean</code> is taken away before the mix.</li>
+<li><b>Whole tiles.</b> The disk is closed, so the number of tiles around it must be whole. The number of tiles outward can be anything. We divide $\ln r$ by $2\pi$, just as the angle, and so the clouds stay round.</li>
+</ul>
+<p>The result is a number around 0. Use it as you like: as the density of a flat disk with <code>saturate(0.55 + kContrast * n)</code>, or as the height of the billows in lesson <a href="C_07_procedural_noise.html">C7</a>. If you need the height $y$ for a thick disk, add it to the third coordinate, next to <code>slice</code>. The cost is one more texture read per sample, because you now read the noise twice.</p>
+
+<h2 id="6">6. The trap</h2>
+
+<p>The table in section 1 has a flaw. Gas at the inner edge gets 1.19 turns old, which is too much, and gas at the outer edge only 0.11, which is too little. In lesson H1 we decided to count the lifetime in turns. So why not give every ring a period of its own, for example 0.6 of its turn?</p>
+<p>Switch it on in Figure 3, press "time back to 0", and watch. For the first seconds it is perfect. But slowly, thin rings appear, and they become finer and finer. We have the vinyl record back. What happened?</p>
+<p>Count the jumps. At $r = 2$ the period is $0.6\cdot25.1 = 15.1$, and at $r = 10$ it is $0.6\cdot281 = 169$. In the time 281, the inner clock jumps 18 times, and the outer clock only once. So somewhere between them there must be a ring that has just jumped for the 17th time, and one for the 16th time, and so on. At each of these places a cloud that has just been born touches a cloud that is about to die. That makes 17 borders. After ten times as long, there are 170.</p>
+
+<figure>
+<div class="svgfig" id="trpBox"><svg id="trpFig" role="img" aria-label="The age of the gas over the radius at the times 15, 60 and 281, if every ring has its own period. First a smooth line, then 3 teeth, then 17 teeth that get narrower toward the inner edge."></svg></div>
+<figcaption>Figure 4. The age of copy A across the disk, if every ring has its own period, at three times. Every jump of this line is a ring that you can see.</figcaption>
+</figure>
+
+<p>This is the winding of lesson H1 in a new costume. We do not wind up the gas any more, but we wind up the clocks. The rule is worth remembering: <b>neighbors must have the same clock</b>, or at least clocks that do not drift apart.</p>
+
+<h2 id="7">7. What is missing</h2>
+
+<p>With one period for the whole disk, two clocks are a very good solution. They work with any noise and even with a painted texture, they cost one more read, and they need no memory: the picture at the time $t$ depends only on $t$. Three things are still not right:</p>
+<ol>
+<li>The period is a compromise. With 30, the gas inside gets too old and the gas outside stays too young.</li>
+<li>All the gas of a copy is born at the same moment. If you know it, you can see the disk change its character: first a bit rounder, then a bit more stretched, and again.</li>
+<li>The gas only turns. It does not swirl.</li>
+</ol>
+<p>The next lesson solves the first two. Lesson <a href="H_04_swirls_from_a_formula.html">H4</a> starts with the third.</p>
+
+<h2 id="8">8. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>The period is 40 and the time is 250. How old are the two copies, and what are their weights?</summary>
+<p><b>Answer:</b> 10 and 30. Both weights are 0.707.</p>
+<p><b>The rule</b> (<a href="#2">section 2</a>): the clock is $\frac tT$, and the second one is half a period ahead. The digits after the point are the age.</p>
+<p><b>Step 1.</b> Copy A: $\frac{250}{40} = 6.25$. The age is 0.25 of 40, and that is 10.</p>
+<p><b>Step 2.</b> Copy B: $6.25 + 0.5 = 6.75$. The age is 0.75 of 40, and that is 30.</p>
+<p><b>Step 3.</b> The weights (<a href="#3">section 3</a>): $\sin(0.25\cdot180°) = \sin45° = 0.707$ and $\sin135° = 0.707$.</p>
+<p><b>Check:</b> $0.5 + 0.5 = 1$.</p>
+</details>
+
+<details class="worked"><summary>You mix three copies, each with the same weight. Which weight keeps the contrast?</summary>
+<p><b>Answer:</b> 0.577.</p>
+<p><b>The rule</b> (<a href="#3">section 3</a>): the squares must add up to 1.</p>
+<p><b>Step 1.</b> $3w^2 = 1$, so $w^2 = \frac13$.</p>
+<p><b>Step 2.</b> $w = \frac{1}{\sqrt3} = 0.577$.</p>
+<p><b>Check:</b> with the weights $\frac13$ (which add up to 1) the contrast would be $\sqrt{3\cdot\frac19} = 0.577$. So the clouds would lose 42%.</p>
+</details>
+
+<details class="worked"><summary>You want the gas at r = 3 to be at most 0.5 turns old. Which period do you need, and how old does the gas at r = 8 get?</summary>
+<p><b>Answer:</b> 23.1, and at $r = 8$ at most 0.11 turns.</p>
+<p><b>The rule</b> (<a href="#1">section 1</a>): the largest age is the period, divided by the time for one turn.</p>
+<p><b>Step 1.</b> At $r = 3$ one turn takes 46.2. Half of it is 23.1.</p>
+<p><b>Step 2.</b> At $r = 8$ one turn takes 201. $\frac{23.1}{201} = 0.115$.</p>
+</details>
+
+<h2 id="9">9. Takeaways</h2>
+<ul>
+<li>A clock that jumps back keeps the gas young. The age is <code>frac(t / T)</code>, and <code>floor(t / T)</code> is the number of the birth, which chooses new clouds.</li>
+<li>A second copy, half a period ahead, hides the jump, because each copy has the weight 0 when it jumps.</li>
+<li>For noise, the squares of the weights must add up to 1: $\sin(\pi a)$ for each copy. Take the average away first.</li>
+<li>If neighbors have different periods, their clocks drift apart, and the disk winds up again.</li>
+</ul>
+
+<p class="small">References: A. Vlachos, "Water flow in Portal 2", <i>SIGGRAPH 2010 Course: Advances in Real-Time Rendering</i> (two layers that restart in turn, for water). N. Max and B. Becker, "Flow visualization using moving textures", <i>Proc. ICASE/LaRC Symposium on Visualizing Time-Varying Data</i> (1995) (the idea of textures that are carried by a flow and restarted).</p>
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="H_01_how_a_puff_becomes_a_streak.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> H1 — How a puff becomes a streak</a>
+  <a class="toc" href="index.html#ch-H">Table of contents</a>
+  <a class="next" href="H_03_puffs_that_are_born_and_die.html" rel="next">H3 — Puffs that are born and die <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/fragview.js"></script>
+<script src="assets/computeview.js"></script>
+<script src="assets/gas.js"></script>
+<script>
+// ---------------------------------------------------------------- the clocks
+
+var TURN = 2 * Math.PI;
+
+function omega(r) {
+  return 1 / Math.sqrt(2 * r * r * r);
+}
+
+function fraction(v) {
+  return v - Math.floor(v);
+}
+
+function roundWeight(a) {
+  return Math.sin(Math.PI * a);
+}
+
+function straightWeight(a) {
+  return 1 - Math.abs(2 * a - 1);
+}
+
+// ---------------------------------------------------------------- Figure 1: ages and weights over the time
+
+function sawDraw() {
+  var svg = document.getElementById('sawFig');
+  var W = pnFree(svg, 330);
+  var x = fgScale(0, 150, 70, W - 20);
+  var y1 = fgScale(0, 30, 130, 36);
+  var y2 = fgScale(0, 1, 280, 196);
+  var colors = ['var(--blue)', 'var(--orange)'];
+  pnSay(svg, 0, 17, 'Age', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, 0, 176, 'Weight', 'var(--ink)', 'start', 14.5);
+  var i;
+  var ys = [[y1, 0], [y1, 30], [y2, 0], [y2, 1]];
+  for (i = 0; i < 4; i++) {
+    fgLine(svg, x(0), ys[i][0](ys[i][1]), x(150), ys[i][0](ys[i][1]), 'var(--line)', 1);
+    fgText(svg, x(0) - 10, ys[i][0](ys[i][1]) + 5, String(ys[i][1]), { anchor: 'end', size: 13.5, fill: 'var(--muted)' });
+  }
+  for (i = 0; i <= 150; i += 30) {
+    fgText(svg, x(i), 302, String(i), { anchor: 'middle', size: 13.5, fill: 'var(--muted)' });
+  }
+  pnHint(svg, x(75), 324, 'time', 'middle');
+  fgLine(svg, x(100), 24, x(100), 282, 'var(--ink)', 1.3, { dash: '5 5' });
+  var k;
+  for (k = 0; k < 2; k++) {
+    var pts = [];
+    var hump = [];
+    var t;
+    for (t = 0; t <= 150.01; t += 0.5) {
+      var a = fraction(t / 30 + 0.5 * k);
+      if (a < 0.016 && t > 0) {
+        pts.push([x(t), y1(30)]);
+      }
+      pts.push([x(t), y1(a * 30)]);
+      hump.push([x(t), y2(roundWeight(a))]);
+    }
+    fgPath(svg, pts, { stroke: colors[k], width: 2.2 });
+    fgPath(svg, hump, { stroke: colors[k], width: 2.2 });
+    var now = fraction(100 / 30 + 0.5 * k);
+    fgCircle(svg, x(100), y1(now * 30), 5, { fill: colors[k] });
+    fgCircle(svg, x(100), y2(roundWeight(now)), 5, { fill: colors[k] });
+  }
+  pnSay(svg, x(100) + 9, y1(10) + 14, '10', 'var(--blue)', 'start');
+  pnSay(svg, x(100) + 9, y1(25) + 15, '25', 'var(--orange)', 'start');
+  pnSay(svg, x(100) + 9, y2(0.866) + 15, '0.87', 'var(--blue)', 'start');
+  pnSay(svg, x(100) - 9, y2(0.5) + 15, '0.50', 'var(--orange)', 'end');
+}
+
+// ---------------------------------------------------------------- Figure 2: two kinds of weights
+
+function wgtDraw() {
+  var svg = document.getElementById('wgtFig');
+  var boxes = pnBoxes(svg, [1, 1], 260, 50);
+  var names = ['Straight weights', 'Round weights'];
+  var i;
+  for (i = 0; i < 2; i++) {
+    var b = boxes[i];
+    var s = pnGraph(svg, b, names[i], 0, 1, 0, 1.1, [0, 0.5, 1], [0, 0.5, 1], 'age of copy A');
+    var f = i === 0 ? straightWeight : roundWeight;
+    var a = [];
+    var c = [];
+    var d = [];
+    var k;
+    for (k = 0; k <= 200; k++) {
+      var t = k / 200;
+      var wa = f(t);
+      var wb = f(fraction(t + 0.5));
+      a.push([s.x(t), s.y(wa)]);
+      c.push([s.x(t), s.y(k === 100 ? 0 : wb)]);
+      d.push([s.x(t), s.y(Math.sqrt(wa * wa + wb * wb))]);
+    }
+    fgPath(svg, a, { stroke: 'var(--blue)', width: 2 });
+    fgPath(svg, c, { stroke: 'var(--orange)', width: 2 });
+    fgPath(svg, d, { stroke: 'var(--ink)', width: 3 });
+    if (i === 0) {
+      pnSay(svg, s.x(0.25), s.y(0.707) - 12, '0.707', 'var(--ink)', 'middle');
+    }
+    pnSay(svg, s.x(0.57), s.y(0) - 8, 'copy B', 'var(--orange)', 'start');
+    pnSay(svg, s.x(0.07), s.y(0) - 8, 'copy A', 'var(--blue)', 'start');
+  }
+}
+
+// ---------------------------------------------------------------- Figure 4: the clocks of the rings drift apart
+
+function trpDraw() {
+  var svg = document.getElementById('trpFig');
+  var boxes = pnBoxes(svg, [1, 1, 1], 236, 40);
+  var times = [15, 60, 281];
+  var i;
+  for (i = 0; i < 3; i++) {
+    var s = pnGraph(svg, boxes[i], 'Time ' + times[i], 2, 10, 0, 1, [2, 4, 6, 8, 10], [0, 1], '*r*');
+    var pts = [];
+    var last = -1;
+    var r;
+    for (r = 2; r <= 10.0001; r += 0.004) {
+      var a = fraction(times[i] * omega(r) / (0.6 * TURN));
+      if (last >= 0 && a - last > 0.5) {
+        pts.push([s.x(r), s.y(0)]);
+        pts.push([s.x(r), s.y(1)]);
+      }
+      pts.push([s.x(r), s.y(a)]);
+      last = a;
+    }
+    fgPath(svg, pts, { stroke: 'var(--blue)', width: 1.6 });
+  }
+}
+
+// ---------------------------------------------------------------- Figure 3: the disk with two clocks
+
+var two = { r: null };
+
+var TWO_CODE = [
+  'fn gasAt(r: f32, phi: f32) -> f32 {',
+  '  var s = 0.0;',
+  '  var period = u.period;',
+  '  if (u.trap > 0.5) {',
+  '    period = 0.6 * TURN / omega(r);',
+  '  }',
+  '  for (var k = 0; k < 2; k++) {',
+  '    let clock = u.clock / period + 0.5 * f32(k);',
+  '    let birth = floor(clock);',
+  '    let age = clock - birth;',
+  '    let x = (phi - omega(r) * age * period) / TURN;',
+  '    let n = ringClouds(x, log(r / R_IN) / TURN, 14, i32(birth) * 2 + k + 100);',
+  '    var w = sin(PI * age);',
+  '    if (u.kind < 1.5) {',
+  '      w = 1.0 - abs(2.0 * age - 1.0);',
+  '    }',
+  '    if (u.kind < 0.5) {',
+  '      w = f32(1 - k);',
+  '    }',
+  '    s += w * n;',
+  '  }',
+  '  return clamp(0.55 + 0.65 * s, 0.0, 1.5);',
+  '}',
+  ''
+].join('\n');
+
+function twoAfter() {
+  var v = two.r.v;
+  var a = fraction(v.clock / v.period);
+  var b = fraction(a + 0.5);
+  var wa = v.kind < 0.5 ? 1 : v.kind < 1.5 ? straightWeight(a) : roundWeight(a);
+  var wb = v.kind < 0.5 ? 0 : v.kind < 1.5 ? straightWeight(b) : roundWeight(b);
+  var rows = '';
+  if (v.trap > 0.5) {
+    rows = gasRow('borders between young and old gas', String(Math.round(v.clock * (omega(2) - omega(10)) / (0.6 * TURN)))) +
+      gasRow('time', v.clock.toFixed(0));
+  } else {
+    rows = gasRow('age of the copies', (a * v.period).toFixed(0) + (v.kind < 0.5 ? '' : ' and ' + (b * v.period).toFixed(0))) +
+      gasRow('weights', wa.toFixed(2) + (v.kind < 0.5 ? '' : ' and ' + wb.toFixed(2))) +
+      gasRow('contrast', Math.sqrt(wa * wa + wb * wb).toFixed(2));
+  }
+  document.getElementById('twoRead').innerHTML = rows;
+}
+
+function twoKind(k) {
+  two.r.set({ kind: k });
+}
+
+function twoPeriod(v) {
+  two.r.set({ period: v });
+}
+
+function twoCamera(k) {
+  two.r.set({ bent: k });
+}
+
+function twoTrap() {
+  two.r.set({ trap: document.getElementById('twoTrap').checked ? 1 : 0 });
+}
+
+function twoZero() {
+  two.r.set({ clock: 0 });
+}
+
+function fmt0(v) {
+  return v.toFixed(0);
+}
+
+function twoInit() {
+  two.r = gasShow('two', TWO_CODE, ['period', 'kind', 'trap'], { period: 30, kind: 2, trap: 0, clock: 100 });
+  gasPlay(two.r, 4, twoAfter);
+  gasPause('twoRun', two.r);
+  fgButtons(['twoM0', 'twoM1', 'twoM2'], twoKind, 2);
+  fgButtons(['twoC0', 'twoC1'], twoCamera, 0);
+  fgRange('twoT', fmt0, twoPeriod);
+  document.getElementById('twoTrap').addEventListener('change', twoTrap);
+  document.getElementById('twoZero').addEventListener('click', twoZero);
+  twoAfter();
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('sawBox'), sawDraw);
+  fgOnResize(document.getElementById('wgtBox'), wgtDraw);
+  fgOnResize(document.getElementById('trpBox'), trpDraw);
+  twoInit();
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>

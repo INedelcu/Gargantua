@@ -16,12 +16,19 @@
 // average: n traces n frames and shows their mean, running: 1 adds one frame per render (memory: smallest weight),
 // gain and mid stretch the contrast of the final picture.
 //
+// Lesson C17: noiseFilter filters the 3D noise of the clouds by the pixel's size (integrator 4 only): 1 the average of
+// the noise, 2 also a softer surface from the spread stored next to it, 3 the same with samples spread in the pixel.
+//
+// Lesson C18: noiseMap lays the noise on the disk in another way (1 rings that grow with the radius, 2 the floor plan
+// with tiles of noiseTile, 3 rings with twice the tiles at twice the radius), noiseStairs climbs through the cube of
+// noise by so many tiles per turn, and noiseStretch makes the puffs longer along the orbit (maps 1 and 3).
+//
 // Usage: var r = new BHRender(hostDiv, { aspect: 16 / 9, params: { ... }, camera: { ... } });
 //        r.set({ diskMode: 2 });  r.onStats(fn);  r.animate(fn);
 
 var BH = { state: 'init', device: null, format: null, waiting: [], pipes: null, diskTex: null, noiseTex: null, noiseMean: 0.5, dummy3d: null, blueTex: null, instances: [] };
 
-// Parameter block, in the order of the WGSL struct (108 floats).
+// Parameter block, in the order of the WGSL struct (112 floats).
 var BH_FIELDS = [
   'camX', 'camY', 'camZ', 'fovTan',
   'rightX', 'rightY', 'rightZ', 'aspect',
@@ -49,7 +56,8 @@ var BH_FIELDS = [
   'e1t', 'e1x', 'e1y', 'e1z',
   'e2t', 'e2x', 'e2y', 'e2z',
   'e3t', 'e3x', 'e3y', 'e3z',
-  'subX', 'subY', 'noiseAdd', 'pad3'
+  'subX', 'subY', 'noiseAdd', 'noiseFilter',
+  'noiseMap', 'noiseStairs', 'noiseTile', 'noiseStretch'
 ];
 
 function bhDefaults() {
@@ -69,7 +77,7 @@ function bhDefaults() {
     heatMax: 200, captureTest: 1, secondSpeed: 0.85, markExhausted: 0, exitRadius: 0, spin: 0, kerrSign: 1,
     shiftMode: 0, shiftAmount: 1, beamPow: 0, colorMix: 0, tPeak: 5000, plunge: 0, plungeTemp: 0.4, gRange: 1, skyBeam: 0, tempSlope: 1, shiftBright: 1, iscoEdge: 0, gasMotion: 0,
     observer: 0, boost: 0,
-    noiseKind: 0, diskFilter: 0, average: 1, running: 0, memory: 0, subpixel: 1, animateNoise: 1, gain: 0, mid: 0.5,
+    noiseKind: 0, diskFilter: 0, noiseFilter: 0, noiseMap: 0, noiseStairs: 0, noiseTile: 8 / 3, noiseStretch: 1, average: 1, running: 0, memory: 0, subpixel: 1, animateNoise: 1, gain: 0, mid: 0.5,
     exposure: 1, tonemap: 3, bloom: 0, bloomThreshold: 1, showRing: 0
   };
 }
@@ -101,7 +109,8 @@ var BH_TRACE_WGSL = [
   '  skyBeam: f32, camMode: f32, tempSlope: f32, shiftBright: f32,',
   '  iscoEdge: f32, gasMotion: f32, noiseKind: f32, diskFilter: f32,',
   '  e0: vec4f, e1: vec4f, e2: vec4f, e3: vec4f,',
-  '  subPixel: vec2f, noiseAdd: f32, pad3: f32,',
+  '  subPixel: vec2f, noiseAdd: f32, noiseFilter: f32,',
+  '  noiseMap: f32, noiseStairs: f32, noiseTile: f32, noiseStretch: f32,',
   '};',
   '',
   '@group(0) @binding(0) var<uniform> P: Params;',
@@ -115,6 +124,7 @@ var BH_TRACE_WGSL = [
   '@group(0) @binding(7) var blueTex: texture_2d<f32>;',
   '',
   'const PI = 3.14159265;',
+  'const NOISE_MEAN = 0.6248;',   // of bhMakeNoise(64)
   '',
   // per-pixel photon constants for the redshift of the gas (part E), set before the march
   'var<private> gKerr: f32 = 0.0;',
@@ -137,6 +147,10 @@ var BH_TRACE_WGSL = [
   'var<private> gTapUv: vec2f = vec2f(0.0);',
   'var<private> gLod: f32 = 0.0;',
   'var<private> gTexels: f32 = 0.0;',
+  // lesson C17: the width of the pixel at the current disk sample, in texels of the coarse noise, and two numbers from 0
+  // to 1 that choose a place inside of the pixel
+  'var<private> gNoiseTexels: f32 = 0.0;',
+  'var<private> gTapN: vec2f = vec2f(0.0);',
   '',
   'fn hash13(p3in: vec3f) -> f32 {',
   '  var p3 = fract(p3in * 0.1031);',
@@ -280,13 +294,118 @@ var BH_TRACE_WGSL = [
   '  return 0.5 * (a + b);',
   '}',
   '',
-  'fn billowDensity(y: f32, u: f32, v: f32, half: f32) -> f32 {',
-  '  let coord = vec3f(u * P.billowTilesAround, v * 3.0, y / P.billowTileHeight);',
+  // the corner max(0, x), averaged over a bell of values around x
+  'fn softCorner(x: f32, s: f32) -> f32 {',
+  '  return max(x, 0.0) + s * log(1.0 + exp(-abs(x) / s));',
+  '}',
+  '',
+  // Lesson C17. noiseFilter 1: the average of the noise over the pixel. 2: also a softer surface, from the spread that
+  // the average has lost (green). 3: the same for half a pixel, at a point that moves inside of the pixel.
+  // filteredNoise gives the average and twice the spread.
+  'fn filteredNoise(coord: vec3f) -> vec2f {',
+  '  let level = log2(max(gNoiseTexels, 1e-3));',
+  '  let fineLevel = level + 2.3219;',
+  '  let big = textureSampleLevel(noiseTex, samp, coord, max(level, 0.0)).rg;',
+  '  let fine = textureSampleLevel(noiseTex, samp, coord * 5.0 + vec3f(0.37, 0.61, 0.23), max(fineLevel, 0.0)).rg;',
+  '  let a = (1.0 - P.billowDetail) * big.g * exp2(min(level, 0.0));',
+  '  let b = P.billowDetail * fine.g * exp2(min(fineLevel, 0.0));',
+  '  return vec2f(mix(big.r, fine.r, P.billowDetail), sqrt(a * a + b * b));',
+  '}',
+  '',
+  'fn softRamp(noise: vec2f, depth0: f32) -> f32 {',
+  '  let depth = depth0 + P.billowAmp * (noise.x - P.billowMean);',
+  '  if (P.noiseFilter < 1.5) {',
+  '    return clamp(depth * P.billowSharp, 0.0, 1.0);',
+  '  }',
+  '  let s = max(0.55 * P.billowAmp * 0.5 * noise.y, 1e-4);',
+  '  return clamp(P.billowSharp * (softCorner(depth, s) - softCorner(depth - 1.0 / P.billowSharp, s)), 0.0, 1.0);',
+  '}',
+  '',
+  // the edge of a tile of the noise on the disk, on average over its sides
+  'fn noiseTileSize(r: f32) -> f32 {',
+  '  if (P.noiseMap < 0.5) {',
+  '    return 2.56;',
+  '  }',
+  '  if (P.noiseMap < 1.5) {',
+  '    return 2.0 * PI * r / P.billowTilesAround / sqrt(P.noiseStretch);',
+  '  }',
+  '  if (P.noiseMap < 2.5) {',
+  '    return P.noiseTile;',
+  '  }',
+  '  return 2.0 * PI * P.diskIn / P.billowTilesAround / sqrt(P.noiseStretch);',
+  '}',
+  '',
+  // the density at sp, or at a point close to it inside of the same pixel
+  'fn billowAt(sp: vec3f, u: f32, v: f32, half: f32) -> f32 {',
+  '  if (P.noiseFilter < 0.5) {',
+  '    return billowDensity(sp.y, P.rotation + u, v, half);',
+  '  }',
+  '  gNoiseTexels = sqrt(length(gSide) * length(gPlane)) * f32(textureDimensions(noiseTex).x) / noiseTileSize(length(sp.xz));',
+  '  if (P.noiseFilter < 2.5) {',
+  '    return billowDensity(sp.y, P.rotation + u, v, half);',
+  '  }',
+  '  gNoiseTexels *= 0.5;',
+  '  gTapN = fract(gTapN + vec2f(0.7548777, 0.5698403));',
+  '  let q = sp + 0.866 * ((gTapN.x - 0.5) * gSide + (gTapN.y - 0.5) * gPlane);',
+  '  let vq = (length(q.xz) - P.diskIn) / (P.diskOut - P.diskIn);',
+  '  return billowDensity(q.y, P.rotation + diskU(q), vq, mix(P.halfIn, P.halfOut, clamp(vq, 0.0, 1.0)));',
+  '}',
+  '',
+  // Lesson C18: the place in the noise. noiseMap 0: angle and radius, as in C7. 1: with the logarithm of the radius.
+  // 2: the floor plan of the disk, without an angle. noiseStairs: another slice of the noise along the way, so many
+  // tiles per turn. noiseStretch: the length of a puff along the orbit over its width (maps 1 and 3).
+  'fn noisePlace(y: f32, u: f32, v: f32) -> vec3f {',
+  '  let r = P.diskIn + v * (P.diskOut - P.diskIn);',
+  '  let up = y / P.billowTileHeight;',
+  '  if (P.noiseMap > 1.5) {',
+  '    let q = r / P.noiseTile * vec2f(cos(2.0 * PI * u), sin(2.0 * PI * u));',
+  '    return vec3f(q, up + P.noiseStairs * (0.2451 * q.x + 0.4302 * q.y));',
+  '  }',
+  '  let wide = P.noiseStretch * P.billowTilesAround * log(r / P.diskIn) / (2.0 * PI);',
+  '  let across = select(v * 3.0, wide, P.noiseMap > 0.5);',
+  '  return vec3f(u * P.billowTilesAround, across, up + P.noiseStairs * u + 0.43 * across * sign(P.noiseStairs));',
+  '}',
+  '',
+  'fn cloudNoise(coord: vec3f) -> vec2f {',
+  '  if (P.noiseFilter > 0.5) {',
+  '    return filteredNoise(coord);',
+  '  }',
   '  var billow = textureSampleLevel(noiseTex, samp, coord, 0.0).r;',
   '  if (P.billowDetail > 0.0) {',
   '    let detail = textureSampleLevel(noiseTex, samp, coord * 5.0 + vec3f(0.37, 0.61, 0.23), 0.0).r;',
   '    billow = mix(billow, detail, P.billowDetail);',
   '  }',
+  '  return vec2f(billow, 0.0);',
+  '}',
+  '',
+  // noiseMap 3: with twice the radius, twice the count of tiles around the disk. Two of these rings are mixed, and the
+  // division by the root of the squares gives the mix the spread of one of them.
+  'fn ringNoise(y: f32, u: f32, r: f32) -> vec2f {',
+  '  let ring = log2(max(r / P.diskIn, 1.0));',
+  '  let k = floor(ring);',
+  '  let f = ring - k;',
+  '  let around = u * P.billowTilesAround * exp2(k);',
+  '  let across = P.noiseStretch * r * P.billowTilesAround / (2.0 * PI * P.diskIn);',
+  '  let up = y / P.billowTileHeight + P.noiseStairs * u + 0.43 * across;',
+  '  let a = cloudNoise(vec3f(around, across, up + 0.43 * k));',
+  '  let b = cloudNoise(vec3f(2.0 * around, across, up + 0.43 * k + 0.43));',
+  '  let root = sqrt((1.0 - f) * (1.0 - f) + f * f);',
+  '  let noise = mix(a.x, b.x, f);',
+  '  return vec2f(NOISE_MEAN + (noise - NOISE_MEAN) / root, length(vec2f((1.0 - f) * a.y, f * b.y)) / root);',
+  '}',
+  '',
+  'fn billowDensity(y: f32, u: f32, v: f32, half: f32) -> f32 {',
+  '  if (P.noiseMap > 2.5) {',
+  '    return softRamp(ringNoise(y, u, P.diskIn + v * (P.diskOut - P.diskIn)), 1.0 - abs(y) / half);',
+  '  }',
+  '  var coord = vec3f(u * P.billowTilesAround, v * 3.0, y / P.billowTileHeight);',
+  '  if (P.noiseMap + P.noiseStairs > 0.0) {',
+  '    coord = noisePlace(y, u, v);',
+  '  }',
+  '  if (P.noiseFilter > 0.5) {',
+  '    return softRamp(filteredNoise(coord), 1.0 - abs(y) / half);',
+  '  }',
+  '  let billow = cloudNoise(coord).x;',
   '  let depth = 1.0 - abs(y) / half + P.billowAmp * (billow - P.billowMean);',
   '  return clamp(depth * P.billowSharp, 0.0, 1.0);',
   '}',
@@ -585,7 +704,7 @@ var BH_TRACE_WGSL = [
   '        let u = diskU(sp);',
   '        var density: f32;',
   '        if (P.diskMode > 2.5) {',
-  '          density = billowDensity(sp.y, P.rotation + u, v, half);',
+  '          density = billowAt(sp, u, v, half);',
   '        } else {',
   '          density = clamp((1.0 - abs(height)) * P.billowSharp, 0.0, 1.0);',
   '        }',
@@ -825,6 +944,7 @@ var BH_TRACE_WGSL = [
   '  m.firstHit = 0u;',
   '  m.planetHits = 0u;',
   '  gTap = pixelNoise(id.xy);',
+  '  gTapN = vec2f(gTap, fract(gTap * 7.0 + 0.3));',
   '  m.offset = select(0.0, gTap, P.jitter > 0.5) * P.diskStepMax;',
   '  var steps = 0u;',
   '  var outcome = 0u;',
@@ -909,7 +1029,7 @@ var BH_TRACE_WGSL = [
   // lesson C14: how u and w change when the ray turns a little inside its plane, per radian
   '    let sinA = max(h / rc, 1e-4);',
   '    let pixelAngle = 2.0 * P.fovTan / P.res.y;',
-  '    let track = P.diskFilter > 0.5 || P.view > 5.5;',
+  '    let track = P.diskFilter > 0.5 || P.noiseFilter > 0.5 || P.view > 5.5;',
   '    var du = 0.0;',
   '    var dw = 1.0 / (rc * sinA * sinA);',
   '    for (var i = 0u; i < maxSteps; i++) {',
@@ -1700,7 +1820,64 @@ function bhMakeNoise(N) {
     bytes[x * 4 + 3] = 255;
     mean += v / 255;
   }
-  return { N: N, data: bytes, mean: mean / count, raw: { perlin: perlin, worley: w4, perlinWorley: pwAll, billow: billow } };
+  return { N: N, data: bytes, levels: bhNoiseLevels(bytes, N), mean: mean / count, raw: { perlin: perlin, worley: w4, perlinWorley: pwAll, billow: billow } };
+}
+
+// The smaller copies of the noise (lesson C17). Red: the average of 2 x 2 x 2 texels of the copy before. Green: the
+// standard deviation of all texels of the full size that one texel stands for, so how much detail the average has lost.
+function bhNoiseLevels(bytes, N) {
+  var count = N * N * N;
+  var mean = new Float32Array(count);
+  var square = new Float32Array(count);
+  var i;
+  for (i = 0; i < count; i++) {
+    mean[i] = bytes[i * 4] / 255;
+    square[i] = mean[i] * mean[i];
+    bytes[i * 4 + 1] = 0;
+  }
+  var levels = [{ N: N, data: bytes }];
+  var n = N;
+  while (n > 1) {
+    mean = bhHalveVolume(mean, n);
+    square = bhHalveVolume(square, n);
+    n /= 2;
+    var d = new Uint8Array(n * n * n * 4);
+    for (i = 0; i < n * n * n; i++) {
+      d[i * 4] = Math.round(mean[i] * 255);
+      d[i * 4 + 1] = Math.round(Math.sqrt(Math.max(0, square[i] - mean[i] * mean[i])) * 510);
+      d[i * 4 + 3] = 255;
+    }
+    levels.push({ N: n, data: d });
+  }
+  var h = N / 2;
+  for (i = 0; i < count; i++) {
+    var x = i % N;
+    var y = Math.floor(i / N) % N;
+    var z = Math.floor(i / (N * N));
+    bytes[i * 4 + 1] = Math.round(levels[1].data[(((z >> 1) * h + (y >> 1)) * h + (x >> 1)) * 4 + 1] / 2);
+  }
+  return levels;
+}
+
+function bhHalveVolume(a, n) {
+  var h = n / 2;
+  var out = new Float32Array(h * h * h);
+  var x;
+  var y;
+  var z;
+  var c;
+  for (z = 0; z < h; z++) {
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < h; x++) {
+        var sum = 0;
+        for (c = 0; c < 8; c++) {
+          sum += a[((2 * z + (c >> 2)) * n + 2 * y + ((c >> 1) & 1)) * n + 2 * x + (c & 1)];
+        }
+        out[(z * h + y) * h + x] = sum / 8;
+      }
+    }
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------ device and pipelines
@@ -1805,8 +1982,12 @@ function bhEnsureNoise() {
     return;
   }
   var n = bhNoiseData();
-  BH.noiseTex = BH.device.createTexture({ size: [n.N, n.N, n.N], dimension: '3d', format: 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
-  BH.device.queue.writeTexture({ texture: BH.noiseTex }, n.data, { bytesPerRow: n.N * 4, rowsPerImage: n.N }, [n.N, n.N, n.N]);
+  BH.noiseTex = BH.device.createTexture({ size: [n.N, n.N, n.N], mipLevelCount: n.levels.length, dimension: '3d', format: 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+  var i;
+  for (i = 0; i < n.levels.length; i++) {
+    var s = n.levels[i].N;
+    BH.device.queue.writeTexture({ texture: BH.noiseTex, mipLevel: i }, n.levels[i].data, { bytesPerRow: s * 4, rowsPerImage: s }, [s, s, s]);
+  }
 }
 
 // ------------------------------------------------------------------ an instance
@@ -2007,7 +2188,7 @@ BHRender.prototype.initGpu = function bhInitGpu() {
   ctx.configure({ device: device, format: BH.format, alphaMode: 'opaque' });
   this.gpu = {
     ctx: ctx,
-    ubuf: device.createBuffer({ size: 432, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
+    ubuf: device.createBuffer({ size: 448, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
     cbuf: device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
     bdown: device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),
     bh: device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }),

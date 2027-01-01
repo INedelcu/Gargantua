@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('mc_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A32 — When the force needs the velocity — explained</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" id="prism-theme">
+<script>if(document.documentElement.getAttribute('data-theme')==='dark'){document.getElementById('prism-theme').href='https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-one-dark.min.css';}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.css">
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pagenav pagenav-top" aria-label="Lesson navigation">
+  <a class="prev" href="A_31_fourth_order_kicks.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A31 — Order 4 from kicks and drifts</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_33_numerov.html" rel="next">A33 — Numerov: a method with a memory <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+<h1>When the force needs the velocity</h1>
+<p class="sub">Kicks and drifts need a force that looks only at the place. A magnet does not work like this, and a spinning black hole does not either. Here is a rule that keeps orbits closed anyway. In every step, it has to guess.</p>
+
+<p class="lead">Throw a ball on a merry-go-round, and it flies in a curve. Something seems to push it to the side, and the faster the ball flies, the stronger the push is. A charged particle in the field of a magnet is pushed in the same way. So is everything that flies past a spinning black hole. Such a force is a problem for our best method. Lesson A24 gives the velocity a kick and needs the force for it. But now the force depends on the velocity that we are just changing. Which velocity should we take, the old one or the new one? We try both, and both are wrong. Then we take the average, and a triangle with the sides 3, 4 and 5 appears.</p>
+
+<div class="callout recall">
+<b>From earlier lessons</b>
+<ul>
+<li><b>Kick, drift, kick</b> (<a href="A_24_stormer_verlet.html#2">A24</a>): half a kick for the velocity, a full step for the place, half a kick. The energy wobbles, but it does not run away. One of the conditions was that the force depends only on the place.</li>
+<li><b>Implicit Euler</b> (<a href="A_23_odes_and_euler.html#5">A23</a>): use the slope at the <i>end</i> of the step. Then an equation has to be solved in every step. The spring spirals inward.</li>
+<li><b>A patch keeps its area</b> (<a href="A_18_hamiltonian_mechanics.html#5">A18</a>): a patch of states that start together changes its shape, but not its area. Methods that keep this area are called symplectic.</li>
+<li><b>Hamilton's equations</b> (<a href="A_18_hamiltonian_mechanics.html#2">A18</a>): one function $H$ of the place and the momentum knows the whole motion, and $H$ itself never changes.</li>
+<li><b>Two good places</b> (<a href="A_22_integrals_by_computer.html#4">A22</a>): for the area under a curve, two looks are best at 0.5774 times half of the width to the left and to the right of the middle.</li>
+</ul>
+</div>
+
+<div class="callout key">
+<strong>One-sentence summary.</strong> If the force depends on the velocity, use the average of the old and the new state for the slope: this implicit midpoint rule keeps lengths and areas exactly, so an orbit stays in its band for a thousand loops, but the average has to be found by guessing and improving, the step must always have the same size, and a light ray, which is gone after a loop or two, is better off with RK4.
+</div>
+
+<h2 id="1">1. A push to the side</h2>
+
+<p>Take a particle that is always pushed to its right. The push is as large as its speed. So the particle turns to the right all the time, and it never gets faster or slower. It flies in a circle.</p>
+<p>We write the velocity as $\vect v = (v_x, v_y)$. The same arrow, turned to the right by 90°, is $(v_y, -v_x)$. Check it with an arrow to the right, $(1, 0)$: it becomes $(0, -1)$, an arrow that points down. So our law is:</p>
+$$\dot{\vect v} = (v_y, -v_x).$$
+<p>We start with $\vect v = (1, 0)$ and take one large step, $\Delta t = 1$. After this time, the true velocity has turned by 1 radian, so it is $(\cos1, -\sin1) = (0.540, -0.841)$. Its length is still 1.</p>
+<p><b>First try: the old velocity.</b> The push is $(0, -1)$, for the whole step:</p>
+$$(1, 0) + 1\cdot(0, -1) = (1, -1), \qquad \text{length } \sqrt{1 + 1} = 1.414.$$
+<p>The particle has become faster. It should not.</p>
+<p><b>Second try: the new velocity.</b> We do not know it yet. But we can write down what it has to obey. Call it $(x, y)$. Its push is $(y, -x)$, so</p>
+$$(x, y) = (1, 0) + (y, -x), \qquad\text{that is}\qquad x = 1 + y \quad\text{and}\quad y = -x.$$
+<p>Put the second into the first: $x = 1 - x$, so $x = 0.5$ and $y = -0.5$. The length is $\sqrt{0.25 + 0.25} = 0.707$. Now the particle is slower.</p>
+<p><b>Third try: the average of both.</b> The new velocity is again $(x, y)$. The average of old and new is $\left(\frac{1 + x}{2}, \frac y2\right)$, and its push is $\left(\frac y2, -\frac{1 + x}{2}\right)$. So</p>
+$$x = 1 + \frac y2 \qquad\text{and}\qquad y = -\frac{1 + x}{2}.$$
+<p>Put the second into the first: $x = 1 - \frac{1 + x}{4} = \frac34 - \frac x4$. So $\frac54x = \frac34$, and this gives $x = \frac35$. Then $y = -\frac12\cdot\frac85 = -\frac45$:</p>
+
+<div class="eqbox">
+$$\vect v_\text{new} = (0.6, -0.8), \qquad \text{length } \sqrt{0.36 + 0.64} = 1.$$
+<p style="margin:0;text-align:center">Exactly 1. This is the triangle with the sides 3, 4 and 5.</p>
+</div>
+
+<figure>
+<div class="svgfig" id="pshBox"><svg id="pshFig" role="img" aria-label="Three circles with the radius 1, and in each one the old velocity as an arrow to the right. With the old velocity, the new arrow ends outside of the circle at (1, -1). With the new velocity, it ends inside at (0.5, -0.5). With the average, it ends on the circle at (0.6, -0.8)."></svg></div>
+<figcaption>Figure 1. One step with three different pushes, to scale. Blue: the velocity before the step. Gray: the true velocity after it. The dashed line is the change. With the average, the new velocity ends on the circle.</figcaption>
+</figure>
+
+<h2 id="2">2. Why the average keeps the speed</h2>
+
+<p>It is not luck. The push is at a right angle to the velocity that we put in. We put in the average $\vect m$. So the change is at a right angle to $\vect m$. And $\vect m$ points to the middle between the old and the new tip. So we go from the old tip to the new one in a straight line, and the line from the center to its middle stands at a right angle on it. Then both tips are equally far from the center. (Fold the picture along $\vect m$, and one tip lands on the other.)</p>
+<p>In formulas it is one line. The square of a length is the product of the arrow with itself, so</p>
+$$|\vect v_\text{new}|^2 - |\vect v|^2 = (\vect v_\text{new} - \vect v)\cdot(\vect v_\text{new} + \vect v) = \text{change}\cdot 2\vect m = 0.$$
+<p>This works for a step of any size. The average can never make the particle faster or slower. What it gets wrong is only the <b>angle</b>. The arrow $(0.6, -0.8)$ has turned by 53.13°, and 1 radian is 57.30°. So our particle flies on the right circle, but it is a bit late.</p>
+
+<figure>
+<div class="svgfig" id="trnBox"><svg id="trnFig" role="img" aria-label="Three panels with many steps. With the old velocity, the tips spiral outward. With the new velocity, they spiral inward. With the average, all tips lie on the circle."></svg></div>
+<div class="ctl">
+<label>step $\Delta t$ <input id="trnD" type="range" min="0.1" max="3" step="0.1" value="0.5"> <b id="trnDOut"></b></label>
+<label>number of steps <input id="trnN" type="range" min="1" max="40" step="1" value="12"> <b id="trnNOut"></b></label>
+</div>
+<div class="panel" id="trnRead"></div>
+<figcaption>Figure 2. Many steps. The dots are the tips of the velocity after each step.</figcaption>
+</figure>
+<p>Try this:</p>
+<ul>
+<li>$\Delta t = 0.1$ and 40 steps. Even with small steps, the first two methods leave the circle.</li>
+<li>$\Delta t = 3$. The third method still stays on the circle. But look at the angle: one step should turn by 172°, and it turns by only 113°.</li>
+</ul>
+
+<p>For any push we can solve the equation once and for all. Say that the velocity turns at the rate $w$, and write $s = \frac12w\,\Delta t$ for the half step. Then</p>
+
+<div class="eqbox" id="turn">
+$$\vect v_\text{new} = \frac{(1 - s^2)\,\vect v + 2s\,\vect v_\text{right}}{1 + s^2}, \qquad \vect v_\text{right} = (v_y, -v_x).$$
+</div>
+<p>In our example $w = 1$ and $\Delta t = 1$, so $s = \frac12$. The formula gives $\frac{0.75}{1.25} = 0.6$ and $\frac{1}{1.25} = 0.8$. No guessing is necessary here, because the push is so simple.</p>
+
+<details><summary>Show: where the formula comes from</summary>
+<p><b>Step 1.</b> Look for the average $\vect m$ first. It is the old velocity plus half of the change: $\vect m = \vect v + s\,\vect m_\text{right}$.</p>
+<p><b>Step 2.</b> Turn this whole line to the right. Turning twice by 90° gives the opposite arrow, so $(\vect m_\text{right})_\text{right} = -\vect m$. The line becomes $\vect m_\text{right} = \vect v_\text{right} - s\,\vect m$.</p>
+<p><b>Step 3.</b> Put it into the first line: $\vect m = \vect v + s\,\vect v_\text{right} - s^2\,\vect m$. So $\vect m = \frac{\vect v + s\,\vect v_\text{right}}{1 + s^2}$.</p>
+<p><b>Step 4.</b> The average lies in the middle, so the new velocity is $2\vect m - \vect v$. Write everything over $1 + s^2$: the part with $\vect v$ is $2 - (1 + s^2) = 1 - s^2$.</p>
+<p><b>The angle.</b> The half step has the length $s\,|\vect m|$ and stands at a right angle on $\vect m$. So half of the turn has the tangent $s$. For $s = 0.5$ it is 26.57°, and twice this is 53.13°.</p>
+</details>
+
+<h2 id="3">3. Kick, turn, kick</h2>
+
+<p>Now a planet. Two things act on it: the pull to the center, which depends only on the place, and a push to the side, which depends on the velocity. For example, a charged grain of dust could fly around a planet that has a magnetic field. The pull is an old friend, so we give it the old treatment: half a kick before, half a kick after. In between, we turn the velocity with the formula from section 2.</p>
+<ol>
+<li>Drift with $\frac12\Delta t$.</li>
+<li>Kick with $\frac12\Delta t$, only with the pull.</li>
+<li>Turn.</li>
+<li>Kick with $\frac12\Delta t$, with the same pull.</li>
+<li>Drift with $\frac12\Delta t$.</li>
+</ol>
+<p>Let us do the three lines in the middle by hand. After the first drift the planet is at $(1, 0)$, and its velocity is $(0, 1)$. The pull is $\frac{1}{r^2} = 1$, to the left. We take $\Delta t = 0.5$ and a strong push, $w = 2$. So $s = \frac12\cdot2\cdot0.5 = 0.5$, and this is our 3-4-5 turn again.</p>
+<ol>
+<li>Kick: $(0, 1) + 0.25\cdot(-1, 0) = (-0.25, 1)$.</li>
+<li>Turn: the arrow to the right of this is $(1, 0.25)$. So $0.6\cdot(-0.25, 1) + 0.8\cdot(1, 0.25) = (-0.15 + 0.8,\; 0.6 + 0.2) = (0.65, 0.8)$.</li>
+<li>Kick: $(0.65, 0.8) + 0.25\cdot(-1, 0) = \mathbf{(0.4, 0.8)}$.</li>
+</ol>
+
+<figure>
+<div class="svgfig" id="kckBox"><svg id="kckFig" role="img" aria-label="Left: the center, the planet at (1, 0) and its velocity (0, 1), with the pull to the left. Right: the four velocities. A kick to the left, a turn on a circle to the right by 53 degrees, and another kick to the left."></svg></div>
+<figcaption>Figure 3. Left: the planet, its velocity, and the two forces at the start. Right: the velocity during the step. The kicks (orange) move the tip to the left, and the turn (green) moves it along a circle.</figcaption>
+</figure>
+
+<p>This is the same as taking the average of the old and the new velocity for the push. (The velocity in the middle of the turn is $\frac12\left((-0.25, 1) + (0.65, 0.8)\right) = (0.2, 0.9)$. And the average of the first and the last one is $\frac12\left((0, 1) + (0.4, 0.8)\right)$, which is $(0.2, 0.9)$, too.)</p>
+<p>Each step needs the pull only once, and there is nothing to guess. This trick is from Jay Boris (1970), who simulated hot gases in magnetic fields. Programs for such gases still use it today.</p>
+<p>And it matters. Here is a planet with the push $w = 0.5$, which starts at $r = 1$ with the speed 1. Without an error, it would swing between $r = 1$ and $r = 1.96$ forever, 8.4 units of time for each loop. The step is 0.1:</p>
+<div class="tablewrap"><table>
+<tr><th>Push calculated with</th><th>closest point after 1 loop</th><th>after 3</th><th>after 5</th><th>after 10</th></tr>
+<tr><td>the old velocity</td><td class="num">0.89</td><td class="num">0.68</td><td class="num">0.46</td><td class="num">0.15</td></tr>
+<tr><td>the new velocity</td><td class="num">1.10</td><td class="num">1.30</td><td class="num">1.48</td><td class="num">1.84</td></tr>
+<tr><td>the average (the turn)</td><td class="num">1.00</td><td class="num">1.00</td><td class="num">1.00</td><td class="num">1.00</td></tr>
+</table></div>
+<p>In section 1, the old velocity made the particle <b>faster</b>. Here the planet <b>loses</b> energy with it and falls toward the center. Why the other way around? The push with the old velocity is always a moment too old. It points to the right of where the particle <i>was</i> flying.</p>
+<ul>
+<li>The particle of section 1 turns to the right. So the old push points a little forward, and it speeds the particle up.</li>
+<li>Our planet turns to the left, because the pull is stronger than the push. So the old push points a little backward, and it brakes.</li>
+</ul>
+<p>With the new velocity, both are the other way around. Only the push of the average is exactly sideways.</p>
+
+<figure>
+<div class="svgfig" id="plaBox"><svg id="plaFig" role="img" aria-label="Three panels with the path of the same planet. With the old velocity, it comes closer to the center with every loop. With the new velocity, its path becomes a wide ring. With the turn, it draws a regular rosette."></svg></div>
+<div class="ctl">
+<label>time <input id="plaT" type="range" min="2" max="100" step="1" value="34"> <b id="plaTOut"></b></label>
+<label>step $\Delta t$ <input id="plaD" type="range" min="0.02" max="0.2" step="0.01" value="0.1"> <b id="plaDOut"></b></label>
+</div>
+<div class="panel" id="plaRead"></div>
+<figcaption>Figure 4. The same planet with three pushes. All three take the force at the place after the first half drift. Only the velocity in the push is different. The dashed circles are at $r = 1$ and $r = 1.96$, the true limits.</figcaption>
+</figure>
+<p>Try this:</p>
+<ul>
+<li>Move the time to 100. On the left, the planet has fallen to the center and has been thrown out. On the right, nothing has happened.</li>
+<li>Smaller steps help the first two, but not for long. They only need more time to go wrong.</li>
+</ul>
+
+<h2 id="4">4. The same idea for everything</h2>
+
+<p>In section 1 only the velocity changed. But the idea works for any state. Put everything that changes into one list $\vect y$: the places and the velocities, or the places and the momenta. Lesson A23 writes the law as $\dot{\vect y} = \vect f(\vect y)$. The function $\vect f$ is "the look": you give it a state, and it tells you the slope. Then the rule is:</p>
+
+<div class="eqbox">
+$$\vect y_\text{new} = \vect y + \Delta t\;\vect f\!\left(\frac{\vect y + \vect y_\text{new}}{2}\right)$$
+<p style="margin:0;text-align:center">This is the <b>implicit midpoint rule</b>. "Implicit" means: the unknown is on both sides.</p>
+</div>
+
+<p>It is easier to look for the middle than for the end. Call the middle $\vect m$. It is half a step away from the start:</p>
+$$\vect m = \vect y + \tfrac12\Delta t\;\vect f(\vect m), \qquad \vect y_\text{new} = 2\vect m - \vect y.$$
+<p>The first line is the equation that we have to solve. The second one only says that the end is as far from the middle as the start.</p>
+<p>Try it with the spring, $\dot x = v$ and $\dot v = -x$. We start at $(1, 0)$ with $\Delta t = 0.5$, as in lessons A23 and A24. The middle $(m_x, m_v)$ obeys</p>
+$$m_x = 1 + 0.25\,m_v, \qquad m_v = 0 - 0.25\,m_x.$$
+<p>Put the second into the first: $m_x = 1 - 0.0625\,m_x$, so $m_x = \frac{1}{1.0625} = \frac{16}{17}$, and $m_v = -\frac{4}{17}$. The new state is</p>
+$$(x, v) = 2\cdot\left(\tfrac{16}{17}, -\tfrac{4}{17}\right) - (1, 0) = \left(\tfrac{15}{17}, -\tfrac{8}{17}\right) = \mathbf{(0.88235, -0.47059)}.$$
+<p>And $15^2 + 8^2 = 225 + 64 = 289 = 17^2$. So $x^2 + v^2 = 1$, exactly. The energy of the spring has not changed at all.</p>
+<div class="tablewrap"><table>
+<tr><th>Method, $\Delta t = 0.5$</th><th>$x$</th><th>$v$</th><th>$x^2 + v^2$</th></tr>
+<tr><td>Euler (A23)</td><td class="num">1</td><td class="num">−0.5</td><td class="num">1.25</td></tr>
+<tr><td>implicit Euler (A23)</td><td class="num">0.8</td><td class="num">−0.4</td><td class="num">0.8</td></tr>
+<tr><td>Størmer–Verlet (A24)</td><td class="num">0.875</td><td class="num">−0.46875</td><td class="num">0.985</td></tr>
+<tr><td>implicit midpoint</td><td class="num">0.88235</td><td class="num">−0.47059</td><td class="num">1</td></tr>
+<tr><td>true</td><td class="num">0.87758</td><td class="num">−0.47943</td><td class="num">1</td></tr>
+</table></div>
+
+<figure>
+<div class="svgfig" id="sprBox"><svg id="sprFig" role="img" aria-label="A part of the circle of the spring. A straight line goes from the start (1, 0) to the new state (0.882, -0.471). Its middle is marked. The line stands at a right angle on the line from the center to the middle."></svg></div>
+<figcaption>Figure 5. One step of the spring, much enlarged. The slope (orange) is taken at the middle of the straight line from the start to the end. It points along this line. That is the whole equation. The short line across the circle marks the true state, a little farther along.</figcaption>
+</figure>
+
+<p>Do you recognize the picture? It is the same as in section 1. In the plane of $x$ and $v$, the spring is an arrow that turns to the right. So the rule is exact for the energy of the spring, and only late.</p>
+<p>How late? One step turns the arrow by 28.07° instead of 28.65°. If we go to $t = 1$, the error of $x$ is 0.0597 with one step, 0.0168 with two, 0.0043 with four and 0.0011 with eight. For half the step it is 4 times less. So the rule has order 2, like Verlet.</p>
+
+<h2 id="5">5. Guess, look, improve</h2>
+
+<p>For the spring we solved the equation with paper and pencil. Near a black hole this is hopeless. But we can solve it like this:</p>
+<ol>
+<li><b>Guess</b> the middle.</li>
+<li><b>Look</b> at the slope there.</li>
+<li><b>Improve</b>: walk half a step from the start with this slope. This is the next guess. Go back to 2.</li>
+</ol>
+<p>If the guess does not change any more, it obeys $\vect m = \vect y + \frac12\Delta t\,\vect f(\vect m)$, and we are done. For the spring, we begin with the start itself as the first guess:</p>
+<div class="tablewrap"><table>
+<tr><th>Round</th><th>$m_x$</th><th>$m_v$</th><th>distance from the true middle</th></tr>
+<tr><td>guess</td><td class="num">1</td><td class="num">0</td><td class="num">0.2425</td></tr>
+<tr><td>1</td><td class="num">1</td><td class="num">−0.25</td><td class="num">0.0606</td></tr>
+<tr><td>2</td><td class="num">0.9375</td><td class="num">−0.25</td><td class="num">0.0152</td></tr>
+<tr><td>3</td><td class="num">0.9375</td><td class="num">−0.234375</td><td class="num">0.0038</td></tr>
+<tr><td>4</td><td class="num">0.941406</td><td class="num">−0.234375</td><td class="num">0.0009</td></tr>
+<tr><td>solution</td><td class="num">0.941176</td><td class="num">−0.235294</td><td class="num">0</td></tr>
+</table></div>
+<p>Each round makes the distance 4 times smaller. Why 4? If the guess is wrong by some amount, then the slope of the spring is wrong by the same amount. We walk with it for half a step, which is 0.25. So the next guess is wrong by 0.25 times as much.</p>
+<p>This also shows when it goes wrong. With $\Delta t = 2.5$, half a step is 1.25. Then each round makes the error 1.25 times <b>larger</b>, and the guesses run away. For the spring, the step must be shorter than 2. In general: where the force changes quickly from place to place, the steps have to be short.</p>
+
+<figure>
+<div class="svgfig" id="rndBox"><svg id="rndFig" role="img" aria-label="Left: the guesses jump in a square spiral toward the true middle. Right: the distance from the true middle after each round on a logarithmic scale, a straight line that goes down."></svg></div>
+<div class="ctl">
+<label>step $\Delta t$ <input id="rndD" type="range" min="0.1" max="2.5" step="0.1" value="0.5"> <b id="rndDOut"></b></label>
+<label>rounds <input id="rndN" type="range" min="0" max="12" step="1" value="4"> <b id="rndNOut"></b></label>
+</div>
+<div class="panel" id="rndRead"></div>
+<figcaption>Figure 6. Left: the guesses for the middle in the plane of $x$ and $v$. Right: their distance from the solution. With a logarithmic axis, "always the same factor" is a straight line.</figcaption>
+</figure>
+<p>Try this:</p>
+<ul>
+<li>Make the step longer and watch the spiral. At 1.9 it still gets closer, but very slowly.</li>
+<li>At 2, the guesses walk around the solution forever. Beyond 2 they run away, although the solution is still there. The rule is not wrong. Only our way to solve it has failed.</li>
+</ul>
+
+<p>Two things make it faster:</p>
+<ul>
+<li><b>A better first guess.</b> The slope has not changed much since the last step. So use the last slope for the first guess, instead of the start. This saves a round or two.</li>
+<li><b>Newton's method</b> (<a href="A_21_halving_and_newton.html#3">A21</a>) needs fewer rounds. But it also needs the slope of the slope, for several numbers at once. For our problems, simple guessing is good enough.</li>
+</ul>
+
+<h2 id="6">6. Why orbits stay closed</h2>
+
+<p>The spring is a friendly example. For a planet on a long ellipse, the energy is not kept exactly. But it cannot run away. There are the same two reasons as for Verlet.</p>
+
+<h3 id="undo">It can be undone</h3>
+<p>Look at the rule once more. It uses the middle between the old and the new state, and the middle does not know which of the two is the old one. So walk from the new state with $-\Delta t$: the same middle, the same slope, and you are back at the start. Euler and RK4 cannot do this exactly. Lesson <a href="A_24_stormer_verlet.html#4">A24</a> explains why such a method cannot spiral.</p>
+
+<h3 id="area">It keeps the area</h3>
+<p>Take a small square of states instead of one state. Cut the step at the middle. Then it has two halves:</p>
+<ul>
+<li><b>From the middle to the end</b> we walk with the slope at the <i>start</i> of this half. This is a half step of Euler. For the spring with $\Delta t = 0.5$, Euler multiplies $x^2 + v^2$ by $1 + 0.25^2 = 1.0625$ (A23). So all areas get 1.0625 times larger.</li>
+<li><b>From the start to the middle</b> we walk with the slope at the <i>end</i> of this half. This is a half step of implicit Euler. It is Euler, walked backward. So all areas get 1.0625 times <b>smaller</b>.</li>
+</ul>
+<p>Together: $\frac{1}{1.0625}\cdot1.0625 = 1$. The first half shrinks the square, and the second half brings back exactly what was lost.</p>
+
+<figure>
+<div class="svgfig" id="sqrBox"><svg id="sqrFig" role="img" aria-label="Three squares around the middle states of the spring. The first has the area 1, the second is turned and a little smaller with the area 0.941, the third is turned more and has the area 1 again."></svg></div>
+<figcaption>Figure 7. A square of states during one step of the spring with $\Delta t = 0.5$. The thin dashed square has the area 1, for comparison. (For the spring, the square turns and changes its size, but it stays a square.)</figcaption>
+</figure>
+
+<details><summary>Show: why this works for every Hamiltonian</summary>
+<p><b>Step 1. What does a half step do to a small area?</b> Take one place $x$ and one momentum $p$. Near a state, the slopes change evenly: $\vect f$ has a table of four numbers, a matrix $F$, that tells how much $\dot x$ and $\dot p$ change if $x$ or $p$ changes. Euler with the half step $s = \frac12\Delta t$ turns a small arrow $\vect e$ into $\vect e + s\,F\vect e$. So its matrix is $1 + s\,F$, and areas are multiplied by its determinant (<a href="A_06_matrices.html">A6</a>).</p>
+<p><b>Step 2. The determinant.</b> With $F = \begin{pmatrix} A & B\\ C & D\end{pmatrix}$ it is</p>
+$$(1 + sA)(1 + sD) - s^2BC = 1 + s\,(A + D) + s^2\,(AD - BC).$$
+<p><b>Step 3. The other half.</b> From the middle back to the start, we walk with $-s$. So the first half of the step divides by the same formula with $-s$:</p>
+$$\frac{\text{area at the end}}{\text{area at the start}} = \frac{1 + s\,(A + D) + s^2\,(AD - BC)}{1 - s\,(A + D) + s^2\,(AD - BC)}.$$
+<p><b>Step 4. Hamilton helps.</b> This is 1 if $A + D = 0$. And with Hamilton's equations it is zero: $\dot x = \pd Hp$, so $A$ is the slope of $\pd Hp$ in $x$. And $\dot p = -\pd Hx$, so $D$ is minus the slope of $\pd Hx$ in $p$. Both are the same second slope of $H$, first in one direction and then in the other, and only the sign is different. So they cancel.</p>
+<p>We did not ask for anything else. $H$ may mix $x$ and $p$ in any way. With more than one place and momentum, the same is true, but the proof needs more matrices. You find it in the book by Hairer, Lubich and Wanner.</p>
+</details>
+
+<p>Here is the difference to kicks and drifts. A kick has to know the force without knowing the momentum, so $H$ has to be a sum: one part only with the momentum, and one part only with the place. The midpoint rule does not need this. It works for <b>every</b> $H$.</p>
+
+<h2 id="7">7. A planet near a spinning black hole</h2>
+
+<p>Now we come to the case that we want. Chapter D describes the motion near a spinning hole with a place $\vect q$, a momentum $\vect p$, and one line for $H$ (<a href="D_10_hamiltonian_tracer.html#1">D10</a>). You do not have to know where it comes from. Only look at its form:</p>
+$$H = \tfrac12\left(|\vect p|^2 - 1 - f\,(1 + \vect k\cdot\vect p)^2\right).$$
+<p>$f$ is a number that tells how strong gravity is at a place, and $\vect k$ is an arrow that belongs to the place. So in the last term, the place and the momentum are multiplied with each other. This is not a sum of two parts, and we cannot use kicks and drifts.</p>
+
+<h3 id="mixed">The same place, two forces</h3>
+<p>A small example shows the problem. It is already there without spin, in these coordinates. Take a hole with the mass $M = 1$, and a body at $(4, 0, 0)$. There, $f = \frac2r = 0.5$, and $\vect k = (1, 0, 0)$ points outward. When we go outward, $f$ gets smaller, with the slope $-\frac{2}{r^2} = -0.125$, and $\vect k$ does not change. The force along $x$ is minus the slope of $H$ in $x$:</p>
+$$\tfrac12\,(1 + \vect k\cdot\vect p)^2\cdot(-0.125).$$
+<ul>
+<li>With the momentum $p_x = 1$ it is $\frac12\cdot2^2\cdot(-0.125) = -0.25$.</li>
+<li>With $p_x = 0$ it is $\frac12\cdot1^2\cdot(-0.125) = -0.0625$. This is only a quarter.</li>
+</ul>
+<p>So you cannot say "the force at this place". A kick changes $\vect p$, and with it the force that makes the kick. The midpoint rule does not care. Our list $\vect y$ now has the numbers of $\vect q$ and $\vect p$, and the look is the function of lesson D10 that gives all slopes at once.</p>
+
+<div class="callout">
+<b>Are there really no kicks and drifts here?</b>
+<p>For one free planet there is a way. Lesson <a href="A_26_a_better_clock.html#5">A26</a> shows a clock that separates the motion in $r$ from the motion in $\theta$, Mino's clock. In it, the acceleration of $r$ depends only on $r$, as for light without spin. But this needs three numbers that never change along the orbit. If something else pushes the planet, a second body or the thin gas of a disk, they do change. The midpoint rule still works then. Without spin, it is easier: with the right clock, the acceleration depends only on the place.</p>
+</div>
+
+<h3 id="one">One step</h3>
+<p>Our planet moves in the plane of the equator. The hole has $M = 1$ and the spin $a = 0.9$, and the planet swings between $r = 6$ and $r = 12$. (Half a Schwarzschild radius is the unit in chapter D. So in our usual unit $r_s$, this is from 3 to 6.) A full swing, far, near and far again, takes 182.3 of our clock. We call it a loop.</p>
+<p>One remark about the momentum. This $H$ was made for light, and for light it is zero. It also works for a planet, if you divide the planet's momentum by its energy. Then $H$ is not zero, but it is still a number that never changes.</p>
+<p>At the farthest point the state is $\vect q = (12.0337, 0)$ and $\vect p = (0.1951, 0.2773)$. The velocity there is $(0, 0.2919)$, exactly to the side. We take a long step, $\Delta t = 4$, so that there are 46 steps in a loop. The first guess uses the slope at the start:</p>
+<div class="tablewrap"><table>
+<tr><th>Round</th><th>middle, $x$</th><th>middle, $y$</th><th>how far the guess has moved</th></tr>
+<tr><td>guess</td><td class="num">12.03370</td><td class="num">0.58383</td><td class="num">–</td></tr>
+<tr><td>1</td><td class="num">11.99784</td><td class="num">0.58373</td><td class="num">0.036</td></tr>
+<tr><td>2</td><td class="num">11.99628</td><td class="num">0.58188</td><td class="num">0.0024</td></tr>
+<tr><td>3</td><td class="num">11.99607</td><td class="num">0.58198</td><td class="num">0.00023</td></tr>
+<tr><td>4</td><td class="num">11.99606</td><td class="num">0.58199</td><td class="num">0.00001</td></tr>
+</table></div>
+<p>Far from the hole, each round is 10 to 20 times better than the last one. So the end of the step is at $2\cdot(11.99606, 0.58199) - (12.03370, 0) = (11.9584, 1.1640)$.</p>
+
+<figure>
+<div class="svgfig" id="oneBox"><svg id="oneFig" role="img" aria-label="Left: one loop of the planet around the spinning hole, between the circles at r = 6 and r = 12, with a dot for each of the 46 steps. Right: how far the guess moves in each round of the first step, a line that falls from 0.036 to below one millionth in six rounds."></svg></div>
+<figcaption>Figure 8. Left: one loop from above. Blue is the true path. The planet goes around by 496° until it is far away again, so the orbit does not close. The dots are our steps. They are so long that the dots leave the true path near the hole. Section 11 comes back to this. Right: the rounds of the first step and of the step that is closest to the hole. There, the slope changes faster, and more rounds are necessary.</figcaption>
+</figure>
+
+<h2 id="8">8. A thousand loops</h2>
+
+<p>For our planet, $H = -0.5573$ at the start, and it should stay there. So we let the planet fly and write down by how much $H$ is wrong, as a part of its value. We compare with RK4, which does not care about the velocity in the force either. It simply looks four times and never has to guess.</p>
+<div class="tablewrap"><table>
+<tr><th>Method</th><th>Step</th><th>Looks per loop</th><th>Error after 1 loop</th><th>after 10</th><th>after 100</th><th>after 1000</th><th>$r$ in the last loop</th></tr>
+<tr><td>RK4</td><td class="num">1</td><td class="num">729</td><td class="num">0.0000007</td><td class="num">0.0000023</td><td class="num">0.000023</td><td class="num">0.00023</td><td class="num">6.00 to 11.96</td></tr>
+<tr><td>RK4</td><td class="num">2</td><td class="num">365</td><td class="num">0.00001</td><td class="num">0.00007</td><td class="num">0.0007</td><td class="num">0.0078</td><td class="num">5.99 to 10.79</td></tr>
+<tr><td>RK4</td><td class="num">4</td><td class="num">182</td><td class="num">0.0002</td><td class="num">0.002</td><td class="num">0.028</td><td class="num">lost</td><td class="num">fell in after 150</td></tr>
+<tr><td>midpoint</td><td class="num">2</td><td class="num">479</td><td class="num">0.0019</td><td class="num">0.0019</td><td class="num">0.0019</td><td class="num">0.0020</td><td class="num">5.93 to 12.01</td></tr>
+<tr><td>midpoint</td><td class="num">4</td><td class="num">362</td><td class="num">0.0107</td><td class="num">0.0108</td><td class="num">0.0108</td><td class="num">0.0108</td><td class="num">5.62 to 12.01</td></tr>
+</table></div>
+<p>Read the lines from left to right. RK4 starts with very small errors. But they grow, 10 times for 10 times as many loops, and the orbit shrinks. The midpoint rule is worse at the start, and then <b>nothing happens</b>. Its error is the same after one loop and after a thousand.</p>
+<p>Imagine a screen saver that moves the planet by one step of $\Delta t = 4$ per picture, with 60 pictures per second. With RK4, the planet falls into the hole after less than two minutes. With the midpoint rule, it still flies around after 12 hours. (We let it run for 60 000 loops. The farthest point had moved from 12 to 13 by then, because the guessing is never quite finished.)</p>
+
+<figure>
+<div class="svgfig" id="kerBox"><svg id="kerFig" role="img" aria-label="Left: the last three loops of the planet around the spinning hole. Right: the error of H against the number of loops, both with a logarithmic scale."></svg></div>
+<div class="ctl">
+<button type="button" id="kerM0">RK4</button>
+<button type="button" id="kerM1">midpoint</button>
+<button type="button" id="kerM2">two looks (section 10)</button>
+</div>
+<div class="ctl">
+<label>step $\Delta t$ <input id="kerD" type="range" min="2" max="8" step="1" value="4"> <b id="kerDOut"></b></label>
+<label>loops <input id="kerN" type="range" min="0" max="12" step="1" value="6"> <b id="kerNOut"></b></label>
+</div>
+<div class="panel" id="kerRead"></div>
+<figcaption>Figure 9. Left: the last three loops. The dashed circles are the true limits, $r = 6$ and $r = 12$. Right: the largest error of $H$ so far. The gray lines are the other two methods with the same step.</figcaption>
+</figure>
+<p>Try this:</p>
+<ul>
+<li>RK4 with $\Delta t = 4$: move the loops from 100 to 150 and to 200.</li>
+<li>Now press "midpoint". The orbit stays between its circles. (It comes a bit closer than 6, and always by the same amount.)</li>
+<li>The midpoint rule with $\Delta t = 6$: the planet is lost in the second loop. The step is too long for the curve near the hole. Keeping areas does not help against this.</li>
+</ul>
+
+<h3 id="stop">Do not stop guessing too early</h3>
+<p>The rule keeps the area only if the equation is really solved. What happens if we save work and always take the same small number of looks? Here with $\Delta t = 2$:</p>
+<div class="tablewrap"><table>
+<tr><th>Looks per step</th><th>3</th><th>4</th><th>5</th><th>6</th><th>8</th></tr>
+<tr><td>$r$ in loop 1000</td><td class="num">lost after 304</td><td class="num">6.53 to 17.58</td><td class="num">5.96 to 12.12</td><td class="num">5.94 to 12.03</td><td class="num">5.92 to 12.00</td></tr>
+</table></div>
+<p>With four looks, the orbit drifts as with any other method. So do not count the rounds. Stop when the guess does not move any more, which means by less than a few rounding errors of your numbers.</p>
+
+<h2 id="9">9. Always the same step</h2>
+
+<p>Near the hole, the step should be short, and far away it may be long. Lesson A27 changes the step all the time. So let us take $\Delta t = 0.2\,r$, where $r$ is the distance at the start of the step. This gives about 100 steps per loop, and they are where we need them. It should be better than $\Delta t = 2$. It is a disaster:</p>
+
+<figure>
+<div class="svgfig" id="bndBox"><svg id="bndFig" role="img" aria-label="The closest and the farthest distance of the planet against the number of loops. With the constant step they stay at 5.9 and 12. With the changing step they run together, and after 500 loops both are 7.9."></svg></div>
+<figcaption>Figure 10. The closest and the farthest point of the planet, calculated with the midpoint rule. With a step that depends on the distance, the long orbit turns into a circle.</figcaption>
+</figure>
+
+<p>After 1000 loops, the planet flies in a circle with $r = 7.93$. What went wrong? The rule could be undone because the middle does not know which end is the old one. But now the step size knows it. Walk back from the new state, and you take a step of a <b>different</b> size, because $r$ is different there. So you do not come back to the start, and both good habits are gone.</p>
+<p>There are two ways out:</p>
+<ul>
+<li>Take another clock, in which equal steps are good steps (<a href="A_26_a_better_clock.html">A26</a>). The steps are all the same, and everything works as before.</li>
+<li>Choose the step size so that the way back gives the same one. For example, use the distance in the middle of the step. Then it is part of the equation, too.</li>
+</ul>
+
+<h2 id="10">10. Two looks that depend on each other</h2>
+
+<p>The midpoint rule looks at one place per step, the middle. Lesson A22 has shown that for an area, one look in the middle is good, but two looks are much better if you choose the places well. On a step from 0 to 1, these places are</p>
+$$\tfrac12 - \tfrac{\sqrt3}{6} = 0.2113 \qquad\text{and}\qquad \tfrac12 + \tfrac{\sqrt3}{6} = 0.7887.$$
+<p>So we look for two states inside the step, $\vect m_1$ and $\vect m_2$, with the slopes $\vect f_1 = \vect f(\vect m_1)$ and $\vect f_2 = \vect f(\vect m_2)$:</p>
+
+<div class="eqbox">
+$$\begin{aligned}
+\vect m_1 &= \vect y + \Delta t\left(0.25\,\vect f_1 - 0.0387\,\vect f_2\right)\\
+\vect m_2 &= \vect y + \Delta t\left(0.5387\,\vect f_1 + 0.25\,\vect f_2\right)\\
+\vect y_\text{new} &= \vect y + \tfrac12\Delta t\left(\vect f_1 + \vect f_2\right)
+\end{aligned}$$
+<p style="margin:0;text-align:center">The numbers are $\frac14 - \frac{\sqrt3}{6} = -0.0387$ and $\frac14 + \frac{\sqrt3}{6} = 0.5387$.</p>
+</div>
+
+<p>Add up the weights in the first line: $0.25 - 0.0387 = 0.2113$. This is the first place. The second line gives $0.5387 + 0.25 = 0.7887$. And each place needs the slope of the other one. So we guess both, look at both, improve both, and go on until nothing moves.</p>
+<p>This is the <b>Gauss method</b> with two places. It has order 4, like RK4, and it keeps areas exactly, like the midpoint rule. (The midpoint rule is the Gauss method with one place.) One step of the spring with the huge step $\Delta t = 1$ gives</p>
+$$(x, v) = \left(\tfrac{85}{157}, -\tfrac{132}{157}\right) = (0.54140, -0.84076), \qquad 85^2 + 132^2 = 24\,649 = 157^2.$$
+<p>The state is on the circle again. True are 0.54030 and −0.84147. The step has turned the arrow by 57.22° instead of 57.30°. The midpoint rule gave 53.13°.</p>
+
+<figure>
+<div class="svgfig" id="gauBox"><svg id="gauFig" role="img" aria-label="Left: the circle of the spring with one step of size 1. The two looks lie close to the circle, and the new state lies on it, almost at the true place. The midpoint rule ends on the circle too, but 4 degrees too early. Right: the weights of the two lines as bars."></svg></div>
+<figcaption>Figure 11. One step of the spring with $\Delta t = 1$. Left: the midpoint rule, with its one look (orange). Right: the Gauss method with its two looks (purple). The open circle is the true state.</figcaption>
+</figure>
+
+<p>And the planet?</p>
+<div class="tablewrap"><table>
+<tr><th>Method</th><th>Step</th><th>Looks per loop</th><th>Error after 1 loop</th><th>after 10</th><th>after 100</th><th>after 1000</th><th>$r$ in the last loop</th></tr>
+<tr><td>Gauss, two places</td><td class="num">4</td><td class="num">541</td><td class="num">0.000015</td><td class="num">0.000016</td><td class="num">0.000018</td><td class="num">0.000036</td><td class="num">6.00 to 12.00</td></tr>
+<tr><td>Gauss, two places</td><td class="num">8</td><td class="num">377</td><td class="num">0.00024</td><td class="num">0.00024</td><td class="num">0.00024</td><td class="num">0.00024</td><td class="num">5.99 to 11.99</td></tr>
+</table></div>
+<p>With $\Delta t = 8$ there are only 23 steps in a loop, and each step needs about 17 looks. Together this is as much work as RK4 with $\Delta t = 2$. (The small growth in the first line comes from the guessing, which stops a tiny bit too early.)</p>
+
+<figure>
+<div class="svgfig" id="wrkBox"><svg id="wrkFig" role="img" aria-label="The error of H against the number of loops with logarithmic axes, for three methods with about 370 looks per loop. RK4 rises evenly, the midpoint rule is flat at 0.011, the Gauss method is flat at 0.00024. RK4 crosses the Gauss line after about 34 loops."></svg></div>
+<figcaption>Figure 12. Three methods with the same work, 362 to 377 looks per loop. RK4 is the best for the first 33 loops. Then the Gauss method wins. The midpoint rule is never the best choice here within 1000 loops.</figcaption>
+</figure>
+
+<h2 id="11">11. The right orbit, but where is the planet?</h2>
+
+<p>A constant $H$ sounds like a perfect result. It is not. $H$ tells you that the planet is on an orbit of the right <b>shape</b>. It does not tell you <b>where</b> on this orbit it is. We have already seen this in section 1: right circle, wrong angle. Here are the errors of the angle around the hole:</p>
+<div class="tablewrap"><table>
+<tr><th>Method</th><th>Step</th><th>Looks per loop</th><th>after 1 loop</th><th>after 10</th><th>after 100</th></tr>
+<tr><td>RK4</td><td class="num">1</td><td class="num">729</td><td class="num">0.002°</td><td class="num">0.07°</td><td class="num">5.0°</td></tr>
+<tr><td>RK4</td><td class="num">2</td><td class="num">365</td><td class="num">0.05°</td><td class="num">1.9°</td><td class="num">260°</td></tr>
+<tr><td>midpoint</td><td class="num">2</td><td class="num">479</td><td class="num">8.2°</td><td class="num">82°</td><td class="num">740°</td></tr>
+<tr><td>Gauss, two places</td><td class="num">4</td><td class="num">541</td><td class="num">0.12°</td><td class="num">1.2°</td><td class="num">12°</td></tr>
+<tr><td>Gauss, two places</td><td class="num">8</td><td class="num">377</td><td class="num">1.9°</td><td class="num">19°</td><td class="num">180°</td></tr>
+</table></div>
+<p>The midpoint rule is really bad at this. After 100 loops, its planet is more than two turns away from the right place. But look at how the errors grow. For Gauss and the midpoint rule, 10 times as many loops give 10 times the error. For RK4 it becomes up to 140 times as large. The reason: RK4's orbit itself gets smaller and smaller, and on a smaller orbit the planet is faster. So it gains more with every loop.</p>
+
+<figure>
+<div class="svgfig" id="angBox"><svg id="angFig" role="img" aria-label="The error of the angle against the number of loops with logarithmic axes. The lines for the midpoint rule and the Gauss method rise with the slope 1. The lines for RK4 start lower and rise with the slope 2. RK4 with step 1 crosses the Gauss line with step 4 after a bit more than 200 loops."></svg></div>
+<figcaption>Figure 13. The error of the angle. Both axes are logarithmic. RK4 starts lower, but its lines are twice as steep.</figcaption>
+</figure>
+
+<p>So the question decides:</p>
+<ul>
+<li>"The planet should fly around the hole in the background, for as long as the program runs." Take a method that keeps areas.</li>
+<li>"Where is the planet after three loops?" Take RK4.</li>
+<li>"Where is it after a thousand loops?" Take the Gauss method with small steps.</li>
+</ul>
+
+<h2 id="12">12. Light rays do not need it</h2>
+
+<p>Chapter D traces light around a spinning hole, with the same $H$. Should we use these methods there? No. Here is a test: 300 rays that pass the hole with the spin 0.9 and fly on into the sky. The camera is at $r = 30$ (15 $r_s$), and the step is always a fixed part of $r$. We measured the error of the direction in the sky, in pixels of a full HD picture. This is the ray in the middle, half of the rays are better and half are worse:</p>
+<div class="tablewrap"><table>
+<tr><th>Method</th><th>Looks per ray</th><th>Error</th></tr>
+<tr><td>RK4</td><td class="num">109</td><td class="num">0.13 pixels</td></tr>
+<tr><td>RK4</td><td class="num">215</td><td class="num">0.009 pixels</td></tr>
+<tr><td>midpoint</td><td class="num">209</td><td class="num">2.9 pixels</td></tr>
+<tr><td>midpoint</td><td class="num">947</td><td class="num">0.05 pixels</td></tr>
+<tr><td>Gauss, two places</td><td class="num">243</td><td class="num">0.05 pixels</td></tr>
+<tr><td>Gauss, two places</td><td class="num">370</td><td class="num">0.002 pixels</td></tr>
+</table></div>
+
+<figure>
+<div class="svgfig" id="rayBox"><svg id="rayFig" role="img" aria-label="The error in pixels against the number of looks per ray, both logarithmic. The line of RK4 is the lowest. The Gauss method is a little above it. The midpoint rule is far above both and falls more slowly."></svg></div>
+<figcaption>Figure 14. Light around a spinning hole. The same work is on a vertical line. For rays, RK4 is the best of the three everywhere.</figcaption>
+</figure>
+
+<p>With about 210 looks, RK4 is 300 times better than the midpoint rule. There are three reasons:</p>
+<ul>
+<li><b>A ray is soon gone.</b> It flies past the hole, perhaps it goes around once or twice, and then it is in the sky. A slow drift has no time to grow. What counts is the error of a single passage, and there RK4 is hard to beat.</li>
+<li><b>Rays need different steps</b>, short ones near the hole and long ones far away. Section 9 shows what this does to the midpoint rule.</li>
+<li><b>Guessing is bad for a graphics card.</b> Neighboring pixels are calculated together, and all of them wait for the one that needs the most rounds (<a href="A_28_embedded_pairs.html">A28</a>).</li>
+</ul>
+<p>So the rule is for the things <b>in</b> the picture, and not for the light that shows them: a planet, a moon, a space station, a cloud of dust grains. They go around a thousand times while the program runs, and they need one step per picture. Nobody will notice 20 looks for a planet.</p>
+
+<h2 id="13">13. In a shader</h2>
+
+<p>The first part is the planet with a pull and a push from section 3. The second part is for a spinning hole. It uses the function <code>KerrDerivatives</code> from lesson <a href="D_10_hamiltonian_tracer.html#4">D10</a>, which gives the slopes of $\vect q$ and $\vect p$.</p>
+
+<div class="codefile">ImplicitSteps.hlsl</div>
+<pre class="language-hlsl"><code class="language-hlsl">// ---- A body that is pulled to the center and pushed sideways (section 3)
+
+// Turns v to the right, with the average of the old and the new velocity. The speed stays the same.
+// push is turn rate * step / 2.
+float2 TurnByAverage(float2 v, float push)
+{
+    float square = push * push;
+    float2 right = float2(v.y, -v.x);
+    return ((1.0 - square) * v + 2.0 * push * right) / (1.0 + square);
+}
+
+// One step: half drift, half kick, turn, half kick, half drift. It takes one look.
+void KickAndTurn(inout float2 pos, inout float2 vel, float turnRate, float stepTime)
+{
+    pos += 0.5 * stepTime * vel;
+    float r2 = dot(pos, pos);
+    float2 kick = -0.5 * stepTime * pos / (r2 * sqrt(r2)); // the pull is 1 / r^2
+    vel += kick;
+    vel = TurnByAverage(vel, 0.5 * stepTime * turnRate);
+    vel += kick;
+    pos += 0.5 * stepTime * vel;
+}
+
+// ---- A planet at a spinning hole (sections 7 to 10). KerrDerivatives is from lesson D10.
+
+#define kMaxRounds 16
+#define kSmallChange 3e-7
+
+struct Body
+{
+    float3 q;   // place
+    float3 p;   // momentum, divided by the energy
+    float3 dq1; // the slopes of the last step. They are the first guess for the next one.
+    float3 dp1;
+    float3 dq2;
+    float3 dp2;
+};
+
+// The implicit midpoint rule, order 2. Uses only the first pair of slopes.
+void MidpointStep(inout Body body, float spin, float stepTime)
+{
+    for (int i = 0; i &lt; kMaxRounds; i++)
+    {
+        float r;
+        float3 dq;
+        float3 dp;
+        KerrDerivatives(body.q + 0.5 * stepTime * body.dq1, body.p + 0.5 * stepTime * body.dp1,
+                        spin, r, dq, dp);
+        float change = stepTime * max(length(dq - body.dq1) / r, length(dp - body.dp1));
+        body.dq1 = dq;
+        body.dp1 = dp;
+        if (change &lt; kSmallChange)
+        {
+            break;
+        }
+    }
+    body.q += stepTime * body.dq1;
+    body.p += stepTime * body.dp1;
+}
+
+// The same with the two places of Gauss, order 4.
+void GaussStep(inout Body body, float spin, float stepTime)
+{
+    const float lessB = 0.25 - 0.28867513; // 1/4 - sqrt(3)/6
+    const float moreB = 0.25 + 0.28867513;
+    for (int i = 0; i &lt; kMaxRounds; i++)
+    {
+        float r;
+        float3 dq;
+        float3 dp;
+        KerrDerivatives(body.q + stepTime * (0.25 * body.dq1 + lessB * body.dq2),
+                        body.p + stepTime * (0.25 * body.dp1 + lessB * body.dp2), spin, r, dq, dp);
+        float change = max(length(dq - body.dq1) / r, length(dp - body.dp1));
+        body.dq1 = dq;
+        body.dp1 = dp;
+        KerrDerivatives(body.q + stepTime * (moreB * body.dq1 + 0.25 * body.dq2),
+                        body.p + stepTime * (moreB * body.dp1 + 0.25 * body.dp2), spin, r, dq, dp);
+        change = max(change, max(length(dq - body.dq2) / r, length(dp - body.dp2)));
+        body.dq2 = dq;
+        body.dp2 = dp;
+        if (stepTime * change &lt; kSmallChange)
+        {
+            break;
+        }
+    }
+    body.q += 0.5 * stepTime * (body.dq1 + body.dq2);
+    body.p += 0.5 * stepTime * (body.dp1 + body.dp2);
+}
+
+// Call this once for a new body, when q and p are set.
+void FirstGuess(inout Body body, float spin)
+{
+    float r;
+    KerrDerivatives(body.q, body.p, spin, r, body.dq1, body.dp1);
+    body.dq2 = body.dq1;
+    body.dp2 = body.dp1;
+}</code></pre>
+
+<p>Some remarks:</p>
+<ul>
+<li><b>Where to run it.</b> Not once per pixel. Use a small compute shader with a buffer of bodies, and call it once per picture. Then hand the places to the shader that draws.</li>
+<li><b>The start.</b> Set <code>q</code> and <code>p</code>, call <code>FirstGuess</code> once, and then only the step function. <code>dq1</code>, <code>dp1</code>, <code>dq2</code> and <code>dp2</code> have to stay in the buffer. They are the first guess for the next step.</li>
+<li><b>When to stop.</b> <code>kSmallChange</code> is a few times the rounding error of a float. (The place is compared with $r$, because the rounding error grows with the number.) With a smaller value, the last digit may jump back and forth forever, and then only <code>kMaxRounds</code> ends the loop.</li>
+<li><b>A test.</b> We ran this code for 1000 loops in 32 bit, on the equator and on a tilted orbit. The error of $H$ stayed as flat as in 64 bit.</li>
+</ul>
+
+<div class="callout">
+<b>Other ways</b>
+<p>Molei Tao (2016) found a trick without guessing. Take <b>two</b> copies of the planet. The place of the first copy is kicked with the momentum of the second one, and the other way around. So each kick knows its force, for every $H$. A small extra turn keeps the two copies together. It costs more memory, and the strength of this turn has to be chosen well. For orbits near spinning and even stranger black holes, Jonathan Seyrich and Georgios Lukes-Gerakopoulos (2012) use the Gauss method, with a step size that is the same on the way back.</p>
+</div>
+
+<h2 id="14">14. Check yourself</h2>
+
+<p>Answer first, then open.</p>
+
+<details class="worked"><summary>A particle has the velocity (0, 2) and is pushed to its right at the rate $w = 2$. Do one step with $\Delta t = 1$ and the average. What is the new velocity?</summary>
+<p><b>Answer:</b> $(2, 0)$.</p>
+<p><b>The rule</b> (<a href="#turn">section 2</a>): $s = \frac12w\,\Delta t$, and then $\frac{(1 - s^2)\,\vect v + 2s\,\vect v_\text{right}}{1 + s^2}$.</p>
+<p><b>Step 1.</b> $s = \frac12\cdot2\cdot1 = 1$.</p>
+<p><b>Step 2.</b> The arrow to the right of $(0, 2)$ is $(v_y, -v_x) = (2, 0)$.</p>
+<p><b>Step 3.</b> $\frac{0\cdot(0, 2) + 2\cdot(2, 0)}{2} = (2, 0)$.</p>
+<p>The length is still 2. The arrow has turned by 90°. The truth is 2 radians, or 114.6°. So the speed is right, and the particle is late.</p>
+</details>
+
+<details class="worked"><summary>Coffee cools with $\dot y = -y$ and starts at 1. What does the midpoint rule give after one step with $\Delta t = 1$?</summary>
+<p><b>Answer:</b> $\frac13$. The true value is $e^{-1} = 0.368$.</p>
+<p><b>The rule</b> (<a href="#4">section 4</a>): $m = y + \frac12\Delta t\,f(m)$ and $y_\text{new} = 2m - y$.</p>
+<p><b>Step 1.</b> $m = 1 - \frac12m$, so $\frac32m = 1$ and $m = \frac23$.</p>
+<p><b>Step 2.</b> $y_\text{new} = \frac43 - 1 = \frac13$.</p>
+<p>Euler would give $1 - 1 = 0$, and implicit Euler gives $\frac12$.</p>
+</details>
+
+<details class="worked"><summary>Solve the same equation by guessing. Start with $m = 1$. What are the next three guesses, and by which factor does the error shrink?</summary>
+<p><b>Answer:</b> 0.5, 0.75, 0.625. The error is halved in each round.</p>
+<p><b>The rule</b> (<a href="#5">section 5</a>): the next guess is $1 - \frac12m$.</p>
+<p><b>Step 1.</b> $1 - 0.5 = 0.5$. Then $1 - 0.25 = 0.75$. Then $1 - 0.375 = 0.625$.</p>
+<p><b>Step 2.</b> The solution is $0.6667$. The errors are $0.3333$, $-0.1667$, $0.0833$, $-0.0417$. Each is half of the one before, with the other sign.</p>
+<p><b>Why one half?</b> The slope is wrong by as much as the guess, and we walk half a step with it: $\frac12\Delta t = 0.5$.</p>
+</details>
+
+<details class="worked"><summary>Is $H = \frac12p^2 + \frac12x^2$ good for kicks and drifts? And $H = \frac12(1 + x^2)\,p^2$?</summary>
+<p><b>Answer:</b> the first one yes, the second one no.</p>
+<p><b>The rule</b> (<a href="#6">section 6</a>): $H$ has to be a sum of one part with only $p$ and one part with only $x$.</p>
+<p><b>The first one</b> is the spring. $\dot p = -x$ does not contain $p$, so a kick knows its force.</p>
+<p><b>The second one</b> gives $\dot p = -\pd Hx = -x\,p^2$. The force depends on the momentum that the kick is changing. Also $\dot x = (1 + x^2)\,p$ depends on the place that the drift is changing. The midpoint rule works for both.</p>
+</details>
+
+<details class="worked"><summary>You let a moon fly around a planet with RK4, and after an hour it crashes. You have the same number of looks. Which method do you take, and what must you not do?</summary>
+<p><b>Answer:</b> if the force depends only on the place, Verlet or Chin's method (<a href="A_31_fourth_order_kicks.html">A31</a>). If it depends on the velocity, the Gauss method. And do not change the step size along the orbit.</p>
+<p><b>Why</b> (<a href="#8">sections 8</a> and <a href="#9">9</a>): these methods keep areas, so the orbit cannot shrink. This works only if all steps have the same size, or if the way back would choose the same sizes. If the force depends only on the place, kicks and drifts do the same without guessing, and this is cheaper.</p>
+</details>
+
+<h2 id="15">15. Takeaways</h2>
+
+<ul>
+<li>A kick needs a force that does not depend on the velocity. Magnets and spinning black holes do not do us this favor.</li>
+<li>A push to the side must not change the speed. With the old velocity it does, and with the new one it does the opposite. With the average of both, the speed stays exactly the same.</li>
+<li>A simple push to the side can be solved on paper: kick, turn, kick. It costs one look per step.</li>
+<li>For everything else: guess the middle, look, improve, until the guess does not move any more.</li>
+<li>The implicit midpoint rule can be undone, and it keeps areas for every $H$. So the error of $H$ is the same after one loop and after a thousand.</li>
+<li>All steps must have the same size. Otherwise, a long orbit turns into a circle.</li>
+<li>Gauss with two places has order 4. For the planet, it beats RK4 after about 33 loops with the same work.</li>
+<li>A constant $H$ means the right orbit, and not the right place on it.</li>
+<li>For light rays, RK4 stays the best choice.</li>
+</ul>
+
+<p class="small">References: J. P. Boris, "Relativistic plasma simulation: optimization of a hybrid code", <i>Proceedings of the Fourth Conference on Numerical Simulation of Plasmas</i>, Naval Research Laboratory, Washington, 3–67 (1970) (kick, turn, kick). H. Qin et al., "Why is Boris algorithm so good?", <i>Physics of Plasmas</i> <b>20</b>, 084503 (2013). J. M. Sanz-Serna, "Runge–Kutta schemes for Hamiltonian systems", <i>BIT</i> <b>28</b>, 877–883 (1988) (which methods with several looks keep areas). E. Hairer, C. Lubich and G. Wanner, <i>Geometric Numerical Integration</i>, 2nd ed., Springer (2006), chapters II, VI and VIII (Gauss methods, areas, changing steps). J. Seyrich and G. Lukes-Gerakopoulos, "Symmetric integrator for nonintegrable Hamiltonian relativistic systems", <i>Physical Review D</i> <b>86</b>, 124013 (2012), arXiv:1207.3175. M. Tao, "Explicit symplectic approximation of nonseparable Hamiltonians: algorithm and long time performance", <i>Physical Review E</i> <b>94</b>, 043303 (2016), arXiv:1609.02212. The errors and the numbers of looks were measured for this lesson.</p>
+
+
+<nav class="pagenav pagenav-bottom" aria-label="Lesson navigation">
+  <a class="prev" href="A_31_fourth_order_kicks.html" rel="prev"><span class="ico" aria-hidden="true">◄</span> A31 — Order 4 from kicks and drifts</a>
+  <a class="toc" href="index.html#ch-A">Table of contents</a>
+  <a class="next" href="A_33_numerov.html" rel="next">A33 — Numerov: a method with a memory <span class="ico" aria-hidden="true">►</span></a>
+</nav>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-hlsl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="assets/learn.js"></script>
+<script src="assets/figures.js"></script>
+<script src="assets/panels.js"></script>
+<script src="assets/integrators.js"></script>
+<script>
+var DEG = Math.PI / 180;
+
+function mark(svg, x, y, color, radius) {
+  fgCircle(svg, x, y, radius || 5, { fill: color, stroke: 'var(--card)', width: 1.4 });
+}
+
+function ring(svg, x, y, color, radius) {
+  fgCircle(svg, x, y, radius || 5, { fill: 'var(--card)', stroke: color, width: 2.2 });
+}
+
+function say(v, digits) {
+  return v.toFixed(digits).replace('-', '−');
+}
+
+// The arrow v, turned to the right by 90 degrees
+function rightOf(v) {
+  return [v[1], -v[0]];
+}
+
+function plus(a, b, s) {
+  return [a[0] + s * b[0], a[1] + s * b[1]];
+}
+
+// Three ways to push v to its right. push is the rate times the step.
+function pushOld(v, push) {
+  return plus(v, rightOf(v), push);
+}
+
+function pushNew(v, push) {
+  var sum = plus(v, rightOf(v), push);
+  return [sum[0] / (1 + push * push), sum[1] / (1 + push * push)];
+}
+
+function pushMean(v, push) {
+  var s = push / 2;
+  var r = rightOf(v);
+  var n = 1 + s * s;
+  return [((1 - s * s) * v[0] + 2 * s * r[0]) / n, ((1 - s * s) * v[1] + 2 * s * r[1]) / n];
+}
+
+var WAYS = [
+  { title: 'the old velocity', push: pushOld, color: 'var(--red)' },
+  { title: 'the new velocity', push: pushNew, color: 'var(--orange)' },
+  { title: 'the average', push: pushMean, color: 'var(--green)' }
+];
+
+// ---------------------------------------------------------------- Figure 1: three pushes
+
+function pshDraw() {
+  var svg = document.getElementById('pshFig');
+  var spans = [[-0.2, 1.4], [-0.2, 1.4], [-0.2, 1.4]];
+  var views = pnViews(svg, spans, -1.18, 0.24, 20);
+  var used = [[1, 0], [0.5, -0.5], [0.8, -0.4]];
+  var tips = ['(1, −1)', '(0.5, −0.5)', '(0.6, −0.8)'];
+  var k;
+  for (k = 0; k < 3; k++) {
+    var v = views[k];
+    var to = WAYS[k].push([1, 0], 1);
+    var c = WAYS[k].color;
+    pnTitle(svg, v, WAYS[k].title, c);
+    fgPath(svg, pnArc(v, 1, -98 * DEG, 12 * DEG), { stroke: 'var(--muted)', width: 1.5 });
+    pnArrow(svg, v, 0, 0, Math.cos(1), -Math.sin(1), 'var(--muted)', 1.8, 8, 0.75);
+    pnArrow(svg, v, 0, 0, 1, 0, 'var(--blue)', 3, 10);
+    pnLine(svg, v, 1, 0, to[0], to[1], c, 1.6, { dash: '5 4' });
+    pnArrow(svg, v, 0, 0, to[0], to[1], c, 3, 10);
+    if (k === 2) {
+      pnDot(svg, v, used[k][0], used[k][1], 4, c);
+      pnLine(svg, v, 0, 0, used[k][0], used[k][1], c, 1.2);
+      pnLabel(svg, v, used[k][0], used[k][1], 9, 2, '*m*', c, 14, 'start', 700);
+    }
+    pnDot(svg, v, 0, 0, 4, 'var(--ink)');
+    pnLabel(svg, v, 0.45, 0, 0, -9, 'before', 'var(--blue)', 13.5, 'middle', 700);
+    if (k === 1) {
+      pnLabel(svg, v, 0.5, -0.17, 0, 5, tips[k], c, 14, 'middle', 700);
+    } else {
+      pnLabel(svg, v, to[0], to[1], k === 0 ? 0 : 10, k === 0 ? 20 : 15, tips[k], c, 14, k === 0 ? 'middle' : 'start', 700);
+    }
+    pnLabel(svg, v, Math.cos(1), -Math.sin(1), -16, 4, 'true', 'var(--muted)', 13, 'end', 400);
+    pnLabel(svg, v, -0.2, -1.18, 2, -6, 'length ' + say(Math.hypot(to[0], to[1]), 3), c, 14, 'start', 700);
+  }
+}
+
+// ---------------------------------------------------------------- Figure 2: many steps
+
+function trnDraw() {
+  var svg = document.getElementById('trnFig');
+  var d = fgValue('trnD');
+  var n = fgValue('trnN');
+  var views = pnViews(svg, [[-1.7, 1.7], [-1.7, 1.7], [-1.7, 1.7]], -1.7, 1.7, 18);
+  var read = '';
+  var k;
+  var i;
+  for (k = 0; k < 3; k++) {
+    var w = views[k];
+    var g = pnClip(svg, 'trnClip' + k, pnX(w, -1.7), pnY(w, 1.7), 3.4 * w.unit, 3.4 * w.unit);
+    pnTitle(svg, w, WAYS[k].title, WAYS[k].color);
+    pnFrame(svg, pnX(w, -1.7), pnY(w, 1.7), 3.4 * w.unit, 3.4 * w.unit, 'var(--grid)', 1);
+    fgCircle(g, pnX(w, 0), pnY(w, 0), w.unit, { fill: 'none', stroke: 'var(--muted)', width: 1.5 });
+    pnDot(g, w, 0, 0, 3.5, 'var(--ink)');
+    var v = [1, 0];
+    var pts = [v];
+    for (i = 0; i < n; i++) {
+      v = WAYS[k].push(v, d);
+      if (Math.hypot(v[0], v[1]) < 60) {
+        pts.push(v);
+      }
+    }
+    pnPath(g, w, pts, { stroke: WAYS[k].color, width: 1.3, opacity: 0.6 });
+    for (i = 1; i < pts.length; i++) {
+      pnDot(g, w, pts[i][0], pts[i][1], 3.6, WAYS[k].color);
+    }
+    pnDot(g, w, 1, 0, 5, 'var(--blue)');
+    var size = Math.hypot(v[0], v[1]);
+    read += inDuelRow('speed with ' + WAYS[k].title, size > 9999 ? 'over 9999' : size.toFixed(size < 0.01 ? 5 : 3));
+  }
+  read += inDuelRow('the average turns by, per step', (2 * Math.atan(d / 2) / DEG).toFixed(1) + '° instead of ' + (d / DEG).toFixed(1) + '°');
+  document.getElementById('trnRead').innerHTML = read;
+}
+
+function fmtD1(v) {
+  return v.toFixed(1);
+}
+
+function fmtD2(v) {
+  return v.toFixed(2);
+}
+
+// ---------------------------------------------------------------- Figure 3: kick, turn, kick
+
+function kckDraw() {
+  var svg = document.getElementById('kckFig');
+  var W = pnFree(svg, 330);
+  var a = pnOwn(46, 262, 170);
+  var b = pnOwn(W * 0.66, 290, 215);
+  pnSay(svg, 0, 17, 'The planet', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, W * 0.47, 17, 'Its velocity', 'var(--ink)', 'start', 14.5);
+  pnLine(svg, a, 0, 0, 1, 0, 'var(--axis)', 1.3, { dash: '5 4' });
+  mark(svg, pnX(a, 0), pnY(a, 0), 'var(--gold)', 11);
+  pnArrow(svg, a, 1, 0, 1, 1, 'var(--blue)', 3, 10);
+  pnArrow(svg, a, 1, 0, 0.75, 0, 'var(--orange)', 3, 10);
+  pnArrow(svg, a, 1, 0, 1.5, 0, 'var(--green)', 3, 10);
+  mark(svg, pnX(a, 1), pnY(a, 0), 'var(--ink)', 7);
+  pnLabel(svg, a, 1, 1, 10, 8, 'velocity (0, 1)', 'var(--blue)', 14, 'start', 700);
+  pnLabel(svg, a, 0.8, 0, 0, 24, 'pull', 'var(--orange)', 14, 'middle', 700);
+  pnLabel(svg, a, 1.3, 0, 0, 24, 'push', 'var(--green)', 14, 'middle', 700);
+  pnLabel(svg, a, 1, 0, -8, -12, '(1, 0)', 'var(--ink)', 13.5, 'end', 700);
+  pnHint(svg, 0, 322, 'pull and push are drawn 4 times too short', 'start');
+
+  var list = [[0, 1], [-0.25, 1], [0.65, 0.8], [0.4, 0.8]];
+  var size = Math.hypot(0.65, 0.8);
+  pnLine(svg, b, -0.75, 0, 1.1, 0, 'var(--axis)', 1.2);
+  pnLine(svg, b, 0, 0, 0, 1.18, 'var(--axis)', 1.2);
+  fgPath(svg, pnArc(b, size, 20 * DEG, 140 * DEG), { stroke: 'var(--faint)', width: 1.2, dash: '4 4' });
+  pnArrow(svg, b, 0, 0, list[1][0], list[1][1], 'var(--muted)', 1.5, 7);
+  pnArrow(svg, b, 0, 0, list[2][0], list[2][1], 'var(--muted)', 1.5, 7);
+  pnArrow(svg, b, 0, 0, list[0][0], list[0][1], 'var(--blue)', 3, 10);
+  pnArrow(svg, b, 0, 0, list[3][0], list[3][1], 'var(--ink)', 3, 10);
+  fgPath(svg, pnArc(b, size, Math.atan2(1, -0.25), Math.atan2(0.8, 0.65)), { stroke: 'var(--green)', width: 3 });
+  pnArrow(svg, b, 0, 1, -0.24, 1, 'var(--orange)', 3, 9);
+  pnArrow(svg, b, 0.65, 0.8, 0.41, 0.8, 'var(--orange)', 3, 9);
+  mark(svg, pnX(b, 0.65), pnY(b, 0.8), 'var(--green)', 5);
+  mark(svg, pnX(b, -0.25), pnY(b, 1), 'var(--orange)', 5);
+  pnLabel(svg, b, -0.25, 1, -12, 5, '1. kick (−0.25, 1)', 'var(--orange)', 14, 'end', 700);
+  pnLabel(svg, b, 0.24, 1.03, 8, -8, '2. turn by 53°', 'var(--green)', 14, 'start', 700);
+  pnLabel(svg, b, 0.65, 0.8, 12, 5, '(0.65, 0.8)', 'var(--green)', 14, 'start', 700);
+  pnLabel(svg, b, 0.4, 0.8, -12, 3, '3. kick', 'var(--orange)', 14, 'end', 700);
+  pnLabel(svg, b, 0.32, 0.28, 0, 0, 'after the step (0.4, 0.8)', 'var(--ink)', 14, 'start', 700);
+  pnLabel(svg, b, -0.125, 0.5, -10, 4, 'before', 'var(--blue)', 14, 'end', 700);
+}
+
+// ---------------------------------------------------------------- Figure 4: the planet with a push to the side
+
+var PLA_RATE = 0.5;
+var PLA_FAR = 1.956;
+
+// One step: half a drift, the pull and the push, half a drift. way: which velocity the push uses (WAYS).
+function plaStep(s, d, way) {
+  var x = plus(s.x, s.v, d / 2);
+  var r = Math.hypot(x[0], x[1]);
+  var kick = -d / (r * r * r);
+  var push = PLA_RATE * d;
+  var v;
+  if (way === 0) {
+    v = plus(pushOld(s.v, push), x, kick);
+  } else if (way === 1) {
+    v = pushNew(plus(s.v, x, kick), push);
+  } else {
+    v = plus(pushMean(plus(s.v, x, kick / 2), push), x, kick / 2);
+  }
+  return { x: plus(x, v, d / 2), v: v };
+}
+
+function plaDraw() {
+  var svg = document.getElementById('plaFig');
+  var total = fgValue('plaT');
+  var d = fgValue('plaD');
+  var R = 2.55;
+  var views = pnViews(svg, [[-R, R], [-R, R], [-R, R]], -R, R, 18);
+  var n = Math.round(total / d);
+  var read = '';
+  var k;
+  var i;
+  for (k = 0; k < 3; k++) {
+    var w = views[k];
+    var g = pnClip(svg, 'plaClip' + k, pnX(w, -R), pnY(w, R), 2 * R * w.unit, 2 * R * w.unit);
+    pnTitle(svg, w, k === 2 ? 'the average (the turn)' : WAYS[k].title, WAYS[k].color);
+    pnFrame(svg, pnX(w, -R), pnY(w, R), 2 * R * w.unit, 2 * R * w.unit, 'var(--grid)', 1);
+    fgCircle(g, pnX(w, 0), pnY(w, 0), w.unit, { fill: 'none', stroke: 'var(--muted)', width: 1.3, dash: '5 4' });
+    fgCircle(g, pnX(w, 0), pnY(w, 0), PLA_FAR * w.unit, { fill: 'none', stroke: 'var(--muted)', width: 1.3, dash: '5 4' });
+    var s = { x: [1, 0], v: [0, 1] };
+    var pts = [s.x];
+    var far = false;
+    for (i = 0; i < n; i++) {
+      s = plaStep(s, d, k);
+      if (Math.hypot(s.x[0], s.x[1]) > 40) {
+        far = true;
+        break;
+      }
+      pts.push(s.x);
+    }
+    pnPath(g, w, pts, { stroke: WAYS[k].color, width: 1.6, opacity: 0.85 });
+    mark(g, pnX(w, 0), pnY(w, 0), 'var(--gold)', 7);
+    var end = pts[pts.length - 1];
+    var r = Math.hypot(end[0], end[1]);
+    if (!far) {
+      mark(g, pnX(w, end[0]), pnY(w, end[1]), 'var(--ink)', 5.5);
+    }
+    var energy = 0.5 * (s.v[0] * s.v[0] + s.v[1] * s.v[1]) - 1 / Math.hypot(s.x[0], s.x[1]);
+    read += inDuelRow(k === 2 ? 'the average' : WAYS[k].title, far ? 'thrown out' : 'distance ' + r.toFixed(2) + ', energy ' + say(energy, 3));
+  }
+  read += inDuelRow('the true energy', '−0.500');
+  document.getElementById('plaRead').innerHTML = read;
+}
+
+// ---------------------------------------------------------------- Figure 5: the middle of a step of the spring
+
+function sprDraw() {
+  var svg = document.getElementById('sprFig');
+  var W = pnFree(svg, 372);
+  var a = pnOwn(150, 190, 122);
+  var b = pnOwn(330 - 0.66 * 560, 62, 560);
+  var x0 = 330;
+  pnSay(svg, 0, 17, 'The circle of the spring', 'var(--ink)', 'start', 14.5);
+  pnSay(svg, x0, 17, 'The step, enlarged', 'var(--ink)', 'start', 14.5);
+  fgCircle(svg, pnX(a, 0), pnY(a, 0), a.unit, { fill: 'none', stroke: 'var(--blue)', width: 1.8 });
+  pnLine(svg, a, -1.15, 0, 1.28, 0, 'var(--axis)', 1.1);
+  pnLine(svg, a, 0, -1.15, 0, 1.15, 'var(--axis)', 1.1);
+  pnLabel(svg, a, 1.28, 0, 5, 4, '*x*', 'var(--muted)', 14, 'start');
+  pnLabel(svg, a, 0, 1.15, 9, 8, '*v*', 'var(--muted)', 14, 'start');
+  pnLine(svg, a, 1, 0, 15 / 17, -8 / 17, 'var(--orange)', 2.6);
+  mark(svg, pnX(a, 1), pnY(a, 0), 'var(--blue)', 4.5);
+  mark(svg, pnX(a, 15 / 17), pnY(a, -8 / 17), 'var(--green)', 4.5);
+  pnFrame(svg, pnX(a, 0.66), pnY(a, 0.06), 0.52 * a.unit, 0.6 * a.unit, 'var(--muted)', 1.4);
+
+  var w = Math.min(W - x0, 0.84 * 560);
+  var g = pnClip(svg, 'sprClip', x0, 28, w, 336);
+  pnFrame(svg, x0, 28, w, 336, 'var(--muted)', 1.4);
+  fgPath(g, pnArc(b, 1, -50 * DEG, 6 * DEG), { stroke: 'var(--blue)', width: 1.8 });
+  pnLine(g, b, 0, 0, 1.5, 0, 'var(--axis)', 1.1);
+  var m = [16 / 17, -4 / 17];
+  var e = [15 / 17, -8 / 17];
+  pnLine(g, b, 0, 0, m[0], m[1], 'var(--muted)', 1.6, { dash: '6 5' });
+  pnLine(g, b, 1, 0, e[0], e[1], 'var(--ink)', 1.6);
+  pnArrow(g, b, m[0], m[1], m[0] - 0.235294 * 0.28, m[1] - 0.941176 * 0.28, 'var(--orange)', 3.6, 11);
+  // the right angle at the middle
+  var u = [m[0] / Math.hypot(m[0], m[1]), m[1] / Math.hypot(m[0], m[1])];
+  var t = 0.025;
+  pnPath(g, b, [[m[0] - t * u[0], m[1] - t * u[1]], [m[0] - t * u[0] - t * u[1], m[1] - t * u[1] + t * u[0]], [m[0] - t * u[1], m[1] + t * u[0]]], { stroke: 'var(--muted)', width: 1.5 });
+  pnLine(g, b, 0.975 * Math.cos(0.5), -0.975 * Math.sin(0.5), 1.025 * Math.cos(0.5), -1.025 * Math.sin(0.5), 'var(--ink)', 2.4);
+  mark(g, pnX(b, 1), pnY(b, 0), 'var(--blue)', 6);
+  mark(g, pnX(b, m[0]), pnY(b, m[1]), 'var(--orange)', 6);
+  mark(g, pnX(b, e[0]), pnY(b, e[1]), 'var(--green)', 6);
+  pnLabel(svg, b, 1, 0, 12, 18, 'start (1, 0)', 'var(--blue)', 14, 'start', 700);
+  pnLabel(svg, b, m[0], m[1], 24, 4, 'middle (0.941, −0.235)', 'var(--orange)', 14, 'start', 700);
+  pnLabel(svg, b, e[0], e[1], 22, 0, 'new (0.882, −0.471)', 'var(--green)', 14, 'start', 700);
+  pnLabel(svg, b, Math.cos(0.5), -Math.sin(0.5), -18, 4, 'true', 'var(--ink)', 14, 'end', 700);
+  pnLabel(svg, b, 0.78, -0.195, 0, -19, 'to the center', 'var(--muted)', 13, 'middle', 400);
+}
+
+// ---------------------------------------------------------------- Figure 6: the rounds
+
+function rndDraw() {
+  var svg = document.getElementById('rndFig');
+  var d = fgValue('rndD');
+  var n = fgValue('rndN');
+  var W = pnFree(svg, 330);
+  var s = d / 2;
+  var goal = [1 / (1 + s * s), -s / (1 + s * s)];
+  var first = Math.hypot(1 - goal[0], goal[1]);
+  var side = 282;
+  var unit = side / 2 / (first * 1.3);
+  var v = pnOwn(side / 2 - goal[0] * unit, 28 + side / 2 + goal[1] * unit, unit);
+  var g = pnClip(svg, 'rndClip', 0, 28, side, side);
+  var m = [1, 0];
+  var pts = [];
+  var away = [];
+  var i;
+  for (i = 0; i <= 12; i++) {
+    pts.push(m);
+    away.push(Math.hypot(m[0] - goal[0], m[1] - goal[1]));
+    m = [1 + s * m[1], -s * m[0]];
+  }
+  pnSay(svg, 0, 17, 'The guesses', 'var(--ink)', 'start', 14.5);
+  pnFrame(svg, 0, 28, side, side, 'var(--grid)', 1);
+  pnPath(g, v, pts.slice(0, n + 1), { stroke: 'var(--orange)', width: 1.8 });
+  for (i = 0; i <= n; i++) {
+    mark(g, pnX(v, pts[i][0]), pnY(v, pts[i][1]), i === 0 ? 'var(--blue)' : 'var(--orange)', 5);
+  }
+  fgLine(g, pnX(v, goal[0]) - 7, pnY(v, goal[1]), pnX(v, goal[0]) + 7, pnY(v, goal[1]), 'var(--ink)', 2);
+  fgLine(g, pnX(v, goal[0]), pnY(v, goal[1]) - 7, pnX(v, goal[0]), pnY(v, goal[1]) + 7, 'var(--ink)', 2);
+  pnLabel(svg, v, 1, 0, -6, -12, 'first guess', 'var(--blue)', 13.5, 'end', 700);
+  pnHint(svg, 0, 326, 'the cross is the solution', 'start');
+
+  var box = { x: side + 92, y: 32, w: W - side - 112, h: 236, left: side + 50 };
+  pnTitle(svg, box, 'Distance from the solution');
+  var q = inLogGraph(svg, box, { x0: 1, x1: 10, y0: 1e-8, y1: 10, xTicks: [], yTicks: [1e-8, 1e-6, 1e-4, 1e-2, 1], xFmt: pnMinus });
+  var x = fgScale(0, 12, box.x, box.x + box.w);
+  var line = [];
+  for (i = 0; i <= 12; i++) {
+    if (i % 2 === 0) {
+      pnHint(svg, x(i), box.y + box.h + 18, String(i), 'middle');
+    }
+    if (away[i] > 1e-8) {
+      line.push([x(i), q.y(away[i])]);
+    }
+  }
+  pnHint(svg, box.x + box.w, box.y + box.h + 36, 'rounds', 'end');
+  fgPath(svg, line, { stroke: 'var(--faint)', width: 2 });
+  fgPath(svg, line.slice(0, n + 1), { stroke: 'var(--orange)', width: 2.4 });
+  for (i = 0; i <= n && i < line.length; i++) {
+    mark(svg, line[i][0], line[i][1], i === 0 ? 'var(--blue)' : 'var(--orange)', 5);
+  }
+  var word = s < 1 ? 'the guesses close in' : (s > 1 ? 'the guesses run away' : 'the guesses go around');
+  document.getElementById('rndRead').innerHTML = inDuelRow('each round changes the distance by the factor', s.toFixed(2)) +
+    inDuelRow('distance after ' + n + (n === 1 ? ' round' : ' rounds'), away[n] < 1e-4 ? fgSci(away[n], 1) : away[n].toFixed(4)) + inDuelRow('so', word);
+}
+
+// ---------------------------------------------------------------- Figure 7: the square
+
+// A square with the given side, turned to the right by angle, around (x, y) in pixels
+function sqrShape(svg, x, y, side, angle, attrs) {
+  var pts = [];
+  var i;
+  for (i = 0; i < 4; i++) {
+    var a = (45 + 90 * i) * DEG - angle;
+    pts.push([x + side / Math.SQRT2 * Math.cos(a), y - side / Math.SQRT2 * Math.sin(a)]);
+  }
+  attrs.close = true;
+  fgPath(svg, pts, attrs);
+}
+
+function sqrDraw() {
+  var svg = document.getElementById('sqrFig');
+  var W = pnFree(svg, 226);
+  var size = 110;
+  var y = 104;
+  var xs = [W * 0.13, W * 0.5, W * 0.87];
+  var turns = [0, Math.atan(0.25), 2 * Math.atan(0.25)];
+  var sides = [1, 1 / Math.sqrt(1.0625), 1];
+  var names = ['start', 'middle', 'end'];
+  var areas = ['area 1', 'area 0.941', 'area 1'];
+  var colors = ['var(--blue)', 'var(--orange)', 'var(--green)'];
+  var k;
+  for (k = 0; k < 3; k++) {
+    sqrShape(svg, xs[k], y, size * sides[k], turns[k], { fill: colors[k], fillOpacity: 0.3, stroke: colors[k], width: 2.4 });
+    if (k > 0) {
+      sqrShape(svg, xs[k], y, size, turns[k], { stroke: 'var(--ink)', width: 1, dash: '3 3' });
+    }
+    pnSay(svg, xs[k], y - 4, names[k], 'var(--ink)', 'middle', 14.5);
+    pnSay(svg, xs[k], y + 17, areas[k], colors[k], 'middle', 14.5);
+  }
+  var texts = [['implicit Euler', 'half a step', 'area ÷ 1.0625'], ['Euler', 'half a step', 'area × 1.0625']];
+  for (k = 0; k < 2; k++) {
+    var c = (xs[k] + xs[k + 1]) / 2;
+    fgArrow(svg, c - 46, y, c + 46, y, 'var(--ink)', 2, 9);
+    pnSay(svg, c, y - 32, texts[k][0], 'var(--ink)', 'middle', 13.5);
+    pnHint(svg, c, y - 14, texts[k][1], 'middle');
+    pnSay(svg, c, y + 24, texts[k][2], 'var(--muted)', 'middle', 13.5);
+  }
+}
+
+// ---------------------------------------------------------------- a planet on the equator of a spinning hole
+
+// Lengths in units of M, the spin is 0.9. s: [x, y, px, py], out: the four slopes. This is lesson D10 with z = 0.
+var KS = 0.9;
+var KS_START = [Math.sqrt(144 + KS * KS), 0, 0.1950856641, 0.2772812578];
+var KS_LOOP = 182.318;
+var KS_TINY = 3e-7;
+var KS_ROUNDS = 16;
+
+function ksR(s) {
+  return Math.sqrt(s[0] * s[0] + s[1] * s[1] - KS * KS);
+}
+
+function ksSlopes(s, out) {
+  var x = s[0];
+  var y = s[1];
+  var px = s[2];
+  var py = s[3];
+  var R2 = x * x + y * y;
+  var r = Math.sqrt(R2 - KS * KS);
+  var along = x * px + y * py;
+  var kp = (r * along + KS * (y * px - x * py)) / R2;
+  var fs = 2 / r * (1 + kp);
+  var c = -(1 + kp) * (1 + kp) / (r * r * r) - 2 * fs * kp / R2;
+  out[0] = px - fs * (r * x + KS * y) / R2;
+  out[1] = py - fs * (r * y - KS * x) / R2;
+  out[2] = c * x + fs * (x * along / r + r * px - KS * py) / R2;
+  out[3] = c * y + fs * (y * along / r + r * py + KS * px) / R2;
+}
+
+// The number H. It should never change.
+function ksEnergy(s) {
+  var R2 = s[0] * s[0] + s[1] * s[1];
+  var r = Math.sqrt(R2 - KS * KS);
+  var t = 1 + (r * (s[0] * s[2] + s[1] * s[3]) + KS * (s[1] * s[2] - s[0] * s[3])) / R2;
+  return 0.5 * (s[2] * s[2] + s[3] * s[3] - 1 - 2 / r * t * t);
+}
+
+// How far a step would move if its slope changed from a to b
+function ksMove(a, b, r, d) {
+  return d * Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]) / r, Math.hypot(a[2] - b[2], a[3] - b[3]));
+}
+
+// A body with the slopes of its last step as the first guess for the next one
+function ksBody() {
+  var b = { s: KS_START.slice(), a: [0, 0, 0, 0], b: [0, 0, 0, 0], looks: 1 };
+  ksSlopes(b.s, b.a);
+  b.b = b.a.slice();
+  return b;
+}
+
+var KS_T = [0, 0, 0, 0];
+var KS_N = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+
+function ksMidpoint(body, d) {
+  var n = KS_N[0];
+  var i;
+  var j;
+  for (j = 0; j < KS_ROUNDS; j++) {
+    for (i = 0; i < 4; i++) {
+      KS_T[i] = body.s[i] + 0.5 * d * body.a[i];
+    }
+    ksSlopes(KS_T, n);
+    body.looks++;
+    var moved = ksMove(n, body.a, ksR(KS_T), d);
+    for (i = 0; i < 4; i++) {
+      body.a[i] = n[i];
+    }
+    if (moved < KS_TINY) {
+      break;
+    }
+  }
+  for (i = 0; i < 4; i++) {
+    body.s[i] += d * body.a[i];
+  }
+}
+
+function ksGauss(body, d) {
+  var n = KS_N[0];
+  var less = 0.25 - Math.sqrt(3) / 6;
+  var more = 0.25 + Math.sqrt(3) / 6;
+  var i;
+  var j;
+  for (j = 0; j < KS_ROUNDS; j++) {
+    for (i = 0; i < 4; i++) {
+      KS_T[i] = body.s[i] + d * (0.25 * body.a[i] + less * body.b[i]);
+    }
+    ksSlopes(KS_T, n);
+    var moved = ksMove(n, body.a, ksR(KS_T), d);
+    for (i = 0; i < 4; i++) {
+      body.a[i] = n[i];
+    }
+    for (i = 0; i < 4; i++) {
+      KS_T[i] = body.s[i] + d * (more * body.a[i] + 0.25 * body.b[i]);
+    }
+    ksSlopes(KS_T, n);
+    moved = Math.max(moved, ksMove(n, body.b, ksR(KS_T), d));
+    for (i = 0; i < 4; i++) {
+      body.b[i] = n[i];
+    }
+    body.looks += 2;
+    if (moved < KS_TINY) {
+      break;
+    }
+  }
+  for (i = 0; i < 4; i++) {
+    body.s[i] += 0.5 * d * (body.a[i] + body.b[i]);
+  }
+}
+
+function ksRk4(body, d) {
+  var s = body.s;
+  var i;
+  ksSlopes(s, KS_N[0]);
+  for (i = 0; i < 4; i++) {
+    KS_T[i] = s[i] + 0.5 * d * KS_N[0][i];
+  }
+  ksSlopes(KS_T, KS_N[1]);
+  for (i = 0; i < 4; i++) {
+    KS_T[i] = s[i] + 0.5 * d * KS_N[1][i];
+  }
+  ksSlopes(KS_T, KS_N[2]);
+  for (i = 0; i < 4; i++) {
+    KS_T[i] = s[i] + d * KS_N[2][i];
+  }
+  ksSlopes(KS_T, KS_N[3]);
+  for (i = 0; i < 4; i++) {
+    s[i] += d / 6 * (KS_N[0][i] + 2 * KS_N[1][i] + 2 * KS_N[2][i] + KS_N[3][i]);
+  }
+  body.looks += 4;
+}
+
+// A thousand loops. Keeps every place, the largest error of H so far, and the loop in which the planet was lost.
+// turn: the angle that the planet has gone around the hole, in radians.
+function ksRun(step, d, loops) {
+  var body = ksBody();
+  var first = ksEnergy(body.s);
+  var n = Math.ceil(loops * KS_LOOP / d);
+  var out = { d: d, x: new Float32Array(n + 1), y: new Float32Array(n + 1), err: new Float32Array(n + 1), turn: new Float64Array(n + 1), last: n, lost: 0, perLoop: 0 };
+  var i;
+  out.x[0] = body.s[0];
+  for (i = 1; i <= n; i++) {
+    var x = body.s[0];
+    var y = body.s[1];
+    step(body, d);
+    var r = ksR(body.s);
+    if (!(r > 1.5) || r > 100) {
+      out.last = i - 1;
+      out.lost = i * d / KS_LOOP;
+      break;
+    }
+    out.x[i] = body.s[0];
+    out.y[i] = body.s[1];
+    out.turn[i] = out.turn[i - 1] + Math.atan2(x * body.s[1] - y * body.s[0], x * body.s[0] + y * body.s[1]);
+    out.err[i] = Math.max(out.err[i - 1], Math.abs(ksEnergy(body.s) / first - 1));
+  }
+  out.perLoop = body.looks / i * KS_LOOP / d;
+  return out;
+}
+
+// The path of a run between two loops, as points of the plane
+function ksPath(run, from, to) {
+  var pts = [];
+  var i;
+  var i0 = Math.max(0, Math.round(from * KS_LOOP / run.d));
+  var i1 = Math.min(run.last, Math.round(to * KS_LOOP / run.d));
+  for (i = i0; i <= i1; i++) {
+    pts.push([run.x[i], run.y[i]]);
+  }
+  return pts;
+}
+
+// The hole from above, and the circles at r = 6 and r = 12
+function ksScene(svg, v) {
+  var limits = [6, 12];
+  var i;
+  for (i = 0; i < 2; i++) {
+    fgCircle(svg, pnX(v, 0), pnY(v, 0), Math.sqrt(limits[i] * limits[i] + KS * KS) * v.unit, { fill: 'none', stroke: 'var(--muted)', width: 1.4, dash: '5 4' });
+  }
+  pnHole(svg, v, Math.sqrt(Math.pow(1 + Math.sqrt(1 - KS * KS), 2) + KS * KS));
+}
+
+// How far the guess for the middle moves in each round
+function ksMoves(body, d, count) {
+  var a = body.a.slice();
+  var n = [0, 0, 0, 0];
+  var t = [0, 0, 0, 0];
+  var out = [];
+  var i;
+  var j;
+  for (j = 0; j < count; j++) {
+    for (i = 0; i < 4; i++) {
+      t[i] = body.s[i] + 0.5 * d * a[i];
+    }
+    ksSlopes(t, n);
+    out.push(0.5 * d * Math.hypot(n[0] - a[0], n[1] - a[1]));
+    a = n.slice();
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- Figure 8: one loop and the rounds
+
+function oneDraw() {
+  var svg = document.getElementById('oneFig');
+  var W = pnFree(svg, 380);
+  var v = pnOwn(176, 204, 174 / 13.2);
+  var fine = ksRun(ksGauss, 1, 1);
+  var run = ksRun(ksMidpoint, 4, 1);
+  pnSay(svg, 0, 17, 'One loop with 46 steps', 'var(--ink)', 'start', 14.5);
+  ksScene(svg, v);
+  pnPath(svg, v, ksPath(fine, 0, 1), { stroke: 'var(--blue)', width: 1.6 });
+  var pts = ksPath(run, 0, 1);
+  var i;
+  for (i = 0; i < pts.length; i++) {
+    pnDot(svg, v, pts[i][0], pts[i][1], 3.2, 'var(--orange)');
+  }
+  mark(svg, pnX(v, KS_START[0]), pnY(v, 0), 'var(--ink)', 6);
+  pnLabel(svg, v, KS_START[0], 0, -9, -10, 'start', 'var(--ink)', 13.5, 'end', 700);
+
+  // the body at the step that is closest to the hole
+  var body = ksBody();
+  var near = 99;
+  var far = ksMoves(body, 4, 9);
+  var moves = [];
+  for (i = 0; i < 40; i++) {
+    ksMidpoint(body, 4);
+    if (ksR(body.s) < near) {
+      near = ksR(body.s);
+      moves = ksMoves(body, 4, 9);
+    }
+  }
+  var box = { x: 462, y: 34, w: W - 482, h: 282, left: 420 };
+  pnTitle(svg, box, 'How far the guess moves');
+  var g = inLogGraph(svg, box, { x0: 1, x1: 10, y0: 1e-8, y1: 1, xTicks: [], yTicks: [1e-8, 1e-6, 1e-4, 1e-2, 1], xFmt: pnMinus });
+  var x = fgScale(1, 9, box.x + 12, box.x + box.w - 12);
+  var sets = [[far, 'var(--blue)', 'the first step, r = 12'], [moves, 'var(--red)', 'near the hole, r = 6']];
+  var k;
+  for (k = 0; k < 2; k++) {
+    var line = [];
+    for (i = 0; i < 9; i++) {
+      if (sets[k][0][i] > 1e-8) {
+        line.push([x(i + 1), g.y(sets[k][0][i])]);
+      }
+      if (k === 0) {
+        pnHint(svg, x(i + 1), box.y + box.h + 18, String(i + 1), 'middle');
+      }
+    }
+    fgPath(svg, line, { stroke: sets[k][1], width: 2.4 });
+    for (i = 0; i < line.length; i++) {
+      mark(svg, line[i][0], line[i][1], sets[k][1], 4.5);
+    }
+    if (k === 0) {
+      pnSay(svg, line[4][0] + 14, line[4][1] + 4, sets[k][2], sets[k][1], 'start', 13.5);
+    } else {
+      pnSay(svg, line[3][0] + 10, line[3][1] - 12, sets[k][2], sets[k][1], 'start', 13.5);
+    }
+  }
+  pnHint(svg, box.x + box.w, box.y + box.h + 36, 'round', 'end');
+}
+
+// ---------------------------------------------------------------- Figure 9: a thousand loops
+
+var KER_LOOPS = [1, 2, 5, 10, 20, 50, 100, 150, 200, 300, 500, 700, 1000];
+var KER_WAYS = [
+  { name: 'RK4', step: ksRk4, color: 'var(--blue)' },
+  { name: 'midpoint', step: ksMidpoint, color: 'var(--orange)' },
+  { name: 'two looks', step: ksGauss, color: 'var(--purple)' }
+];
+var ker = { way: 0, runs: {} };
+
+// The run with at least this many loops. Runs are kept, and a run is only made longer if necessary.
+function kerRun(way, d, loops) {
+  var key = way + ' ' + d;
+  var known = ker.runs[key];
+  if (!known || (!known.lost && known.loops < loops)) {
+    known = ksRun(KER_WAYS[way].step, d, Math.max(loops, 100));
+    known.loops = Math.max(loops, 100);
+    ker.runs[key] = known;
+  }
+  return known;
+}
+
+function kerErr(run, loops) {
+  return run.err[Math.min(run.last, Math.round(loops * KS_LOOP / run.d))];
+}
+
+function kerDraw() {
+  var svg = document.getElementById('kerFig');
+  var loops = KER_LOOPS[fgValue('kerN')];
+  var d = fgValue('kerD');
+  var W = pnFree(svg, 396);
+  var v = pnOwn(182, 212, 182 / 14.2);
+  var way = KER_WAYS[ker.way];
+  var run = kerRun(ker.way, d, loops);
+  var gone = run.lost > 0 && run.lost <= loops;
+  var end = gone ? run.lost : loops;
+  var g = pnClip(svg, 'kerClip', 0, 28, 366, 366);
+  var i;
+  var k;
+  pnSay(svg, 0, 17, gone ? 'The last loops before it was lost' : 'The last three loops', 'var(--ink)', 'start', 14.5);
+  ksScene(g, v);
+  var pts = ksPath(run, Math.max(0, end - 3), end);
+  pnPath(g, v, pts, { stroke: way.color, width: 1.5 });
+  if (!gone) {
+    mark(g, pnX(v, pts[pts.length - 1][0]), pnY(v, pts[pts.length - 1][1]), 'var(--ink)', 6);
+  }
+  var box = { x: 462, y: 34, w: W - 492, h: 296, left: 420 };
+  pnTitle(svg, box, 'Error of H');
+  var q = inLogGraph(svg, box, { x0: 1, x1: 1000, y0: 1e-6, y1: 1, xTicks: [1, 10, 100, 1000], yTicks: [1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1], xFmt: pnMinus });
+  pnHint(svg, box.x + box.w, box.y + box.h + 36, 'loops', 'end');
+  for (k = 2; k >= 0; k--) {
+    var which = (ker.way + k) % 3;
+    var other = kerRun(which, d, loops);
+    var line = [];
+    for (i = 0; i < KER_LOOPS.length && KER_LOOPS[i] <= loops; i++) {
+      if (other.lost > 0 && KER_LOOPS[i] >= other.lost) {
+        line.push([q.x(other.lost), q.y(Math.max(other.err[other.last], 0.5))]);
+        break;
+      }
+      line.push([q.x(KER_LOOPS[i]), q.y(kerErr(other, KER_LOOPS[i]))]);
+    }
+    var color = k === 0 ? KER_WAYS[which].color : 'var(--faint)';
+    fgPath(svg, line, { stroke: color, width: k === 0 ? 2.8 : 2 });
+    for (i = 0; i < line.length; i++) {
+      fgCircle(svg, line[i][0], line[i][1], k === 0 ? 4 : 2.6, { fill: color });
+    }
+  }
+  var lo = 1e9;
+  var hi = 0;
+  var tail = ksPath(run, Math.max(0, end - 1), end);
+  for (i = 0; i < tail.length; i++) {
+    var r = ksR(tail[i]);
+    lo = Math.min(lo, r);
+    hi = Math.max(hi, r);
+  }
+  var read = inDuelRow('method', way.name) + inDuelRow('looks per loop', run.perLoop.toFixed(0));
+  if (gone) {
+    read += inDuelRow('the planet is', 'lost in loop ' + Math.ceil(run.lost));
+  } else {
+    read += inDuelRow('error of <i>H</i>', fgSci(kerErr(run, loops), 1)) + inDuelRow('distance in the last loop', lo.toFixed(2) + ' to ' + hi.toFixed(2));
+  }
+  document.getElementById('kerRead').innerHTML = read;
+}
+
+function kerWay(k) {
+  ker.way = k;
+  kerDraw();
+}
+
+function fmtLoops(v) {
+  return String(KER_LOOPS[v]);
+}
+
+// ---------------------------------------------------------------- Figure 10: constant and changing steps
+
+// measured: loop, closest point, farthest point, with the midpoint rule
+var BND_SAME = [[1, 5.92, 12], [2, 5.92, 12], [5, 5.92, 12], [10, 5.92, 12], [20, 5.92, 12], [50, 5.92, 12], [100, 5.92, 12], [200, 5.92, 12], [500, 5.93, 12], [1000, 5.93, 12.01]];
+var BND_FREE = [[1, 5.97, 11.99], [2, 5.98, 11.91], [5, 6.03, 11.71], [10, 6.1, 11.42], [20, 6.25, 10.95], [50, 6.65, 9.87], [100, 7.15, 8.9], [200, 7.67, 8.2], [500, 7.92, 7.94], [1000, 7.93, 7.93]];
+
+function bndDraw() {
+  var svg = document.getElementById('bndFig');
+  var boxes = pnBoxes(svg, [1, 1], 236, 34);
+  var sets = [[BND_SAME, 'var(--green)', 'Always Δt = 2'], [BND_FREE, 'var(--red)', 'Δt = 0.2 r']];
+  var k;
+  var i;
+  for (k = 0; k < 2; k++) {
+    var x = fgScale(0, 3, boxes[k].x, boxes[k].x + boxes[k].w);
+    var y = fgScale(4, 13, boxes[k].y + boxes[k].h, boxes[k].y);
+    var ticks = [4, 6, 8, 10, 12];
+    pnTitle(svg, boxes[k], sets[k][2], sets[k][1]);
+    for (i = 0; i < ticks.length; i++) {
+      fgLine(svg, boxes[k].x, y(ticks[i]), boxes[k].x + boxes[k].w, y(ticks[i]), 'var(--grid)', 1);
+      pnHint(svg, boxes[k].x - 8, y(ticks[i]) + 4.5, String(ticks[i]), 'end');
+    }
+    for (i = 0; i <= 3; i++) {
+      pnHint(svg, x(i) + (i === 3 ? 10 : 0), boxes[k].y + boxes[k].h + 18, String(Math.pow(10, i)), i === 3 ? 'end' : 'middle');
+    }
+    var upper = [];
+    var lower = [];
+    for (i = 0; i < sets[k][0].length; i++) {
+      var row = sets[k][0][i];
+      upper.push([x(Math.log(row[0]) / Math.LN10), y(row[2])]);
+      lower.push([x(Math.log(row[0]) / Math.LN10), y(row[1])]);
+    }
+    fgPath(svg, upper.concat(lower.slice().reverse()), { close: true, fill: sets[k][1], fillOpacity: 0.14, stroke: 'none', width: 0 });
+    fgPath(svg, upper, { stroke: sets[k][1], width: 2.6 });
+    fgPath(svg, lower, { stroke: sets[k][1], width: 2.6 });
+    for (i = 0; i < upper.length; i++) {
+      mark(svg, upper[i][0], upper[i][1], sets[k][1], 4);
+      mark(svg, lower[i][0], lower[i][1], sets[k][1], 4);
+    }
+    pnSay(svg, x(0.5), y(12) + (k === 0 ? 22 : 40), 'farthest', 'var(--ink)', 'middle', 13.5);
+    pnSay(svg, x(0.5), y(6) + 24, 'closest', 'var(--ink)', 'middle', 13.5);
+    pnHint(svg, boxes[k].x + boxes[k].w, boxes[k].y + boxes[k].h + 34, 'loops', 'end');
+  }
+}
+
+// ---------------------------------------------------------------- Figure 11: the two places of Gauss
+
+function gauSlope(s) {
+  return [s[1], -s[0]];
+}
+
+function gauDraw() {
+  var svg = document.getElementById('gauFig');
+  var views = pnViews(svg, [[-0.12, 1.5], [-0.12, 1.5]], -1.08, 0.2, 40);
+  var less = 0.25 - Math.sqrt(3) / 6;
+  var more = 0.25 + Math.sqrt(3) / 6;
+  var start = [1, 0];
+  var a = [1, 0];
+  var b = [1, 0];
+  var i;
+  for (i = 0; i < 60; i++) {
+    var f = gauSlope(a);
+    var g = gauSlope(b);
+    a = plus(plus(start, f, 0.25), g, less);
+    b = plus(plus(start, f, more), g, 0.25);
+  }
+  var titles = ['One look: 53.13°', 'Two looks: 57.22°'];
+  var ends = [[0.6, -0.8], [85 / 157, -132 / 157]];
+  var colors = ['var(--orange)', 'var(--purple)'];
+  var looks = [[[0.8, -0.4]], [a, b]];
+  var k;
+  for (k = 0; k < 2; k++) {
+    var v = views[k];
+    pnTitle(svg, v, titles[k], colors[k]);
+    fgPath(svg, pnArc(v, 1, -94 * DEG, 11 * DEG), { stroke: 'var(--muted)', width: 1.6 });
+    pnLine(svg, v, 0, 0, 1.12, 0, 'var(--axis)', 1.1);
+    pnLine(svg, v, 0, -1.05, 0, 0.12, 'var(--axis)', 1.1);
+    pnLine(svg, v, 1, 0, ends[k][0], ends[k][1], 'var(--ink)', 1.5, { dash: '5 4' });
+    for (i = 0; i < looks[k].length; i++) {
+      var q = looks[k][i];
+      var slope = gauSlope(q);
+      pnArrow(svg, v, q[0], q[1], q[0] + 0.24 * slope[0], q[1] + 0.24 * slope[1], colors[k], 3, 9);
+      mark(svg, pnX(v, q[0]), pnY(v, q[1]), colors[k], 6);
+      pnLabel(svg, v, q[0], q[1], k === 0 ? -12 : 14, k === 0 ? -2 : 2, k === 0 ? 'the look' : 'look ' + (i + 1), colors[k], 14, k === 0 ? 'end' : 'start', 700);
+    }
+    mark(svg, pnX(v, 1), pnY(v, 0), 'var(--blue)', 6);
+    ring(svg, pnX(v, Math.cos(1)), pnY(v, -Math.sin(1)), 'var(--ink)', k === 0 ? 5.5 : 8);
+    mark(svg, pnX(v, ends[k][0]), pnY(v, ends[k][1]), 'var(--green)', 5);
+    pnLabel(svg, v, 1, 0, 10, -10, 'start', 'var(--blue)', 14, 'start', 700);
+    pnLabel(svg, v, ends[k][0], ends[k][1], k === 0 ? 14 : 16, k === 0 ? 10 : 12, k === 0 ? 'new (0.6, −0.8)' : 'new (0.541, −0.841)', 'var(--green)', 14, 'start', 700);
+    pnLabel(svg, v, Math.cos(1), -Math.sin(1), -14, -5, 'true', 'var(--ink)', 14, 'end', 700);
+  }
+}
+
+// ---------------------------------------------------------------- Figures 12 to 14: measured errors
+
+var MEASURED = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+
+function pairs(values) {
+  var out = [];
+  var i;
+  for (i = 0; i < values.length; i++) {
+    out.push([MEASURED[i], values[i]]);
+  }
+  return out;
+}
+
+function wrkDraw() {
+  var svg = document.getElementById('wrkFig');
+  var W = pnFree(svg, 352);
+  var box = { x: 58, y: 34, w: W - 200, h: 266, left: 0 };
+  pnTitle(svg, box, 'Error of H, with the same work');
+  var g = inLogGraph(svg, box, { x0: 1, x1: 1000, y0: 1e-6, y1: 1e-1, xTicks: [1, 10, 100, 1000], yTicks: [1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1], xFmt: pnMinus });
+  pnHint(svg, box.x + box.w, box.y + box.h + 36, 'loops', 'end');
+  inLogLine(svg, g, pairs([0.00000983, 0.0000147, 0.0000366, 0.0000733, 0.000147, 0.000366, 0.000733, 0.00148, 0.00376, 0.00777]), 'var(--blue)', { text: 'RK4, Δt = 2', at: 9, dx: 12, dy: 10 });
+  inLogLine(svg, g, pairs([0.0107, 0.0107, 0.0108, 0.0108, 0.0108, 0.0108, 0.0108, 0.0108, 0.0108, 0.0108]), 'var(--orange)', { text: 'midpoint, Δt = 4', at: 9, dx: 12, dy: -6 });
+  inLogLine(svg, g, pairs([0.000242, 0.000244, 0.000244, 0.000244, 0.000244, 0.000244, 0.000244, 0.000244, 0.000244, 0.000244]), 'var(--purple)', { text: 'Gauss, Δt = 8', at: 9, dx: 12, dy: 4 });
+  fgLine(svg, g.x(33.5), box.y, g.x(33.5), box.y + box.h, 'var(--muted)', 1.4, { dash: '4 4' });
+  pnHint(svg, g.x(33.5) + 7, box.y + box.h - 8, '33 loops', 'start');
+}
+
+function angDraw() {
+  var svg = document.getElementById('angFig');
+  var W = pnFree(svg, 380);
+  var box = { x: 62, y: 34, w: W - 204, h: 294, left: 0 };
+  pnTitle(svg, box, 'Error of the angle around the hole, in degrees');
+  var g = inLogGraph(svg, box, { x0: 1, x1: 1000, y0: 1e-3, y1: 1e5, xTicks: [1, 10, 100, 1000], yTicks: [1e-3, 1e-2, 1e-1, 1, 10, 100, 1e3, 1e4, 1e5], xFmt: pnMinus });
+  pnHint(svg, box.x + box.w, box.y + box.h + 36, 'loops', 'end');
+  inLogLine(svg, g, pairs([0.0493, 0.129, 0.549, 1.86, 6.77, 40.5, 259, 1110, 6960, 28600]), 'var(--blue)', { text: 'RK4, Δt = 2', at: 9, dx: 12, dy: 0 });
+  inLogLine(svg, g, pairs([8.19, 16.4, 40.9, 81.8, 163, 402, 742, 1370, 3500, 6600]), 'var(--orange)', { text: 'midpoint, Δt = 2', at: 9, dx: 12, dy: 6 });
+  inLogLine(svg, g, pairs([0.00224, 0.00544, 0.0208, 0.0658, 0.228, 1.29, 5, 19.7, 166, 887]), 'var(--teal)', { text: 'RK4, Δt = 1', at: 9, dx: 12, dy: 2 });
+  inLogLine(svg, g, pairs([0.124, 0.248, 0.62, 1.24, 2.47, 6.1, 12, 23.1, 50.6, 67.4]), 'var(--purple)', { text: 'Gauss, Δt = 4', at: 9, dx: 12, dy: 6 });
+  fgLine(svg, box.x, g.y(360), box.x + box.w, g.y(360), 'var(--ink)', 1.4, { dash: '6 5' });
+  pnHint(svg, box.x + 8, g.y(360) - 7, 'a full turn', 'start');
+}
+
+function rayDraw() {
+  var svg = document.getElementById('rayFig');
+  var W = pnFree(svg, 352);
+  var box = { x: 62, y: 34, w: W - 82, h: 266, left: 0 };
+  pnTitle(svg, box, 'Light: error of the direction, in pixels');
+  var g = inLogGraph(svg, box, { x0: 50, x1: 2000, y0: 1e-5, y1: 100, xTicks: [50, 100, 200, 500, 1000, 2000], yTicks: [1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 100], xFmt: pnMinus });
+  pnHint(svg, box.x + box.w, box.y + box.h + 36, 'looks per ray', 'end');
+  inLogLine(svg, g, [[55, 1.78], [109, 0.130], [215, 8.87e-3], [427, 5.74e-4], [853, 3.55e-5]], 'var(--blue)', { text: 'RK4', at: 2, dx: -12, dy: 14, anchor: 'end' });
+  inLogLine(svg, g, [[148, 8.99], [209, 2.86], [326, 0.765], [533, 0.196], [947, 0.0499]], 'var(--orange)', { text: 'midpoint', at: 2, dx: 12, dy: -6 });
+  inLogLine(svg, g, [[243, 0.0510], [370, 2.21e-3], [597, 2.77e-4], [1057, 2.01e-5]], 'var(--purple)', { text: 'Gauss', at: 1, dx: 12, dy: -4 });
+}
+
+// ---------------------------------------------------------------- start
+
+function init() {
+  fgOnResize(document.getElementById('pshBox'), pshDraw);
+  fgRange('trnD', fmtD1, trnDraw);
+  fgRange('trnN', String, trnDraw);
+  fgOnResize(document.getElementById('trnBox'), trnDraw);
+  fgOnResize(document.getElementById('kckBox'), kckDraw);
+  fgRange('plaT', String, plaDraw);
+  fgRange('plaD', fmtD2, plaDraw);
+  fgOnResize(document.getElementById('plaBox'), plaDraw);
+  fgOnResize(document.getElementById('sprBox'), sprDraw);
+  fgRange('rndD', fmtD1, rndDraw);
+  fgRange('rndN', String, rndDraw);
+  fgOnResize(document.getElementById('rndBox'), rndDraw);
+  fgOnResize(document.getElementById('sqrBox'), sqrDraw);
+  fgOnResize(document.getElementById('oneBox'), oneDraw);
+  fgRange('kerD', String, kerDraw);
+  fgRange('kerN', fmtLoops, kerDraw);
+  fgButtons(['kerM0', 'kerM1', 'kerM2'], kerWay, 0);
+  fgOnResize(document.getElementById('kerBox'), kerDraw);
+  fgOnResize(document.getElementById('bndBox'), bndDraw);
+  fgOnResize(document.getElementById('gauBox'), gauDraw);
+  fgOnResize(document.getElementById('wrkBox'), wrkDraw);
+  fgOnResize(document.getElementById('angBox'), angDraw);
+  fgOnResize(document.getElementById('rayBox'), rayDraw);
+}
+
+learnWhenReady(init);
+</script>
+</body>
+</html>
