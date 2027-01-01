@@ -652,6 +652,11 @@ function lnUpdate() {
     b11Row('radius of the shadow', '4.9°');
 }
 
+// The magnification is the same all around the hole, so turning the camera changes nothing there.
+function lnHasCamera(v) {
+  return v.mode < 0.5;
+}
+
 function lnPick(i) {
   ln3.mode = i;
   lnUpdate();
@@ -1008,7 +1013,8 @@ function init() {
   ln3.v = new FragView(document.getElementById('lnHost'), {
     aspect: 16 / 9, code: LN_CODE, uniforms: ['r0', 'beta', 'rho', 'mode'],
     values: { r0: LN_R0, beta: 0.17, rho: LN_RHO, mode: 0 },
-    camera: { dist: LN_R0, yaw: 0.6, pitch: 0.1, fov: 55 }, key: '<b>drag</b> to orbit · <b>double-click</b> to reset'
+    camera: { dist: LN_R0, yaw: 0.6, pitch: 0.1, fov: 55 }, key: '<b>drag</b> to orbit · <b>double-click</b> to reset',
+    moves: lnHasCamera
   });
   ln3.v.cam0.minDist = LN_R0;
   ln3.v.cam0.maxDist = LN_R0;

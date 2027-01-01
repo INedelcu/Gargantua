@@ -155,10 +155,20 @@ $$\text{density} = \max\left(0,\;q\;e^{-\frac{y^2}{2H^2}}\,(1 + 0.4\,n) - 0.15\r
   <label>noise <select id="fineWay"><option value="2">carried by the grid</option><option value="1">turns with the rings</option><option value="0">stands still</option></select></label>
   <label>strength <input id="fineS" type="range" min="0" max="1" step="0.05" value="0.4"> <b id="fineSOut"></b></label>
   <label>puffs around <select id="fineN"><option>32</option><option selected>64</option><option>96</option><option>128</option></select></label>
+</div>
+<div class="ctl">
+  <label>thickness $\frac Hr$ <input id="fineH" type="range" min="0.01" max="0.2" step="0.01" value="0.06"> <b id="fineHOut"></b></label>
   <button id="fineRun" type="button">pause</button>
 </div>
 <figcaption>Figure 4. Live. The gas of lesson H10, with a height and with fine noise. Go close, and compare "carried by the grid" with "stands still".</figcaption>
 </figure>
+
+<p>Now move the <b>thickness</b>. The disk grows, but the puffs keep their size. With 64 around the disk, this is $0.098\,r$:</p>
+<ul>
+<li>At 0.02, a puff is $\frac{0.098}{0.02} = 4.9\,H$ large. It is much larger than the disk is high. So the noise only cuts out the edges of flat flakes.</li>
+<li>At 0.2, a puff is $\frac{0.098}{0.2} = 0.5\,H$ large. Now several puffs lie on top of each other, and the disk is a deep bank of clouds.</li>
+</ul>
+<p>So thickness and puffs belong together. For a thin disk, take more puffs around it, and its edges become finer. For a thick one, take fewer. Otherwise the many small puffs blur into fog.</p>
 
 <p>What does it cost? (RTX 5070, 1080p.)</p>
 <div class="tablewrap"><table>
@@ -462,7 +472,7 @@ function fmtWhole(v) {
 
 function tagsInit() {
   tags.r = new GasDisk(document.getElementById('tags'), {
-    fluid: true, carry: true, tone: 0, key: false, code: TAGS_PICTURE, uniforms: ['swirl', 'two'], values: { stir: 0.05, swirl: 1, two: 0, period: 16 }
+    fluid: true, carry: true, tone: 0, key: false, moves: false, code: TAGS_PICTURE, uniforms: ['swirl', 'two'], values: { stir: 0.05, swirl: 1, two: 0, period: 16 }
   });
   document.getElementById('tagsSwirl').addEventListener('change', tagsSwirl);
   document.getElementById('tagsTwo').addEventListener('change', tagsTwo);
@@ -508,7 +518,7 @@ function fmtTwo(v) {
 function carveInit() {
   carve.r = new FragView(document.getElementById('carve'), {
     aspect: 2.5, uniforms: ['clock', 'bent', 'thick', 'falloff', 'strength'], values: { clock: 0, bent: 0, thick: 6, falloff: 1.5, strength: 0.4 },
-    code: GAS_LIB + CARVE_PICTURE, tone: 0, key: false
+    code: GAS_LIB + CARVE_PICTURE, tone: 0, key: false, moves: false
   });
   fgRange('carveS', fmtTwo, carveStrength);
 }
@@ -573,6 +583,11 @@ function fineStrength(v) {
   fine.r.requestDraw();
 }
 
+function fineRatio(v) {
+  fine.r.v.ratio = v;
+  fine.r.requestDraw();
+}
+
 function fineInit() {
   fine.r = new GasDisk(document.getElementById('fine'), {
     fluid: true, carry: true, code: GAS_CLOUD + FINE_PICTURE, fresh: GAS_FRESH, uniforms: ['way', 'ratio', 'stride', 'strength', 'around'],
@@ -581,6 +596,7 @@ function fineInit() {
   document.getElementById('fineWay').addEventListener('change', fineWay);
   document.getElementById('fineN').addEventListener('change', fineAround);
   fgRange('fineS', fmtTwo, fineStrength);
+  fgRange('fineH', fmtTwo, fineRatio);
   gasPause('fineRun', fine.r);
 }
 

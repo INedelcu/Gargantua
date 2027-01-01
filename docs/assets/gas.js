@@ -707,7 +707,7 @@ function GasDisk(host, opts) {
     'fn startSwirl(r: f32, phi: f32) -> f32 {\n' + (opts.start || 'return 0.0;') + '\n}\n' + GAS_STEPS + (opts.carry ? GAS_CARRY_STEP + GAS_PUFF_STEP : '');
   CompView.call(this, host, {
     aspect: opts.aspect || 16 / 9, uniforms: names, values: values, code: GAS_LIB + grid + opts.code, compute: compute,
-    buffers: buffers, steps: steps, onStep: gasOnStep, key: opts.key, camera: opts.camera, maxWidth: opts.maxWidth,
+    buffers: buffers, steps: steps, onStep: gasOnStep, key: opts.key, moves: opts.moves, camera: opts.camera, maxWidth: opts.maxWidth,
     tone: opts.tone
   });
   var self = this;
@@ -895,7 +895,7 @@ function GasBox(host, opts) {
   this.running = true;
   CompView.call(this, host, {
     aspect: opts.aspect || 1, uniforms: names, values: values, code: BOX_LIB + opts.code, compute: BOX_LIB + BOX_STEPS,
-    buffers: BOX_BUFFERS, steps: steps, onStep: gasOnStep, key: opts.key === undefined ? false : opts.key, maxWidth: opts.maxWidth,
+    buffers: BOX_BUFFERS, steps: steps, onStep: gasOnStep, key: false, moves: false, maxWidth: opts.maxWidth,
     tone: opts.tone === undefined ? 0 : opts.tone
   });
   var self = this;
@@ -972,11 +972,16 @@ function gasShow(id, code, names, values, camera) {
   }
   return new FragView(document.getElementById(id), {
     aspect: 16 / 9, uniforms: ['clock', 'bent', 'thick', 'falloff'].concat(names), values: all,
-    code: GAS_LIB + code + GAS_SHADE, camera: camera || GAS_CAMERA
+    code: GAS_LIB + code + GAS_SHADE, camera: camera || GAS_CAMERA, moves: gasIsBent
   });
 }
 
 var GAS_CAMERA = { yaw: 0.3, pitch: 0.16, dist: 14, fov: 50, minDist: 3, maxDist: 40 };
+
+// The view from above has no camera. Only the view with bent light has one.
+function gasIsBent(v) {
+  return v.bent > 0.5;
+}
 
 var GAS_SHADE = [
   'fn shade(ndc: vec2f, px: vec2f) -> vec3f {',

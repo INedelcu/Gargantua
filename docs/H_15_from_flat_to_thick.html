@@ -127,11 +127,13 @@ $$\text{density} = \max\left(0,\;q\;e^{-\frac{y^2}{2H^2}} - 0.15\right).$$
 <div id="thick" role="img" aria-label="A live picture of the simulated disk with a height, seen through the curved space around the black hole."></div>
 <div class="ctl">
   <label>height <select id="thickWay"><option value="2">hills</option><option value="1">bell</option><option value="0">stretched</option><option value="-1">flat</option></select></label>
-  <label>$\frac Hr$ <input id="thickRatio" type="range" min="0.01" max="0.12" step="0.01" value="0.06"> <b id="thickRatioOut"></b></label>
+  <label>thickness $\frac Hr$ <input id="thickRatio" type="range" min="0.01" max="0.2" step="0.01" value="0.06"> <b id="thickRatioOut"></b></label>
+</div>
+<div class="ctl">
   <label>threshold <input id="thickCut" type="range" min="0" max="0.4" step="0.01" value="0.15"> <b id="thickCutOut"></b></label>
   <button id="thickRun" type="button">pause</button>
 </div>
-<figcaption>Figure 3. Live. The gas of lesson H10, with a height. Drag to go around it, and go close to the surface. Compare "stretched" and "hills".</figcaption>
+<figcaption>Figure 3. Live. The gas of lesson H10, with a height. Drag to go around it, and go close to the surface. Compare "stretched" and "hills". Then move the thickness from a sheet of paper (0.01) to a bank of clouds (0.2).</figcaption>
 </figure>
 
 <p>Go down until you look over the surface. The hills cover each other, and you see the hole through the gaps. Something is still missing, though: the walls of the holes are smooth, and all shapes are large. The next lesson adds the small puffs.</p>
@@ -387,7 +389,10 @@ var THICK_PICTURE = [
 ].join('\n');
 
 function thickWay() {
-  thick.r.v.way = parseFloat(document.getElementById('thickWay').value);
+  var way = parseFloat(document.getElementById('thickWay').value);
+  thick.r.v.way = way;
+  document.getElementById('thickRatio').disabled = way < 0;    // a flat disk has no height
+  document.getElementById('thickCut').disabled = way < 1.5;    // only the hills have a threshold
   thick.r.requestDraw();
 }
 
@@ -411,6 +416,7 @@ function thickInit() {
     values: { way: 2, cut: 0.15, ratio: 0.06, stride: 0.25, stir: 0.05 }, camera: { yaw: 0.3, pitch: 0.25, dist: 13, fov: 50 }
   });
   document.getElementById('thickWay').addEventListener('change', thickWay);
+  thickWay();
   fgRange('thickRatio', fmtTwo, thickRatio);
   fgRange('thickCut', fmtTwo, thickCut);
   gasPause('thickRun', thick.r);

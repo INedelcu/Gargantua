@@ -326,12 +326,13 @@ function FragView(host, opts) {
   this.canvas = document.createElement('canvas');
   host.appendChild(this.canvas);
   if (opts.key !== false) {
-    var key = document.createElement('div');
-    key.className = 'fig3d-key';
-    key.innerHTML = opts.key || (opts.look ? '<b>drag</b> to look around · <b>double-click</b> to reset' :
+    this.hint = document.createElement('div');
+    this.hint.className = 'fig3d-key';
+    this.hint.innerHTML = opts.key || (opts.look ? '<b>drag</b> to look around · <b>double-click</b> to reset' :
       '<b>drag</b> to orbit · <b>scroll</b> to zoom · <b>double-click</b> to reset');
-    host.appendChild(key);
+    host.appendChild(this.hint);
   }
+  this.showHint();
   this.bindEvents();
   var self = this;
   this.frameBound = function fvFrameBound(t) {
@@ -373,6 +374,28 @@ FragView.prototype.setValues = function fvSetValues(obj) {
       this.v[k] = obj[k];
     }
   }
+  this.showHint();
+};
+
+// Does dragging change the picture? opts.moves: false if it never does, or a function that looks at the values.
+FragView.prototype.cameraWorks = function fvCameraWorks() {
+  if (typeof this.opts.moves === 'function') {
+    return this.opts.moves(this.v);
+  }
+  return this.opts.moves !== false;
+};
+
+// The hand of the mouse is only there while dragging does something, and so is the hint (with moves: false, key is a plain label).
+FragView.prototype.showHint = function fvShowHint() {
+  if (!this.canvas) {
+    return;
+  }
+  var on = this.cameraWorks();
+  if (this.hint) {
+    this.hint.hidden = !on && this.opts.moves !== false;
+  }
+  this.canvas.style.cursor = on ? '' : 'default';
+  this.canvas.style.touchAction = on ? '' : 'auto';
 };
 
 FragView.prototype.set = function fvSet(obj) {
@@ -407,6 +430,9 @@ FragView.prototype.changed = function fvChanged() {
 FragView.prototype.bindEvents = function fvBindEvents() {
   var self = this;
   function down(e) {
+    if (!self.cameraWorks()) {
+      return;
+    }
     self.drag = { x: e.clientX, y: e.clientY, yaw: self.cam.yaw, pitch: self.cam.pitch };
     self.canvas.setPointerCapture(e.pointerId);
   }
@@ -424,7 +450,7 @@ FragView.prototype.bindEvents = function fvBindEvents() {
     self.drag = null;
   }
   function wheel(e) {
-    if (self.opts.look) {
+    if (self.opts.look || !self.cameraWorks()) {
       return;
     }
     e.preventDefault();
@@ -432,6 +458,9 @@ FragView.prototype.bindEvents = function fvBindEvents() {
     self.changed();
   }
   function dbl() {
+    if (!self.cameraWorks()) {
+      return;
+    }
     self.cam.yaw = self.cam0.yaw;
     self.cam.pitch = self.cam0.pitch;
     self.cam.dist = self.cam0.dist;

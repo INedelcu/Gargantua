@@ -84,9 +84,13 @@ function pnDot(svg, v, x, y, radius, color) {
   return fgCircle(svg, pnX(v, x), pnY(v, y), radius, { fill: color });
 }
 
-// The title of a panel (from pnViews) or of a box (from pnBoxes).
+// The title of a panel (from pnViews) or of a box (from pnBoxes). A box made by hand has no left: its title starts at 0.
 function pnTitle(svg, v, str, color) {
-  fgText(svg, v.left === undefined ? pnX(v, v.x0) : v.left, 17, str, { fill: color, size: 14.5, weight: 700 });
+  var x = v.left || 0;
+  if (v.left === undefined && v.ox !== undefined) {
+    x = pnX(v, v.x0);
+  }
+  fgText(svg, x, 17, str, { fill: color, size: 14.5, weight: 700 });
 }
 
 // Squares with sides of 1, or of the given step.
